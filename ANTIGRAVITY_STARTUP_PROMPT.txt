@@ -1,0 +1,29 @@
+请阅读附带的 `docs/COSMIC_ARCHITECTURE_GUIDE.md`、已验证单文件原型 `frontend-babel.html` (v2.0)、根目录规则 `.cursorrules`、视觉常量 `src/scene/visualTokens.ts`、3D 场景原型 `src/scene/CosmicLibraryScene.tsx`、全量 10 层数据模块（`src/data/types.ts`, `bays.ts`, `books.ts`, `auditoriums.ts`）以及定调参考图。
+
+你的任务是将 Frontend Babel 重构并升级为一个结构清晰、60fps 流畅运行的 **10 层墨夜引力波宇宙图书馆（27 座悬浮标本 / 72 本书带字典 / 9 座星轨观象台 / 10F 27 卷天堂圣殿）** 多文件工程。
+
+### 1. 锁定技术栈
+- Vite + React 18+ + TypeScript
+- Three.js + @react-three/fiber (R3F) + @react-three/drei + @react-three/postprocessing
+- Zustand（解耦 3D 渲染与 2D 调音台/字典/法典导出）
+- Tailwind CSS + 原生 Web Audio API 物理声效模块
+
+### 2. 视觉宪法零妥协（墨夜引力波宇宙 × 瑞士画廊白底仪器）
+- **3D 宇宙质感**：严格引用 `src/scene/visualTokens.ts` 与 `src/scene/CosmicLibraryScene.tsx`。背景与指数雾锁死深炭黑 `#0E1013`（绝不出现赛博紫蓝霓虹星云），由顶部 `10F` 白金奇点穹顶向下倾泻暖白日光与 Fresnel 体积光锥，照亮悬空的浅橡木螺旋书带（`#CFAF87`）、纯白哑光螺旋阶梯（`#F6F5F0`）、拉丝黄铜星轨（`#C6A96C`）与 350 片缓缓升腾的纸页星尘。
+- **选择性 Bloom**：仅允许 `luminanceThreshold={1.1}` 的低阈值 Bloom 作用于 `10F` 天穹光环，书带与标本绝不泛光。
+- **AI Slop 隔离铁律**：紫蓝半透明碎片与臃肿胶囊仅存在于未校准标本的 `slopGroup` 中；校准后平滑坍缩归零，外围天文标尺由制图红（`#DC2626`）切换为森林绿（`#15803D`）。
+- **2D Braun 外壳（高对比悬浮图纸感）**：打开标本调音台、抽书字典、观象台问答或 `10F` 法典导出时，滑出画廊纸底（`#F5F4F0`）与纯白卡片（`#FFFFFF`）的瑞士印刷网格界面，`1px border-zinc-200` / `divide-y`（零 Card-in-Card 套娃），严格单强调色（制图红 `#DC2626` <5% + 森林绿 `#15803D`），严禁五彩 Emoji。所有 X 光红笔标尺外置在独立留白槽位，严禁压字。
+
+### 3. R3F 60fps 性能红线（10 层体量专用）
+- 严禁在 `useFrame` 内调用 React `setState`；所有粒子漂浮、雕塑变形插值与书脊抽拉直接操作 Three.js `ref` 并读取 `useLibraryStore.getState()`。
+- 严格执行楼层距离休眠：仅对 `Math.abs(itemFloorIndex - currentFloorIndex) <= 2` 的邻近星环执行逐帧变形与交互计算。
+- 静态装饰书脊与 350 片飘飞纸页必须使用 `InstancedMesh`。
+
+### 4. 分阶段执行指令
+
+Step 1 · 工程骨架 + 10 层宇宙场景 + 全量 27 展湾 / 72 书 / 9 观象台接线
+1. 搭建 Vite + React + TS + Tailwind + R3F 工程，直接落入 `.cursorrules`、`src/scene/visualTokens.ts`、`src/scene/CosmicLibraryScene.tsx` 与 `src/data/{types,bays,books,auditoriums}.ts`。
+2. 补全螺旋轨道滑行与右侧垂直星轨标尺（`10F` → `1F` 实时红/绿进度点），迁移 v2.0 全部交互（`Cmd+K` 全局检索覆盖 27 标本 + 72 词条 + 9 观象台、`BookDrawer`、`AuditoriumModal`、`MasterCodexModal` 按 `bay.exportGroup` 导出 9 大分组 `.cursorrules` 与 `CLAUDE.md`）与 Web Audio API 声效模块。
+3. 迁移 v2.0 现有的 9 座 2D 活体沙盒，其余 18 座展湾先接入真实 P0/P1/P2 三档开关、外置 X 光标注与三段原理槽框架，验证 `npm run build` 零报错、60fps 流畅运行。
+
+Step 2 · 分批补齐新增 18 座展湾的实时变形 HTML/Tailwind 活体沙盒与外置 X 光图层。

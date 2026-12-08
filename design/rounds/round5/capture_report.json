@@ -1,0 +1,62 @@
+{
+  "round": "round5",
+  "url": "http://localhost:5173",
+  "shots": {
+    "1f_hero": {
+      "path": "design\\rounds\\round5\\1f_hero.png",
+      "fps": 54.1,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": []
+    },
+    "2f_hero": {
+      "path": "design\\rounds\\round5\\2f_hero.png",
+      "fps": 38,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": []
+    },
+    "2f_closeup": {
+      "path": "design\\rounds\\round5\\2f_closeup.png",
+      "fps": 43.7,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": []
+    },
+    "10f_hero": {
+      "path": "design\\rounds\\round5\\10f_hero.png",
+      "fps": 56.1,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": []
+    },
+    "1f_low": {
+      "path": "design\\rounds\\round5\\1f_low.png",
+      "fps": 37.7,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": []
+    },
+    "2f_low": {
+      "path": "design\\rounds\\round5\\2f_low.png",
+      "fps": 60.9,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": []
+    },
+    "10f_low": {
+      "path": "design\\rounds\\round5\\10f_low.png",
+      "fps": 49.4,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": []
+    },
+    "2f_wireframe": {
+      "path": "design\\rounds\\round5\\2f_wireframe.png",
+      "fps": 19,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": []
+    }
+  }
+}

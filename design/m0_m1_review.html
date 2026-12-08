@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Frontend Babel · M0 & M1 Review Gallery</title>
+  <style>
+    :root {
+      --canvas: #F5F4F0;
+      --surface: #FFFFFF;
+      --ink-1: #18181B;
+      --ink-2: #52525B;
+      --ink-3: #71717A;
+      --red: #DC2626;
+      --red-soft: #FEF2F2;
+      --red-ink: #991B1B;
+      --green: #15803D;
+      --green-soft: #ECFDF5;
+      --green-ink: #065F46;
+      --hairline: rgba(24, 24, 27, 0.08);
+      --shadow: 0 4px 12px rgba(24, 24, 27, 0.06), 0 1px 3px rgba(24, 24, 27, 0.04);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--ink-1);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 32px 28px 64px;
+    }
+
+    .header-card {
+      background: var(--surface);
+      border-radius: 10px;
+      box-shadow: var(--shadow);
+      border-top: 4px solid var(--red);
+      padding: 22px 26px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      margin-bottom: 28px;
+    }
+
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+      margin-bottom: 4px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--ink-1);
+      letter-spacing: -0.01em;
+    }
+
+    .subtitle {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--ink-2);
+    }
+
+    .kpi-strip {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .kpi {
+      background: var(--canvas);
+      padding: 10px 14px;
+      border-radius: 8px;
+      min-width: 138px;
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      color: var(--ink-3);
+      font-weight: 500;
+    }
+
+    .kpi-value {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink-1);
+      margin-top: 2px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin: 28px 0 14px;
+      gap: 12px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink-1);
+    }
+
+    .section-meta {
+      font-size: 12px;
+      color: var(--ink-3);
+    }
+
+    .blueprint-card {
+      background: var(--surface);
+      border-radius: 10px;
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+
+    .blueprint-card img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 6px;
+    }
+
+    .shot-list {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .shot-card {
+      background: var(--surface);
+      border-radius: 10px;
+      box-shadow: var(--shadow);
+      padding: 20px;
+    }
+
+    .shot-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--hairline);
+      margin-bottom: 16px;
+    }
+
+    .shot-id {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-1);
+    }
+
+    .shot-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink-1);
+      margin-left: 10px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .badge-ok {
+      background: var(--green-soft);
+      color: var(--green-ink);
+    }
+
+    .badge-wait {
+      background: var(--red-soft);
+      color: var(--red-ink);
+    }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    @media (max-width: 960px) {
+      .compare-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .pane-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-3);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .frame {
+      background: var(--canvas);
+      border-radius: 8px;
+      overflow: hidden;
+      aspect-ratio: 16 / 10;
+      display: flex;
+      align-items: stretch;
+      justify-content: stretch;
+    }
+
+    .frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .fallback-box {
+      display: none;
+      width: 100%;
+      padding: 18px;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      border-left: 3px solid var(--red);
+      background: #FAFAFA;
+    }
+
+    .fallback-box.visible {
+      display: flex;
+    }
+
+    .fallback-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-1);
+    }
+
+    .fallback-desc {
+      font-size: 12px;
+      color: var(--ink-2);
+      margin: 2px 0 0;
+    }
+
+    .prompt-pre {
+      margin: 0;
+      padding: 12px;
+      border-radius: 6px;
+      background: var(--surface);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      line-height: 1.45;
+      color: var(--ink-2);
+      white-space: pre-wrap;
+      overflow-y: auto;
+      max-height: 195px;
+    }
+
+    .btn-copy {
+      align-self: flex-start;
+      border: none;
+      background: var(--ink-1);
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .btn-copy:hover {
+      opacity: 0.9;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header-card">
+      <div>
+        <div class="eyebrow">Frontend Babel · 10-Tier Vertical Biome Ascent</div>
+        <h1>M0 比例蓝图与 M1 洁净基线 / 2K 靶图审阅台</h1>
+        <p class="subtitle">基准画幅 1440×900 · ?clean=1 无 HUD 视口 · 风格：电影级建筑摄影写实（Carlo Scarpa 洞石 + 浅橡木 + 拉丝黄铜）</p>
+      </div>
+      <div class="kpi-strip">
+        <div class="kpi">
+          <div class="kpi-label">层高收拢</div>
+          <div class="kpi-value">13.5m → 10.5m</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">书墙加厚增高</div>
+          <div class="kpi-value">2.24m → 3.80m</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">垂直实空比</div>
+          <div class="kpi-value">16.6% → 36.2%</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">连接结构</div>
+          <div class="kpi-value">悬挑洞石连接桥</div>
+        </div>
+      </div>
+    </header>
+
+    <div class="section-head">
+      <h2 class="section-title">01 · M0 2D 工程比例蓝图（先锁尺度，未改核心 3D）</h2>
+      <span class="section-meta">design/proportions_blueprint.svg</span>
+    </div>
+    <div class="blueprint-card">
+      <img src="./proportions_blueprint.svg" alt="M0 Proportions Blueprint" />
+    </div>
+
+    <div class="section-head">
+      <h2 class="section-title">02 · M1 四机位基线截图 vs. 2K 建筑摄影目标靶图</h2>
+      <span class="section-meta">将 target_plates/&lt;id&gt;.png 放入目录后刷新页面即自动切换对比</span>
+    </div>
+
+    <div class="shot-list" id="shot-list"></div>
+  </div>
+
+  <script>
+    const SHOTS = [
+      {
+        id: '1f_hero',
+        title: '1F · Abyssal Seabed（深海海床）',
+        meta: 'cam: [0.28, 4.40, 12.60] · 暗场水下与焦散基准',
+        prompt: `Edit/transform the reference 3D viewport screenshot (1f_hero.png) into a 2K (16:9 widescreen) photorealistic Cinematic Architectural Photography target plate.
+
+1. Preserve the exact camera angle, composition, spiral staircase sweep from bottom-center curving up-right, and overall layout 1:1.
+2. Apply M0 Monumental Proportions: Upgrade the right-hand spiral bookcase into a monumental 3.8-meter tall, 3-tier quarter-sawn natural light oak bookcase with thick chamfered cornices, vertical brass hardware brackets, subtle warm recessed shelf lighting, and realistic bound books. Add cantilevered honed travertine stone bridges tying the spiral staircase cleanly to the bookcase and to a grounded travertine plinth supporting the detailed machined brass armillary sphere on the left (remove any purple plastic capsules/blobs).
+3. Biome & Materials (1F Abyssal Seabed): Deep abyssal turquoise-teal ocean (#092D3A) with a sunlit Snell's window and soft volumetric Tyndall light shafts descending from above; realistic refracted water caustics dancing across sculpted sandy seabed terraces and weathered sunken classical Carlo Scarpa-style travertine colonnade ruins half-buried naturally into the sand (no floating rocks), natural swaying kelp fronds, and physically grounded shadows.
+4. Zero plastic toy sheen, zero neon/cyberpunk purple glow, zero UI buttons or text overlays.`
+      },
+      {
+        id: '2f_hero',
+        title: '2F · Travertine Plaza（大地广场全景）',
+        meta: 'cam: [-12.64, 19.00, 5.01] · 日间洞石与投影基准',
+        prompt: `Edit/transform the reference 3D viewport screenshot (2f_hero.png) into a 2K (16:9 widescreen) photorealistic Cinematic Architectural Photography target plate.
+
+1. Preserve the exact camera angle, wide atrium framing, spiral staircase sweeping up-right, and spatial layout 1:1 (remove any floating blocky boxes hovering in the upper sky or replace upper background hints with soft atmospheric daylight depth).
+2. Apply M0 Monumental Proportions: Upgrade the spiral bookcase into a monumental 3.8-meter tall, 3-tier quarter-sawn natural light oak architectural bookcase with beveled cornices, brass structural brackets, warm recessed shelf wash, and varied linen-bound books. Add cantilevered honed travertine bridges tying the ivory travertine spiral staircase (with turned brushed brass handrail and balusters) directly to the bookcase and grounded stone specimen plinths holding intricate machined brass armillary spheres (no purple plastic blobs).
+3. Biome & Materials (2F Travertine Plaza): Warm architectural daylight (#E6E2D8), crisp soft directional sunlight casting realistic grounded shadows across a grand Carlo Scarpa honed porous travertine stone plaza with stepped plinths, finely detailed classical travertine colonnade pavilions grounded flush on the stone floor, and crisp tactile wood/stone/brass micro-detail.
+4. Zero plastic toy sheen, zero blurry depth-of-field smear, zero neon haze, zero UI overlays or text.`
+      },
+      {
+        id: '2f_closeup',
+        title: '2F · Bookcase & Material Proof（书带与材质特写）',
+        meta: 'cam: [3.84, 17.40, -3.80] · 木纹/石孔/倒角检验位',
+        prompt: `Edit/transform the reference 3D viewport screenshot (2f_closeup.png) into a 2K (16:9 widescreen) photorealistic Cinematic Architectural Photography target plate.
+
+1. Preserve the exact camera angle, diagonal sweep of the oak bookcase across the frame, and background travertine plaza with classical colonnade pavilions 1:1.
+2. Apply M0 Monumental Proportions & Tactile Material Proof: Upgrade the bookcase into a substantial, deeply detailed 3-tier quarter-sawn light oak bookcase with chamfered cornices, mortised vertical dividers, brushed brass brackets, subtle warm recessed shelf-wash strip lighting, and rich tactile cloth/linen/leather-bound books of varied heights, thicknesses, and subtle lean (with delicate drifting printed manuscript pages in warm sunlight). Add a cantilevered honed travertine connecting bridge/underside rib tying the bookcase into the plaza architecture.
+3. Upgrade the background travertine pavilions into finely carved Carlo Scarpa honed porous travertine stone with crisp architectural capitals, stepped bases, and grounded soft contact shadows on the travertine plaza floor below.
+4. Architectural documentary photography lighting with crisp micro-contrast, real wood grain, stone pores, and brushed brass speculars—zero plastic gloss, zero blur, zero UI overlays or text.`
+      },
+      {
+        id: '10f_hero',
+        title: '10F · Heaven Sanctuary（天堂圣殿穹顶）',
+        meta: 'cam: [0.60, 124.30, 8.20] · 穹顶藻井与柔光圣殿基准',
+        prompt: `Edit/transform the reference 3D viewport screenshot (10f_hero.png) into a 2K (16:9 widescreen) photorealistic Cinematic Architectural Photography target plate.
+
+1. Preserve the exact camera angle, monumental white rotunda symmetry, arched windows, ring of pedestals, central lectern/altar, and foreground curved brass handrail 1:1.
+2. Apply M0 Monumental Sanctuary Detailing: Transform the flat white dome into a breathtaking classical/modernist coffered ribbed white stone & Venetian plaster rotunda dome with crisp architectural ribs, recessed coffers, and triple luminous white-gold oculus rings overhead pouring soft natural volumetric daylight beams into the sanctuary.
+3. Materials & Grounding (10F Heaven Sanctuary): Honed cream-white travertine and matte Venetian plaster (#FFFFFF / #F6F5F0) with subtle porous stone texture, crisp architectural pilasters and chamfered arches, finely turned brushed brass railing in the foreground, a sculpted stone & light-oak central lectern, and the ring of carved stone pedestals topped with open/bound architectural codices and brass trim—all firmly grounded with soft ambient occlusion and natural daylight shadows (no washed-out flat white blowouts).
+4. Zero plastic toy sheen, zero neon/cyberpunk colors, zero UI overlays or text.`
+      }
+    ];
+
+    const listEl = document.getElementById('shot-list');
+
+    SHOTS.forEach((shot) => {
+      const card = document.createElement('section');
+      card.className = 'shot-card';
+
+      card.innerHTML = `
+        <div class="shot-header">
+          <div>
+            <span class="shot-id">${shot.id}</span>
+            <span class="shot-title">${shot.title}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span class="section-meta">${shot.meta}</span>
+            <span class="badge badge-ok" id="badge-${shot.id}">2K Target Loaded</span>
+          </div>
+        </div>
+        <div class="compare-grid">
+          <div>
+            <div class="pane-label">
+              <span>Current WebGL Baseline (?clean=1)</span>
+              <span>./baseline/${shot.id}.png</span>
+            </div>
+            <div class="frame">
+              <img src="./baseline/${shot.id}.png" alt="${shot.id} baseline" />
+            </div>
+          </div>
+          <div>
+            <div class="pane-label">
+              <span>2K Architectural Target Plate (M0 Proportions)</span>
+              <span>./target_plates/${shot.id}.png</span>
+            </div>
+            <div class="frame">
+              <img
+                id="target-img-${shot.id}"
+                src="./target_plates/${shot.id}.png"
+                alt="${shot.id} target plate"
+              />
+              <div class="fallback-box" id="fallback-${shot.id}">
+                <div>
+                  <div class="fallback-title">待生成 2K 靶图（服务端生图模型 503 临时缺容）</div>
+                  <p class="fallback-desc">请复制下方 Prompt 并附上 <code>baseline/${shot.id}.png</code> 生成后保存至 <code>design/target_plates/${shot.id}.png</code>，刷新本页即自动对比。</p>
+                </div>
+                <pre class="prompt-pre">${shot.prompt.replace(/</g, '&lt;')}</pre>
+                <button class="btn-copy" data-id="${shot.id}">Copy 2K Prompt</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      listEl.appendChild(card);
+
+      const img = card.querySelector(`#target-img-${shot.id}`);
+      const fallback = card.querySelector(`#fallback-${shot.id}`);
+      const badge = card.querySelector(`#badge-${shot.id}`);
+      img.addEventListener('error', () => {
+        img.style.display = 'none';
+        fallback.classList.add('visible');
+        badge.className = 'badge badge-wait';
+        badge.textContent = 'Awaiting 2K Plate';
+      });
+
+      const btn = card.querySelector('.btn-copy');
+      btn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(shot.prompt);
+          btn.textContent = 'Copied!';
+          setTimeout(() => { btn.textContent = 'Copy 2K Prompt'; }, 1500);
+        } catch {
+          btn.textContent = 'Copy Failed — Use PROMPTS.md';
+        }
+      });
+    });
+  </script>
+</body>
+</html>

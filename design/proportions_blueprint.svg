@@ -1,0 +1,330 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1100" width="1800" height="1100">
+  <defs>
+    <style>
+      .bg { fill: #F5F4F0; }
+      .panel { fill: #FFFFFF; stroke: #D4D4D8; stroke-width: 1.5; }
+      .grid-minor { stroke: #ECEAE4; stroke-width: 0.75; }
+      .grid-major { stroke: #E2DFD7; stroke-width: 1.2; }
+      .ink { fill: #18181B; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .ink-sans { fill: #18181B; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
+      .muted { fill: #52525B; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .faint { fill: #71717A; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .red-text { fill: #DC2626; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 700; }
+      .green-text { fill: #15803D; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 700; }
+      .dim-line { stroke: #DC2626; stroke-width: 1.4; fill: none; }
+      .dim-dash { stroke: #DC2626; stroke-width: 1.1; stroke-dasharray: 4 3; fill: none; }
+      .green-line { stroke: #15803D; stroke-width: 1.6; fill: none; }
+      .axis-line { stroke: #A1A1AA; stroke-width: 1; stroke-dasharray: 6 4; fill: none; }
+      .oak { fill: #CFAF87; stroke: #8C6E4A; stroke-width: 1.4; }
+      .oak-dark { fill: #B39066; stroke: #755836; stroke-width: 1.2; }
+      .trav { fill: #E7E4DC; stroke: #71717A; stroke-width: 1.4; }
+      .ivory { fill: #F6F5F0; stroke: #52525B; stroke-width: 1.2; }
+      .brass { fill: #C6A96C; stroke: #8A6F38; stroke-width: 1.3; }
+      .brass-stroke { stroke: #C6A96C; stroke-width: 2.2; fill: none; }
+      .void-hatch { fill: #F4F4F5; stroke: #D4D4D8; stroke-width: 1; }
+      .cam-cone { fill: rgba(220, 38, 38, 0.08); stroke: #DC2626; stroke-width: 1.4; stroke-dasharray: 5 3; }
+    </style>
+
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626" />
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#15803D" />
+    </marker>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#18181B" />
+    </marker>
+    <pattern id="hatch45" width="8" height="8" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#D4D4D8" stroke-width="1.2" />
+    </pattern>
+  </defs>
+
+  <!-- Gallery Paper Background -->
+  <rect class="bg" x="0" y="0" width="1800" height="1100" />
+
+  <!-- Top Header Strip -->
+  <rect x="28" y="20" width="1744" height="68" fill="#FFFFFF" stroke="#D4D4D8" stroke-width="1.5" />
+  <rect x="28" y="20" width="6" height="68" fill="#DC2626" />
+  <text x="52" y="48" class="ink" font-size="18" font-weight="700" letter-spacing="0.5">FRONTEND BABEL · 10-TIER VERTICAL BIOME LIBRARY — M0 ENGINEERING PROPORTIONS BLUEPRINT</text>
+  <text x="52" y="72" class="muted" font-size="12">SCALE: 1:100 PLAN/ELEVATION &amp; 1:25 SECTION (METRIC UNITS: METERS) · REGISTER: ARCHITECTURAL PHOTOGRAPHY (SCARPA TRAVERTINE + LIGHT OAK + BRUSHED BRASS)</text>
+  <text x="1500" y="48" class="red-text" font-size="13">SOLIDITY: 17% → 36.2%</text>
+  <text x="1500" y="70" class="ink" font-size="12">FH: 10.50m · WALL: 3.80m</text>
+
+  <!-- ====================================================================== -->
+  <!-- PANEL 01: TOP-DOWN PLAN (1:100, METERS)                                -->
+  <!-- ====================================================================== -->
+  <rect class="panel" x="28" y="106" width="854" height="580" />
+  <text x="48" y="134" class="ink" font-size="14" font-weight="700">01 · TOP-DOWN SPIRAL PLAN (1F–9F TYPICAL ORBIT · SCALE 1:100)</text>
+  <text x="48" y="152" class="muted" font-size="11">R_STAIR = 4.80m · R_SPECIMEN = 7.20m · R_RIBBON = 9.20m · R_OBSERVATORY = 11.20m</text>
+
+  <!-- Plan Metric Grid centered at (455, 405), scale: 1m = 21px -->
+  <g transform="translate(455, 405)">
+    <!-- Subtle meter grid (-14m..+14m) -->
+    <g opacity="0.7">
+      <circle r="100.8" fill="none" class="axis-line" /> <!-- r=4.8m -->
+      <circle r="151.2" fill="none" class="axis-line" /> <!-- r=7.2m -->
+      <circle r="193.2" fill="none" class="axis-line" /> <!-- r=9.2m -->
+      <circle r="235.2" fill="none" class="axis-line" /> <!-- r=11.2m -->
+      <line x1="-280" y1="0" x2="280" y2="0" class="axis-line" />
+      <line x1="0" y1="-260" x2="0" y2="260" class="axis-line" />
+    </g>
+
+    <!-- Outer Observatory Orbital Brass Ring (r=11.2m = 235.2px) -->
+    <circle r="235.2" fill="none" stroke="#C6A96C" stroke-width="1.6" stroke-dasharray="8 4" />
+
+    <!-- Thick Beveled Oak Bookcase Ribbon (r=9.2m => 193.2px, depth=0.95m => ~20px) -->
+    <circle r="193.2" fill="none" stroke="#CFAF87" stroke-width="20" opacity="0.88" />
+    <circle r="203.2" fill="none" stroke="#8C6E4A" stroke-width="1.5" />
+    <circle r="183.2" fill="none" stroke="#8C6E4A" stroke-width="1.5" />
+
+    <!-- Cantilevered Travertine Connecting Bridges tying stair (r=4.8) to specimen (r=7.2) to bookcase (r=9.2) at -55°, +65°, +185° -->
+    <g transform="rotate(-55)">
+      <rect x="108" y="-22" width="84" height="44" class="trav" />
+      <circle cx="151.2" cy="0" r="19" class="brass" opacity="0.85" />
+      <circle cx="151.2" cy="0" r="11" fill="#F6F5F0" stroke="#18181B" stroke-width="1.2" />
+      <text x="166" y="-28" class="ink" font-size="10" transform="rotate(55, 166, -28)">BAY-A (-55°)</text>
+    </g>
+    <g transform="rotate(65)">
+      <rect x="108" y="-22" width="84" height="44" class="trav" />
+      <circle cx="151.2" cy="0" r="19" class="brass" opacity="0.85" />
+      <circle cx="151.2" cy="0" r="11" fill="#F6F5F0" stroke="#18181B" stroke-width="1.2" />
+      <text x="168" y="34" class="ink" font-size="10" transform="rotate(-65, 168, 34)">BAY-B (+65°)</text>
+    </g>
+    <g transform="rotate(185)">
+      <rect x="108" y="-22" width="84" height="44" class="trav" />
+      <circle cx="151.2" cy="0" r="19" class="brass" opacity="0.85" />
+      <circle cx="151.2" cy="0" r="11" fill="#F6F5F0" stroke="#18181B" stroke-width="1.2" />
+      <text x="164" y="-30" class="ink" font-size="10" transform="rotate(-185, 164, -30)">BAY-C (+185°)</text>
+    </g>
+
+    <!-- Celestial Observatory Terrace at -125° (r=11.2m = 235.2px) -->
+    <g transform="rotate(-125)">
+      <path d="M 196 -28 L 258 -36 L 266 0 L 258 36 L 196 28 Z" class="trav" />
+      <circle cx="235.2" cy="0" r="13" class="brass" />
+      <text x="200" y="-44" class="ink" font-size="10" transform="rotate(125, 200, -44)">OBSERVATORY (-125°)</text>
+    </g>
+
+    <!-- Ivory Staircase Helix (r=4.8m => 100.8px, width=1.40m => 29.4px) -->
+    <circle r="100.8" fill="none" stroke="#E7E4DC" stroke-width="29.4" />
+    <circle r="115.5" fill="none" stroke="#52525B" stroke-width="1.4" />
+    <circle r="86.1" fill="none" stroke="#C6A96C" stroke-width="2.4" /> <!-- inner brass handrail -->
+
+    <!-- Central Void -->
+    <circle r="24" fill="url(#hatch45)" stroke="#A1A1AA" stroke-width="1" />
+    <text x="-19" y="4" class="faint" font-size="10">VOID</text>
+
+    <!-- M1 Camera Frustums -->
+    <!-- 2f_hero: looking across plaza & spiral -->
+    <polygon points="-248,145 -80,-35 20,75" class="cam-cone" />
+    <circle cx="-248" cy="145" r="5" fill="#DC2626" />
+    <text x="-315" y="165" class="red-text" font-size="10">CAM: 1f_hero / 2f_hero</text>
+
+    <!-- 2f_closeup: positioned near stair looking directly into oak bookcase & bridge -->
+    <polygon points="81,-80 186,-72 172,-12" class="cam-cone" />
+    <circle cx="81" cy="-80" r="5" fill="#DC2626" />
+    <text x="20" y="-92" class="red-text" font-size="10">CAM: 2f_closeup</text>
+
+    <!-- Radius Dimension Callouts -->
+    <line x1="0" y1="0" x2="100.8" y2="0" class="dim-line" marker-end="url(#arrow-red)" />
+    <text x="36" y="-6" class="red-text" font-size="10">r=4.80m</text>
+
+    <line x1="0" y1="24" x2="151.2" y2="24" class="dim-line" marker-end="url(#arrow-red)" />
+    <text x="64" y="38" class="red-text" font-size="10">r=7.20m (Bridge + Plinth)</text>
+
+    <line x1="0" y1="54" x2="193.2" y2="54" class="dim-line" marker-end="url(#arrow-red)" />
+    <text x="82" y="68" class="red-text" font-size="10">r=9.20m (Oak Bookcase)</text>
+
+    <line x1="0" y1="84" x2="235.2" y2="84" class="dim-line" marker-end="url(#arrow-red)" />
+    <text x="115" y="98" class="red-text" font-size="10">r=11.20m (Observatory)</text>
+  </g>
+
+  <!-- ====================================================================== -->
+  <!-- PANEL 02: LONGITUDINAL ELEVATION — OLD BASELINE VS M0 MONUMENTAL       -->
+  <!-- ====================================================================== -->
+  <rect class="panel" x="900" y="106" width="872" height="580" />
+  <text x="920" y="134" class="ink" font-size="14" font-weight="700">02 · LONGITUDINAL SECTION — OLD FLOATING RIBBON vs. M0 MONUMENTAL SPINE</text>
+  <text x="920" y="152" class="muted" font-size="11">SOLVING "THIN TOY RIBBON" &amp; DISCONNECTED FLOATING PROPS VIA SOLID-TO-VOID REBALANCING</text>
+
+  <!-- Left Half: BEFORE (Baseline Code) -->
+  <g transform="translate(930, 178)">
+    <rect x="0" y="0" width="388" height="484" fill="#FAFAFA" stroke="#E4E4E7" stroke-width="1" />
+    <text x="16" y="24" class="red-text" font-size="12">BEFORE (CURRENT BASELINE · 16.6% SOLID)</text>
+    <text x="16" y="42" class="faint" font-size="11">FH = 13.50m | Bookcase H = 2.24m | Gap = 11.26m</text>
+
+    <!-- Floor Datum Lines (1F=440, 2F=170, scale ~20px/m) -->
+    <line x1="20" y1="440" x2="368" y2="440" class="axis-line" />
+    <text x="20" y="456" class="faint" font-size="10">1F DATUM (0.0m)</text>
+    <line x1="20" y1="170" x2="368" y2="170" class="axis-line" />
+    <text x="20" y="164" class="faint" font-size="10">2F DATUM (+13.5m)</text>
+
+    <!-- Thin 2.24m bookcase on right (44.8px tall) -->
+    <rect x="280" y="395" width="16" height="45" class="oak" />
+    <rect x="280" y="125" width="16" height="45" class="oak" />
+
+    <!-- Disconnected thin stair on left -->
+    <rect x="120" y="432" width="44" height="8" class="ivory" />
+    <rect x="120" y="162" width="44" height="8" class="ivory" />
+
+    <!-- Floating specimen mid-air with no bridge -->
+    <circle cx="215" cy="378" r="14" fill="none" stroke="#7C3AED" stroke-width="1.6" stroke-dasharray="3 2" />
+    <text x="172" y="356" class="red-text" font-size="10">FLOATING GAP (4.1m)</text>
+
+    <!-- Vertical gap dimension -->
+    <line x1="322" y1="395" x2="322" y2="170" class="dim-line" marker-start="url(#arrow-red)" marker-end="url(#arrow-red)" />
+    <text x="234" y="286" class="red-text" font-size="11">83.4% EMPTY VOID</text>
+    <text x="234" y="302" class="red-text" font-size="10">(11.26m vertical gap)</text>
+  </g>
+
+  <!-- Right Half: AFTER M0 (Monumental Target) -->
+  <g transform="translate(1352, 178)">
+    <rect x="0" y="0" width="398" height="484" fill="#FAFAFA" stroke="#15803D" stroke-width="1.4" />
+    <text x="16" y="24" class="green-text" font-size="12">AFTER M0 (MONUMENTAL TARGET · 36.2% SOLID)</text>
+    <text x="16" y="42" class="muted" font-size="11">FH = 10.50m | Bookcase H = 3.80m | Bridges Tied</text>
+
+    <!-- Floor Datum Lines (1F=440, 2F=209 => 10.5m * 22px = 231px) -->
+    <line x1="20" y1="440" x2="378" y2="440" class="axis-line" />
+    <text x="20" y="456" class="ink" font-size="10">1F DATUM (0.0m)</text>
+    <line x1="20" y1="209" x2="378" y2="209" class="axis-line" />
+    <text x="20" y="201" class="ink" font-size="10">2F DATUM (+10.5m)</text>
+
+    <!-- 1F Thick 3.80m (83.6px) Monumental Bookcase + Cantilevered Bridge + Stair + Grounded Plinth -->
+    <rect x="278" y="356" width="24" height="84" class="oak" /> <!-- 3.80m wall -->
+    <rect x="274" y="352" width="30" height="6" class="oak-dark" /> <!-- beveled cornice -->
+    <rect x="116" y="426" width="162" height="14" class="trav" /> <!-- cantilevered stone bridge tying stair to wall -->
+    <rect x="116" y="398" width="2" height="28" class="brass" /> <!-- handrail post -->
+    <rect x="190" y="396" width="36" height="30" class="trav" /> <!-- grounded specimen plinth -->
+    <circle cx="208" cy="378" r="14" class="brass" fill-opacity="0.25" />
+
+    <!-- 2F Thick 3.80m Monumental Bookcase + Bridge + Plinth -->
+    <rect x="278" y="125" width="24" height="84" class="oak" />
+    <rect x="274" y="121" width="30" height="6" class="oak-dark" />
+    <rect x="116" y="195" width="162" height="14" class="trav" />
+    <rect x="190" y="165" width="36" height="30" class="trav" />
+    <circle cx="208" cy="147" r="14" class="brass" fill-opacity="0.25" />
+
+    <!-- Dimensions -->
+    <line x1="330" y1="356" x2="330" y2="440" class="green-line" marker-start="url(#arrow-green)" marker-end="url(#arrow-green)" />
+    <text x="338" y="402" class="green-text" font-size="10">3.80m</text>
+
+    <line x1="358" y1="209" x2="358" y2="440" class="dim-line" marker-start="url(#arrow-red)" marker-end="url(#arrow-red)" />
+    <text x="304" y="308" class="red-text" font-size="10">FH 10.50m</text>
+
+    <text x="122" y="472" class="green-text" font-size="10">CANTILEVERED BRIDGE TIED TO STAIR &amp; WALL</text>
+  </g>
+
+  <!-- ====================================================================== -->
+  <!-- PANEL 03: 1:25 ARCHITECTURAL DETAIL SECTION                            -->
+  <!-- ====================================================================== -->
+  <rect class="panel" x="28" y="704" width="940" height="368" />
+  <text x="48" y="732" class="ink" font-size="14" font-weight="700">03 · 1:25 DETAIL CROSS-SECTION — CHAMFERED OAK BOOKCASE + CANTILEVERED BRIDGE + TRAVERTINE STAIR</text>
+  <text x="48" y="750" class="muted" font-size="11">ANTI-PLASTIC &amp; ANTI-BOXINESS SPECIFICATION: ALL EDGES REQUIRE BEVEL/CHAMFER, HARDWARE BRACKETS &amp; VARIED BOOK MASSING</text>
+
+  <g transform="translate(80, 775)">
+    <!-- Stair Tread + Brass Handrail (Left) -->
+    <polygon points="20,220 150,220 150,234 26,234 20,228" class="trav" />
+    <text x="35" y="252" class="ink" font-size="10">STAIR TREAD 1.40m × 0.09m</text>
+    <!-- Handrail & Baluster -->
+    <rect x="28" y="140" width="5" height="80" class="brass" />
+    <circle cx="30.5" cy="136" r="6" class="brass" />
+    <text x="0" y="128" class="muted" font-size="10">RAIL H=0.98m</text>
+
+    <!-- Cantilevered Travertine Bridge + Brass Underside Rib (Middle) -->
+    <polygon points="150,220 510,220 510,242 185,242 150,234" class="trav" />
+    <polygon points="220,242 510,242 510,256 260,248" class="brass" />
+    <text x="275" y="212" class="ink" font-size="10">CANTILEVERED TRAVERTINE BRIDGE (SPAN 2.40m)</text>
+    <!-- Grounded Specimen Plinth -->
+    <rect x="280" y="168" width="90" height="52" class="trav" />
+    <rect x="276" y="162" width="98" height="6" class="brass" />
+    <circle cx="325" cy="126" r="24" fill="none" stroke="#C6A96C" stroke-width="3" />
+    <circle cx="325" cy="126" r="15" fill="none" stroke="#18181B" stroke-width="1.5" />
+    <text x="286" y="92" class="muted" font-size="10">ARMILLARY SPECIMEN</text>
+
+    <!-- Monumental 3.80m Oak Bookcase (Right) -->
+    <!-- Back wall + plinth + chamfered cornice (scale ~60px/m => 3.80m = 228px) -->
+    <rect x="510" y="14" width="66" height="228" class="oak" />
+    <polygon points="496,10 578,10 578,24 504,24" class="oak-dark" /> <!-- beveled cornice -->
+    <rect x="502" y="226" width="74" height="16" class="oak-dark" /> <!-- toe-kick plinth -->
+    <!-- 3 Shelf Levels -->
+    <rect x="506" y="78" width="66" height="8" class="oak-dark" />
+    <rect x="506" y="146" width="66" height="8" class="oak-dark" />
+    <!-- Recessed Warm Light Cove Indicator -->
+    <rect x="514" y="24" width="44" height="3" fill="#FDE68A" />
+    <rect x="514" y="86" width="44" height="3" fill="#FDE68A" />
+    <rect x="514" y="154" width="44" height="3" fill="#FDE68A" />
+    <!-- Varied Height Books -->
+    <rect x="516" y="42" width="7" height="36" fill="#E4E0D8" stroke="#52525B" stroke-width="0.8" />
+    <rect x="524" y="34" width="9" height="44" fill="#D6D1C7" stroke="#52525B" stroke-width="0.8" />
+    <rect x="534" y="46" width="6" height="32" fill="#F0EEE8" stroke="#52525B" stroke-width="0.8" />
+    <rect x="541" y="38" width="8" height="40" fill="#B89B72" stroke="#52525B" stroke-width="0.8" />
+
+    <rect x="516" y="106" width="8" height="40" fill="#D6D1C7" stroke="#52525B" stroke-width="0.8" />
+    <rect x="525" y="114" width="7" height="32" fill="#F0EEE8" stroke="#52525B" stroke-width="0.8" />
+    <rect x="533" y="102" width="9" height="44" fill="#E4E0D8" stroke="#52525B" stroke-width="0.8" />
+
+    <rect x="516" y="178" width="9" height="48" fill="#E4E0D8" stroke="#52525B" stroke-width="0.8" />
+    <rect x="526" y="186" width="7" height="40" fill="#B89B72" stroke="#52525B" stroke-width="0.8" />
+    <rect x="534" y="174" width="8" height="52" fill="#D6D1C7" stroke="#52525B" stroke-width="0.8" />
+
+    <!-- Dimension Annotations -->
+    <line x1="604" y1="10" x2="604" y2="242" class="dim-line" marker-start="url(#arrow-red)" marker-end="url(#arrow-red)" />
+    <text x="614" y="128" class="red-text" font-size="11">3.80m TOTAL HEIGHT</text>
+    <text x="614" y="144" class="muted" font-size="10">3 × 0.92m Clear Bays</text>
+    <text x="614" y="160" class="muted" font-size="10">+ 0.18m Bevel Cornice</text>
+    <text x="614" y="176" class="muted" font-size="10">+ 0.24m Plinth + Coves</text>
+    <text x="614" y="192" class="muted" font-size="10">+ 0.95m Shelf Depth</text>
+  </g>
+
+  <!-- ====================================================================== -->
+  <!-- PANEL 04: M1 DETERMINISTIC CAMERA PRESET MATRIX & SCALE AUDIT          -->
+  <!-- ====================================================================== -->
+  <rect class="panel" x="986" y="704" width="786" height="368" />
+  <text x="1006" y="732" class="ink" font-size="14" font-weight="700">04 · M1 CAMERA PRESET MATRIX (?clean=1 &amp; ?cam=..., 1440×900, FOV 46°)</text>
+  <text x="1006" y="750" class="muted" font-size="11">PIXEL-LOCKED DETERMINISTIC VIEWPORTS FOR BASELINE CAPTURE, 2K TARGET PLATES &amp; CRITIC DIFF</text>
+
+  <g transform="translate(1006, 774)">
+    <!-- Table Header -->
+    <rect x="0" y="0" width="746" height="30" fill="#F5F4F0" stroke="#D4D4D8" stroke-width="1" />
+    <text x="12" y="20" class="ink" font-size="11" font-weight="700">PRESET ID</text>
+    <text x="120" y="20" class="ink" font-size="11" font-weight="700">FLOOR / BIOME</text>
+    <text x="305" y="20" class="ink" font-size="11" font-weight="700">CAM POS [X, Y, Z]</text>
+    <text x="485" y="20" class="ink" font-size="11" font-weight="700">TARGET [X, Y, Z]</text>
+    <text x="645" y="20" class="ink" font-size="11" font-weight="700">PURPOSE</text>
+
+    <!-- Row 1 -->
+    <line x1="0" y1="74" x2="746" y2="74" stroke="#E4E4E7" stroke-width="1" />
+    <text x="12" y="56" class="red-text" font-size="11">1f_hero</text>
+    <text x="120" y="56" class="ink" font-size="11">1F · Abyssal Seabed</text>
+    <text x="305" y="56" class="muted" font-size="10.5">[0.28, 4.40, 12.60]</text>
+    <text x="485" y="56" class="muted" font-size="10.5">[0.00, 3.60, 0.00]</text>
+    <text x="645" y="56" class="muted" font-size="10.5">Dark Underwater</text>
+
+    <!-- Row 2 -->
+    <line x1="0" y1="118" x2="746" y2="118" stroke="#E4E4E7" stroke-width="1" />
+    <text x="12" y="100" class="red-text" font-size="11">2f_hero</text>
+    <text x="120" y="100" class="ink" font-size="11">2F · Travertine Plaza</text>
+    <text x="305" y="100" class="muted" font-size="10.5">[-12.64, 19.00, 5.01]</text>
+    <text x="485" y="100" class="muted" font-size="10.5">[0.00, 18.10, 0.00]</text>
+    <text x="645" y="100" class="muted" font-size="10.5">Daylight Anchor</text>
+
+    <!-- Row 3 -->
+    <line x1="0" y1="162" x2="746" y2="162" stroke="#E4E4E7" stroke-width="1" />
+    <text x="12" y="144" class="red-text" font-size="11">2f_closeup</text>
+    <text x="120" y="144" class="ink" font-size="11">2F · Spine &amp; Specimen</text>
+    <text x="305" y="144" class="muted" font-size="10.5">[3.84, 17.40, -3.80]</text>
+    <text x="485" y="144" class="muted" font-size="10.5">[8.58, 17.10, -1.92]</text>
+    <text x="645" y="144" class="muted" font-size="10.5">PBR &amp; Bevel Proof</text>
+
+    <!-- Row 4 -->
+    <line x1="0" y1="206" x2="746" y2="206" stroke="#E4E4E7" stroke-width="1" />
+    <text x="12" y="188" class="red-text" font-size="11">10f_hero</text>
+    <text x="120" y="188" class="ink" font-size="11">10F · Heaven Sanctuary</text>
+    <text x="305" y="188" class="muted" font-size="10.5">[0.60, 124.30, 8.20]</text>
+    <text x="485" y="188" class="muted" font-size="10.5">[0.00, 125.90, -1.20]</text>
+    <text x="645" y="188" class="muted" font-size="10.5">Zenith Dome</text>
+
+    <!-- Summary Note Box -->
+    <rect x="0" y="220" width="746" height="58" fill="#F5F4F0" stroke="#D4D4D8" stroke-width="1" />
+    <text x="14" y="242" class="ink" font-size="11" font-weight="700">M0 → M1 HANDOFF RULE:</text>
+    <text x="14" y="262" class="muted" font-size="10.5">Current baseline 3D geometry remains untouched during M0/M1. Target Plates retain ?cam= framing while upgrading to M0 3.80m oak bookcase &amp; bridges.</text>
+  </g>
+</svg>

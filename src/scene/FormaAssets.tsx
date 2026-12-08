@@ -1,0 +1,254 @@
+import { useMemo } from 'react';
+import * as THREE from 'three';
+import { useGLTF } from '@react-three/drei';
+import { getProceduralPBRSuite } from './pbrTextures';
+
+export const FORMA_MODEL_PATHS = {
+  sanctuaryDome: '/models/heaven_sanctuary_dome.glb',
+  specimenA: '/models/armillary_specimen_a.glb',
+  specimenB: '/models/armillary_specimen_b.glb',
+  specimenC: '/models/armillary_specimen_c.glb',
+  observatory: '/models/celestial_observatory.glb',
+  pavilion: '/models/travertine_pavilion.glb',
+  satellite: '/models/orbital_satellite.glb',
+} as const;
+
+Object.values(FORMA_MODEL_PATHS).forEach((path) => {
+  useGLTF.preload(path);
+});
+
+export interface EnhancedGLTFOptions {
+  /** Optional subtle color tint multiplied onto stone/wood surfaces (e.g. underwater patina). */
+  tintHex?: string;
+}
+
+/**
+ * Generates clean triplanar box-projected UV coordinates for CAD GLB meshes
+ * that were exported without TEXCOORD_0 so multi-channel PBR maps tile naturally.
+ */
+function ensureBoxProjectedUVs(
+  geometry: THREE.BufferGeometry,
+  uvScale = 0.42,
+  force = false
+): THREE.BufferGeometry {
+  if (geometry.attributes.uv && !force) return geometry;
+  const pos = geometry.attributes.position;
+  if (!pos) return geometry;
+
+  const cloned = geometry.clone();
+  if (!cloned.attributes.normal) {
+    cloned.computeVertexNormals();
+  }
+  const norm = cloned.attributes.normal;
+  const count = pos.count;
+  const uvs = new Float32Array(count * 2);
+
+  for (let i = 0; i < count; i++) {
+    const px = pos.getX(i);
+    const py = pos.getY(i);
+    const pz = pos.getZ(i);
+    const nx = Math.abs(norm.getX(i));
+    const ny = Math.abs(norm.getY(i));
+    const nz = Math.abs(norm.getZ(i));
+
+    let u = 0;
+    let v = 0;
+    if (ny >= nx && ny >= nz) {
+      u = px * uvScale;
+      v = pz * uvScale;
+    } else if (nx >= ny && nx >= nz) {
+      u = pz * uvScale;
+      v = py * uvScale;
+    } else {
+      u = px * uvScale;
+      v = py * uvScale;
+    }
+    uvs[i * 2] = u;
+    uvs[i * 2 + 1] = v;
+  }
+
+  cloned.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  return cloned;
+}
+
+export function useEnhancedGLTF(url: string, options?: EnhancedGLTFOptions): THREE.Group {
+  const { scene } = useGLTF(url);
+  const pbr = useMemo(() => getProceduralPBRSuite(), []);
+  const tintHex = options?.tintHex;
+
+  const isSanctuaryDome = url.includes('heaven_sanctuary_dome');
+
+  return useMemo(() => {
+    const cloned = scene.clone(true);
+    const tint = tintHex ? new THREE.Color(tintHex) : null;
+
+    cloned.traverse((obj) => {
+      if (!(obj instanceof THREE.Mesh)) return;
+      const srcMat = obj.material;
+      if (!srcMat) return;
+
+      // Force seam-free triplanar UVs (0.72 on hero pedestals/pavilions for crisp travertine veins; 0.36 on sanctuary dome)
+      obj.geometry = ensureBoxProjectedUVs(obj.geometry, isSanctuaryDome ? 0.36 : 0.72, true);
+      const nodeName = (obj.name || '').toLowerCase();
+      let isDomeRoof = isSanctuaryDome && nodeName.includes('dome_shell');
+      let suppressSanctuaryWallShadow =
+        isSanctuaryDome &&
+        (nodeName.includes('balustrade') || nodeName.includes('dome_shell') || nodeName.includes('drum_wall'));
+
+      let isTransparentOrGlow = false;
+      const mats = Array.isArray(srcMat) ? srcMat : [srcMat];
+      const clonedMats = mats.map((m) => {
+        const mat = m.clone();
+        if (mat instanceof THREE.MeshStandardMaterial) {
+          const name = (mat.name || '').toLowerCase();
+
+          if (name.includes('oculus_glow')) {
+            mat.emissiveIntensity = 1.35;
+            mat.toneMapped = false;
+            isTransparentOrGlow = true;
+          } else if (
+            name.includes('quartz') ||
+            name.includes('glass') ||
+            name.includes('lens')
+          ) {
+            mat.color.set('#FFFDF5');
+            mat.emissive.set('#FFE8B8');
+            mat.emissiveIntensity = 0.22;
+            mat.roughness = 0.03;
+            mat.metalness = 0.35;
+            mat.transparent = true;
+            mat.opacity = 0.28;
+            mat.depthWrite = false;
+            mat.envMapIntensity = 3.5;
+            isTransparentOrGlow = true;
+          } else if (
+            nodeName.includes('lectern_oak') ||
+            name.includes('oak') ||
+            name.includes('wood')
+          ) {
+            const isSanctuaryOak =
+              isSanctuaryDome && (nodeName.includes('lectern_oak') || name.includes('oak_lectern'));
+            mat.map = pbr.oakAlbedo;
+            mat.normalMap = pbr.oakNormal;
+            mat.normalScale = new THREE.Vector2(isSanctuaryDome ? 0.55 : 0.85, isSanctuaryDome ? 0.55 : 0.85);
+            mat.roughnessMap = pbr.oakRoughness;
+            mat.roughness = isSanctuaryOak ? 0.78 : 0.86;
+            mat.metalness = 0.04;
+            mat.envMapIntensity = isSanctuaryOak ? 0.55 : 0.68;
+            mat.color.set(isSanctuaryOak ? '#8B6239' : '#FFFFFF');
+          } else if (
+            name.includes('travertine') ||
+            name.includes('marble') ||
+            name.includes('alabaster') ||
+            name.includes('rotunda_floor')
+          ) {
+            mat.map = pbr.travertineAlbedo;
+            mat.normalMap = pbr.travertineNormal;
+            mat.normalScale = new THREE.Vector2(isSanctuaryDome ? 0.18 : 0.26, isSanctuaryDome ? 0.18 : 0.26);
+            mat.roughnessMap = pbr.travertineRoughness;
+            mat.roughness = 1.0;
+            mat.metalness = 0.02;
+            mat.envMapIntensity = 0.55;
+            // Ground 10F sanctuary rotunda floor so cast shadows read crisply without clipping to #FFFFFF
+            if (isSanctuaryDome && (name.includes('rotunda_floor') || name.includes('travertine_floor'))) {
+              mat.normalScale = new THREE.Vector2(0.28, 0.28);
+              mat.color.set('#DFD8CA');
+            } else if (
+              isSanctuaryDome &&
+              (nodeName.includes('pedestal') ||
+                nodeName.includes('lectern_dais') ||
+                nodeName.includes('lectern_pillar'))
+            ) {
+              mat.map = pbr.travertineAlbedo;
+              mat.normalMap = pbr.travertineNormal;
+              mat.normalScale = new THREE.Vector2(0.42, 0.42);
+              mat.roughnessMap = pbr.travertineRoughness;
+              mat.roughness = 0.90;
+              mat.color.set('#F0EAE0');
+            } else if (isSanctuaryDome && name.includes('travertine')) {
+              // Keep sanctuary ribs, coffers & drum stonework luminous honed limestone
+              mat.map = null;
+              mat.normalMap = pbr.plasterNormal;
+              mat.normalScale = new THREE.Vector2(0.07, 0.07);
+              mat.roughnessMap = pbr.plasterRoughness;
+              mat.roughness = 0.88;
+              mat.color.set(
+                nodeName.includes('dome_ribs') || nodeName.includes('dome_coffer')
+                  ? '#FAF7F0'
+                  : '#EFE9DE'
+              );
+            } else {
+              // Apply full porous Roman travertine uniformly across upper specimen pedestal tiers
+              mat.normalScale = new THREE.Vector2(0.68, 0.68);
+              mat.roughness = 0.94;
+              mat.color.set('#EAE3D5');
+            }
+          } else if (
+            name.includes('plaster') ||
+            name.includes('ivory') ||
+            name.includes('ceramic')
+          ) {
+            if (name.includes('plaster_dome')) isDomeRoof = true;
+            if (isDomeRoof) mat.side = THREE.DoubleSide;
+            const isDrumWall = isSanctuaryDome && nodeName.includes('drum_wall');
+            mat.map = isDrumWall ? pbr.travertineAlbedo : isSanctuaryDome ? null : pbr.plasterAlbedo;
+            mat.normalMap = pbr.plasterNormal;
+            mat.normalScale = new THREE.Vector2(
+              isDrumWall ? 0.30 : isDomeRoof ? 0.24 : isSanctuaryDome ? 0.14 : 0.45,
+              isDrumWall ? 0.30 : isDomeRoof ? 0.24 : isSanctuaryDome ? 0.14 : 0.45
+            );
+            mat.roughnessMap = pbr.plasterRoughness;
+            mat.roughness = isSanctuaryDome ? 0.88 : 1.0;
+            mat.metalness = 0.0;
+            mat.envMapIntensity = 0.46;
+            mat.color.setHex(
+              isDomeRoof ? 0xcabfaa : isDrumWall ? 0xf2ede3 : isSanctuaryDome ? 0xf6f3ec : 0xffffff
+            );
+          } else if (name.includes('brass') || name.includes('gold')) {
+            // Omit directional albedo/normal UV streaking on sanctuary cylindrical brass collars & handrails
+            mat.map = isSanctuaryDome ? null : pbr.brassAlbedo;
+            mat.normalMap = isSanctuaryDome ? null : pbr.brassNormal;
+            mat.normalScale = new THREE.Vector2(0.68, 0.68);
+            mat.roughnessMap = pbr.brassRoughness;
+            mat.roughness = isSanctuaryDome ? 0.28 : 0.92;
+            mat.metalness = isSanctuaryDome ? 0.88 : 0.90;
+            mat.envMapIntensity = 1.25;
+            mat.color.set(isSanctuaryDome ? '#C9A255' : '#FFFFFF');
+          } else if (
+            name.includes('basalt') ||
+            name.includes('slate') ||
+            name.includes('lunar')
+          ) {
+            mat.map = pbr.basaltAlbedo;
+            mat.normalMap = pbr.basaltNormal;
+            mat.normalScale = new THREE.Vector2(0.95, 0.95);
+            mat.roughnessMap = pbr.basaltRoughness;
+            mat.roughness = 1.0;
+            mat.metalness = name.includes('solar') ? 0.35 : 0.05;
+            mat.envMapIntensity = 0.55;
+            mat.color.setHex(name.includes('solar') ? 0x6f849c : 0xffffff);
+          } else if (name.includes('codex_pages') || name.includes('paper')) {
+            mat.map = pbr.printedPageAlbedo;
+            mat.roughnessMap = pbr.plasterRoughness;
+            mat.roughness = 1.0;
+            mat.metalness = 0.0;
+            mat.color.setHex(0xffffff);
+          }
+
+          if (tint && !name.includes('oculus_glow')) {
+            mat.color.lerp(tint, 0.58);
+          }
+
+          mat.needsUpdate = true;
+        }
+        return mat;
+      });
+
+      obj.castShadow = !isTransparentOrGlow && !isDomeRoof && !suppressSanctuaryWallShadow;
+      obj.receiveShadow = !isTransparentOrGlow;
+      obj.material = Array.isArray(srcMat) ? clonedMats : clonedMats[0];
+    });
+
+    return cloned;
+  }, [scene, pbr, tintHex, isSanctuaryDome]);
+}

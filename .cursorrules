@@ -1,0 +1,40 @@
+# Frontend Babel (Cosmic 10-Tier Edition) — Visual Constitution & R3F Engineering Rules
+
+## 1. Core Aesthetic Lock: 10-Tier Vertical Biomes × Nocturnal Cosmic Library × Swiss Whiteprint
+This project is a 3D spatial frontend design textbook and dictionary set inside an ethereal, wall-less 10-tier vertical cosmic spiral library ascending from the abyssal seabed to a pure-white 10F celestial sanctuary.
+
+- **10-Tier Vertical Biome Elevation Curve (`1F` → `10F`):** Interpolate `scene.background`, `scene.fog`, lighting color/intensity, and star/stardust visibility continuously in `useFrame` from camera altitude `Y` (zero `setState` in `useFrame`):
+  - `1F` Abyssal Seabed (`#1B4D5C`), `2F` Travertine Ground (`#E6E2D8`), `3F` High-Rise Skyline (`#DCE4EC`), `4F` Troposphere Clouds (`#8FAEC9`), `5F` Stratosphere Horizon (`#14233C`), `6F–9F` Deep Space (`#0E1013`), `10F` Heaven Sanctuary (`#FFFFFF`).
+  - Maintain "07 Zero-Noise Matte Clay × 08 Daylight Whiteprint" materiality throughout; NEVER use neon purple, electric cyan, magenta grids, or sci-fi HUD clutter.
+- **Gravitational Book Ribbons & Ivory Spiral Stairs:** Replace heavy enclosing walls with sweeping weightless light-oak bookshelf ribbons (`#CFAF87`, `roughness: 0.78`) and pure matte ivory spiral steps (`#F6F5F0`, `roughness: 0.90`) spiraling upward through 9 learning orbits (`1F`–`9F`) to the `10F` zenith oculus.
+- **Astronomical Whiteprint Linework:** Brushed-brass astrolabe rings (`#C6A96C`), crisp pale-gray/charcoal orbital lines, and restrained Drafting Red (`#DC2626`) / Forest Green (`#15803D`) calibration ticks frame the floating specimens.
+- **Strict Anti-AI-Slop Prohibition:** NEVER use colorful Emojis (`🧠`, `📚`, `⚠️`, `✨`, `🚀`) anywhere in the 3D scene or 2D UI shell. Use monospace printed indices (`01`–`27`) and `stroke-width="1.5"` monochrome linear SVGs.
+
+## 2. 3D Scene Material & Lighting Tokens
+All 3D components MUST import tokens from `src/scene/visualTokens.ts`.
+
+- **Space Backdrop:** `<color attach="background" args={['#0E1013']} />` + `<fogExp2 attach="fog" args={['#0E1013', 0.014]} />`.
+- **Environment & Key Light:** Low-contrast warm studio/overcast HDRI (`environmentIntensity: 0.55`) + strong warm-white zenith directional/point light (`#FFF8EB`) pouring down from the `10F` celestial oculus so lower tiers (`1F`–`3F`) feel grounded in twilight shadow while upper tiers (`7F`–`10F`) glow with luminous clarity.
+- **Selective Bloom Only:** Use `@react-three/postprocessing` `<Bloom luminanceThreshold={1.1} mipmapBlur intensity={0.45} />` so ONLY the `10F` zenith oculus (`emissiveIntensity > 1.1`) and calibrated light slits bloom softly. Book ribbons and UI elements must never bloom.
+- **Dictionary Book Spines (Default Unhovered):** Desaturated neutral paper palette (`#F0EEE8`, `#E4E0D8`, `#D6D1C7`, `#EAE7DF`) via `InstancedMesh` `setColorAt`.
+- **AI Slop Containment Rule (Strict Exception):** Glossy cyber purple-blue shards (`#7C3AED` / `#3B82F6`) and bloated misaligned capsules are ONLY permitted inside an uncalibrated `CosmicSpecimen`'s `slopGroup` as deliberate negative examples, vanishing smoothly (`scale -> 0`) upon calibration.
+
+## 3. Spatial Component Contracts (10-Tier Cosmic Architecture)
+- **9 Learning Orbits (`1F`–`9F`) + `10F` Celestial Sanctuary:**
+  - Each orbit (`1F`–`9F`) hosts 3 radial specimen stations (`-55° / +65° / +185°`, total **27 stations**), 8 interactive pull-out dictionary books along the oak ribbon (total **72 books**), and 1 `-125°` celestial observatory platform (total **9 auditoriums**).
+  - **`10F` Celestial Sanctuary:** Three concentric luminous white-gold oculus rings, a custom Fresnel volumetric light cone shader, a central oak/ivory codex lectern, and **27 radial pedestal slots** (`13.33°` spacing) where calibrated stations materialize as ivory + forest-green hardcover volumes.
+- **Dual-Mode Spiral Rail Navigation:**
+  - Default scroll/arrow movement glides smoothly along the central spiral `CatmullRomCurve3` while permitting free orbital camera look-around.
+  - Right-edge vertical altitude ruler (`10F` → `1F`) and `Cmd+K` Spotlight trigger smooth 1.2s curved flights to any specimen, book, or observatory.
+
+## 4. 2D UI Shell (Braun Hardware × Swiss Print Grid)
+- **Floating Daylight Instrument Contrast:** While 3D space is dark obsidian (`#0E1013`), opening a specimen console, book drawer, observatory quiz, or `10F` codex exporter slides in the crisp gallery-paper (`#F5F4F0`) & pure-white (`#FFFFFF`) Braun hardware shell with `1px border-zinc-200` / `divide-y` hairlines (zero Card-in-Card nesting).
+- **Typography & Ink Hierarchy:** Primary `#18181B` / Secondary `#52525B` / Muted `#A1A1AA` (readable metadata WCAG AA >= 4.5:1), `tabular-nums` on all metrics, `max-w-prose` on prose.
+- **Strict Accent Budget:** Drafting Red `#DC2626` (<5% screen area) + Forest Green `#15803D`.
+- **X-Ray Overlay Iron Law:** All red rulers, F-pattern axes, and spacing brackets MUST live in external margin slots (`-left-8` / `-right-24`), never overlapping body text strokes.
+
+## 5. R3F 60fps Performance Redlines (10-Tier Scale)
+- NEVER call React `setState` inside `useFrame`. Mutate Three.js `ref` transforms/materials directly and read transient state via `useLibraryStore.getState()`.
+- **Orbit Distance Culling:** In `useFrame`, only run per-frame morph/hover lerps for specimens and books within `Math.abs(itemFloorIndex - currentFloorIndex) <= 2`. Distant tiers remain idle.
+- Batch all static book spines, drifting paper pages (`350` instances), and orbital ticks using `InstancedMesh`.
+- Redraw any `CanvasTexture` strictly on state change; NEVER set `texture.needsUpdate = true` per frame.
