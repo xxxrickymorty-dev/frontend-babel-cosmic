@@ -942,7 +942,7 @@
           id: "round18",
           label: "Round 18 (Swarm +2.0 跃升)",
           status: "failed",
-          notes: "Swarm round18：综合分 7.9/10（较 round17 5.9 大幅跃升 +2.0；材质 7.6 / 几何 7.4 / 接地阴影 7.5 / 氛围构图 7.6 / UI 9.2）。门禁全绿（build 0 错 / console·page·404 全 0 / clean=0 / debug 默认隐藏，均帧 42.9→43.5）。距 9.0 仅差 1.1 分，详见 rounds/round18/review.md。",
+          notes: "Swarm round18：综合分 7.9/10（较 round17 5.9 大幅跃升 +2.0；材质 7.6 / 几何 7.4 / 接地阴影 7.5 / 氛围构图 7.6 / UI 9.2）。门禁全绿（build 0 错 / console·page·404 全 0 / clean=0 / debug 默认隐藏，均帧 42.9→43.5）。距 9.0 仅差 1.1 分；review.md 未单列各机位独立分，故此处暂填综合分 7.9。详见 rounds/round18/review.md。",
           images: {
             "1f_hero": "./rounds/round18/1f_hero.png",
             "2f_hero": "./rounds/round18/2f_hero.png",
@@ -950,27 +950,28 @@
             "10f_hero": "./rounds/round18/10f_hero.png"
           },
           criticScores: {
-            "1f_hero": 7.6,
-            "2f_hero": 8.0,
-            "2f_closeup": 7.8,
-            "10f_hero": 7.8
+            "1f_hero": 7.9,
+            "2f_hero": 7.9,
+            "2f_closeup": 7.9,
+            "10f_hero": 7.9
           },
           defects: {
             "1f_hero": [
-              "上半海水仍略亮青浅，加强深海透光反差",
-              "丁达尔光柱左缘硬横切，左下低模气泡突兀"
+              "顶部海水透光仍略偏亮青（距靶图深邃暗蓝海渊有差距）",
+              "左上角 2F 展台/悬臂底面呈现偏暖木棕色而非洞石",
+              "左侧丁达尔光束上沿有生硬水平切边；左下角单个半透明低模气泡突兀"
             ],
             "2f_hero": [
-              "中央地面黄铜环爆出白亮光弧（检查 roughness*roughnessMap 连乘与 Z-fighting）",
-              "2F 天空偏苍白灰蓝，补暖晴梯度"
+              "中央地面内嵌黄铜圆环出现刺眼霓虹白亮弧（甚至 2f_wireframe 下也可见高光白线）",
+              "远空略显灰白平淡"
             ],
             "2f_closeup": [
-              "书脊横向铜带过粗过宽像钉书夹，收窄贴合书脊",
-              "微抬黄铜托架 roughness 去高光火萤"
+              "书脊凸出铜带太厚太宽像棕色钉书夹",
+              "隔板黄铜托架触发白光火萤"
             ],
             "10f_hero": [
-              "穹顶藻井框偏小像漂浮贴纸且底排穿进环梁露锯齿白齿",
-              "软化黑铁窗棂对比"
+              "穹顶 48 枚藻井盒框尺寸偏小像漂浮贴纸，最底排穿进水平环梁露锯齿白齿",
+              "拱窗黑铁窗棂对比偏硬"
             ]
           }
         },
@@ -978,7 +979,7 @@
           id: "round19",
           label: "Round 19 (Swarm 8.6 / 距9.0差0.4)",
           status: "failed",
-          notes: "Swarm round19：综合分 8.6/10（+0.7 vs round18 的 7.9；材质 8.5 / 几何 8.3 / 接地阴影 8.3 / 氛围构图 8.4 / UI 9.3）。门禁全绿（build 0 错 / console·page·404 全 0 / clean=0 / debug 默认隐藏，均帧 42.5）。2f_hero/2f_closeup/7f_hero 已达 9.0+，详见 rounds/round19/review.md。",
+          notes: "Swarm round19：综合分 8.6/10（+0.7 vs round18 的 7.9；材质 8.5 / 几何 8.3 / 接地阴影 8.3 / 氛围构图 8.4 / UI 9.3）。门禁全绿（build 0 错 / console·page·404 全 0 / clean=0 / debug 默认隐藏，均帧 42.5）。review.md 未单列各机位独立分（文字标注 2f_hero/2f_closeup/7f_hero 已达 9.0+），故此处均填综合分 8.6。详见 rounds/round19/review.md。",
           images: {
             "1f_hero": "./rounds/round19/1f_hero.png",
             "2f_hero": "./rounds/round19/2f_hero.png",
@@ -986,24 +987,58 @@
             "10f_hero": "./rounds/round19/10f_hero.png"
           },
           criticScores: {
-            "1f_hero": 8.2,
-            "2f_hero": 9.1,
-            "2f_closeup": 9.2,
+            "1f_hero": 8.6,
+            "2f_hero": 8.6,
+            "2f_closeup": 8.6,
             "10f_hero": 8.6
           },
           defects: {
             "1f_hero": [
-              "左上 2F 展台底面仍呈木棕色纹路，需排查 travertine 绑定",
-              "柔化左侧丁达尔光束边缘并压深顶部海水"
+              "顶部海水底色仍略亮青，需略压深突出中央明亮 Snell 光柱",
+              "左上角圆弧形 2F 展台底面仍呈暖棕木色并隐约带同心环纹（而非浅洞石）",
+              "中左丁达尔光柱边缘仍略硬"
             ],
             "2f_hero": [
-              "已达标（地面黄铜环白亮光弧已彻底根治，暖晴日光层次自然）"
+              "review.md 标注已达 9.0+ 基准（地面黄铜环刺眼白弧彻底消除，温润晴空天际自然通透）"
             ],
             "2f_closeup": [
-              "已达标（博物馆级浅橡木/拉丝黄铜/贴合烫金书脊腰封）"
+              "review.md 标注已达 9.0+ 基准（贴合烫金书脊与缎面黄铜托架、CC0 橡木纹理与拉丝黄铜浑天仪质感极佳）"
             ],
             "10f_hero": [
-              "补齐紧贴白金天窗的最顶第 4 排藻井"
+              "下 3 排藻井严丝合缝，仅紧贴白金天窗的第 4 排顶圈仍为空白光板"
+            ]
+          }
+        },
+        {
+          id: "round20",
+          label: "Round 20 (复核更正 8.4)",
+          status: "failed",
+          notes: "Swarm round20（Coordinator 抽查后复核更正）：综合分 8.4/10（撤销初评 9.0；材质 8.4 / 几何 8.0 / 接地阴影 7.6 / 氛围构图 8.4 / UI 9.4）。门禁全绿（build 0 错 / console·page·404 全 0 / clean=0 / debug 默认隐藏，均帧 41.3）。review.md 未单列各机位独立分，故此处均填综合分 8.4。详见 rounds/round20/review.md。",
+          images: {
+            "1f_hero": "./rounds/round20/1f_hero.png",
+            "2f_hero": "./rounds/round20/2f_hero.png",
+            "2f_closeup": "./rounds/round20/2f_closeup.png",
+            "10f_hero": "./rounds/round20/10f_hero.png"
+          },
+          criticScores: {
+            "1f_hero": 8.4,
+            "2f_hero": 8.4,
+            "2f_closeup": 8.4,
+            "10f_hero": 8.4
+          },
+          defects: {
+            "1f_hero": [
+              "左上角 2F 展台底盘与斜托臂仍明显呈暖肉粉/木棕色（非冷白洞石）",
+              "左侧垂直丁达尔光束上沿有笔直水平硬切边"
+            ],
+            "2f_hero": [
+              "地面黄铜环眩光已根治，晴空与阴影达标"
+            ],
+            "2f_closeup": [
+              "真实 CC0 橡木/洞石/拉丝黄铜/贴合烫金书脊达标"
+            ],
+            "10f_hero": [
+              "第 4 排顶藻井嵌入穹顶曲面只露短白横杠（穿模不闭合）"
             ]
           }
         }
