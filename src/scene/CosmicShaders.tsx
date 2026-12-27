@@ -163,10 +163,10 @@ export function createUnderwaterCausticsMaterial(): THREE.ShaderMaterial {
         vec3 dispersed = vec3(rC * 0.88, gC * 1.0, bC * 1.12) * uColor;
         float dist = length(vUv - 0.5) * 2.0;
         float radialFade = 1.0 - smoothstep(0.45, 0.96, dist);
-        // Attenuate caustics deeply inside staircase cast-shadow zones so floor shadows stay grounded
-        float stairShadow = 1.0 - 0.94 * exp(-pow((dist - 0.16) / 0.12, 2.0));
+        // Attenuate caustics gently inside staircase cast-shadow zones without flat dark cutouts
+        float stairShadow = 1.0 - 0.38 * exp(-pow((dist - 0.16) / 0.14, 2.0));
         float shimmer = 0.88 + 0.12 * sin(uTime * 1.45 + vUv.x * 24.0 - vUv.y * 18.0);
-        float alpha = ((rC + gC + bC) * 0.333) * radialFade * stairShadow * shimmer * 0.16;
+        float alpha = ((rC + gC + bC) * 0.333) * radialFade * stairShadow * shimmer * 0.24;
         gl_FragColor = vec4(dispersed, alpha);
       }
     `,
@@ -182,8 +182,8 @@ export function createOceanSurfaceMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
       uTime: { value: 0 },
-      uDeep: { value: new THREE.Color('#1E6A7D') },
-      uBright: { value: new THREE.Color('#72D8E6') },
+      uDeep: { value: new THREE.Color('#072836') },
+      uBright: { value: new THREE.Color('#5ECBE0') },
     },
     vertexShader: /* glsl */ `
       uniform float uTime;
@@ -204,11 +204,11 @@ export function createOceanSurfaceMaterial(): THREE.ShaderMaterial {
         vec2 c = vUv - 0.5;
         float d = length(c) * 2.0;
         float ripple = 0.5 + 0.5 * sin(d * 24.0 - uTime * 1.25 + sin(c.x * 11.0));
-        float snell = exp(-d * d * 3.2) * 0.68;
-        float midGlow = exp(-d * d * 1.15) * 0.28;
-        float ring = exp(-pow((d - 0.30) * 7.5, 2.0)) * 0.12;
+        float snell = exp(-d * d * 7.8) * 0.80;
+        float midGlow = exp(-d * d * 2.2) * 0.24;
+        float ring = exp(-pow((d - 0.24) * 9.0, 2.0)) * 0.14;
         vec3 col = mix(uDeep, uBright, clamp(snell + midGlow + ring + ripple * 0.04, 0.0, 1.0));
-        float alpha = (0.95 + snell * 0.04 + ripple * 0.01) * (1.0 - smoothstep(0.76, 1.0, d));
+        float alpha = (0.94 + snell * 0.05 + ripple * 0.01) * (1.0 - smoothstep(0.76, 1.0, d));
         gl_FragColor = vec4(col, alpha);
       }
     `,
@@ -237,10 +237,10 @@ export function createMistDeckMaterial(): THREE.ShaderMaterial {
       void main() {
         vec2 c = (vUv - 0.5) * 2.0;
         float r = length(c);
-        float innerCut = smoothstep(0.32, 0.46, r);
-        float outerFade = 1.0 - smoothstep(0.68, 1.0, r);
-        float wisp = 0.82 + 0.18 * sin(c.x * 9.0 + c.y * 7.0);
-        gl_FragColor = vec4(uColor, innerCut * outerFade * wisp * 0.44);
+        float innerCut = smoothstep(0.28, 0.48, r);
+        float outerFade = 1.0 - smoothstep(0.62, 1.0, r);
+        float wisp = 0.84 + 0.16 * sin(c.x * 8.0 + c.y * 6.5);
+        gl_FragColor = vec4(uColor, innerCut * outerFade * wisp * 0.38);
       }
     `,
     transparent: true,
@@ -321,10 +321,11 @@ export function createAuroraCurtainMaterial(): THREE.ShaderMaterial {
       varying vec2 vUv;
       void main() {
         float curtain = 0.5 + 0.5 * sin(vUv.x * 38.0 + uTime * 0.8) * cos(vUv.x * 17.0 - uTime * 0.5);
-        float streaks = pow(0.5 + 0.5 * sin(vUv.x * 92.0 + uTime * 0.3), 2.0);
-        float vert = smoothstep(0.0, 0.32, vUv.y) * pow(1.0 - vUv.y, 1.4);
-        vec3 col = mix(uColorA, uColorB, vUv.y);
-        float alpha = vert * (0.45 * curtain + 0.55 * streaks) * 0.42;
+        float streaks = pow(0.5 + 0.5 * sin(vUv.x * 92.0 + uTime * 0.3), 1.75);
+        float lowerRim = smoothstep(0.0, 0.16, vUv.y) * (1.0 - smoothstep(0.18, 0.45, vUv.y)) * 0.45;
+        float vert = smoothstep(0.0, 0.24, vUv.y) * pow(1.0 - vUv.y, 1.25);
+        vec3 col = mix(uColorA, uColorB, smoothstep(0.1, 0.9, vUv.y));
+        float alpha = (vert * (0.48 * curtain + 0.52 * streaks) + lowerRim * streaks) * 0.68;
         gl_FragColor = vec4(col, alpha);
       }
     `,
@@ -357,8 +358,11 @@ export function createEarthAtmosphereHaloMaterial(): THREE.ShaderMaterial {
       varying vec3 vViewPos;
       void main() {
         vec3 v = normalize(vViewPos);
-        float rim = 1.0 - max(0.0, dot(vNormalView, v));
-        float glow = pow(rim, 3.2) * 0.85;
+        float ndv = max(0.0, dot(normalize(vNormalView), v));
+        float rim = pow(1.0 - ndv, 2.8);
+        // Smooth outer edge taper eliminates the razor-sharp blue horizon ring cut
+        float outerTaper = smoothstep(0.0, 0.32, ndv);
+        float glow = rim * outerTaper * 0.72;
         gl_FragColor = vec4(uColor, glow);
       }
     `,
@@ -382,7 +386,7 @@ export function createGalaxyPointsMaterial(): THREE.ShaderMaterial {
       void main() {
         vColor = color;
         vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-        gl_PointSize = aSize * uPixelRatio * (110.0 / max(1.0, -mvPosition.z));
+        gl_PointSize = min(9.0, aSize * uPixelRatio * (22.0 / max(1.0, -mvPosition.z)));
         gl_Position = projectionMatrix * mvPosition;
       }
     `,
@@ -391,8 +395,8 @@ export function createGalaxyPointsMaterial(): THREE.ShaderMaterial {
       void main() {
         float d = length(gl_PointCoord - vec2(0.5));
         if (d > 0.5) discard;
-        float strength = exp(-d * d * 14.0);
-        gl_FragColor = vec4(vColor, strength * 0.92);
+        float strength = exp(-d * d * 24.0);
+        gl_FragColor = vec4(vColor, strength * 0.62);
       }
     `,
     transparent: true,
@@ -426,17 +430,96 @@ export function createSingularityLensMaterial(): THREE.ShaderMaterial {
         vec2 p = (vUv - 0.5) * 2.0;
         float r = length(p);
         // Razor-sharp Einstein ring at r = 0.34 + subtle wave ripples outward
-        float einstein = exp(-pow((r - 0.34) * 26.0, 2.0));
-        float outerRipple = smoothstep(0.88, 1.0, sin(r * 34.0 - uTime * 1.4)) * smoothstep(0.36, 0.48, r) * (1.0 - smoothstep(0.7, 1.0, r));
-        float shadowCore = smoothstep(0.26, 0.32, r);
-        vec3 col = mix(uChampagne, uLight, einstein);
-        float alpha = (einstein * 0.85 + outerRipple * 0.25) * shadowCore;
+        float einstein = exp(-pow((r - 0.34) * 30.0, 2.0));
+        float innerGlow = exp(-pow((r - 0.325) * 14.0, 2.0)) * 0.35;
+        float outerRipple = smoothstep(0.86, 1.0, sin(r * 34.0 - uTime * 1.4)) * smoothstep(0.36, 0.48, r) * (1.0 - smoothstep(0.7, 1.0, r));
+        float shadowCore = smoothstep(0.27, 0.325, r);
+        vec3 col = mix(uChampagne, uLight, clamp(einstein, 0.0, 1.0));
+        float alpha = (einstein * 0.90 + innerGlow + outerRipple * 0.22) * shadowCore;
         gl_FragColor = vec4(col, alpha);
       }
     `,
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
+  });
+}
+
+/** 7F Animated Solar Photosphere Shader (eliminates flat white blown-out sun disk) */
+export function createSolarPhotosphereMaterial(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uCore: { value: new THREE.Color('#FFF8E2') },
+      uMid: { value: new THREE.Color('#F2B95E') },
+      uLimb: { value: new THREE.Color('#C4732A') },
+    },
+    vertexShader: /* glsl */ `
+      varying vec3 vNormalView;
+      varying vec3 vViewPos;
+      varying vec3 vObjPos;
+      void main() {
+        vObjPos = normalize(position);
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        vViewPos = -mvPos.xyz;
+        vNormalView = normalize(normalMatrix * normal);
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform vec3 uCore;
+      uniform vec3 uMid;
+      uniform vec3 uLimb;
+      varying vec3 vNormalView;
+      varying vec3 vViewPos;
+      varying vec3 vObjPos;
+
+      float sHash(vec3 p) {
+        return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
+      }
+      float sNoise(vec3 p) {
+        vec3 i = floor(p);
+        vec3 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        float n000 = sHash(i);
+        float n100 = sHash(i + vec3(1, 0, 0));
+        float n010 = sHash(i + vec3(0, 1, 0));
+        float n110 = sHash(i + vec3(1, 1, 0));
+        float n001 = sHash(i + vec3(0, 0, 1));
+        float n101 = sHash(i + vec3(1, 0, 1));
+        float n011 = sHash(i + vec3(0, 1, 1));
+        float n111 = sHash(i + vec3(1, 1, 1));
+        return mix(
+          mix(mix(n000, n100, f.x), mix(n010, n110, f.x), f.y),
+          mix(mix(n001, n101, f.x), mix(n011, n111, f.x), f.y),
+          f.z
+        );
+      }
+      float granFbm(vec3 p) {
+        float v = 0.0;
+        float a = 0.55;
+        for (int i = 0; i < 4; i++) {
+          v += a * sNoise(p);
+          p *= 2.12;
+          a *= 0.48;
+        }
+        return v;
+      }
+
+      void main() {
+        float ndv = clamp(dot(normalize(vNormalView), normalize(vViewPos)), 0.0, 1.0);
+        float g = granFbm(vObjPos * 5.2 + vec3(uTime * 0.06, -uTime * 0.04, 0.0));
+        float cells = smoothstep(0.28, 0.85, g);
+        vec3 col = mix(uLimb, uMid, pow(ndv, 0.55));
+        col = mix(col, uCore, clamp(pow(ndv, 1.35) * 0.85 + cells * 0.35 * ndv, 0.0, 1.0));
+        // Subtle sunspot convection darkening
+        float spots = smoothstep(0.22, 0.42, granFbm(vObjPos * 3.1 - vec3(0.0, uTime * 0.02, 1.4)));
+        col *= mix(0.76, 1.06, spots);
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `,
+    toneMapped: true,
   });
 }
 
@@ -458,8 +541,10 @@ export function createSolarCoronaMaterial(): THREE.ShaderMaterial {
       varying vec2 vUv;
       void main() {
         float d = length(vUv - 0.5) * 2.0;
-        float glow = exp(-d * d * 4.5) * (1.0 - smoothstep(0.7, 1.0, d));
-        gl_FragColor = vec4(uColor, glow * 0.55);
+        float core = exp(-d * d * 12.0) * 0.58;
+        float corona = exp(-d * d * 3.8) * (1.0 - smoothstep(0.55, 1.0, d)) * 0.42;
+        vec3 col = mix(vec3(0.95, 0.72, 0.38), uColor, smoothstep(0.65, 0.0, d));
+        gl_FragColor = vec4(col, clamp(core + corona, 0.0, 0.72));
       }
     `,
     transparent: true,
@@ -473,8 +558,8 @@ export function createSolarCoronaMaterial(): THREE.ShaderMaterial {
 export function createCumulusCloudMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
-      uSunColor: { value: new THREE.Color('#FFF9EE') },
-      uShadowColor: { value: new THREE.Color('#9AB6D0') },
+      uSunColor: { value: new THREE.Color('#FFFDF7') },
+      uShadowColor: { value: new THREE.Color('#C4D6E7') },
       uSunDir: { value: new THREE.Vector3(0.45, 0.82, 0.35).normalize() },
     },
     vertexShader: /* glsl */ `
@@ -494,14 +579,14 @@ export function createCumulusCloudMaterial(): THREE.ShaderMaterial {
       varying vec3 vNormalWorld;
       varying vec3 vViewDir;
       void main() {
-        float wrap = clamp(dot(vNormalWorld, uSunDir) * 0.5 + 0.5, 0.0, 1.0);
+        float wrap = clamp(dot(vNormalWorld, uSunDir) * 0.55 + 0.45, 0.0, 1.0);
         float topBias = clamp(vNormalWorld.y * 0.5 + 0.5, 0.0, 1.0);
         float ndv = abs(dot(normalize(vNormalWorld), normalize(vViewDir)));
-        float edgeFade = smoothstep(0.08, 0.55, ndv);
-        vec3 col = mix(uShadowColor, uSunColor, smoothstep(0.15, 0.92, wrap * 0.65 + topBias * 0.35));
-        // Silver-lining subsurface rim glow
-        col += vec3(0.08, 0.07, 0.05) * pow(1.0 - ndv, 2.0) * wrap;
-        gl_FragColor = vec4(col, edgeFade * 0.92);
+        float edgeFade = smoothstep(0.02, 0.70, ndv);
+        vec3 col = mix(uShadowColor, uSunColor, smoothstep(0.12, 0.88, wrap * 0.58 + topBias * 0.42));
+        // Soft sunlit silver-lining scatter
+        col += vec3(0.06, 0.055, 0.045) * pow(1.0 - ndv, 2.2) * wrap;
+        gl_FragColor = vec4(col, edgeFade * 0.72);
       }
     `,
     transparent: true,
@@ -619,17 +704,17 @@ export function createMilkyWayNebulaMaterial(): THREE.ShaderMaterial {
         float theta = atan(c.y, c.x);
 
         float spiral = 0.5 + 0.5 * cos(2.0 * (theta - r * 4.2));
-        float armMask = pow(spiral, 1.85);
+        float armMask = pow(spiral, 1.95);
         float fil = fbm(c * 4.8 + vec2(cos(theta), sin(theta)) * 0.6);
-        float coreGlow = exp(-r * r * 12.0);
+        float coreGlow = exp(-r * r * 14.0);
 
         float outerFade = 1.0 - smoothstep(0.45, 0.98, r);
-        float intensity = (coreGlow * 0.9 + armMask * (0.35 + fil * 0.65) * exp(-r * 1.4)) * outerFade;
+        float intensity = (coreGlow * 0.42 + armMask * (0.28 + fil * 0.56) * exp(-r * 1.45)) * outerFade;
 
         vec3 col = mix(uArmColor, uOuterColor, smoothstep(0.35, 0.9, r));
-        col = mix(col, uCoreColor, clamp(coreGlow * 1.15, 0.0, 1.0));
+        col = mix(col, uCoreColor, clamp(coreGlow * 0.95, 0.0, 1.0));
 
-        gl_FragColor = vec4(col, clamp(intensity * 0.52, 0.0, 0.72));
+        gl_FragColor = vec4(col, clamp(intensity * 0.34, 0.0, 0.36));
       }
     `,
     transparent: true,

@@ -26,6 +26,7 @@ import {
   buildCleanRingSlabGeometry,
   buildSlopedRetainingWallGeo,
   buildStairBulkheadGeo,
+  getCurtainWallTextures,
   getSeabedHeight,
   isWithinActiveRange,
 } from './shared';
@@ -224,26 +225,28 @@ function buildTaperedKelpClusterGeo(): THREE.BufferGeometry {
   appendPart(stalk);
 
   const bladeConfigs = [
-    { yaw: 0.15, attachY: 0.08, len: 0.72, splay: 0.16, phase: 0.0 },
-    { yaw: 1.55, attachY: 0.22, len: 0.82, splay: 0.19, phase: 1.3 },
-    { yaw: 3.12, attachY: 0.36, len: 0.74, splay: 0.17, phase: 2.5 },
-    { yaw: 4.72, attachY: 0.52, len: 0.58, splay: 0.14, phase: 3.8 },
+    { yaw: 0.1, attachY: 0.06, len: 0.86, splay: 0.22, phase: 0.0 },
+    { yaw: 1.12, attachY: 0.16, len: 0.94, splay: 0.24, phase: 0.9 },
+    { yaw: 2.25, attachY: 0.28, len: 0.88, splay: 0.21, phase: 1.8 },
+    { yaw: 3.38, attachY: 0.40, len: 0.82, splay: 0.20, phase: 2.7 },
+    { yaw: 4.52, attachY: 0.52, len: 0.72, splay: 0.18, phase: 3.6 },
+    { yaw: 5.56, attachY: 0.64, len: 0.58, splay: 0.15, phase: 4.5 },
   ];
 
   for (const cfg of bladeConfigs) {
-    const blade = new THREE.PlaneGeometry(0.18, 1.0, 2, 10);
+    const blade = new THREE.PlaneGeometry(0.24, 1.0, 2, 10);
     const pos = blade.attributes.position;
     const attachPt = stalkCurve.getPointAt(Math.min(0.92, cfg.attachY));
     const cosY = Math.cos(cfg.yaw);
     const sinY = Math.sin(cfg.yaw);
 
     for (let i = 0; i < pos.count; i++) {
-      const lx = pos.getX(i); // -0.09 .. +0.09
+      const lx = pos.getX(i); // -0.12 .. +0.12
       const v = pos.getY(i) + 0.5; // 0 at base .. 1 at tip
       const widthEnv =
-        Math.sin(Math.pow(v, 0.52) * Math.PI * 0.92 + 0.08) * Math.pow(Math.max(0, 1 - v), 0.82);
+        Math.sin(Math.pow(v, 0.52) * Math.PI * 0.92 + 0.08) * Math.pow(Math.max(0, 1 - v), 0.72);
       const bx = lx * widthEnv;
-      const edgeNorm = Math.abs(lx) / 0.09;
+      const edgeNorm = Math.abs(lx) / 0.12;
       const midribCup = -edgeNorm * 0.015 + Math.sin(v * 14.0 + cfg.phase) * 0.012 * edgeNorm;
       const outArch =
         cfg.splay * Math.sin(v * Math.PI * 0.76) +
@@ -276,7 +279,7 @@ function buildTaperedKelpClusterGeo(): THREE.BufferGeometry {
  */
 export const AbyssalSeabedProps: React.FC = () => {
   const pbr = useMemo(() => getProceduralPBRSuite() as ExtendedPBRSuite, []);
-  const calmSandNormalScale = useMemo(() => new THREE.Vector2(0.18, 0.18), []);
+  const calmSandNormalScale = useMemo(() => new THREE.Vector2(0.48, 0.48), []);
   const causticsMat = useMemo(() => createUnderwaterCausticsMaterial(), []);
   const oceanSurfaceMat = useMemo(() => createOceanSurfaceMaterial(), []);
   const beamMat = useMemo(() => createVolumetricBeamMaterial('#B0F4FA', 0.13, 2.2), []);
@@ -358,7 +361,7 @@ export const AbyssalSeabedProps: React.FC = () => {
         0.13 * Math.abs(Math.sin(x * 2.6 + z * 2.1)) * Math.cos(y * 2.2) +
         0.06 * Math.cos(z * 4.4 - x * 3.1);
       const s = 1.0 + strata + ridge;
-      const flatY = y < 0 ? y * 0.54 : y * 0.76;
+      const flatY = y < 0 ? y * 0.65 : y * 1.05;
       const dx = x * s;
       const dy = flatY * s;
       const dz = z * s;
@@ -494,11 +497,11 @@ export const AbyssalSeabedProps: React.FC = () => {
       const r = 10.6 + (i % 6) * 1.65;
       const x = Math.cos(a) * r;
       const z = Math.sin(a) * r;
-      const s = 0.58 + (i % 4) * 0.34;
+      const s = 0.72 + (i % 4) * 0.38;
       const groundY = getSeabedHeight(x, z);
-      dummy.position.set(x, groundY - 0.54 * s, z);
+      dummy.position.set(x, groundY - 0.48 * s, z);
       dummy.rotation.set((i % 5) * 0.08, a + i * 0.5, ((i + 2) % 5) * 0.06);
-      dummy.scale.set(s * 1.38, s * 0.78, s * 1.12);
+      dummy.scale.set(s * 1.24, s * 1.02, s * 1.08);
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
 
@@ -1089,9 +1092,9 @@ export const TravertineGroundProps: React.FC = () => {
       scale: 1.18,
     }));
 
-    const obeliskAnglesDeg = [2, 62, 122, 182, 242, 302];
+    const obeliskAnglesDeg = [32, 74, 132, 190, 248, 326];
     const obs = obeliskAnglesDeg.map((deg) => {
-      const a = (deg * Math.PI) / 180 + (14 * Math.PI) / 180;
+      const a = (deg * Math.PI) / 180;
       const r = 16.5;
       return {
         pos: [Math.cos(a) * r, 0, Math.sin(a) * r] as [number, number, number],
@@ -1179,7 +1182,7 @@ export const TravertineGroundProps: React.FC = () => {
   useFrame(() => {
     if (groundGroupRef.current) {
       groundGroupRef.current.visible =
-        cameraTelemetry.altitudeY >= FH * 0.72 && isWithinActiveRange(1);
+        cameraTelemetry.altitudeY >= FH * 0.72 && cameraTelemetry.altitudeY < FH * 1.92;
     }
   });
 
@@ -1203,8 +1206,8 @@ export const TravertineGroundProps: React.FC = () => {
           <meshStandardMaterial
             color={VISUAL_TOKENS.colors.brushedBrass}
             roughnessMap={pbr.brassRoughness}
-            roughness={0.32}
-            metalness={0.85}
+            roughness={0.52}
+            metalness={0.76}
           />
         </mesh>
       ))}
@@ -1213,8 +1216,8 @@ export const TravertineGroundProps: React.FC = () => {
         <meshStandardMaterial
           color={VISUAL_TOKENS.colors.brushedBrass}
           roughnessMap={pbr.brassRoughness}
-          roughness={0.3}
-          metalness={0.85}
+          roughness={0.52}
+          metalness={0.76}
         />
       </mesh>
 
@@ -1376,8 +1379,8 @@ export const TravertineGroundProps: React.FC = () => {
           <meshStandardMaterial
             color={VISUAL_TOKENS.colors.brushedBrass}
             roughnessMap={pbr.brassRoughness}
-            roughness={0.32}
-            metalness={0.84}
+            roughness={0.50}
+            metalness={0.76}
           />
         </mesh>
       ))}
@@ -1626,26 +1629,31 @@ export const TravertineGroundProps: React.FC = () => {
 
 /**
  * 3F · High-Rise Skyline (y = 2 * FH):
- * 40 monumental modernist skyscrapers seated above y = 0 on a soft atmospheric mist deck,
- * strictly culled outside 3F active floor window.
+ * 42 architectural modernist curtain-wall skyscrapers (glazed bays, limestone spandrels,
+ * setback crowns, mechanical louvers & brushed-brass spires) anchored deep into a morning mist deck.
  */
 export const HighRiseSkylineProps: React.FC = () => {
   const skylineGroupRef = useRef<THREE.Group>(null);
+  const podiumsRef = useRef<THREE.InstancedMesh>(null);
   const towersRef = useRef<THREE.InstancedMesh>(null);
   const crownsRef = useRef<THREE.InstancedMesh>(null);
+  const spiresRef = useRef<THREE.InstancedMesh>(null);
   const mistMat = useMemo(() => createMistDeckMaterial(), []);
-  const count = 40;
+  const count = 42;
   const pbr = useMemo(() => getProceduralPBRSuite() as ExtendedPBRSuite, []);
+  const curtain = useMemo(() => getCurtainWallTextures(), []);
 
   const specs = useMemo(() => {
     const arr = [];
     for (let i = 0; i < count; i++) {
-      const a = (i / count) * Math.PI * 2 + (i % 2) * 0.05;
-      const r = 17.5 + (i % 5) * 2.4;
-      const w = 1.45 + (i % 3) * 0.65;
-      const d = 1.45 + ((i + 1) % 3) * 0.55;
-      const h = 8.5 + (i % 6) * 2.8;
-      arr.push({ a, r, w, d, h });
+      const a = (i / count) * Math.PI * 2 + (i % 2) * 0.045;
+      const ring = i % 3;
+      const r = ring === 0 ? 20.4 + (i % 4) * 1.4 : ring === 1 ? 26.2 + (i % 3) * 2.2 : 33.4 + (i % 4) * 2.5;
+      const w = 1.95 + (i % 3) * 0.72;
+      const d = 1.85 + ((i + 1) % 3) * 0.62;
+      const h = (ring === 0 ? 31.5 : ring === 1 ? 37.0 : 41.5) + (i % 6) * 2.6;
+      const hasSpire = i % 3 === 0 || i % 5 === 0;
+      arr.push({ a, r, w, d, h, hasSpire, crownH: 2.2 + (i % 3) * 1.1 });
     }
     return arr;
   }, []);
@@ -1653,30 +1661,60 @@ export const HighRiseSkylineProps: React.FC = () => {
   useEffect(() => {
     const dummy = new THREE.Object3D();
     const palette = [
-      new THREE.Color('#DCE1E8'),
-      new THREE.Color('#F2EFE8'),
-      new THREE.Color('#C8D0DA'),
-      new THREE.Color('#E6E2DA'),
+      new THREE.Color('#E8EDF2'),
+      new THREE.Color('#DDE3EA'),
+      new THREE.Color('#F0EDE6'),
+      new THREE.Color('#CDD6DF'),
     ];
-    if (towersRef.current && crownsRef.current) {
+    if (podiumsRef.current && towersRef.current && crownsRef.current && spiresRef.current) {
+      let spireIdx = 0;
       specs.forEach((s, i) => {
-        const baseY = 0.25;
-        dummy.position.set(Math.cos(s.a) * s.r, baseY + s.h * 0.5, Math.sin(s.a) * s.r);
+        const baseY = -28.0; // anchored deep below mist shelf so zero floating bottoms ever show
+        const px = Math.cos(s.a) * s.r;
+        const pz = Math.sin(s.a) * s.r;
+        const col = palette[i % palette.length];
+
+        // Wider architectural podium base
+        const podH = 14.5;
+        dummy.position.set(px, baseY + podH * 0.5, pz);
+        dummy.rotation.set(0, -s.a, 0);
+        dummy.scale.set(s.w * 1.24, podH, s.d * 1.24);
+        dummy.updateMatrix();
+        podiumsRef.current!.setMatrixAt(i, dummy.matrix);
+        podiumsRef.current!.setColorAt(i, palette[(i + 2) % palette.length]);
+
+        // Glazed curtain-wall tower shaft
+        dummy.position.set(px, baseY + s.h * 0.5, pz);
         dummy.rotation.set(0, -s.a, 0);
         dummy.scale.set(s.w, s.h, s.d);
         dummy.updateMatrix();
         towersRef.current!.setMatrixAt(i, dummy.matrix);
-        towersRef.current!.setColorAt(i, palette[i % palette.length]);
+        towersRef.current!.setColorAt(i, col);
 
-        const ch = 1.8 + (i % 3) * 0.9;
-        dummy.position.set(Math.cos(s.a) * s.r, baseY + s.h + ch * 0.5, Math.sin(s.a) * s.r);
-        dummy.scale.set(s.w * 0.65, ch, s.d * 0.65);
+        // Stepped limestone/glass setback crown + mechanical penthouse
+        dummy.position.set(px, baseY + s.h + s.crownH * 0.5, pz);
+        dummy.rotation.set(0, -s.a, 0);
+        dummy.scale.set(s.w * 0.66, s.crownH, s.d * 0.66);
         dummy.updateMatrix();
         crownsRef.current!.setMatrixAt(i, dummy.matrix);
         crownsRef.current!.setColorAt(i, palette[(i + 1) % palette.length]);
+
+        // Slender brushed-brass/steel rooftop spire antenna
+        if (s.hasSpire) {
+          const spH = 2.8 + (i % 4) * 1.25;
+          dummy.position.set(px, baseY + s.h + s.crownH + spH * 0.5, pz);
+          dummy.rotation.set(0, -s.a, 0);
+          dummy.scale.set(1, spH, 1);
+          dummy.updateMatrix();
+          spiresRef.current!.setMatrixAt(spireIdx++, dummy.matrix);
+        }
       });
+      spiresRef.current.count = spireIdx;
+      podiumsRef.current.instanceMatrix.needsUpdate = true;
       towersRef.current.instanceMatrix.needsUpdate = true;
       crownsRef.current.instanceMatrix.needsUpdate = true;
+      spiresRef.current.instanceMatrix.needsUpdate = true;
+      if (podiumsRef.current.instanceColor) podiumsRef.current.instanceColor.needsUpdate = true;
       if (towersRef.current.instanceColor) towersRef.current.instanceColor.needsUpdate = true;
       if (crownsRef.current.instanceColor) crownsRef.current.instanceColor.needsUpdate = true;
     }
@@ -1685,37 +1723,63 @@ export const HighRiseSkylineProps: React.FC = () => {
   useFrame(() => {
     if (skylineGroupRef.current) {
       skylineGroupRef.current.visible =
-        isWithinActiveRange(2) && cameraTelemetry.altitudeY >= FH * 1.85;
+        cameraTelemetry.altitudeY >= FH * 1.65 && cameraTelemetry.altitudeY < FH * 2.95;
     }
   });
 
   return (
     <group ref={skylineGroupRef} position={[0, FH * 2, 0]} visible={false}>
-      <instancedMesh ref={towersRef} args={[undefined, undefined, count]} receiveShadow>
-        <boxGeometry args={[1, 1, 1]} />
-        <meshStandardMaterial
-          map={pbr.travertineAlbedo}
-          normalMap={pbr.travertineNormal ?? undefined}
-          normalScale={STONE_NORMAL_SCALE}
-          roughnessMap={pbr.travertineRoughness ?? undefined}
-          roughness={0.86}
-          metalness={0.05}
-        />
-      </instancedMesh>
-      <instancedMesh ref={crownsRef} args={[undefined, undefined, count]} receiveShadow>
+      <instancedMesh ref={podiumsRef} args={[undefined, undefined, count]} receiveShadow>
         <boxGeometry args={[1, 1, 1]} />
         <meshStandardMaterial
           map={pbr.travertineAlbedo}
           normalMap={pbr.travertineNormal ?? undefined}
           normalScale={SOFT_CURB_NORMAL_SCALE}
           roughnessMap={pbr.travertineRoughness ?? undefined}
-          roughness={0.84}
-          metalness={0.08}
+          roughness={0.88}
+          metalness={0.04}
         />
       </instancedMesh>
-      <mesh position={[0, 0.35, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[76, 76]} />
+      <instancedMesh ref={towersRef} args={[undefined, undefined, count]} receiveShadow>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial
+          map={curtain.map}
+          roughnessMap={curtain.roughnessMap}
+          emissiveMap={curtain.emissiveMap}
+          emissive="#FFE4B5"
+          emissiveIntensity={0.45}
+          roughness={1.0}
+          metalness={0.42}
+          envMapIntensity={0.95}
+        />
+      </instancedMesh>
+      <instancedMesh ref={crownsRef} args={[undefined, undefined, count]} receiveShadow>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial
+          map={curtain.map}
+          roughnessMap={curtain.roughnessMap}
+          roughness={0.9}
+          metalness={0.35}
+          envMapIntensity={0.9}
+        />
+      </instancedMesh>
+      <instancedMesh ref={spiresRef} args={[undefined, undefined, count]}>
+        <cylinderGeometry args={[0.025, 0.11, 1, 8]} />
+        <meshStandardMaterial
+          color={VISUAL_TOKENS.colors.brushedBrass}
+          roughnessMap={pbr.brassRoughness}
+          roughness={0.28}
+          metalness={0.88}
+        />
+      </instancedMesh>
+      {/* Continuous layered morning mist deck concealing lower city streets */}
+      <mesh position={[0, -0.45, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[120, 120]} />
         <primitive object={mistMat} attach="material" />
+      </mesh>
+      <mesh position={[0, -1.65, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[10.2, 86, 64]} />
+        <meshStandardMaterial color="#DAE2EB" roughness={0.96} transparent opacity={0.92} depthWrite={false} />
       </mesh>
     </group>
   );
@@ -1723,132 +1787,284 @@ export const HighRiseSkylineProps: React.FC = () => {
 
 /**
  * 4F · Troposphere Clouds (y = 3 * FH):
- * 340 silky subsurface-scattered cumulus cloud billows strictly culled outside 4F range.
+ * Sculpted terraced cumulus cloud sea (broad flat-bottomed billowing shelves, sunlit warm crests)
+ * plus a hero high-altitude brass-and-linen atmospheric weather observatory balloon rig.
  */
 export const TroposphereCloudsProps: React.FC = () => {
   const cloudsGroupRef = useRef<THREE.Group>(null);
   const cloudsRef = useRef<THREE.InstancedMesh>(null);
+  const cloudUndersideRef = useRef<THREE.InstancedMesh>(null);
+  const balloonRef = useRef<THREE.Group>(null);
   const cloudMat = useMemo(() => createCumulusCloudMaterial(), []);
-  const count = 340;
+  const pbr = useMemo(() => getProceduralPBRSuite() as ExtendedPBRSuite, []);
+  const count = 260;
 
   const clusters = useMemo(() => {
     const arr = [];
     for (let i = 0; i < count; i++) {
-      const bankIdx = Math.floor(i / 6);
-      const baseAngle = (bankIdx / 57) * Math.PI * 2;
-      const angle = baseAngle + ((i % 6) - 2.5) * 0.045;
-      const r = 13.8 + (bankIdx % 6) * 2.6 + ((i % 3) - 1) * 0.8;
-      const y = ((bankIdx % 6) - 2.4) * 1.45 + (i % 5) * 0.42;
-      const sx = 1.45 + (i % 5) * 0.42;
-      const sy = 0.85 + (i % 3) * 0.28;
-      const sz = 1.35 + ((i + 2) % 4) * 0.36;
-      const speed = 0.012 + (bankIdx % 4) * 0.004;
-      arr.push({ angle, r, y, sx, sy, sz, speed });
+      const bankIdx = Math.floor(i / 8);
+      const baseAngle = (bankIdx / 32) * Math.PI * 2 + (bankIdx % 2) * 0.08;
+      const layer = bankIdx % 3;
+      const angle = baseAngle + ((i % 8) - 3.5) * 0.068;
+      const r = 20.5 + layer * 6.8 + ((i % 4) - 1.5) * 1.4;
+      const y = (layer === 0 ? -3.0 : layer === 1 ? -0.4 : 2.1) + ((i % 5) - 2) * 0.36;
+      // Broad wide flat cloud shelves instead of isolated round balls
+      const sx = 3.2 + (i % 5) * 0.95;
+      const sy = 0.85 + (i % 3) * 0.36;
+      const sz = 2.6 + ((i + 2) % 4) * 0.78;
+      const speed = 0.008 + (layer % 3) * 0.003;
+      arr.push({ angle, r, y, sx, sy, sz, speed, layer });
     }
     return arr;
   }, []);
 
   const dummy = useMemo(() => new THREE.Object3D(), []);
 
+  useEffect(() => {
+    if (cloudUndersideRef.current) {
+      const tintTop = new THREE.Color('#FAF7F2');
+      const tintMid = new THREE.Color('#DFECF6');
+      const tintLow = new THREE.Color('#C5D8E8');
+      for (let i = 0; i < count; i++) {
+        const l = clusters[i].layer;
+        cloudUndersideRef.current.setColorAt(i, l === 2 ? tintTop : l === 1 ? tintMid : tintLow);
+      }
+      if (cloudUndersideRef.current.instanceColor) {
+        cloudUndersideRef.current.instanceColor.needsUpdate = true;
+      }
+    }
+  }, [clusters]);
+
   useFrame((state) => {
-    const active = isWithinActiveRange(3);
+    const active =
+      cameraTelemetry.altitudeY >= FH * 2.75 && cameraTelemetry.altitudeY < FH * 3.92;
     if (cloudsGroupRef.current) {
       cloudsGroupRef.current.visible = active;
     }
     if (!active) return;
     const mesh = cloudsRef.current;
-    if (!mesh) return;
+    const uMesh = cloudUndersideRef.current;
     const t = state.clock.elapsedTime;
     for (let i = 0; i < count; i++) {
       const c = clusters[i];
       const a = c.angle + t * c.speed;
-      dummy.position.set(
-        Math.cos(a) * c.r,
-        c.y + Math.sin(t * 0.35 + i) * 0.16,
-        Math.sin(a) * c.r
-      );
-      dummy.rotation.set(0, -a, 0);
-      dummy.scale.set(c.sx, c.sy, c.sz);
-      dummy.updateMatrix();
-      mesh.setMatrixAt(i, dummy.matrix);
+      const px = Math.cos(a) * c.r;
+      const py = c.y + Math.sin(t * 0.28 + i * 0.3) * 0.14;
+      const pz = Math.sin(a) * c.r;
+      if (mesh) {
+        dummy.position.set(px, py + 0.35, pz);
+        dummy.rotation.set(0, -a, 0);
+        dummy.scale.set(c.sx * 0.92, c.sy * 1.15, c.sz * 0.88);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(i, dummy.matrix);
+      }
+      if (uMesh) {
+        dummy.position.set(px, py - 0.18, pz);
+        dummy.rotation.set(0, -a, 0);
+        dummy.scale.set(c.sx * 1.18, c.sy * 0.52, c.sz * 1.12);
+        dummy.updateMatrix();
+        uMesh.setMatrixAt(i, dummy.matrix);
+      }
     }
-    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh) mesh.instanceMatrix.needsUpdate = true;
+    if (uMesh) uMesh.instanceMatrix.needsUpdate = true;
+    if (balloonRef.current) {
+      balloonRef.current.position.y = 4.9 + Math.sin(t * 0.55) * 0.28;
+      balloonRef.current.rotation.y = 0.24 + Math.sin(t * 0.18) * 0.06;
+    }
   });
 
+  // Hero brass-and-linen atmospheric weather balloon rig framed along 4f_hero vista (+X, +Z)
   return (
-    <group ref={cloudsGroupRef} position={[0, FH * 3 + 5.2, 0]} visible={false}>
+    <group ref={cloudsGroupRef} position={[0, FH * 3 + 3.8, 0]} visible={false}>
       <instancedMesh ref={cloudsRef} args={[undefined, undefined, count]}>
-        <icosahedronGeometry args={[1, 2]} />
+        <sphereGeometry args={[1, 14, 10]} />
         <primitive object={cloudMat} attach="material" />
       </instancedMesh>
+      <instancedMesh ref={cloudUndersideRef} args={[undefined, undefined, count]}>
+        <sphereGeometry args={[1, 12, 8]} />
+        <meshStandardMaterial roughness={0.96} metalness={0.0} transparent opacity={0.82} />
+      </instancedMesh>
+
+      {/* Soft continuous horizon cloud sea floor concealing lower tiers */}
+      <mesh position={[0, -4.4, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[10.5, 78, 64]} />
+        <meshStandardMaterial color="#D8E5F0" roughness={0.96} transparent opacity={0.85} depthWrite={false} />
+      </mesh>
+
+      {/* Hero Atmospheric Weather Observatory Dirigible Rig (broadside profile framed left-center) */}
+      <group
+        ref={balloonRef}
+        position={[Math.cos(0.95) * 18.8, 4.9, Math.sin(0.95) * 18.8]}
+        rotation={[0, 0.24, 0]}
+        scale={1.18}
+      >
+        {/* Tapered linen aerodynamic envelope */}
+        <mesh rotation={[0, 0, Math.PI / 2]} scale={[1.0, 2.35, 1.0]}>
+          <sphereGeometry args={[1.18, 28, 20]} />
+          <meshStandardMaterial color="#F2EDE1" roughness={0.82} metalness={0.02} />
+        </mesh>
+        {/* Brushed-brass equatorial mooring ribs & nose cone */}
+        {[-1.3, 0, 1.3].map((rx, idx) => (
+          <mesh key={`rib-${idx}`} position={[rx, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
+            <torusGeometry args={[idx === 1 ? 1.19 : 0.99, 0.032, 10, 40]} />
+            <meshStandardMaterial
+              color={VISUAL_TOKENS.colors.brushedBrass}
+              roughnessMap={pbr.brassRoughness}
+              roughness={0.32}
+              metalness={0.86}
+            />
+          </mesh>
+        ))}
+        <mesh position={[2.76, 0, 0]} rotation={[0, 0, -Math.PI / 2]}>
+          <coneGeometry args={[0.18, 0.56, 16]} />
+          <meshStandardMaterial
+            color={VISUAL_TOKENS.colors.brushedBrass}
+            roughnessMap={pbr.brassRoughness}
+            roughness={0.28}
+            metalness={0.88}
+          />
+        </mesh>
+        {/* Cruciform tail stabilizer fins */}
+        {[0, Math.PI / 2, Math.PI, Math.PI * 1.5].map((ang, idx) => (
+          <mesh
+            key={`fin-${idx}`}
+            position={[-2.15, Math.cos(ang) * 0.62, Math.sin(ang) * 0.62]}
+            rotation={[ang, 0, 0.22]}
+          >
+            <boxGeometry args={[0.92, 0.72, 0.045]} />
+            <meshStandardMaterial color="#D9CEB8" roughness={0.78} metalness={0.08} />
+          </mesh>
+        ))}
+        {/* Oak-and-brass suspended instrument gondola + tension cables */}
+        <mesh position={[0, -1.85, 0]}>
+          <boxGeometry args={[1.45, 0.42, 0.52]} />
+          <meshStandardMaterial
+            map={pbr.oakAlbedo}
+            roughnessMap={pbr.oakRoughness}
+            roughness={0.76}
+            metalness={0.04}
+          />
+        </mesh>
+        <mesh position={[0, -1.62, 0]}>
+          <boxGeometry args={[1.52, 0.08, 0.58]} />
+          <meshStandardMaterial
+            color={VISUAL_TOKENS.colors.brushedBrass}
+            roughnessMap={pbr.brassRoughness}
+            roughness={0.3}
+            metalness={0.86}
+          />
+        </mesh>
+        {[-0.58, 0.58].map((cx) =>
+          [-0.22, 0.22].map((cz) => (
+            <mesh key={`cable-${cx}-${cz}`} position={[cx, -1.32, cz]}>
+              <cylinderGeometry args={[0.01, 0.01, 0.76, 6]} />
+              <meshStandardMaterial color="#6D5C3E" roughness={0.45} metalness={0.8} />
+            </mesh>
+          ))
+        )}
+      </group>
     </group>
   );
 };
 
 /**
  * 5F · Stratosphere Horizon (y = 4 * FH):
- * Colossal curved Earth globe + Rayleigh atmospheric limb halo,
- * 2 undulating aurora curtains, and 2 Forma orbital satellites, strictly culled outside 5F range.
+ * Curved Earth limb positioned cleanly along the 5f_hero forward vista with soft Rayleigh halo,
+ * 3 undulating multi-wave aurora curtains, and 2 prominently framed Forma orbital satellites.
  */
 export const StratosphereHorizonProps: React.FC = () => {
   const stratGroupRef = useRef<THREE.Group>(null);
   const pbr = useMemo(() => getProceduralPBRSuite() as ExtendedPBRSuite, []);
-  const earthNormalScale = useMemo(() => new THREE.Vector2(0.18, 0.18), []);
   const auroraMat1 = useMemo(() => createAuroraCurtainMaterial(), []);
   const auroraMat2 = useMemo(() => createAuroraCurtainMaterial(), []);
+  const auroraMat3 = useMemo(() => createAuroraCurtainMaterial(), []);
   const earthHaloMat = useMemo(() => createEarthAtmosphereHaloMaterial(), []);
   const sat1Ref = useRef<THREE.Group>(null);
   const sat2Ref = useRef<THREE.Group>(null);
 
+  const ribbonGeos = useMemo(() => {
+    const buildWavyCurtain = (radius: number, height: number, waves: number, amp: number, phase: number) => {
+      const geo = new THREE.CylinderGeometry(radius, radius * 1.03, height, 112, 8, true);
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const y = pos.getY(i);
+        const z = pos.getZ(i);
+        const ang = Math.atan2(z, x);
+        const rBase = Math.hypot(x, z);
+        const yFrac = (y + height * 0.5) / height;
+        const ripple =
+          Math.sin(ang * waves + phase) * amp +
+          Math.cos(ang * (waves * 2 - 1) - phase * 1.4) * (amp * 0.42);
+        const rNext = rBase + ripple * (0.4 + yFrac * 0.6);
+        const yShift = Math.sin(ang * (waves - 1) + phase) * 0.65 * yFrac;
+        pos.setXYZ(i, Math.cos(ang) * rNext, y + yShift, Math.sin(ang) * rNext);
+      }
+      geo.computeVertexNormals();
+      return geo;
+    };
+    return [
+      buildWavyCurtain(18.5, 9.8, 5, 1.35, 0.0),
+      buildWavyCurtain(22.2, 11.4, 7, 1.75, 1.8),
+      buildWavyCurtain(26.0, 12.6, 6, 2.05, 3.6),
+    ];
+  }, []);
+
   useFrame((state) => {
-    const active = isWithinActiveRange(4);
+    const active =
+      cameraTelemetry.altitudeY >= FH * 3.72 && cameraTelemetry.altitudeY < FH * 4.92;
     if (stratGroupRef.current) {
       stratGroupRef.current.visible = active;
     }
     if (!active) return;
     const t = state.clock.elapsedTime;
     auroraMat1.uniforms.uTime.value = t;
-    auroraMat2.uniforms.uTime.value = t * 0.8 + 2.4;
+    auroraMat2.uniforms.uTime.value = t * 0.78 + 2.2;
+    auroraMat3.uniforms.uTime.value = t * 0.62 + 4.5;
 
+    // Frame satellites cleanly across the 5f_hero forward vista (azimuth 25..115 deg)
     if (sat1Ref.current) {
-      const a = t * 0.22;
-      sat1Ref.current.position.set(Math.cos(a) * 14.5, 3.8 + Math.sin(a * 2) * 0.8, Math.sin(a) * 14.5);
-      sat1Ref.current.rotation.y = -a;
+      const a = 0.72 + Math.sin(t * 0.14) * 0.12;
+      sat1Ref.current.position.set(Math.cos(a) * 14.8, 5.2 + Math.sin(t * 0.3) * 0.35, Math.sin(a) * 14.8);
+      sat1Ref.current.rotation.set(0.18, -a + 0.9, 0.12);
     }
     if (sat2Ref.current) {
-      const a = -t * 0.16 + 2.5;
-      sat2Ref.current.position.set(Math.cos(a) * 16.5, 7.2, Math.sin(a) * 16.5);
-      sat2Ref.current.rotation.y = -a;
+      const a = 1.62 + Math.cos(t * 0.11) * 0.10;
+      sat2Ref.current.position.set(Math.cos(a) * 16.5, 6.8 + Math.cos(t * 0.25) * 0.3, Math.sin(a) * 16.5);
+      sat2Ref.current.rotation.set(-0.14, -a - 0.6, 0.15);
     }
   });
 
   return (
     <group ref={stratGroupRef} position={[0, FH * 4, 0]} visible={false}>
-      <group position={[0, -33.2, -6]}>
-        <mesh rotation={[0.15, 0.8, 0.1]}>
-          <sphereGeometry args={[34.5, 64, 48]} />
+      {/* Curved Earth Limb Framed Forward in 5f_hero Vista (+X, +Z), Clear of Spiral */}
+      <group position={[8.5, -28.8, 25.0]}>
+        <mesh rotation={[0.25, 1.4, -0.18]}>
+          <sphereGeometry args={[28.5, 64, 48]} />
           <meshStandardMaterial
             map={pbr.earthAlbedo}
-            normalMap={pbr.basaltNormal ?? undefined}
-            normalScale={earthNormalScale}
             roughnessMap={pbr.plasterRoughness ?? undefined}
-            roughness={0.86}
-            metalness={0.04}
+            roughness={0.82}
+            metalness={0.05}
           />
         </mesh>
-        <mesh scale={1.022}>
-          <sphereGeometry args={[34.5, 64, 48]} />
+        {/* Subtle atmospheric haze halo hugging planet limb */}
+        <mesh scale={1.032}>
+          <sphereGeometry args={[28.5, 64, 48]} />
           <primitive object={earthHaloMat} attach="material" />
         </mesh>
       </group>
 
-      <mesh position={[0, 6.2, 0]}>
-        <cylinderGeometry args={[21, 22, 10.5, 80, 4, true]} />
+      {/* 3 Undulating Multi-Wave Glacial Mint Aurora Ribbon Curtains */}
+      <mesh geometry={ribbonGeos[0]} position={[0, 5.8, 0]}>
         <primitive object={auroraMat1} attach="material" />
       </mesh>
-      <mesh position={[0, 7.8, 0]} rotation={[0, 1.4, 0.06]}>
-        <cylinderGeometry args={[24, 24.8, 9.0, 80, 4, true]} />
+      <mesh geometry={ribbonGeos[1]} position={[0, 7.2, 0]} rotation={[0, 0.9, 0.05]}>
         <primitive object={auroraMat2} attach="material" />
+      </mesh>
+      <mesh geometry={ribbonGeos[2]} position={[0, 8.6, 0]} rotation={[0, 2.2, -0.04]}>
+        <primitive object={auroraMat3} attach="material" />
       </mesh>
 
       <FormaOrbitalSatellite ref={sat1Ref} />

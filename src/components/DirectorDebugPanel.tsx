@@ -71,11 +71,21 @@ const ToggleHeader: React.FC<ToggleHeaderProps> = ({ label, enabled, onToggle })
 );
 
 const PRESET_BUTTONS: Array<{ id: CameraJumpPresetId; label: string }> = [
-  { id: '1f_hero', label: '1F Hero' },
-  { id: '2f_hero', label: '2F Hero' },
-  { id: '2f_closeup', label: '2F Closeup' },
-  { id: '10f_hero', label: '10F Hero' },
-  { id: 'unlock', label: 'Free Orbit' },
+  { id: '1f_hero', label: '1F' },
+  { id: '2f_hero', label: '2F' },
+  { id: '3f_hero', label: '3F' },
+  { id: '4f_hero', label: '4F' },
+  { id: '5f_hero', label: '5F' },
+  { id: '6f_hero', label: '6F' },
+  { id: '7f_hero', label: '7F' },
+  { id: '8f_hero', label: '8F' },
+  { id: '9f_hero', label: '9F' },
+  { id: '10f_hero', label: '10F' },
+  { id: '2f_closeup', label: '2F Close' },
+  { id: '1f_low', label: '1F Low' },
+  { id: '2f_low', label: '2F Low' },
+  { id: '10f_low', label: '10F Low' },
+  { id: 'unlock', label: 'Free' },
 ];
 
 export const DirectorDebugPanel: React.FC = () => {
@@ -122,13 +132,13 @@ export const DirectorDebugPanel: React.FC = () => {
   return (
     <aside
       aria-label="Director Control Panel"
-      className="fixed top-[92px] left-4 z-40 w-[328px] max-w-[calc(100vw-2rem)] max-h-[calc(100vh-108px)] flex flex-col bg-white border-t-[3px] border-[#DC2626] shadow-[0_8px_24px_rgba(24,24,27,0.12),0_2px_6px_rgba(24,24,27,0.06)] rounded-lg overflow-hidden tabular-nums"
+      className="fixed top-[92px] left-4 z-40 w-[328px] max-w-[calc(100vw-2rem)] max-h-[calc(100vh-158px)] flex flex-col bg-white border-t-[3px] border-[#DC2626] shadow-[0_8px_24px_rgba(24,24,27,0.12),0_2px_6px_rgba(24,24,27,0.06)] rounded-lg overflow-hidden tabular-nums"
     >
       {/* Header */}
-      <div className="px-3.5 py-2.5 bg-[#F5F4F0] flex items-center justify-between gap-2 shrink-0">
+      <div className="px-3.5 py-2.5 bg-[#F5F4F0] border-b border-zinc-200/80 flex items-center justify-between gap-2 shrink-0">
         <div className="min-w-0">
           <div className="text-[10px] font-mono font-bold tracking-wider uppercase text-[#DC2626]">
-            M2 · Director Console
+            Director Console
           </div>
           <div className="text-xs font-bold text-[#18181B] truncate">
             光影 / 后处理 / PBR 实时调校
@@ -137,18 +147,18 @@ export const DirectorDebugPanel: React.FC = () => {
         <button
           type="button"
           onClick={() => setCollapsed(true)}
-          className="px-2 py-1 rounded bg-white text-[11px] font-medium text-[#52525B] hover:text-[#18181B] cursor-pointer shrink-0 shadow-sm"
+          className="px-2 py-1 rounded bg-white text-[11px] font-medium text-[#52525B] hover:text-[#18181B] cursor-pointer shrink-0 shadow-[0_1px_2px_rgba(24,24,27,0.06)]"
         >
           收起
         </button>
       </div>
 
-      {/* Scrollable Control Chunks */}
-      <div className="flex-1 overflow-y-auto p-3 space-y-3 text-xs">
+      {/* Scrollable Control Chunks (single-layer divisions, zero card-in-card) */}
+      <div className="flex-1 overflow-y-auto divide-y divide-zinc-200/80 text-xs">
         {/* Chunk 1: Camera Presets & Diagnostics */}
-        <section className="bg-[#F5F4F0] rounded-md p-2.5">
+        <section className="p-3.5">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#71717A]">
+            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#52525B]">
               01 · Camera Presets
             </span>
             <button
@@ -157,19 +167,19 @@ export const DirectorDebugPanel: React.FC = () => {
               className={`px-2 py-0.5 rounded text-[10px] font-mono font-semibold cursor-pointer ${
                 settings.wireframeMode
                   ? 'bg-[#FEF2F2] text-[#991B1B]'
-                  : 'bg-white text-[#52525B]'
+                  : 'bg-[#F5F4F0] text-[#52525B]'
               }`}
             >
               Wireframe: {settings.wireframeMode ? 'ON' : 'OFF'}
             </button>
           </div>
-          <div className="grid grid-cols-3 gap-1.5">
+          <div className="grid grid-cols-5 gap-1">
             {PRESET_BUTTONS.map((btn) => (
               <button
                 key={btn.id}
                 type="button"
                 onClick={() => requestCameraJump(btn.id)}
-                className="px-2 py-1.5 rounded bg-white hover:bg-zinc-100 text-[11px] font-medium text-[#18181B] cursor-pointer text-center shadow-[0_1px_2px_rgba(24,24,27,0.05)]"
+                className="px-1.5 py-1.5 rounded bg-[#F5F4F0] hover:bg-zinc-200/80 text-[10px] font-mono font-medium text-[#18181B] cursor-pointer text-center"
               >
                 {btn.label}
               </button>
@@ -178,8 +188,8 @@ export const DirectorDebugPanel: React.FC = () => {
         </section>
 
         {/* Chunk 2: Lighting & Atmosphere */}
-        <section className="bg-[#F5F4F0] rounded-md p-2.5 space-y-1">
-          <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#71717A] mb-1">
+        <section className="p-3.5 space-y-1">
+          <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#52525B] mb-1">
             02 · Lighting &amp; Atmosphere
           </div>
           <SliderRow
@@ -248,12 +258,12 @@ export const DirectorDebugPanel: React.FC = () => {
         </section>
 
         {/* Chunk 3: Postprocessing */}
-        <section className="bg-[#F5F4F0] rounded-md p-2.5 space-y-2">
-          <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#71717A]">
+        <section className="p-3.5 space-y-2">
+          <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#52525B]">
             03 · Postprocessing
           </div>
 
-          <div className="bg-white rounded p-2">
+          <div className="py-1 border-b border-zinc-100">
             <ToggleHeader
               label="N8AO Ambient Occlusion"
               enabled={settings.n8aoEnabled}
@@ -281,7 +291,7 @@ export const DirectorDebugPanel: React.FC = () => {
             )}
           </div>
 
-          <div className="bg-white rounded p-2">
+          <div className="py-1 border-b border-zinc-100">
             <ToggleHeader
               label="Depth of Field (Blur Check)"
               enabled={settings.dofEnabled}
@@ -321,7 +331,7 @@ export const DirectorDebugPanel: React.FC = () => {
             )}
           </div>
 
-          <div className="bg-white rounded p-2">
+          <div className="py-1 border-b border-zinc-100">
             <ToggleHeader
               label="Selective Bloom"
               enabled={settings.bloomEnabled}
@@ -349,7 +359,7 @@ export const DirectorDebugPanel: React.FC = () => {
             )}
           </div>
 
-          <div className="bg-white rounded p-2">
+          <div className="py-1 border-b border-zinc-100">
             <ToggleHeader
               label="GodRays"
               enabled={settings.godRaysEnabled}
@@ -377,7 +387,7 @@ export const DirectorDebugPanel: React.FC = () => {
             )}
           </div>
 
-          <div className="bg-white rounded p-2">
+          <div className="py-1">
             <SliderRow
               label="Vignette Darkness"
               value={settings.vignetteDarkness}
@@ -390,8 +400,8 @@ export const DirectorDebugPanel: React.FC = () => {
         </section>
 
         {/* Chunk 4: Core PBR Materials & Lens */}
-        <section className="bg-[#F5F4F0] rounded-md p-2.5 space-y-1">
-          <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#71717A] mb-1">
+        <section className="p-3.5 space-y-1">
+          <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#52525B] mb-1">
             04 · Core PBR Materials &amp; Lens
           </div>
           <SliderRow

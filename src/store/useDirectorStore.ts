@@ -4,7 +4,17 @@ export type CameraJumpPresetId =
   | '1f_hero'
   | '2f_hero'
   | '2f_closeup'
+  | '3f_hero'
+  | '4f_hero'
+  | '5f_hero'
+  | '6f_hero'
+  | '7f_hero'
+  | '8f_hero'
+  | '9f_hero'
   | '10f_hero'
+  | '1f_low'
+  | '2f_low'
+  | '10f_low'
   | 'unlock';
 
 export interface DirectorSettings {
@@ -54,19 +64,19 @@ export const DEFAULT_DIRECTOR_SETTINGS: DirectorSettings = {
   hemiIntensity: 0.34,
   dirIntensityScale: 1.0,
   rimIntensityScale: 1.0,
-  envIntensity: 0.44,
+  envIntensity: 0.78,
   fogDensityScale: 1.0,
   dirAzimuthDeg: 132,
   dirElevationDeg: 38,
 
-  n8aoEnabled: false,
-  n8aoIntensity: 1.35,
+  n8aoEnabled: true,
+  n8aoIntensity: 1.32,
   n8aoRadius: 0.85,
   dofEnabled: false,
   dofFocusDistance: 13.5,
   dofFocusRange: 18,
   dofBokehScale: 1.1,
-  bloomEnabled: false,
+  bloomEnabled: true,
   bloomThreshold: 1.18,
   bloomIntensity: 0.28,
   godRaysEnabled: false,

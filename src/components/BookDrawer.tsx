@@ -23,6 +23,7 @@ export function BookDrawer() {
 
   return (
     <aside
+      aria-hidden={!book}
       className={`fixed top-24 right-4 md:right-48 z-30 w-[92vw] sm:w-96 bg-white border-t-[3px] border-zinc-900 rounded-lg shadow-[0_12px_28px_rgba(15,23,42,0.14),0_2px_6px_rgba(15,23,42,0.06)] transition-all duration-200 flex flex-col max-h-[calc(100vh-8rem)] overflow-hidden tabular-nums ${
         book
           ? 'translate-x-0 opacity-100 pointer-events-auto'

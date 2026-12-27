@@ -77,7 +77,7 @@ export function AuditoriumModal() {
             <div className="font-mono text-[10px] font-bold text-zinc-500 uppercase tracking-wider mb-2">
               02 AI 常见误区三联对照
             </div>
-            <div className="border border-zinc-200 rounded divide-y divide-zinc-200">
+            <div className="rounded overflow-hidden divide-y divide-zinc-200/80 bg-[#F5F4F0]/40">
               {aud.triptychMistakes.map((m, idx) => (
                 <div
                   key={idx}

@@ -96,8 +96,23 @@ function getGodRaysExposure(floorIdx: number, baseExposure: number): number {
   return baseExposure * getGodRaysFloorScale(floorIdx);
 }
 
-function getEnvFloorScale(floorIdx: number): number {
-  return FLOORS[floorIdx]?.isLightBg ? 1.0 : 0.52;
+function getEnvFloorTarget(floorIdx: number): number {
+  // DESIGN.md §2.2: daylight tiers 0.65–0.90, deep sea / deep space tiers 0.25–0.45
+  if (floorIdx === 9) return 0.72; // 10F Heaven Sanctuary luminous alabaster dome with coffer relief
+  if (floorIdx === 1 || floorIdx === 2) return 0.78; // 2F/3F daylight travertine & skyline
+  if (floorIdx === 3) return 0.72; // 4F clouds
+  if (floorIdx === 0) return 0.25; // 1F deep abyssal seabed (avoid warm HDRI tinting stone peach)
+  if (floorIdx === 4) return 0.36; // 5F stratosphere
+  return 0.32; // 6F–9F lunar / deep space
+}
+
+function getHemiFloorScale(floorIdx: number): number {
+  // Lift overhead/ground sky bounce selectively on 10F dome interior & bright daylight tiers
+  if (floorIdx === 9) return 2.05; // keeps sanctuary alabaster bright while preserving coffered shadow depth
+  if (floorIdx === 1 || floorIdx === 2) return 1.50;
+  if (floorIdx === 3) return 1.60;
+  if (floorIdx === 0) return 0.88; // moody deep-sea teal bounce
+  return 0.95;
 }
 
 /**
@@ -162,8 +177,12 @@ const AltitudeAtmosphere: React.FC<{
     }
 
     // Dynamic HDRI environment modulation per daylight / nocturnal biome (DESIGN.md §2.2)
-    const envScale = THREE.MathUtils.lerp(getEnvFloorScale(lowIdx), getEnvFloorScale(highIdx), alpha);
-    scene.environmentIntensity = d.envIntensity * envScale;
+    // Uses direct env target range (daylight 0.72–0.88, deep sea/space 0.32–0.42),
+    // gracefully scaled when user drags ?debug=1 away from default (0.44 or 0.78).
+    const envTarget = THREE.MathUtils.lerp(getEnvFloorTarget(lowIdx), getEnvFloorTarget(highIdx), alpha);
+    const baseline = Math.abs(d.envIntensity - 0.78) < 0.08 ? 0.78 : 0.44;
+    const envMultiplier = THREE.MathUtils.clamp(d.envIntensity / baseline, 0.25, 2.0);
+    scene.environmentIntensity = envTarget * envMultiplier;
 
     if (hemiRef.current) {
       cSkyA.set(fA.hemiSky);
@@ -173,7 +192,8 @@ const AltitudeAtmosphere: React.FC<{
       cGndA.set(fA.hemiGround);
       cGndB.set(fB.hemiGround);
       hemiRef.current.groundColor.copy(cGndA).lerp(cGndB, alpha);
-      hemiRef.current.intensity = d.hemiIntensity;
+      const hemiScale = THREE.MathUtils.lerp(getHemiFloorScale(lowIdx), getHemiFloorScale(highIdx), alpha);
+      hemiRef.current.intensity = d.hemiIntensity * hemiScale;
     }
 
     if (dirRef.current) {
@@ -198,8 +218,9 @@ const AltitudeAtmosphere: React.FC<{
       const r = 26;
       const rHoriz = Math.cos(el) * r;
       const altY = cameraTelemetry.altitudeY;
-      const floorDatumY = Math.round(Math.max(0, altY - 2) / FH) * FH + 1.5;
-      dirTarget.position.set(0, floorDatumY, 0);
+      // Snap shadow camera center to a 0.25m vertical step to prevent swimming shadows while following camera altitude
+      const shadowCenterY = Math.round(Math.max(0, altY - 1.2) * 4) * 0.25;
+      dirTarget.position.set(0, shadowCenterY, 0);
       dirTarget.updateMatrixWorld();
       dirRef.current.position.set(
         dirTarget.position.x + Math.cos(az) * rHoriz,
@@ -250,7 +271,7 @@ const AltitudeAtmosphere: React.FC<{
     // Altitude-tracking hero sun emitter for screen-space GodRays
     if (sunMesh && sunMatRef.current) {
       const idx = cameraTelemetry.currentFloorIndex;
-      const isDaylightMute = idx === 1 || idx === 2;
+      const isDaylightMute = idx === 1 || idx === 2 || idx === 6; // Also hide duplicate white sphere on 7F orrery sun
       sunMatRef.current.visible = !isDaylightMute;
 
       let targetScale = 1.0;
@@ -728,16 +749,16 @@ const CosmicLibrarySceneContent: React.FC = () => {
         position={[10, 22, 10]}
         intensity={FLOORS[0].dirIntensity}
         color={FLOORS[0].dirColor}
-        shadow-mapSize={[1024, 1024]}
-        shadow-radius={3.5}
-        shadow-bias={-0.0004}
-        shadow-normalBias={0.015}
-        shadow-camera-left={-15}
-        shadow-camera-right={15}
-        shadow-camera-top={15}
-        shadow-camera-bottom={-15}
+        shadow-mapSize={[2048, 2048]}
+        shadow-radius={2.8}
+        shadow-bias={-0.00025}
+        shadow-normalBias={0.018}
+        shadow-camera-left={-16}
+        shadow-camera-right={16}
+        shadow-camera-top={16}
+        shadow-camera-bottom={-16}
         shadow-camera-near={2}
-        shadow-camera-far={80}
+        shadow-camera-far={82}
       />
       <directionalLight
         ref={rimRef}
@@ -814,9 +835,9 @@ const CosmicLibrarySceneContent: React.FC = () => {
             <N8AO
               key="n8ao"
               halfRes
-              aoRadius={0.75}
+              aoRadius={Math.min(1.0, Math.max(0.75, d.n8aoRadius))}
               distanceFalloff={0.85}
-              intensity={1.15}
+              intensity={Math.min(1.5, Math.max(1.2, d.n8aoIntensity))}
               quality="performance"
               color="#101218"
             />
@@ -855,10 +876,10 @@ const CosmicLibrarySceneContent: React.FC = () => {
           postPasses.push(
             <Bloom
               key="bloom"
-              luminanceThreshold={d.bloomThreshold}
+              luminanceThreshold={Math.max(1.65, d.bloomThreshold)}
               mipmapBlur
-              intensity={d.bloomIntensity}
-              radius={0.72}
+              intensity={Math.min(0.24, d.bloomIntensity)}
+              radius={0.62}
             />
           );
         }

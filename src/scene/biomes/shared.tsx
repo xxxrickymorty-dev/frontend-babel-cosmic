@@ -35,9 +35,10 @@ export function getSeabedHeight(x: number, z: number): number {
   const step3 = smoothstep(17.8, 19.6, r) * 0.42;
   const terrace = step1 + step2 + step3;
   const dunes =
-    Math.sin(x * 0.24 + Math.cos(z * 0.19) * 1.4) * 0.22 +
-    Math.cos(z * 0.31 - Math.sin(x * 0.27) * 1.1) * 0.16 +
-    Math.sin((x + z) * 0.58) * 0.06;
+    Math.sin(x * 0.34 + Math.cos(z * 0.22) * 1.45) * 0.34 +
+    Math.cos(z * 0.42 - Math.sin(x * 0.31) * 1.15) * 0.24 +
+    Math.sin((x * 0.72 + z * 0.48)) * 0.14 +
+    Math.cos((x * 0.38 - z * 0.85)) * 0.08;
   const bowl = smoothstep(22.0, 75.0, r) * 1.15;
   const wallFlatMask = 1.0 - smoothstep(8.2, 9.0, r) * (1.0 - smoothstep(10.0, 11.2, r)) * 0.72;
   return -0.08 + basinMask * (terrace + dunes * wallFlatMask + bowl);
@@ -54,8 +55,8 @@ export function buildSlopedRetainingWallGeo(
   endDeg: number,
   segs = 36
 ): THREE.BufferGeometry {
-  const endTurns = (VISUAL_TOKENS.spiral.totalFloors - 1) * VISUAL_TOKENS.spiral.turnsPerFloor * 0.895;
-  const endHeight = (VISUAL_TOKENS.spiral.totalFloors - 1) * FH * 0.895;
+  const endTurns = (VISUAL_TOKENS.spiral.totalFloors - 1) * VISUAL_TOKENS.spiral.turnsPerFloor * 0.952;
+  const endHeight = (VISUAL_TOKENS.spiral.totalFloors - 1) * FH * 0.952;
   const startRad = (startDeg * Math.PI) / 180;
   const endRad = (endDeg * Math.PI) / 180;
   const botY = -1.35;
@@ -447,6 +448,201 @@ export function isWithinActiveRange(floorIdx: number): boolean {
     Math.abs(floorIdx - cameraTelemetry.currentFloorIndex) <=
     VISUAL_TOKENS.spiral.cullFloorRange
   );
+}
+
+/** Deterministic sculpted multi-crater lunar heightfield for 6F Lunar Observatory */
+const LUNAR_CRATERS: Array<{ x: number; z: number; r: number; depth: number; rim: number; peak: number }> = [
+  { x: 9.0, z: 16.5, r: 6.2, depth: 1.05, rim: 0.78, peak: 0.32 },
+  { x: -11.5, z: 22.0, r: 8.5, depth: 1.35, rim: 0.92, peak: 0.42 },
+  { x: 22.0, z: 24.0, r: 7.4, depth: 1.15, rim: 0.85, peak: 0.25 },
+  { x: -2.0, z: 32.0, r: 10.5, depth: 1.55, rim: 1.12, peak: 0.55 },
+  { x: -22.0, z: 8.0, r: 6.8, depth: 1.0, rim: 0.72, peak: 0.22 },
+  { x: 18.0, z: -6.0, r: 5.8, depth: 0.88, rim: 0.65, peak: 0.18 },
+  { x: 4.5, z: 11.2, r: 3.1, depth: 0.48, rim: 0.38, peak: 0.0 },
+  { x: 14.0, z: 11.5, r: 3.6, depth: 0.55, rim: 0.42, peak: 0.08 },
+  { x: -6.8, z: 13.8, r: 2.8, depth: 0.42, rim: 0.32, peak: 0.0 },
+  { x: 27.5, z: 12.0, r: 9.2, depth: 1.4, rim: 0.95, peak: 0.35 },
+];
+
+export function getLunarHeight(x: number, z: number): number {
+  const dist = Math.hypot(x, z);
+  // Gently lower central void basin under the spiral staircase, rise subtly toward distant lunar horizon
+  const bowl = smoothstep(8.0, 62.0, dist) * 2.8 - smoothstep(0.0, 10.0, dist) * 0.6;
+  const micro =
+    Math.sin(x * 0.17 + Math.cos(z * 0.13) * 1.6) * 0.35 +
+    Math.cos(z * 0.21 - Math.sin(x * 0.19) * 1.3) * 0.28 +
+    Math.sin((x - z) * 0.43) * 0.09;
+  let h = -2.2 + bowl + micro * smoothstep(5.5, 13.0, dist);
+  for (let i = 0; i < LUNAR_CRATERS.length; i++) {
+    const c = LUNAR_CRATERS[i];
+    const d = Math.hypot(x - c.x, z - c.z) / c.r;
+    if (d < 1.55) {
+      if (d < 1.0) {
+        const floorCurve = Math.pow(d, 3.2);
+        h += -c.depth * (1 - floorCurve);
+        if (c.peak > 0 && d < 0.26) {
+          h += c.peak * (1 - d / 0.26) * (1 - d / 0.26);
+        }
+      }
+      const rimEnv = Math.exp(-Math.pow((d - 1.0) / 0.22, 2.0));
+      h += c.rim * rimEnv;
+    }
+  }
+  return h;
+}
+
+let cachedCurtainWall: {
+  map: THREE.CanvasTexture;
+  roughnessMap: THREE.CanvasTexture;
+  emissiveMap: THREE.CanvasTexture;
+} | null = null;
+
+/** Cached high-resolution architectural glass curtain-wall + limestone spandrel PBR suite for 3F skyline */
+export function getCurtainWallTextures() {
+  if (cachedCurtainWall) return cachedCurtainWall;
+  const w = 512;
+  const h = 1024;
+  const colCanvas = document.createElement('canvas');
+  const rghCanvas = document.createElement('canvas');
+  const emiCanvas = document.createElement('canvas');
+  colCanvas.width = rghCanvas.width = emiCanvas.width = w;
+  colCanvas.height = rghCanvas.height = emiCanvas.height = h;
+  const cCtx = colCanvas.getContext('2d')!;
+  const rCtx = rghCanvas.getContext('2d')!;
+  const eCtx = emiCanvas.getContext('2d')!;
+
+  // Limestone / architectural concrete mullion frame base
+  cCtx.fillStyle = '#D9D8D3';
+  cCtx.fillRect(0, 0, w, h);
+  rCtx.fillStyle = '#D8D8D8'; // matte stone mullions ~0.85
+  rCtx.fillRect(0, 0, w, h);
+  eCtx.fillStyle = '#000000';
+  eCtx.fillRect(0, 0, w, h);
+
+  const cols = 8;
+  const rows = 24;
+  const cellW = w / cols;
+  const cellH = h / rows;
+
+  for (let ry = 0; ry < rows; ry++) {
+    const isMech = ry === 0 || ry === rows - 1 || ry === 11;
+    // Recessed horizontal spandrel shadow band
+    cCtx.fillStyle = isMech ? '#B6BCC4' : '#C8CCD1';
+    cCtx.fillRect(0, ry * cellH, w, cellH * 0.24);
+    for (let cx = 0; cx < cols; cx++) {
+      const gx = cx * cellW + 5;
+      const gy = ry * cellH + cellH * 0.24;
+      const gw = cellW - 10;
+      const gh = cellH * 0.68;
+      if (isMech) {
+        // Louvered mechanical floor vents
+        cCtx.fillStyle = '#8C97A4';
+        cCtx.fillRect(gx, gy, gw, gh);
+        for (let lv = 0; lv < 4; lv++) {
+          cCtx.fillStyle = '#6E7986';
+          cCtx.fillRect(gx, gy + lv * (gh / 4), gw, 2);
+        }
+        rCtx.fillStyle = '#9E9E9E';
+        rCtx.fillRect(gx, gy, gw, gh);
+        continue;
+      }
+      const seed = Math.sin(ry * 19.37 + cx * 73.11) * 43758.5453;
+      const frac = seed - Math.floor(seed);
+      const grad = cCtx.createLinearGradient(gx, gy, gx, gy + gh);
+      if (frac > 0.72) {
+        grad.addColorStop(0, '#9FB7CE');
+        grad.addColorStop(0.55, '#BFD2E3');
+        grad.addColorStop(1, '#8BA4BC');
+      } else if (frac > 0.32) {
+        grad.addColorStop(0, '#7E99B2');
+        grad.addColorStop(0.6, '#A3BACE');
+        grad.addColorStop(1, '#6C849B');
+      } else {
+        grad.addColorStop(0, '#627B93');
+        grad.addColorStop(0.5, '#7F99B0');
+        grad.addColorStop(1, '#586F85');
+      }
+      cCtx.fillStyle = grad;
+      cCtx.fillRect(gx, gy, gw, gh);
+
+      // Subtle interior floorplate blinds line
+      if (frac < 0.45) {
+        cCtx.fillStyle = 'rgba(232,226,214,0.34)';
+        cCtx.fillRect(gx, gy, gw, gh * (0.2 + (frac * 0.6)));
+      }
+      // Crisp dark mullion reveal along top/left window frame
+      cCtx.fillStyle = 'rgba(42,54,68,0.45)';
+      cCtx.fillRect(gx, gy, gw, 2);
+      cCtx.fillRect(gx, gy, 2, gh);
+
+      // Glossy low roughness on glass panes (~0.14)
+      rCtx.fillStyle = '#242424';
+      rCtx.fillRect(gx, gy, gw, gh);
+
+      // Very restrained warm morning interior accent lights (never triggering bloom)
+      if (frac > 0.86) {
+        eCtx.fillStyle = 'rgba(255, 224, 178, 0.28)';
+        eCtx.fillRect(gx + 2, gy + 2, gw - 4, gh - 4);
+      }
+    }
+  }
+
+  const mkTex = (canvas: HTMLCanvasElement, isColor: boolean) => {
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.anisotropy = 4;
+    if (isColor) tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+    return tex;
+  };
+
+  cachedCurtainWall = {
+    map: mkTex(colCanvas, true),
+    roughnessMap: mkTex(rghCanvas, false),
+    emissiveMap: mkTex(emiCanvas, true),
+  };
+  return cachedCurtainWall;
+}
+
+let cachedSolarTex: THREE.CanvasTexture | null = null;
+
+/** Cached warm convective solar photosphere granulation texture for 7F Orrery Sun */
+export function getSolarPhotosphereTexture(): THREE.CanvasTexture {
+  if (cachedSolarTex) return cachedSolarTex;
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  const grad = ctx.createRadialGradient(size * 0.45, size * 0.42, 10, size * 0.5, size * 0.5, size * 0.65);
+  grad.addColorStop(0, '#FFF1C9');
+  grad.addColorStop(0.55, '#F2BE68');
+  grad.addColorStop(1, '#CC7D2E');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+
+  for (let i = 0; i < 480; i++) {
+    const sx = (Math.sin(i * 12.9898) * 43758.5453) % 1;
+    const sy = (Math.sin(i * 78.233) * 43758.5453) % 1;
+    const x = Math.abs(sx) * size;
+    const y = Math.abs(sy) * size;
+    const r = 6 + (i % 7) * 4.5;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    const bright = i % 3 !== 0;
+    g.addColorStop(0, bright ? 'rgba(255, 240, 192, 0.34)' : 'rgba(176, 86, 20, 0.28)');
+    g.addColorStop(1, 'rgba(242, 178, 72, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.needsUpdate = true;
+  cachedSolarTex = tex;
+  return tex;
 }
 
 export interface PavilionTransform {

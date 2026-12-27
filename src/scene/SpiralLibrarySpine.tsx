@@ -14,8 +14,9 @@ const TOTAL_FLOORS = VISUAL_TOKENS.spiral.totalFloors;
 const SANCTUARY_Y = (TOTAL_FLOORS - 1) * FH;
 const TOTAL_TURNS = (TOTAL_FLOORS - 1) * VISUAL_TOKENS.spiral.turnsPerFloor;
 
-// Terminate spiral cleanly below 10F sanctuary floor (y = 84.58m, bookcase top 88.42m < 94.50m)
-const T_END = 0.895;
+// Extend spiral cleanly to y = 89.96m (bookcase top 93.87m < 94.42m 10F sanctuary floor underside)
+// so 9F-B (85.90m) and 9F-C (89.40m) bridges connect flush with staircase & oak bookcase.
+const T_END = 0.952;
 const END_HEIGHT = SANCTUARY_Y * T_END;
 const END_TURNS = TOTAL_TURNS * T_END;
 
@@ -588,12 +589,14 @@ export const SpiralLibrarySpine: React.FC = () => {
     const pgG = new THREE.BoxGeometry(0.066, 0.436, 0.308);
     pgG.translate(0, 0, 0.014);
 
-    // (c) Ultra-lightweight antique bronze-gold spine hubs seated flush inside the rounded spine crown (24 tris total)
-    const bTop = new THREE.BoxGeometry(0.044, 0.011, 0.016);
-    bTop.translate(0, 0.13, -0.168);
-    const bBot = new THREE.BoxGeometry(0.044, 0.009, 0.016);
-    bBot.translate(0, -0.115, -0.168);
-    const bandG = mergeGeometries([bTop, bBot]) ?? bTop;
+    // (c) Full-width raised gilt spine bands & waist cords wrapping cleanly across the rounded spine crown (eliminates polka-dot z-fighting)
+    const bTop = new THREE.BoxGeometry(0.084, 0.015, 0.036);
+    bTop.translate(0, 0.145, -0.178);
+    const bMid = new THREE.BoxGeometry(0.086, 0.028, 0.038);
+    bMid.translate(0, 0.018, -0.180);
+    const bBot = new THREE.BoxGeometry(0.084, 0.015, 0.036);
+    bBot.translate(0, -0.132, -0.178);
+    const bandG = mergeGeometries([bTop, bMid, bBot]) ?? bTop;
 
     // Chamfered 1.40m travertine stair tread with bullnose bevel
     const trShape = new THREE.Shape();
@@ -1703,6 +1706,70 @@ export const SpiralLibrarySpine: React.FC = () => {
           metalness={brassMetalness}
         />
       </instancedMesh>
+
+      {/* Brushed-Brass Radial Cantilever Tie-Pier Anchoring 9F-A Bay to Outer Interferometer Ring */}
+      {(() => {
+        const bay9A = BAYS.find((b) => b.id === '9F-A');
+        if (!bay9A) return null;
+        const rad = (bay9A.angleDeg * Math.PI) / 180;
+        const bridgeY = getHelixDatumY(8, bay9A.angleDeg);
+        const startR = 7.2;
+        const endR = 13.2;
+        const span = endR - startR;
+        const midR = (startR + endR) * 0.5;
+        return (
+          <group
+            position={[Math.cos(rad) * midR, bridgeY - 0.14, Math.sin(rad) * midR]}
+            rotation={[0, -rad, 0]}
+          >
+            {/* Primary twin brushed-brass radial tie girders */}
+            <mesh position={[0, 0, -0.26]} castShadow receiveShadow>
+              <boxGeometry args={[span, 0.11, 0.08]} />
+              <meshStandardMaterial
+                color={VISUAL_TOKENS.colors.brushedBrass}
+                normalMap={pbr.brassNormal}
+                normalScale={brassNormalScale}
+                roughnessMap={pbr.brassRoughness}
+                roughness={0.34}
+                metalness={brassMetalness}
+              />
+            </mesh>
+            <mesh position={[0, 0, 0.26]} castShadow receiveShadow>
+              <boxGeometry args={[span, 0.11, 0.08]} />
+              <meshStandardMaterial
+                color={VISUAL_TOKENS.colors.brushedBrass}
+                normalMap={pbr.brassNormal}
+                normalScale={brassNormalScale}
+                roughnessMap={pbr.brassRoughness}
+                roughness={0.34}
+                metalness={brassMetalness}
+              />
+            </mesh>
+            {/* Diagonal tension brace */}
+            <mesh position={[-0.2, -0.58, 0]} rotation={[0, 0, 0.22]}>
+              <boxGeometry args={[span * 0.96, 0.06, 0.07]} />
+              <meshStandardMaterial
+                color={VISUAL_TOKENS.colors.brushedBrass}
+                roughnessMap={pbr.brassRoughness}
+                roughness={0.36}
+                metalness={brassMetalness}
+              />
+            </mesh>
+            {/* Travertine anchor pylon collar resting onto outer gravitational ring at r=13.2 */}
+            <mesh position={[span * 0.5, -0.45, 0]} receiveShadow>
+              <cylinderGeometry args={[0.28, 0.36, 1.35, 16]} />
+              <meshStandardMaterial
+                map={pbr.travertineAlbedo}
+                normalMap={pbr.travertineNormal}
+                normalScale={travNormalScale}
+                roughnessMap={pbr.travertineRoughness}
+                color="#DED7C8"
+                roughness={0.92}
+              />
+            </mesh>
+          </group>
+        );
+      })()}
 
     </group>
     {/* 360 Curved Drifting Printed Pages (camera & 10F rotunda excluded) */}

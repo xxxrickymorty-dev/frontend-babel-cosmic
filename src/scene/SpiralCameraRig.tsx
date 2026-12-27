@@ -74,6 +74,19 @@ function resolveCameraPreset(camParam: string | null): CameraPresetPose | null {
   }
 }
 
+function snapControlsToPose(
+  camera: THREE.Camera,
+  controls: OrbitControlsImpl,
+  pose: CameraPresetPose
+) {
+  camera.position.set(...pose.camPos);
+  controls.target.set(...pose.target);
+  const prevDamping = controls.enableDamping;
+  controls.enableDamping = false;
+  controls.update();
+  controls.enableDamping = prevDamping;
+}
+
 function easeInOutCubic(t: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
@@ -88,6 +101,8 @@ export const SpiralCameraRig: React.FC = () => {
   const parallaxRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const isDraggingRef = useRef(false);
   const isCamLockedRef = useRef(false);
+  const lockedPoseRef = useRef<CameraPresetPose | null>(null);
+  const pendingInitialPoseRef = useRef<CameraPresetPose | null>(null);
 
   const activeFlightRef = useRef<{
     id: number;
@@ -111,11 +126,16 @@ export const SpiralCameraRig: React.FC = () => {
     const preset = resolveCameraPreset(camParam);
     const pose = preset ?? { floorIdx: 0, ...getFloorCameraPose(0) };
     isCamLockedRef.current = preset !== null;
+    lockedPoseRef.current = preset;
+    parallaxRef.current.x = 0;
+    parallaxRef.current.y = 0;
 
     camera.position.set(...pose.camPos);
     if (controlsRef.current) {
-      controlsRef.current.target.set(...pose.target);
-      controlsRef.current.update();
+      snapControlsToPose(camera, controlsRef.current, pose);
+      pendingInitialPoseRef.current = null;
+    } else {
+      pendingInitialPoseRef.current = pose;
     }
     desiredTargetYRef.current = pose.target[1];
     cameraTelemetry.altitudeY = pose.target[1];
@@ -204,6 +224,17 @@ export const SpiralCameraRig: React.FC = () => {
     const dt = Math.min(delta, 0.05);
     const store = useLibraryStore.getState();
 
+    // Ensure initial pose snaps cleanly if OrbitControls mounted after effect
+    if (pendingInitialPoseRef.current) {
+      const initialPose = pendingInitialPoseRef.current;
+      pendingInitialPoseRef.current = null;
+      snapControlsToPose(camera, controls, initialPose);
+      desiredTargetYRef.current = initialPose.target[1];
+      cameraTelemetry.altitudeY = initialPose.target[1];
+      cameraTelemetry.currentFloorIndex = initialPose.floorIdx;
+      store.setCurrentFloorIndex(initialPose.floorIdx);
+    }
+
     // Instant Director camera preset jump / unlock (?debug=1)
     const directorState = useDirectorStore.getState();
     const jumpReq = directorState.cameraJumpRequest;
@@ -211,20 +242,22 @@ export const SpiralCameraRig: React.FC = () => {
       directorState.clearCameraJump();
       if (jumpReq.presetId === 'unlock') {
         isCamLockedRef.current = false;
+        lockedPoseRef.current = null;
       } else {
         const preset = resolveCameraPreset(jumpReq.presetId);
         if (preset) {
           activeFlightRef.current = null;
           store.clearFlightRequest();
           if (store.cinemaTour) store.toggleCinemaTour(false);
-          camera.position.set(...preset.camPos);
-          controls.target.set(...preset.target);
-          controls.update();
+          parallaxRef.current.x = 0;
+          parallaxRef.current.y = 0;
+          snapControlsToPose(camera, controls, preset);
           desiredTargetYRef.current = preset.target[1];
           cameraTelemetry.altitudeY = preset.target[1];
           cameraTelemetry.currentFloorIndex = preset.floorIdx;
           store.setCurrentFloorIndex(preset.floorIdx);
           isCamLockedRef.current = true;
+          lockedPoseRef.current = preset;
         }
       }
     }
@@ -300,7 +333,13 @@ export const SpiralCameraRig: React.FC = () => {
       }
 
       const prevY = controls.target.y;
-      const nextY = THREE.MathUtils.lerp(prevY, desiredTargetYRef.current, Math.min(dt * 4.8, 1));
+      const nextY =
+        isCamLockedRef.current &&
+        lockedPoseRef.current &&
+        !isDraggingRef.current &&
+        Math.abs(desiredTargetYRef.current - lockedPoseRef.current.target[1]) < 0.0005
+          ? lockedPoseRef.current.target[1]
+          : THREE.MathUtils.lerp(prevY, desiredTargetYRef.current, Math.min(dt * 4.8, 1));
       const deltaY = nextY - prevY;
       if (Math.abs(deltaY) > 0.0001) {
         controls.target.y = nextY;
@@ -326,7 +365,20 @@ export const SpiralCameraRig: React.FC = () => {
       }
     }
 
-    controls.update();
+    const lockedPose = lockedPoseRef.current;
+    const isLockedStatic =
+      isCamLockedRef.current &&
+      lockedPose !== null &&
+      !isDraggingRef.current &&
+      !activeFlightRef.current &&
+      Math.abs(controls.target.y - lockedPose.target[1]) < 0.001;
+
+    if (isLockedStatic) {
+      camera.position.set(...lockedPose.camPos);
+      controls.target.set(...lockedPose.target);
+    } else {
+      controls.update();
+    }
 
     const currentY = controls.target.y;
     cameraTelemetry.altitudeY = currentY;
@@ -335,11 +387,13 @@ export const SpiralCameraRig: React.FC = () => {
       0,
       1
     );
-    const discreteIdx = THREE.MathUtils.clamp(
-      Math.round((currentY - 3.6) / FH),
-      0,
-      VISUAL_TOKENS.spiral.totalFloors - 1
-    );
+    const discreteIdx = isLockedStatic
+      ? lockedPose.floorIdx
+      : THREE.MathUtils.clamp(
+          Math.round((currentY - 3.6) / FH),
+          0,
+          VISUAL_TOKENS.spiral.totalFloors - 1
+        );
     cameraTelemetry.currentFloorIndex = discreteIdx;
     cameraTelemetry.emitAltitude(currentY, progress01);
 
@@ -356,12 +410,14 @@ export const SpiralCameraRig: React.FC = () => {
       dampingFactor={0.07}
       enableZoom={false}
       enablePan={false}
-      minDistance={5}
+      minDistance={3.2}
       maxDistance={28}
       maxPolarAngle={Math.PI * 0.78}
       minPolarAngle={Math.PI * 0.14}
       onStart={() => {
         isDraggingRef.current = true;
+        isCamLockedRef.current = false;
+        lockedPoseRef.current = null;
         const store = useLibraryStore.getState();
         if (store.cinemaTour) store.toggleCinemaTour(false);
         if (activeFlightRef.current) {

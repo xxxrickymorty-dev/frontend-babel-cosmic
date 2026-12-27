@@ -12,6 +12,7 @@ import {
   createMilkyWayNebulaMaterial,
   createSingularityLensMaterial,
   createSolarCoronaMaterial,
+  createSolarPhotosphereMaterial,
   createVolumetricBeamMaterial,
 } from '../CosmicShaders';
 import { FORMA_MODEL_PATHS, useEnhancedGLTF } from '../FormaAssets';
@@ -22,37 +23,213 @@ import {
   FH,
   STONE_NORMAL_SCALE,
   buildCleanRingSlabGeometry,
-  isWithinActiveRange,
+  getLunarHeight,
 } from './shared';
 
 /**
  * 6F · Lunar Observatory (y = 5 * FH):
- * Colossal crater-textured Lunar Sphere rising behind the spiral with fine basalt micro-relief.
+ * Sculpted multi-crater Lunar Mare regolith terrain directly below/around 6F,
+ * basalt ejecta boulders, hero Forma Celestial Observatory dome & parabolic radio dish
+ * framed cleanly in 6f_hero (+X,+Z), plus a distant sunlit crescent Earthrise.
  */
 export const LunarObservatoryProps: React.FC = () => {
   const lunarGroupRef = useRef<THREE.Group>(null);
+  const rocksRef = useRef<THREE.InstancedMesh>(null);
   const pbr = useMemo(() => getProceduralPBRSuite() as ExtendedPBRSuite, []);
-  const lunarNormalScale = useMemo(() => new THREE.Vector2(0.25, 0.25), []);
+  const lunarNormalScale = useMemo(() => new THREE.Vector2(0.58, 0.58), []);
+  const observatoryModel = useEnhancedGLTF(FORMA_MODEL_PATHS.observatory);
+  const rockCount = 54;
+
+  const { lunarTerrainGeo, boulderGeo, dishGeo } = useMemo(() => {
+    const tGeo = new THREE.RingGeometry(0.001, 78, 96, 48);
+    tGeo.rotateX(-Math.PI / 2);
+    const pos = tGeo.attributes.position;
+    const uv = tGeo.attributes.uv;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const z = pos.getZ(i);
+      pos.setY(i, getLunarHeight(x, z));
+      uv.setXY(i, x * 0.048 + 0.5, z * 0.048 + 0.5);
+    }
+    uv.needsUpdate = true;
+    tGeo.computeVertexNormals();
+
+    const bGeo = new THREE.IcosahedronGeometry(1, 2);
+    const bPos = bGeo.attributes.position;
+    for (let i = 0; i < bPos.count; i++) {
+      const x = bPos.getX(i);
+      const y = bPos.getY(i);
+      const z = bPos.getZ(i);
+      const k = 1.0 + 0.22 * Math.sin(x * 3.1 + z * 2.4) * Math.cos(y * 2.8);
+      bPos.setXYZ(i, x * k, y * k * 0.72, z * k);
+    }
+    bGeo.computeVertexNormals();
+
+    const dishPts: THREE.Vector2[] = [];
+    for (let i = 0; i <= 14; i++) {
+      const u = i / 14;
+      const r = u * 2.6;
+      const y = u * u * 1.15;
+      dishPts.push(new THREE.Vector2(r, y));
+    }
+    const dGeo = new THREE.LatheGeometry(dishPts, 32);
+
+    return { lunarTerrainGeo: tGeo, boulderGeo: bGeo, dishGeo: dGeo };
+  }, []);
+
+  useEffect(() => {
+    const mesh = rocksRef.current;
+    if (!mesh) return;
+    const dummy = new THREE.Object3D();
+    for (let i = 0; i < rockCount; i++) {
+      const a = (i / rockCount) * Math.PI * 2 + (i % 3) * 0.11;
+      const r = 11.4 + (i % 7) * 3.1;
+      const x = Math.cos(a) * r;
+      const z = Math.sin(a) * r;
+      const y = getLunarHeight(x, z);
+      const s = 0.28 + (i % 5) * 0.18;
+      dummy.position.set(x, y - s * 0.22, z);
+      dummy.rotation.set((i % 4) * 0.2, a * 1.7, ((i + 1) % 3) * 0.25);
+      dummy.scale.set(s * 1.35, s * 0.85, s * 1.15);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  }, []);
 
   useFrame(() => {
     if (lunarGroupRef.current) {
-      lunarGroupRef.current.visible = isWithinActiveRange(5);
+      lunarGroupRef.current.visible =
+        cameraTelemetry.altitudeY >= FH * 4.72 && cameraTelemetry.altitudeY < FH * 5.92;
     }
   });
 
+  // Hero 1 (Observatory) framed left-center against open sky; Hero 2 (Radio Dish) framed right-center
+  const obsA = 0.72;
+  const obsX = Math.cos(obsA) * 23.0;
+  const obsZ = Math.sin(obsA) * 23.0;
+  const obsY = getLunarHeight(obsX, obsZ);
+
+  const dishA = 1.48;
+  const dishX = Math.cos(dishA) * 22.8;
+  const dishZ = Math.sin(dishA) * 22.8;
+  const dishY = getLunarHeight(dishX, dishZ);
+
   return (
     <group ref={lunarGroupRef} position={[0, FH * 5, 0]} visible={false}>
-      <group position={[0, 3.6, -31]}>
-        <mesh rotation={[0.1, 0.6, 0]}>
-          <sphereGeometry args={[22.5, 56, 42]} />
+      {/* Sculpted Multi-Crater Lunar Regolith Horizon (dropped cleanly below 6F bookcase start) */}
+      <mesh geometry={lunarTerrainGeo} position={[0, -0.75, 0]} receiveShadow>
+        <meshStandardMaterial
+          map={pbr.lunarAlbedo}
+          normalMap={pbr.basaltNormal ?? undefined}
+          normalScale={lunarNormalScale}
+          bumpMap={pbr.lunarBump}
+          bumpScale={0.22}
+          color="#D2CEC6"
+          roughness={0.96}
+          metalness={0.0}
+        />
+      </mesh>
+
+      {/* Scattered Basalt Ejecta Boulders Seated Flush on Regolith */}
+      <instancedMesh ref={rocksRef} args={[boulderGeo, undefined, rockCount]} position={[0, -0.75, 0]} receiveShadow>
+        <meshStandardMaterial
+          map={pbr.basaltAlbedo ?? pbr.lunarAlbedo}
+          normalMap={pbr.basaltNormal ?? undefined}
+          normalScale={new THREE.Vector2(0.45, 0.45)}
+          color="#B6B2A8"
+          roughness={0.94}
+        />
+      </instancedMesh>
+
+      {/* Hero 1: Forma Celestial Observatory Mounted on Raised Stepped Basalt Crater Plinth */}
+      <group position={[obsX, obsY - 0.85, obsZ]} rotation={[0, -obsA + Math.PI * 0.65, 0]}>
+        <mesh position={[0, 3.0, 0]} receiveShadow>
+          <cylinderGeometry args={[2.55, 3.45, 6.2, 24]} />
           <meshStandardMaterial
-            map={pbr.lunarAlbedo}
+            map={pbr.basaltAlbedo ?? pbr.lunarAlbedo}
             normalMap={pbr.basaltNormal ?? undefined}
             normalScale={lunarNormalScale}
-            bumpMap={pbr.lunarBump}
-            bumpScale={0.14}
+            color="#A9A69E"
             roughness={0.94}
-            metalness={0.0}
+          />
+        </mesh>
+        <mesh position={[0, 6.1, 0]} receiveShadow>
+          <cylinderGeometry args={[2.82, 2.6, 0.34, 24]} />
+          <meshStandardMaterial
+            color={VISUAL_TOKENS.colors.brushedBrass}
+            roughnessMap={pbr.brassRoughness}
+            roughness={0.32}
+            metalness={0.85}
+          />
+        </mesh>
+        <group position={[0, 6.27, 0]} scale={1.65}>
+          <primitive object={observatoryModel} />
+        </group>
+      </group>
+
+      {/* Hero 2: Precision Parabolic Deep-Space Radio Dish Monument */}
+      <group position={[dishX, dishY - 0.85, dishZ]} rotation={[0, -dishA + 0.5, 0]}>
+        <mesh position={[0, 2.9, 0]} receiveShadow>
+          <cylinderGeometry args={[0.98, 1.48, 6.0, 20]} />
+          <meshStandardMaterial
+            map={pbr.travertineAlbedo}
+            normalMap={pbr.travertineNormal ?? undefined}
+            normalScale={STONE_NORMAL_SCALE}
+            color="#CCC8BF"
+            roughness={0.92}
+          />
+        </mesh>
+        <mesh position={[0, 6.05, 0]}>
+          <boxGeometry args={[0.78, 0.72, 0.78]} />
+          <meshStandardMaterial
+            color={VISUAL_TOKENS.colors.brushedBrass}
+            roughnessMap={pbr.brassRoughness}
+            roughness={0.3}
+            metalness={0.86}
+          />
+        </mesh>
+        <group position={[0, 6.55, 0]} rotation={[0.62, -0.45, 0]}>
+          <mesh geometry={dishGeo}>
+            <meshStandardMaterial
+              color="#EAE6DD"
+              roughness={0.58}
+              metalness={0.38}
+              side={THREE.DoubleSide}
+            />
+          </mesh>
+          <mesh position={[0, 1.15, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[2.6, 0.055, 10, 48]} />
+            <meshStandardMaterial
+              color={VISUAL_TOKENS.colors.brushedBrass}
+              roughnessMap={pbr.brassRoughness}
+              roughness={0.3}
+              metalness={0.88}
+            />
+          </mesh>
+          <mesh position={[0, 1.85, 0]}>
+            <cylinderGeometry args={[0.04, 0.08, 1.65, 10]} />
+            <meshStandardMaterial color="#3A3630" roughness={0.45} metalness={0.82} />
+          </mesh>
+          <mesh position={[0, 2.7, 0]}>
+            <octahedronGeometry args={[0.2, 0]} />
+            <meshStandardMaterial
+              color={VISUAL_TOKENS.colors.brushedBrass}
+              roughness={0.28}
+              metalness={0.9}
+            />
+          </mesh>
+        </group>
+      </group>
+
+      {/* Distant Sunlit Crescent Earthrise Hanging Above Lunar Horizon */}
+      <group position={[Math.cos(0.95) * 48, 14.5, Math.sin(0.95) * 48]}>
+        <mesh rotation={[0.25, 1.9, -0.22]}>
+          <sphereGeometry args={[5.4, 40, 32]} />
+          <meshStandardMaterial
+            map={pbr.earthAlbedo}
+            roughness={0.84}
+            metalness={0.04}
           />
         </mesh>
       </group>
@@ -62,106 +239,205 @@ export const LunarObservatoryProps: React.FC = () => {
 
 /**
  * 7F · Solar System Orrery (y = 6 * FH):
- * Radiant Solar Core + Solar Corona GLSL halo, Colossal Hero Ringed Saturn with Cassini Division,
- * orbiting miniature planets, and 3-axis brushed-brass armillary sphere.
+ * Granulated Golden-Amber Sun (sized to clear staircase/sightlines) + Corona halo,
+ * Mechanical Brushed-Brass Orrery Gimbal Frame with degree ticks & articulated planet arms,
+ * Framed Ringed Saturn with Cassini Division & Titan Moon off to the right vista.
  */
 export const SolarOrreryProps: React.FC = () => {
   const pbr = useMemo(() => getProceduralPBRSuite() as ExtendedPBRSuite, []);
+  const solarMat = useMemo(() => createSolarPhotosphereMaterial(), []);
   const coronaMat = useMemo(() => createSolarCoronaMaterial(), []);
   const brassNormalScale = useMemo(() => new THREE.Vector2(0.45, 0.45), []);
   const orreryGroupRef = useRef<THREE.Group>(null);
   const saturnGroupRef = useRef<THREE.Group>(null);
   const armillaryRef = useRef<THREE.Group>(null);
-  const mini1Ref = useRef<THREE.Mesh>(null);
-  const mini2Ref = useRef<THREE.Mesh>(null);
+  const ticksRef = useRef<THREE.InstancedMesh>(null);
+  const coronaRef = useRef<THREE.Mesh>(null);
+  const innerArmRef = useRef<THREE.Group>(null);
+  const outerArmRef = useRef<THREE.Group>(null);
+
+  useEffect(() => {
+    const mesh = ticksRef.current;
+    if (!mesh) return;
+    const dummy = new THREE.Object3D();
+    const count = 48;
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2;
+      const major = i % 4 === 0;
+      dummy.position.set(Math.cos(a) * 3.45, 0, Math.sin(a) * 3.45);
+      dummy.rotation.set(0, -a, 0);
+      dummy.scale.set(major ? 0.24 : 0.12, major ? 0.08 : 0.04, 0.025);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  }, []);
 
   useFrame((state, delta) => {
-    const active = isWithinActiveRange(6);
+    const active =
+      cameraTelemetry.altitudeY >= FH * 5.72 && cameraTelemetry.altitudeY < FH * 6.92;
     if (orreryGroupRef.current) {
       orreryGroupRef.current.visible = active;
     }
     if (!active) return;
     const t = state.clock.elapsedTime;
     const dt = Math.min(delta, 0.05);
+    solarMat.uniforms.uTime.value = t;
     if (armillaryRef.current) {
-      armillaryRef.current.rotation.y += dt * 0.12;
-      armillaryRef.current.rotation.z += dt * 0.04;
+      armillaryRef.current.rotation.y += dt * 0.08;
     }
     if (saturnGroupRef.current) {
-      const a = t * 0.045 + 1.15;
-      const r = 21.5;
-      saturnGroupRef.current.position.set(Math.cos(a) * r, 6.2, Math.sin(a) * r);
-      saturnGroupRef.current.rotation.y += dt * 0.1;
+      saturnGroupRef.current.rotation.y += dt * 0.08;
     }
-    if (mini1Ref.current) {
-      const a = t * 0.34 + 2.1;
-      mini1Ref.current.position.set(Math.cos(a) * 5.8, 4.6, Math.sin(a) * 5.8);
+    if (coronaRef.current) {
+      coronaRef.current.lookAt(state.camera.position);
     }
-    if (mini2Ref.current) {
-      const a = -t * 0.24 + 4.0;
-      mini2Ref.current.position.set(Math.cos(a) * 12.2, 5.8, Math.sin(a) * 12.2);
+    if (innerArmRef.current) {
+      innerArmRef.current.rotation.y = t * 0.24 + 2.55;
+    }
+    if (outerArmRef.current) {
+      outerArmRef.current.rotation.y = -t * 0.16 + 0.35;
     }
   });
 
+  // Saturn framed cleanly to the upper-left/forward of 7f_hero without colliding behind Sun
+  const satA = 0.62;
+  const satPos: [number, number, number] = [Math.cos(satA) * 26.5, 8.6, Math.sin(satA) * 26.5];
+
   return (
     <group ref={orreryGroupRef} position={[0, FH * 6, 0]} visible={false}>
-      <mesh position={[0, 5.0, 0]}>
-        <sphereGeometry args={[1.85, 36, 36]} />
-        <meshStandardMaterial
-          color="#FFFFFF"
-          emissive="#FFF5D6"
-          emissiveIntensity={1.68}
-          toneMapped={false}
-        />
-      </mesh>
-      <mesh position={[0, 5.0, 0]}>
-        <planeGeometry args={[11.5, 11.5]} />
-        <primitive object={coronaMat} attach="material" />
-      </mesh>
+      {/* Compact Granulated Golden Sun + Restrained Soft Corona (does not blind central spiral) */}
+      <group position={[0, 4.4, 0]}>
+        <mesh>
+          <sphereGeometry args={[1.08, 40, 36]} />
+          <primitive object={solarMat} attach="material" />
+        </mesh>
+        <mesh ref={coronaRef}>
+          <planeGeometry args={[5.8, 5.8]} />
+          <primitive object={coronaMat} attach="material" />
+        </mesh>
 
-      <group ref={armillaryRef} position={[0, 5.0, 0]}>
-        <mesh rotation={[0.42, 0.2, 0.15]}>
-          <torusGeometry args={[3.6, 0.04, 12, 72]} />
+        {/* Precision Central Polar Spindle Axle */}
+        <mesh>
+          <cylinderGeometry args={[0.045, 0.045, 8.8, 12]} />
           <meshStandardMaterial
             color={VISUAL_TOKENS.colors.brushedBrass}
-            normalMap={pbr.brassNormal}
-            normalScale={brassNormalScale}
             roughnessMap={pbr.brassRoughness}
-            roughness={0.88}
-            metalness={0.86}
+            roughness={0.28}
+            metalness={0.88}
           />
         </mesh>
-        <mesh rotation={[-0.55, 0.8, 0.3]}>
-          <torusGeometry args={[4.6, 0.032, 12, 72]} />
-          <meshStandardMaterial
-            color={VISUAL_TOKENS.colors.brushedBrass}
-            normalMap={pbr.brassNormal}
-            normalScale={brassNormalScale}
-            roughnessMap={pbr.brassRoughness}
-            roughness={0.88}
-            metalness={0.86}
-          />
-        </mesh>
-        <mesh rotation={[1.2, -0.4, 0.2]}>
-          <torusGeometry args={[5.6, 0.024, 12, 72]} />
-          <meshStandardMaterial
-            color={VISUAL_TOKENS.colors.brushedBrass}
-            normalMap={pbr.brassNormal}
-            normalScale={brassNormalScale}
-            roughnessMap={pbr.brassRoughness}
-            roughness={0.90}
-            metalness={0.84}
-          />
-        </mesh>
+
+        {/* Graduated Mechanical Brass Equatorial Ring & Degree Ticks */}
+        <group rotation={[0.08, 0, -0.05]}>
+          <mesh rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[3.45, 0.055, 12, 96]} />
+            <meshStandardMaterial
+              color={VISUAL_TOKENS.colors.brushedBrass}
+              normalMap={pbr.brassNormal}
+              normalScale={brassNormalScale}
+              roughnessMap={pbr.brassRoughness}
+              roughness={0.32}
+              metalness={0.88}
+            />
+          </mesh>
+          <instancedMesh ref={ticksRef} args={[undefined, undefined, 48]}>
+            <boxGeometry args={[1, 1, 1]} />
+            <meshStandardMaterial
+              color="#E2C785"
+              roughness={0.28}
+              metalness={0.9}
+            />
+          </instancedMesh>
+        </group>
+
+        {/* Rotating Brushed-Brass Gimbal Meridian Rings */}
+        <group ref={armillaryRef}>
+          <mesh rotation={[0.38, 0.25, 0.14]}>
+            <torusGeometry args={[2.55, 0.042, 12, 72]} />
+            <meshStandardMaterial
+              color={VISUAL_TOKENS.colors.brushedBrass}
+              normalMap={pbr.brassNormal}
+              normalScale={brassNormalScale}
+              roughnessMap={pbr.brassRoughness}
+              roughness={0.32}
+              metalness={0.88}
+            />
+          </mesh>
+          <mesh rotation={[-0.48, 0.72, 0.28]}>
+            <torusGeometry args={[3.85, 0.028, 12, 72]} />
+            <meshStandardMaterial
+              color={VISUAL_TOKENS.colors.brushedBrass}
+              normalMap={pbr.brassNormal}
+              normalScale={brassNormalScale}
+              roughnessMap={pbr.brassRoughness}
+              roughness={0.34}
+              metalness={0.86}
+            />
+          </mesh>
+        </group>
+
+        {/* Articulated Inner Planet Cantilever Arm (stays strictly inside r=4.8m stairs!) */}
+        <group ref={innerArmRef}>
+          <mesh position={[1.45, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.022, 0.022, 2.9, 8]} />
+            <meshStandardMaterial
+              color={VISUAL_TOKENS.colors.brushedBrass}
+              roughness={0.3}
+              metalness={0.88}
+            />
+          </mesh>
+          <mesh position={[2.9, 0.18, 0]}>
+            <cylinderGeometry args={[0.02, 0.02, 0.36, 8]} />
+            <meshStandardMaterial color="#C6A96C" roughness={0.3} metalness={0.88} />
+          </mesh>
+          <mesh position={[2.9, 0.42, 0]}>
+            <sphereGeometry args={[0.34, 24, 24]} />
+            <meshStandardMaterial
+              map={pbr.travertineAlbedo}
+              normalMap={pbr.travertineNormal ?? undefined}
+              normalScale={STONE_NORMAL_SCALE}
+              color="#D9C39E"
+              roughness={0.86}
+            />
+          </mesh>
+        </group>
+
+        {/* Articulated Outer Planet Cantilever Arm (clears stair & bridge at r=3.95m) */}
+        <group ref={outerArmRef}>
+          <mesh position={[1.95, -0.35, 0]} rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.022, 0.022, 3.9, 8]} />
+            <meshStandardMaterial
+              color={VISUAL_TOKENS.colors.brushedBrass}
+              roughness={0.32}
+              metalness={0.86}
+            />
+          </mesh>
+          <mesh position={[3.9, -0.05, 0]}>
+            <cylinderGeometry args={[0.02, 0.02, 0.62, 8]} />
+            <meshStandardMaterial color="#C6A96C" roughness={0.3} metalness={0.88} />
+          </mesh>
+          <mesh position={[3.9, 0.32, 0]}>
+            <sphereGeometry args={[0.48, 24, 24]} />
+            <meshStandardMaterial
+              map={pbr.lunarAlbedo}
+              normalMap={pbr.basaltNormal ?? undefined}
+              normalScale={new THREE.Vector2(0.28, 0.28)}
+              color="#9BA8B4"
+              roughness={0.82}
+            />
+          </mesh>
+        </group>
       </group>
 
-      <group ref={saturnGroupRef} position={[21.5, 6.2, 0]}>
+      {/* Hero Ringed Saturn Framed Clearly Beside the Sun + Orbiting Titan Moon */}
+      <group ref={saturnGroupRef} position={satPos}>
         <mesh>
-          <sphereGeometry args={[7.2, 48, 36]} />
+          <sphereGeometry args={[5.4, 48, 36]} />
           <meshStandardMaterial map={pbr.saturnAlbedo} roughness={0.84} metalness={0.02} />
         </mesh>
-        <mesh rotation={[Math.PI * 0.42, 0.24, 0]}>
-          <planeGeometry args={[34, 34]} />
+        <mesh rotation={[Math.PI * 0.41, 0.28, 0.14]}>
+          <planeGeometry args={[24.5, 24.5]} />
           <meshStandardMaterial
             map={pbr.saturnRingMap}
             transparent
@@ -170,39 +446,25 @@ export const SolarOrreryProps: React.FC = () => {
             depthWrite={false}
           />
         </mesh>
+        <mesh position={[9.4, 1.4, 2.2]}>
+          <sphereGeometry args={[0.62, 20, 20]} />
+          <meshStandardMaterial color="#D4BE98" roughness={0.88} />
+        </mesh>
       </group>
-
-      <mesh ref={mini1Ref} position={[5.8, 4.6, 0]}>
-        <sphereGeometry args={[0.42, 20, 20]} />
-        <meshStandardMaterial
-          map={pbr.travertineAlbedo}
-          normalMap={pbr.travertineNormal ?? undefined}
-          normalScale={STONE_NORMAL_SCALE}
-          roughnessMap={pbr.travertineRoughness ?? undefined}
-          roughness={0.9}
-        />
-      </mesh>
-      <mesh ref={mini2Ref} position={[12.2, 5.8, 0]}>
-        <sphereGeometry args={[0.64, 24, 24]} />
-        <meshStandardMaterial
-          map={pbr.lunarAlbedo}
-          normalMap={pbr.basaltNormal ?? undefined}
-          normalScale={new THREE.Vector2(0.25, 0.25)}
-          roughness={0.9}
-        />
-      </mesh>
     </group>
   );
 };
 
 /**
  * 8F · Milky Way Galaxy (y = 7 * FH):
- * 11,000-star logarithmic spiral galaxy + painterly champagne-gold nebula ribbon +
- * fBm Dark Cosmic Dust Lanes + Radiant White-Gold Eclipse Singularity Ring.
+ * Balanced 11,000-star logarithmic spiral galaxy + restrained champagne nebula ribbon +
+ * Dark Cosmic Dust Lanes + Brushed-Brass Galactic Meridian Astrolabe in forward vista.
  */
 export const MilkyWayGalaxyProps: React.FC = () => {
   const galaxyOuterRef = useRef<THREE.Group>(null);
   const galaxyGroupRef = useRef<THREE.Group>(null);
+  const astrolabeRef = useRef<THREE.Group>(null);
+  const pbr = useMemo(() => getProceduralPBRSuite() as ExtendedPBRSuite, []);
   const galaxyMat = useMemo(() => createGalaxyPointsMaterial(), []);
   const nebulaMat = useMemo(() => createMilkyWayNebulaMaterial(), []);
   const dustLaneMat = useMemo(() => createGalacticDustLaneMaterial(), []);
@@ -213,15 +475,15 @@ export const MilkyWayGalaxyProps: React.FC = () => {
     const col = new Float32Array(count * 3);
     const sz = new Float32Array(count);
 
-    const cCore = new THREE.Color('#FFF6E0');
-    const cGold = new THREE.Color('#EBC993');
-    const cArm = new THREE.Color('#D4DFEC');
+    const cCore = new THREE.Color('#F6E6C6');
+    const cGold = new THREE.Color('#D4B17A');
+    const cArm = new THREE.Color('#A9BBD1');
     const tmp = new THREE.Color();
 
     for (let i = 0; i < count; i++) {
       const arm = i % 2;
       const frac = Math.pow(i / count, 0.85);
-      const r = 2.0 + frac * 32.0;
+      const r = 2.6 + frac * 34.0;
       const spin = frac * Math.PI * 4.4;
       const angle = arm * Math.PI + spin + Math.sin(i * 12.9898) * 0.44;
       const spread = (1.15 - frac * 0.45) * 1.85;
@@ -242,7 +504,8 @@ export const MilkyWayGalaxyProps: React.FC = () => {
       col[i * 3 + 1] = tmp.g;
       col[i * 3 + 2] = tmp.b;
 
-      sz[i] = 0.9 + (i % 7) * 0.36;
+      // Drastically tighten star sizes to eliminate blown-out bokeh pancake glare
+      sz[i] = 0.26 + (i % 7) * 0.085;
     }
     return { positions: pos, colors: col, sizes: sz };
   }, []);
@@ -257,22 +520,31 @@ export const MilkyWayGalaxyProps: React.FC = () => {
   }, []);
 
   useFrame((_, delta) => {
-    const active = isWithinActiveRange(7);
+    const active =
+      cameraTelemetry.altitudeY >= FH * 6.72 && cameraTelemetry.altitudeY < FH * 7.92;
     if (galaxyOuterRef.current) {
       galaxyOuterRef.current.visible = active;
     }
     if (!active) return;
+    const dt = Math.min(delta, 0.05);
     if (galaxyGroupRef.current) {
-      galaxyGroupRef.current.rotation.y += Math.min(delta, 0.05) * 0.028;
+      galaxyGroupRef.current.rotation.y += dt * 0.024;
+    }
+    if (astrolabeRef.current) {
+      astrolabeRef.current.rotation.z += dt * 0.035;
     }
   });
+
+  // Position galactic eclipse astrolabe hero cleanly forward along 8f_hero (+X, +Z)
+  const astroA = 1.18;
+  const astroPos: [number, number, number] = [Math.cos(astroA) * 21.5, FH * 7 + 7.2, Math.sin(astroA) * 21.5];
 
   return (
     <group ref={galaxyOuterRef} visible={false}>
       <group
         ref={galaxyGroupRef}
         position={[0, FH * 7 + 5.0, 0]}
-        rotation={[0.2, 0, -0.14]}
+        rotation={[0.22, 0, -0.14]}
       >
         <points>
           <bufferGeometry>
@@ -294,28 +566,44 @@ export const MilkyWayGalaxyProps: React.FC = () => {
         </mesh>
 
         <mesh rotation={[-Math.PI / 2, 0, 0]}>
-          <circleGeometry args={[3.4, 36]} />
-          <meshBasicMaterial color="#FFF5E0" transparent opacity={0.3} depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} />
+          <circleGeometry args={[2.2, 36]} />
+          <meshBasicMaterial color="#F2DFBA" transparent opacity={0.14} depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} />
         </mesh>
       </group>
 
-      <group position={[0, FH * 7 + 7.4, -15]}>
+      {/* Hero Galactic Eclipse Astrolabe Sculpture Framed Ahead of Spiral */}
+      <group ref={astrolabeRef} position={astroPos} rotation={[0.12, -astroA + Math.PI * 0.5, 0]}>
         <mesh>
-          <torusGeometry args={[3.5, 0.22, 24, 96]} />
+          <torusGeometry args={[3.4, 0.09, 16, 96]} />
           <meshStandardMaterial
-            color="#FFFFFF"
-            emissive="#FFFDF5"
-            emissiveIntensity={1.85}
-            toneMapped={false}
+            color="#F5EBDA"
+            emissive="#E8C994"
+            emissiveIntensity={1.15}
+            roughness={0.32}
+            metalness={0.45}
           />
         </mesh>
-        <mesh>
-          <torusGeometry args={[4.15, 0.024, 12, 96]} />
-          <meshBasicMaterial color="#FFF6E0" transparent opacity={0.55} />
+        <mesh rotation={[0, Math.PI * 0.25, 0]}>
+          <torusGeometry args={[4.2, 0.036, 12, 96]} />
+          <meshStandardMaterial
+            color={VISUAL_TOKENS.colors.brushedBrass}
+            roughnessMap={pbr.brassRoughness}
+            roughness={0.3}
+            metalness={0.88}
+          />
         </mesh>
+        <mesh rotation={[Math.PI * 0.35, -Math.PI * 0.18, 0]}>
+          <torusGeometry args={[4.9, 0.022, 12, 96]} />
+          <meshStandardMaterial
+            color="#C9B38A"
+            roughness={0.36}
+            metalness={0.82}
+          />
+        </mesh>
+        {/* Obsidian eclipse disk inside astrolabe rings */}
         <mesh>
-          <torusGeometry args={[4.65, 0.016, 12, 96]} />
-          <meshBasicMaterial color="#E8D5B5" transparent opacity={0.35} />
+          <circleGeometry args={[2.75, 48]} />
+          <meshStandardMaterial color="#050609" roughness={0.95} side={THREE.DoubleSide} />
         </mesh>
       </group>
 
@@ -323,18 +611,18 @@ export const MilkyWayGalaxyProps: React.FC = () => {
         <>
           <Line
             points={constellationPts}
-            color="#FFFFFF"
-            lineWidth={1.3}
+            color="#EFE8D8"
+            lineWidth={1.15}
             dashed
             dashSize={0.45}
-            gapSize={0.26}
+            gapSize={0.28}
             transparent
-            opacity={0.78}
+            opacity={0.62}
           />
           {constellationPts.slice(0, 3).map((pt, idx) => (
             <mesh key={idx} position={pt}>
-              <sphereGeometry args={[0.14, 12, 12]} />
-              <meshBasicMaterial color="#FFFFFF" />
+              <sphereGeometry args={[0.11, 12, 12]} />
+              <meshBasicMaterial color="#FFF6E5" />
             </mesh>
           ))}
         </>
@@ -345,62 +633,99 @@ export const MilkyWayGalaxyProps: React.FC = () => {
 
 /**
  * 9F · Deep Space Singularity (y = 8 * FH):
- * Optical gravitational-lensing Einstein ring + inclined travertine & brushed-brass optical prism rings.
+ * Obsidian Event Horizon Shadow Core + Einstein Photon Ring + Accretion Lens Plane
+ * inside central void, framed by 2 precision outer interferometer truss rings (r = 13.2m & 15.8m)
+ * that never intersect specimen plinths or bridges.
  */
 export const DeepSpaceSingularityProps: React.FC = () => {
   const singularityGroupRef = useRef<THREE.Group>(null);
+  const pylonsRef = useRef<THREE.InstancedMesh>(null);
   const lensMat = useMemo(() => createSingularityLensMaterial(), []);
   const pbr = useMemo(() => getProceduralPBRSuite() as ExtendedPBRSuite, []);
   const brassNormalScale = useMemo(() => new THREE.Vector2(0.45, 0.45), []);
 
+  useEffect(() => {
+    const mesh = pylonsRef.current;
+    if (!mesh) return;
+    const dummy = new THREE.Object3D();
+    const count = 16;
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2;
+      dummy.position.set(Math.cos(a) * 13.2, 0.0, Math.sin(a) * 13.2);
+      dummy.rotation.set(0, -a, 0);
+      dummy.scale.set(1, i % 4 === 0 ? 1.55 : 0.9, 1);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  }, []);
+
   useFrame((state) => {
     const showSingularity =
-      cameraTelemetry.altitudeY >= FH * 6.5 && cameraTelemetry.altitudeY < FH * 8.75;
+      cameraTelemetry.altitudeY >= FH * 7.72 && cameraTelemetry.altitudeY < FH * 8.88;
     if (singularityGroupRef.current) {
       singularityGroupRef.current.visible = showSingularity;
     }
-    if (!showSingularity || !isWithinActiveRange(8)) return;
+    if (!showSingularity) return;
     lensMat.uniforms.uTime.value = state.clock.elapsedTime;
   });
 
   return (
     <group ref={singularityGroupRef} position={[0, FH * 8 + 5.4, 0]} visible={false}>
-      <mesh rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[30, 30]} />
+      {/* Central Event Horizon Void Core & Photon Ring (clears r=4.8m stairs cleanly) */}
+      <mesh>
+        <sphereGeometry args={[1.65, 36, 36]} />
+        <meshStandardMaterial color="#030407" roughness={0.98} metalness={0.0} />
+      </mesh>
+      <mesh rotation={[Math.PI * 0.42, 0.2, 0]}>
+        <torusGeometry args={[1.95, 0.036, 14, 72]} />
+        <meshStandardMaterial
+          color="#FFFFFF"
+          emissive="#F6E8CC"
+          emissiveIntensity={1.08}
+          toneMapped={false}
+        />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2 + 0.14, 0, 0]}>
+        <planeGeometry args={[13.2, 13.2]} />
         <primitive object={lensMat} attach="material" />
       </mesh>
-      <mesh rotation={[Math.PI / 2 - 0.12, 0.18, 0]}>
-        <torusGeometry args={[7.4, 0.05, 14, 96]} />
+
+      {/* Precision Outer Gravitational Interferometer Truss Rings (r = 13.2m & 15.8m, ZERO plinth clipping) */}
+      <mesh rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[13.2, 0.095, 14, 112]} />
+        <meshStandardMaterial
+          color={VISUAL_TOKENS.colors.brushedBrass}
+          normalMap={pbr.brassNormal}
+          normalScale={brassNormalScale}
+          roughnessMap={pbr.brassRoughness}
+          roughness={0.32}
+          metalness={0.88}
+        />
+      </mesh>
+      <mesh rotation={[Math.PI / 2 - 0.08, 0.22, 0]}>
+        <torusGeometry args={[15.8, 0.055, 12, 112]} />
         <meshStandardMaterial
           map={pbr.travertineAlbedo}
           normalMap={pbr.travertineNormal ?? undefined}
           normalScale={STONE_NORMAL_SCALE}
           roughnessMap={pbr.travertineRoughness ?? undefined}
-          roughness={0.86}
-        />
-      </mesh>
-      <mesh rotation={[Math.PI / 2 + 0.11, -0.24, 0]}>
-        <torusGeometry args={[9.2, 0.036, 14, 96]} />
-        <meshStandardMaterial
-          color={VISUAL_TOKENS.colors.brushedBrass}
-          normalMap={pbr.brassNormal}
-          normalScale={brassNormalScale}
-          roughnessMap={pbr.brassRoughness}
+          color="#E5DED0"
           roughness={0.88}
-          metalness={0.86}
         />
       </mesh>
-      <mesh rotation={[Math.PI / 2 - 0.1, 0.35, 0.06]}>
-        <torusGeometry args={[11.0, 0.025, 12, 96]} />
+      {/* 16 Instanced Travertine & Brass Optical Prism Node Collars */}
+      <instancedMesh ref={pylonsRef} args={[undefined, undefined, 16]}>
+        <boxGeometry args={[0.38, 0.92, 0.34]} />
         <meshStandardMaterial
-          color={VISUAL_TOKENS.colors.brushedBrass}
-          normalMap={pbr.brassNormal}
-          normalScale={brassNormalScale}
-          roughnessMap={pbr.brassRoughness}
-          roughness={0.90}
-          metalness={0.84}
+          map={pbr.travertineAlbedo}
+          normalMap={pbr.travertineNormal ?? undefined}
+          normalScale={STONE_NORMAL_SCALE}
+          roughnessMap={pbr.travertineRoughness ?? undefined}
+          color="#DFD7C8"
+          roughness={0.9}
         />
-      </mesh>
+      </instancedMesh>
     </group>
   );
 };
@@ -426,17 +751,18 @@ export const HeavenSanctuaryDome: React.FC<{
   const instMullionRef = useRef<THREE.InstancedMesh>(null);
   const instExtColsRef = useRef<THREE.InstancedMesh>(null);
   const instBalShoesRef = useRef<THREE.InstancedMesh>(null);
+  const instCoffersRef = useRef<THREE.InstancedMesh>(null);
   const domeModel = useEnhancedGLTF(FORMA_MODEL_PATHS.sanctuaryDome);
   const pbr = useMemo(() => getProceduralPBRSuite() as ExtendedPBRSuite, []);
   const wedgeNormalScale = useMemo(() => new THREE.Vector2(0.42, 0.42), []);
-  const coneMatOuter = useMemo(() => createVolumetricBeamMaterial('#FFF5DF', 0.042, 2.6), []);
-  const coneMatInner = useMemo(() => createVolumetricBeamMaterial('#FFF5DF', 0.056, 2.4), []);
+  const coneMatOuter = useMemo(() => createVolumetricBeamMaterial('#FFF9EC', 0.082, 2.5), []);
+  const coneMatInner = useMemo(() => createVolumetricBeamMaterial('#FFFFFF', 0.11, 2.2), []);
   const windowSkyShaderArgs = useMemo(
     () => ({
       uniforms: {
-        uBottom: { value: new THREE.Color('#F7DFBE') },
-        uMid: { value: new THREE.Color('#CBE2F7') },
-        uTop: { value: new THREE.Color('#6FA4DB') },
+        uBottom: { value: new THREE.Color('#FFF8EC') },
+        uMid: { value: new THREE.Color('#F5F4F0') },
+        uTop: { value: new THREE.Color('#E8EFF6') },
       },
       vertexShader: /* glsl */ `
         varying float vY;
@@ -494,14 +820,14 @@ export const HeavenSanctuaryDome: React.FC<{
             * smoothstep(0.14, 0.34, vY) * (1.0 - smoothstep(0.72, 0.96, vY));
           float cloudCrest = smoothstep(0.50, 0.85, bankB) * smoothstep(0.24, 0.68, vY);
 
-          vec3 cloudShadow = vec3(0.78, 0.86, 0.95);
-          vec3 cloudLit = vec3(1.0, 0.98, 0.94);
+          vec3 cloudShadow = vec3(0.91, 0.93, 0.95);
+          vec3 cloudLit = vec3(1.0, 0.99, 0.97);
           vec3 cloudCol = mix(cloudShadow, cloudLit, clamp(cloudCrest * 0.85 + 0.35, 0.0, 1.0));
-          col = mix(col, cloudCol, cloudMask * 0.68);
+          col = mix(col, cloudCol, cloudMask * 0.65);
 
-          // Subtle golden horizon haze veil
-          float horizonHaze = (1.0 - smoothstep(0.0, 0.34, vY));
-          col = mix(col, vec3(0.98, 0.90, 0.78), horizonHaze * 0.32);
+          // Subtle luminous sanctuary veil
+          float horizonHaze = (1.0 - smoothstep(0.0, 0.36, vY));
+          col = mix(col, vec3(0.99, 0.97, 0.94), horizonHaze * 0.38);
 
           gl_FragColor = vec4(col, 1.0);
         }
@@ -516,7 +842,7 @@ export const HeavenSanctuaryDome: React.FC<{
 
   useFrame(() => {
     if (sanctuaryGroupRef.current) {
-      sanctuaryGroupRef.current.visible = cameraTelemetry.altitudeY >= FH * 7.8;
+      sanctuaryGroupRef.current.visible = cameraTelemetry.altitudeY >= FH * 8.45;
     }
   });
 
@@ -537,6 +863,7 @@ export const HeavenSanctuaryDome: React.FC<{
     windowMullionGeo,
     extEntablatureGeo,
     extVerandaGeo,
+    cofferFrameGeo,
   } = useMemo(() => {
     const baseShape = new THREE.Shape();
     const bw = 0.195;
@@ -912,6 +1239,29 @@ export const HeavenSanctuaryDome: React.FC<{
     const eEntablatureGeo = buildCleanRingSlabGeometry(10.85, 11.75, 0.42, 0.04, 0, Math.PI * 2, 64, 0.14);
     const eVerandaGeo = buildCleanRingSlabGeometry(10.45, 12.15, 0.38, 0.03, 0, Math.PI * 2, 64, 0.12);
 
+    // Stepped beveled recessed Pantheon coffer frame cassette (mounted in 3 tiers × 16 bays)
+    const cofOuter = new THREE.Shape();
+    cofOuter.moveTo(-0.88, -0.58);
+    cofOuter.lineTo(0.88, -0.58);
+    cofOuter.lineTo(0.88, 0.58);
+    cofOuter.lineTo(-0.88, 0.58);
+    cofOuter.closePath();
+    const cofHole = new THREE.Path();
+    cofHole.moveTo(-0.56, -0.34);
+    cofHole.lineTo(-0.56, 0.34);
+    cofHole.lineTo(0.56, 0.34);
+    cofHole.lineTo(0.56, -0.34);
+    cofHole.closePath();
+    cofOuter.holes.push(cofHole);
+    const cFrameGeo = new THREE.ExtrudeGeometry(cofOuter, {
+      depth: 0.08,
+      bevelEnabled: true,
+      bevelThickness: 0.018,
+      bevelSize: 0.024,
+      bevelSegments: 2,
+    });
+    cFrameGeo.translate(0, 0, -0.04);
+
     return {
       coverWingGeo: cWingGeo,
       openPagesGeo: pGeo,
@@ -929,6 +1279,7 @@ export const HeavenSanctuaryDome: React.FC<{
       windowMullionGeo: wMullionGeo,
       extEntablatureGeo: eEntablatureGeo,
       extVerandaGeo: eVerandaGeo,
+      cofferFrameGeo: cFrameGeo,
     };
   }, [slopeAngle]);
 
@@ -1043,6 +1394,39 @@ export const HeavenSanctuaryDome: React.FC<{
         instBalShoesRef.current.setMatrixAt(i, shoeDummy.matrix);
       }
       instBalShoesRef.current.instanceMatrix.needsUpdate = true;
+    }
+
+    if (instCoffersRef.current) {
+      const cDummy = new THREE.Object3D();
+      const tiers = [
+        { r: 9.72, y: 6.18, tilt: 0.28, sx: 1.24, sy: 0.88 },
+        { r: 8.22, y: 7.62, tilt: 0.62, sx: 1.02, sy: 0.78 },
+        { r: 6.22, y: 8.78, tilt: 0.94, sx: 0.76, sy: 0.62 },
+      ];
+      let cIdx = 0;
+      const bays = 16;
+      const up = new THREE.Vector3(0, 1, 0);
+      for (const tier of tiers) {
+        for (let i = 0; i < bays; i++) {
+          const ang = ((i + 0.5) / bays) * Math.PI * 2;
+          const cx = Math.cos(ang) * tier.r;
+          const cz = Math.sin(ang) * tier.r;
+          cDummy.position.set(cx, tier.y, cz);
+          const dir = new THREE.Vector3(-Math.cos(ang) * Math.cos(tier.tilt), -Math.sin(tier.tilt), -Math.sin(ang) * Math.cos(tier.tilt)).normalize();
+          cDummy.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir);
+          // Align horizontal edges tangent to circular dome ring
+          const tangent = new THREE.Vector3(-Math.sin(ang), 0, Math.cos(ang)).normalize();
+          const localUp = new THREE.Vector3().crossVectors(dir, tangent).normalize();
+          const m = new THREE.Matrix4().makeBasis(tangent, localUp, dir);
+          cDummy.quaternion.setFromRotationMatrix(m);
+          if (localUp.y < 0) cDummy.rotateZ(Math.PI);
+          void up;
+          cDummy.scale.set(tier.sx, tier.sy, 1);
+          cDummy.updateMatrix();
+          instCoffersRef.current.setMatrixAt(cIdx++, cDummy.matrix);
+        }
+      }
+      instCoffersRef.current.instanceMatrix.needsUpdate = true;
     }
   }, [calibratedBayIds]);
 
@@ -1233,6 +1617,17 @@ export const HeavenSanctuaryDome: React.FC<{
           roughnessMap={pbr.brassRoughness}
           roughness={0.3}
           metalness={0.88}
+        />
+      </instancedMesh>
+
+      {/* 48 Sculpted Alabaster Stepped Pantheon Coffer Frame Cassettes (1 Draw Call) */}
+      <instancedMesh ref={instCoffersRef} args={[cofferFrameGeo, undefined, 48]} receiveShadow>
+        <meshStandardMaterial
+          normalMap={pbr.plasterNormal ?? undefined}
+          normalScale={new THREE.Vector2(0.09, 0.09)}
+          color="#F7F4EE"
+          roughness={0.88}
+          metalness={0.0}
         />
       </instancedMesh>
 

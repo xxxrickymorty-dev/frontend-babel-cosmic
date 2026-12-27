@@ -9,6 +9,10 @@ import {
 } from '../data/floors';
 import { cameraTelemetry, useLibraryStore } from '../store/useLibraryStore';
 
+function compactBayTitle(title: string): string {
+  return title.replace(/\s*[（(][^）)]*[）)]\s*/g, '').trim();
+}
+
 export function TopHUD() {
   const elevRef = useRef<HTMLSpanElement>(null);
 
@@ -53,7 +57,7 @@ export function TopHUD() {
   return (
     <>
       {/* TOP SWISS EDITORIAL HUD */}
-      <header className="fixed top-0 left-0 right-0 z-30 bg-[#FAF9F5]/95 backdrop-blur border-t-[3px] border-zinc-900 shadow-[0_4px_12px_rgba(15,23,42,0.08),0_1px_3px_rgba(15,23,42,0.04)] tabular-nums">
+      <header className="fixed top-0 left-0 right-0 z-30 bg-[#FAF9F5]/95 backdrop-blur border-t-[3px] border-zinc-900 border-b border-zinc-900/10 shadow-[0_4px_12px_rgba(15,23,42,0.08),0_1px_3px_rgba(15,23,42,0.04)] tabular-nums">
         {/* Row 1: Identity, Biome Altitude & Global Actions */}
         <div className="px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
@@ -69,9 +73,9 @@ export function TopHUD() {
             </span>
             <span
               ref={elevRef}
-              className="hidden sm:inline-block font-mono text-[11px] text-zinc-500"
+              className="hidden sm:inline-block font-mono text-[11px] text-[#52525B]"
             >
-              Y +1.2m
+              Y +{Math.max(0, cameraTelemetry.altitudeY - 2.4).toFixed(1)}m
             </span>
             <span
               className={`font-mono text-[11px] px-2 py-0.5 rounded shrink-0 ${
@@ -112,7 +116,7 @@ export function TopHUD() {
             <button
               type="button"
               onClick={openDictModal}
-              className="text-[11px] font-medium px-2.5 py-1 rounded border border-zinc-300 bg-white hover:bg-zinc-100 text-zinc-800 cursor-pointer transition-colors flex items-center gap-1.5"
+              className="text-[11px] font-medium px-2.5 py-1 rounded bg-white shadow-[0_1px_2px_rgba(15,23,42,0.07)] hover:bg-zinc-100 text-zinc-800 cursor-pointer transition-colors flex items-center gap-1.5"
             >
               <svg
                 className="w-3.5 h-3.5 text-zinc-500"
@@ -125,15 +129,15 @@ export function TopHUD() {
                 <path d="M20 20l-3.5-3.5" />
               </svg>
               <span>检索</span>
-              <span className="font-mono text-[10px] text-zinc-500">⌘K</span>
+              <span className="font-mono text-[10px] text-[#52525B]">⌘K</span>
             </button>
             <button
               type="button"
               onClick={() => toggleCinemaTour()}
-              className={`text-[11px] font-medium px-2.5 py-1 rounded border cursor-pointer transition-colors flex items-center gap-1.5 ${
+              className={`text-[11px] font-medium px-2.5 py-1 rounded shadow-[0_1px_2px_rgba(15,23,42,0.07)] cursor-pointer transition-colors flex items-center gap-1.5 ${
                 cinemaTour
-                  ? 'border-[#15803D] bg-[#15803D] text-white'
-                  : 'border-zinc-300 bg-white hover:bg-zinc-100 text-zinc-800'
+                  ? 'bg-[#15803D] text-white'
+                  : 'bg-white hover:bg-zinc-100 text-zinc-800'
               }`}
             >
               <span
@@ -153,10 +157,10 @@ export function TopHUD() {
             <button
               type="button"
               onClick={toggleStrictClimb}
-              className={`text-[11px] font-medium px-2.5 py-1 rounded border cursor-pointer transition-colors ${
+              className={`text-[11px] font-medium px-2.5 py-1 rounded shadow-[0_1px_2px_rgba(15,23,42,0.07)] cursor-pointer transition-colors ${
                 strictClimb
-                  ? 'border-[#DC2626] bg-[#DC2626] text-white'
-                  : 'border-zinc-300 bg-white hover:bg-zinc-100 text-zinc-800'
+                  ? 'bg-[#DC2626] text-white'
+                  : 'bg-white hover:bg-zinc-100 text-zinc-800'
               }`}
             >
               {strictClimb ? '严格爬塔' : '自由漫游'}
@@ -164,7 +168,7 @@ export function TopHUD() {
             <button
               type="button"
               onClick={toggleSound}
-              className="text-[11px] font-medium px-2 py-1 rounded border border-zinc-300 bg-white hover:bg-zinc-100 text-zinc-800 cursor-pointer transition-colors flex items-center gap-1"
+              className="text-[11px] font-medium px-2 py-1 rounded bg-white shadow-[0_1px_2px_rgba(15,23,42,0.07)] hover:bg-zinc-100 text-zinc-800 cursor-pointer transition-colors flex items-center gap-1"
             >
               <span
                 className={`w-1.5 h-1.5 rounded-full ${
@@ -188,8 +192,9 @@ export function TopHUD() {
               <button
                 key={b.id}
                 type="button"
+                title={b.title}
                 onClick={() => flyToBay(b.id, () => openBayModal(b.id))}
-                className="px-2 py-0.5 rounded bg-white hover:bg-zinc-900 hover:text-white text-zinc-800 shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition-colors cursor-pointer flex items-center gap-1.5 shrink-0 max-w-[215px]"
+                className="px-2 py-0.5 rounded bg-white hover:bg-zinc-900 hover:text-white text-zinc-800 shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition-colors cursor-pointer flex items-center gap-1.5 shrink-0 whitespace-nowrap"
               >
                 <span
                   className={`w-1.5 h-1.5 rounded-full shrink-0 ${
@@ -197,7 +202,7 @@ export function TopHUD() {
                   }`}
                 />
                 <span className="font-mono text-[10px] font-bold shrink-0">{b.codeIndex}</span>
-                <span className="truncate">{b.title}</span>
+                <span>{compactBayTitle(b.title)}</span>
               </button>
             );
           })}

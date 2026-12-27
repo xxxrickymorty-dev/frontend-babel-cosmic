@@ -256,11 +256,11 @@ export function BraunConsoleModal() {
                             {bay.principles['03_boundary']}
                           </p>
                         </div>
-                        <div className="pt-2 border-t border-zinc-200">
-                          <div className="font-mono text-[10px] text-zinc-500 mb-1">
+                        <div className="pt-2 border-t border-zinc-200/80">
+                          <div className="font-mono text-[10px] text-[#52525B] mb-1">
                             RULE SNIPPET ({sw.tier})
                           </div>
-                          <div className="font-mono text-[11px] bg-white border border-zinc-200 rounded p-2 text-zinc-800">
+                          <div className="font-mono text-[11px] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.05)] rounded p-2 text-zinc-800">
                             {sw.ruleSnippet}
                           </div>
                         </div>

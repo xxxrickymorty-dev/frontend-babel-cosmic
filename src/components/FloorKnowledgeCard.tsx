@@ -5,8 +5,12 @@ import { BOOKS_BY_FLOOR } from '../data/books';
 import { FLOOR_BY_INDEX, FLOORS, floorIndexToContentId } from '../data/floors';
 import { useLibraryStore } from '../store/useLibraryStore';
 
+function compactBayTitle(title: string): string {
+  return title.replace(/\s*[（(][^）)]*[）)]\s*/g, '').trim();
+}
+
 export function FloorKnowledgeCard() {
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(true);
 
   const activeModal = useLibraryStore((s) => s.activeModal);
   const currentFloorIndex = useLibraryStore((s) => s.currentFloorIndex);
@@ -70,13 +74,13 @@ export function FloorKnowledgeCard() {
       </div>
 
       {/* Thesis */}
-      <div className="px-3.5 py-2.5 bg-white border-b border-zinc-200/80">
+      <div className="px-3 py-2 bg-white border-b border-zinc-200/80">
         {contentFloorId && audMeta ? (
           <>
             <h2 className="text-[12px] font-semibold text-zinc-900 leading-snug">
               {audMeta.title}
             </h2>
-            <p className="mt-1 text-[11px] text-zinc-600 leading-relaxed line-clamp-3">
+            <p className="mt-1 text-[11px] text-zinc-600 leading-snug">
               {audMeta.coreThesis}
             </p>
           </>
@@ -85,8 +89,8 @@ export function FloorKnowledgeCard() {
             <h2 className="text-[12px] font-semibold text-zinc-900 leading-snug">
               27 卷前端设计法典总成
             </h2>
-            <p className="mt-1 text-[11px] text-zinc-600 leading-relaxed line-clamp-3">
-              汇聚 1F–9F 已校准的结构骨架、视觉秩序、认知减负、数据诚实度与光影精度条款，可一键装配并导出为 .cursorrules 与 CLAUDE.md。
+            <p className="mt-1 text-[11px] text-zinc-600 leading-snug">
+              汇聚 1F–9F 已校准规范，一键导出 .cursorrules 与 CLAUDE.md。
             </p>
           </>
         )}
@@ -101,27 +105,21 @@ export function FloorKnowledgeCard() {
               <button
                 key={bay.id}
                 type="button"
+                title={bay.title}
                 onClick={() => flyToBay(bay.id, () => openBayModal(bay.id))}
-                className="w-full text-left px-3.5 py-2 hover:bg-[#F5F4F0] transition-colors cursor-pointer flex items-start gap-2"
+                className="w-full text-left px-3 py-1.5 hover:bg-[#F5F4F0] transition-colors cursor-pointer flex items-center gap-2"
               >
                 <span
-                  className={`mt-1.5 w-1.5 h-1.5 rounded-full shrink-0 ${
+                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
                     isCal ? 'bg-[#15803D]' : 'bg-[#DC2626]'
                   }`}
                 />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-mono text-[10px] font-bold text-zinc-500 shrink-0">
-                      {bay.codeIndex}
-                    </span>
-                    <span className="text-[11px] font-semibold text-zinc-900 truncate">
-                      {bay.title}
-                    </span>
-                  </div>
-                  <div className="text-[10px] text-zinc-500 truncate mt-0.5">
-                    {bay.smellTarget}
-                  </div>
-                </div>
+                <span className="font-mono text-[10px] font-bold text-zinc-500 shrink-0">
+                  {bay.codeIndex}
+                </span>
+                <span className="text-[11px] font-semibold text-zinc-900 min-w-0">
+                  {compactBayTitle(bay.title)}
+                </span>
               </button>
             );
           })

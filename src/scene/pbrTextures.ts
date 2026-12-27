@@ -5,16 +5,19 @@ export interface ProceduralPBRSuite {
   oakAlbedo: THREE.Texture;
   oakNormal: THREE.Texture;
   oakRoughness: THREE.Texture;
+  oakAO: THREE.Texture;
   oakBump: THREE.CanvasTexture;
 
   travertineAlbedo: THREE.Texture;
   travertineNormal: THREE.Texture;
   travertineRoughness: THREE.Texture;
+  travertineAO: THREE.Texture;
   travertineBump: THREE.CanvasTexture;
 
   plasterAlbedo: THREE.Texture;
   plasterNormal: THREE.Texture;
   plasterRoughness: THREE.Texture;
+  plasterAO: THREE.Texture;
 
   brassAlbedo: THREE.Texture;
   brassNormal: THREE.Texture;
@@ -23,14 +26,15 @@ export interface ProceduralPBRSuite {
   basaltAlbedo: THREE.Texture;
   basaltNormal: THREE.Texture;
   basaltRoughness: THREE.Texture;
+  basaltAO: THREE.Texture;
 
   // Specialized celestial & editorial textures
   printedPageAlbedo: THREE.CanvasTexture;
   saturnAlbedo: THREE.CanvasTexture;
   saturnRingMap: THREE.CanvasTexture;
-  lunarAlbedo: THREE.CanvasTexture;
-  lunarBump: THREE.CanvasTexture;
-  earthAlbedo: THREE.CanvasTexture;
+  lunarAlbedo: THREE.Texture;
+  lunarBump: THREE.Texture;
+  earthAlbedo: THREE.Texture;
   softGlowSprite: THREE.CanvasTexture;
 }
 
@@ -80,10 +84,11 @@ function finalizeTex(
 export function getProceduralPBRSuite(): ProceduralPBRSuite {
   if (cachedSuite) return cachedSuite;
 
-  // 1. Quarter-sawn Light Oak 1024x1024 PBR Suite (repeat 3, 2)
+  // 1. Quarter-sawn Light Oak 1024x1024 PBR Suite (real CC0 scan, repeat 3, 2)
   const oakAlbedo = loadPBRTexture('/textures/oak_albedo.png', true, 3, 2);
   const oakNormal = loadPBRTexture('/textures/oak_normal.png', false, 3, 2);
   const oakRoughness = loadPBRTexture('/textures/oak_roughness.png', false, 3, 2);
+  const oakAO = loadPBRTexture('/textures/oak_ao.png', false, 3, 2);
 
   // Legacy bump fallback kept for callers using bumpMap={pbr.oakBump}
   const [oakBC, oakBCtx] = makeCanvas(512, 256);
@@ -104,10 +109,11 @@ export function getProceduralPBRSuite(): ProceduralPBRSuite {
   }
   const oakBump = finalizeTex(oakBC, false, 6, 2);
 
-  // 2. Honed Porous Travertine 1024x1024 PBR Suite (repeat 3, 3)
+  // 2. Honed Porous Travertine 1024x1024 PBR Suite (real CC0 scan, repeat 3, 3)
   const travertineAlbedo = loadPBRTexture('/textures/travertine_albedo.png', true, 3, 3);
   const travertineNormal = loadPBRTexture('/textures/travertine_normal.png', false, 3, 3);
   const travertineRoughness = loadPBRTexture('/textures/travertine_roughness.png', false, 3, 3);
+  const travertineAO = loadPBRTexture('/textures/travertine_ao.png', false, 3, 3);
 
   const [travBC, travBCtx] = makeCanvas(512, 512);
   travBCtx.fillStyle = '#848484';
@@ -121,20 +127,22 @@ export function getProceduralPBRSuite(): ProceduralPBRSuite {
   }
   const travertineBump = finalizeTex(travBC, false, 3, 3);
 
-  // 3. Matte Venetian Lime Plaster 1024x1024 PBR Suite (repeat 2, 2)
+  // 3. Matte Venetian Lime Plaster 1024x1024 PBR Suite (real CC0 scan, repeat 2, 2)
   const plasterAlbedo = loadPBRTexture('/textures/plaster_albedo.png', true, 2, 2);
   const plasterNormal = loadPBRTexture('/textures/plaster_normal.png', false, 2, 2);
   const plasterRoughness = loadPBRTexture('/textures/plaster_roughness.png', false, 2, 2);
+  const plasterAO = loadPBRTexture('/textures/plaster_ao.png', false, 2, 2);
 
-  // 4. Satin Directional Brushed Brass 1024x1024 PBR Suite (repeat 2, 2)
+  // 4. Satin Directional Brushed Brass 1024x1024 PBR Suite (real CC0 scan, repeat 2, 2)
   const brassAlbedo = loadPBRTexture('/textures/brass_albedo.png', true, 2, 2);
   const brassNormal = loadPBRTexture('/textures/brass_normal.png', false, 2, 2);
   const brassRoughness = loadPBRTexture('/textures/brass_roughness.png', false, 2, 2);
 
-  // 5. Weathered Abyssal / Lunar Basalt 1024x1024 PBR Suite (repeat 3, 3)
+  // 5. Weathered Abyssal / Lunar Basalt 1024x1024 PBR Suite (real CC0 scan, repeat 3, 3)
   const basaltAlbedo = loadPBRTexture('/textures/basalt_albedo.png', true, 3, 3);
   const basaltNormal = loadPBRTexture('/textures/basalt_normal.png', false, 3, 3);
   const basaltRoughness = loadPBRTexture('/textures/basalt_roughness.png', false, 3, 3);
+  const basaltAO = loadPBRTexture('/textures/basalt_ao.png', false, 3, 3);
 
   // 6. Crisp 512x512 Double-Page Archival Codex Manuscript (bold iron-gall ink, crimson rubric & crimson ribbon)
   const [pgC, pgCtx] = makeCanvas(512, 512);
@@ -218,23 +226,22 @@ export function getProceduralPBRSuite(): ProceduralPBRSuite {
   }
   const saturnAlbedo = finalizeTex(satC, true, 1, 1);
 
-  // 8. Saturn Concentric Ring Map (with Cassini Division)
+  // 8. Saturn Concentric Ring Map (with smooth optical-density Cassini & Encke divisions)
   const [ringC, ringCtx] = makeCanvas(512, 512);
   const cx = 256;
   const cy = 256;
   ringCtx.clearRect(0, 0, 512, 512);
-  for (let r = 108; r <= 252; r += 1) {
+  for (let r = 108; r <= 252; r += 0.75) {
     const norm = (r - 108) / (252 - 108);
-    const cassini = norm > 0.61 && norm < 0.665;
-    const encke = norm > 0.875 && norm < 0.892;
-    let alpha = 0;
-    if (!cassini && !encke) {
-      alpha = 0.28 + 0.52 * Math.sin(norm * Math.PI) * (0.75 + 0.25 * Math.sin(r * 0.45));
-      if (norm < 0.14) alpha *= 0.45;
-    }
-    const warm = 212 + Math.round(Math.sin(r * 0.25) * 20);
-    ringCtx.strokeStyle = `rgba(${warm}, ${warm - 18}, ${warm - 52}, ${Math.max(0, alpha).toFixed(3)})`;
-    ringCtx.lineWidth = 1.6;
+    const cassiniDip = 1.0 - 0.88 * Math.exp(-Math.pow((norm - 0.635) / 0.022, 2));
+    const enckeDip = 1.0 - 0.72 * Math.exp(-Math.pow((norm - 0.882) / 0.008, 2));
+    const bRingBoost = norm > 0.22 && norm < 0.60 ? 1.18 : 0.76;
+    const fineBand = 0.72 + 0.28 * (0.5 + 0.5 * Math.sin(r * 0.52) * Math.cos(r * 0.17));
+    const edgeFade = Math.min(1, norm / 0.12) * Math.min(1, (1 - norm) / 0.08);
+    const alpha = Math.min(0.84, 0.42 * bRingBoost * fineBand * cassiniDip * enckeDip * edgeFade);
+    const warm = 216 + Math.round(Math.sin(r * 0.19) * 18);
+    ringCtx.strokeStyle = `rgba(${warm}, ${warm - 19}, ${warm - 48}, ${Math.max(0, alpha).toFixed(3)})`;
+    ringCtx.lineWidth = 1.35;
     ringCtx.beginPath();
     ringCtx.arc(cx, cy, r, 0, Math.PI * 2);
     ringCtx.stroke();
@@ -243,76 +250,12 @@ export function getProceduralPBRSuite(): ProceduralPBRSuite {
   saturnRingMap.wrapS = THREE.ClampToEdgeWrapping;
   saturnRingMap.wrapT = THREE.ClampToEdgeWrapping;
 
-  // 9. Lunar Regolith Albedo & Crater Bump
-  const [lunC, lunCtx] = makeCanvas(512, 256);
-  const [lunBC, lunBCtx] = makeCanvas(512, 256);
-  lunCtx.fillStyle = '#C9C5BC';
-  lunCtx.fillRect(0, 0, 512, 256);
-  lunBCtx.fillStyle = '#808080';
-  lunBCtx.fillRect(0, 0, 512, 256);
+  // 9. Lunar Regolith Albedo & Crater Bump (1024x512 seamless spherical 3D fBm + natural craters)
+  const lunarAlbedo = loadPBRTexture('/textures/lunar_albedo.png', true, 1, 1);
+  const lunarBump = loadPBRTexture('/textures/lunar_bump.png', false, 1, 1);
 
-  for (let i = 0; i < 18; i++) {
-    const x = (i * 89 + 40) % 512;
-    const y = (i * 53 + 25) % 256;
-    const r = 24 + (i % 4) * 18;
-    const g = lunCtx.createRadialGradient(x, y, 2, x, y, r);
-    g.addColorStop(0, 'rgba(136, 134, 128, 0.48)');
-    g.addColorStop(1, 'rgba(136, 134, 128, 0)');
-    lunCtx.fillStyle = g;
-    lunCtx.beginPath();
-    lunCtx.arc(x, y, r, 0, Math.PI * 2);
-    lunCtx.fill();
-  }
-  for (let i = 0; i < 120; i++) {
-    const x = (i * 137 + 19) % 512;
-    const y = (i * 79 + 13) % 256;
-    const r = 3 + (i % 6) * 3.2;
-    lunCtx.strokeStyle = 'rgba(236, 233, 226, 0.55)';
-    lunCtx.lineWidth = 1.4;
-    lunCtx.beginPath();
-    lunCtx.arc(x, y, r, 0, Math.PI * 2);
-    lunCtx.stroke();
-    lunCtx.fillStyle = 'rgba(145, 142, 136, 0.35)';
-    lunCtx.fill();
-
-    lunBCtx.strokeStyle = 'rgba(215, 215, 215, 0.7)';
-    lunBCtx.lineWidth = 1.8;
-    lunBCtx.beginPath();
-    lunBCtx.arc(x, y, r, 0, Math.PI * 2);
-    lunBCtx.stroke();
-    lunBCtx.fillStyle = 'rgba(55, 55, 55, 0.55)';
-    lunBCtx.fill();
-  }
-  const lunarAlbedo = finalizeTex(lunC, true, 1, 1);
-  const lunarBump = finalizeTex(lunBC, false, 1, 1);
-
-  // 10. 5F Curved Earth Albedo
-  const [earC, earCtx] = makeCanvas(512, 256);
-  const earGrad = earCtx.createLinearGradient(0, 0, 0, 256);
-  earGrad.addColorStop(0.0, '#DCE8F2');
-  earGrad.addColorStop(0.14, '#183C5E');
-  earGrad.addColorStop(0.5, '#1D4D75');
-  earGrad.addColorStop(0.86, '#153452');
-  earGrad.addColorStop(1.0, '#DCE8F2');
-  earCtx.fillStyle = earGrad;
-  earCtx.fillRect(0, 0, 512, 256);
-  earCtx.fillStyle = 'rgba(130, 145, 122, 0.55)';
-  for (let i = 0; i < 16; i++) {
-    const x = (i * 71 + 20) % 512;
-    const y = 45 + ((i * 37) % 165);
-    earCtx.beginPath();
-    earCtx.ellipse(x, y, 26 + (i % 4) * 12, 12 + (i % 3) * 8, i * 0.4, 0, Math.PI * 2);
-    earCtx.fill();
-  }
-  for (let i = 0; i < 95; i++) {
-    const x = (i * 61) % 512;
-    const y = 24 + ((i * 29) % 208);
-    earCtx.fillStyle = 'rgba(248, 251, 255, 0.36)';
-    earCtx.beginPath();
-    earCtx.ellipse(x, y, 28 + (i % 5) * 14, 4 + (i % 3) * 2.5, (i % 4) * 0.15, 0, Math.PI * 2);
-    earCtx.fill();
-  }
-  const earthAlbedo = finalizeTex(earC, true, 1, 1);
+  // 10. 5F/6F Curved Earth Albedo (1024x512 seamless spherical oceans, continents, clouds)
+  const earthAlbedo = loadPBRTexture('/textures/earth_albedo.png', true, 1, 1);
 
   // 11. Soft Gaussian Star / Stardust Glow Sprite
   const [spC, spCtx] = makeCanvas(64, 64);
@@ -331,20 +274,24 @@ export function getProceduralPBRSuite(): ProceduralPBRSuite {
     oakAlbedo,
     oakNormal,
     oakRoughness,
+    oakAO,
     oakBump,
     travertineAlbedo,
     travertineNormal,
     travertineRoughness,
+    travertineAO,
     travertineBump,
     plasterAlbedo,
     plasterNormal,
     plasterRoughness,
+    plasterAO,
     brassAlbedo,
     brassNormal,
     brassRoughness,
     basaltAlbedo,
     basaltNormal,
     basaltRoughness,
+    basaltAO,
     printedPageAlbedo,
     saturnAlbedo,
     saturnRingMap,
