@@ -88,9 +88,9 @@ export const LunarObservatoryProps: React.FC = () => {
       const z = Math.sin(a) * r;
       const y = getLunarHeight(x, z);
       const s = 0.28 + (i % 5) * 0.18;
-      dummy.position.set(x, y - s * 0.22, z);
+      dummy.position.set(x, y - s * 0.46, z);
       dummy.rotation.set((i % 4) * 0.2, a * 1.7, ((i + 1) % 3) * 0.25);
-      dummy.scale.set(s * 1.35, s * 0.85, s * 1.15);
+      dummy.scale.set(s * 1.38, s * 0.78, s * 1.18);
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
     }
@@ -104,15 +104,15 @@ export const LunarObservatoryProps: React.FC = () => {
     }
   });
 
-  // Hero 1 (Observatory) framed left-center against open sky; Hero 2 (Radio Dish) framed right-center
-  const obsA = 0.72;
+  // Hero 1 (Observatory) & Hero 2 (Radio Dish) both framed clearly against open black lunar sky
+  const obsA = 0.76;
   const obsX = Math.cos(obsA) * 23.0;
   const obsZ = Math.sin(obsA) * 23.0;
   const obsY = getLunarHeight(obsX, obsZ);
 
-  const dishA = 1.48;
-  const dishX = Math.cos(dishA) * 22.8;
-  const dishZ = Math.sin(dishA) * 22.8;
+  const dishA = 0.44;
+  const dishX = Math.cos(dishA) * 25.5;
+  const dishZ = Math.sin(dishA) * 25.5;
   const dishY = getLunarHeight(dishX, dishZ);
 
   return (
@@ -131,14 +131,15 @@ export const LunarObservatoryProps: React.FC = () => {
         />
       </mesh>
 
-      {/* Scattered Basalt Ejecta Boulders Seated Flush on Regolith */}
+      {/* Scattered Lunar Regolith Boulders Half-Buried Flush in Dust */}
       <instancedMesh ref={rocksRef} args={[boulderGeo, undefined, rockCount]} position={[0, -0.75, 0]} receiveShadow>
         <meshStandardMaterial
-          map={pbr.basaltAlbedo ?? pbr.lunarAlbedo}
+          map={pbr.lunarAlbedo}
           normalMap={pbr.basaltNormal ?? undefined}
-          normalScale={new THREE.Vector2(0.45, 0.45)}
-          color="#B6B2A8"
-          roughness={0.94}
+          normalScale={new THREE.Vector2(0.42, 0.42)}
+          color="#9A9B9E"
+          roughness={0.95}
+          metalness={0.0}
         />
       </instancedMesh>
 
@@ -842,7 +843,7 @@ export const HeavenSanctuaryDome: React.FC<{
 
   useFrame(() => {
     if (sanctuaryGroupRef.current) {
-      sanctuaryGroupRef.current.visible = cameraTelemetry.altitudeY >= FH * 8.45;
+      sanctuaryGroupRef.current.visible = cameraTelemetry.altitudeY >= FH * 8.72;
     }
   });
 
@@ -1239,7 +1240,7 @@ export const HeavenSanctuaryDome: React.FC<{
     const eEntablatureGeo = buildCleanRingSlabGeometry(10.85, 11.75, 0.42, 0.04, 0, Math.PI * 2, 64, 0.14);
     const eVerandaGeo = buildCleanRingSlabGeometry(10.45, 12.15, 0.38, 0.03, 0, Math.PI * 2, 64, 0.12);
 
-    // Stepped beveled recessed Pantheon coffer frame cassette (mounted in 3 tiers × 16 bays)
+    // Exact-fit stepped recessed Pantheon coffer frame cassettes locked inside dome ribs & ring bands
     const cofOuter = new THREE.Shape();
     cofOuter.moveTo(-0.88, -0.58);
     cofOuter.lineTo(0.88, -0.58);
@@ -1247,20 +1248,20 @@ export const HeavenSanctuaryDome: React.FC<{
     cofOuter.lineTo(-0.88, 0.58);
     cofOuter.closePath();
     const cofHole = new THREE.Path();
-    cofHole.moveTo(-0.56, -0.34);
-    cofHole.lineTo(-0.56, 0.34);
-    cofHole.lineTo(0.56, 0.34);
-    cofHole.lineTo(0.56, -0.34);
+    cofHole.moveTo(-0.66, -0.38);
+    cofHole.lineTo(-0.66, 0.38);
+    cofHole.lineTo(0.66, 0.38);
+    cofHole.lineTo(0.66, -0.38);
     cofHole.closePath();
     cofOuter.holes.push(cofHole);
     const cFrameGeo = new THREE.ExtrudeGeometry(cofOuter, {
-      depth: 0.08,
+      depth: 0.06,
       bevelEnabled: true,
-      bevelThickness: 0.018,
-      bevelSize: 0.024,
+      bevelThickness: 0.014,
+      bevelSize: 0.018,
       bevelSegments: 2,
     });
-    cFrameGeo.translate(0, 0, -0.04);
+    cFrameGeo.translate(0, 0, -0.03);
 
     return {
       coverWingGeo: cWingGeo,
@@ -1398,10 +1399,11 @@ export const HeavenSanctuaryDome: React.FC<{
 
     if (instCoffersRef.current) {
       const cDummy = new THREE.Object3D();
+      // Strictly centered inside the 3 clear vertical bays between dome_coffer_rings [5.55..5.81, 6.45..6.71, 7.38..7.64, 8.28..8.54]
       const tiers = [
-        { r: 9.72, y: 6.18, tilt: 0.28, sx: 1.24, sy: 0.88 },
-        { r: 8.22, y: 7.62, tilt: 0.62, sx: 1.02, sy: 0.78 },
-        { r: 6.22, y: 8.78, tilt: 0.94, sx: 0.76, sy: 0.62 },
+        { r: 9.64, y: 6.13, tilt: 0.24, sx: 1.78, sy: 0.52 },
+        { r: 9.02, y: 7.05, tilt: 0.44, sx: 1.62, sy: 0.58 },
+        { r: 7.95, y: 7.96, tilt: 0.64, sx: 1.40, sy: 0.62 },
       ];
       let cIdx = 0;
       const bays = 16;
@@ -1571,9 +1573,9 @@ export const HeavenSanctuaryDome: React.FC<{
         />
       </instancedMesh>
 
-      {/* Slender Dark-Bronze Window Transom & Vertical Mullion Bars Inside 16 Arched Drum Windows */}
+      {/* Refined Warm Champagne-Bronze Window Transom & Mullion Bars Inside 16 Arched Drum Windows */}
       <instancedMesh ref={instMullionRef} args={[windowMullionGeo, undefined, 16]} receiveShadow>
-        <meshStandardMaterial color="#2C241D" roughness={0.42} metalness={0.82} />
+        <meshStandardMaterial color="#7C7060" roughness={0.52} metalness={0.58} />
       </instancedMesh>
 
       {/* Exterior Peristyle Colonnade & Veranda Entablature Framing View Through Arched Windows */}

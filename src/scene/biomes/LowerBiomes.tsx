@@ -394,7 +394,7 @@ export const AbyssalSeabedProps: React.FC = () => {
   const bubbleSeeds = useMemo(() => {
     const arr = [];
     for (let i = 0; i < bubbleCount; i++) {
-      const r = 1.6 + ((i * 37) % 120) * 0.11;
+      const r = 2.2 + ((i * 37) % 100) * 0.085;
       const theta = (i * 2.39996) % (Math.PI * 2);
       const y = (i * 0.43) % (FH - 0.8);
       const speed = 0.24 + (i % 6) * 0.06;
@@ -609,8 +609,8 @@ export const AbyssalSeabedProps: React.FC = () => {
       { a: 4.95, r: 5.8, topR: 0.7, botR: 1.95 },
     ];
     return specs.map((s) => ({
-      pos: [Math.cos(s.a) * s.r, FH * 0.52, Math.sin(s.a) * s.r] as [number, number, number],
-      rot: [0.28, 0.2, -0.25] as [number, number, number],
+      pos: [Math.cos(s.a) * s.r, FH * 0.58, Math.sin(s.a) * s.r] as [number, number, number],
+      rot: [0.24, 0.2, -0.22] as [number, number, number],
       topR: s.topR,
       botR: s.botR,
     }));
@@ -831,7 +831,7 @@ export const AbyssalSeabedProps: React.FC = () => {
 
       {beams.map((b, idx) => (
         <mesh key={idx} position={b.pos} rotation={b.rot}>
-          <cylinderGeometry args={[b.topR, b.botR, FH * 1.12, 32, 1, true]} />
+          <cylinderGeometry args={[b.topR, b.botR, FH * 1.48, 32, 1, true]} />
           <primitive object={beamMat} attach="material" />
         </mesh>
       ))}
@@ -869,13 +869,13 @@ export const AbyssalSeabedProps: React.FC = () => {
         />
       </instancedMesh>
       <instancedMesh ref={bubblesRef} args={[undefined, undefined, bubbleCount]}>
-        <sphereGeometry args={[1, 6, 4]} />
+        <sphereGeometry args={[1, 12, 8]} />
         <meshStandardMaterial
           color="#D8F8FC"
           transparent
-          opacity={0.18}
-          roughness={0.12}
-          metalness={0.05}
+          opacity={0.14}
+          roughness={0.18}
+          metalness={0.0}
           depthWrite={false}
         />
       </instancedMesh>
@@ -1201,23 +1201,21 @@ export const TravertineGroundProps: React.FC = () => {
         />
       </mesh>
       {[0, 1, 2, 3].map((idx) => (
-        <mesh key={`medallion-spoke-${idx}`} position={[0, 0.011, 0]} rotation={[-Math.PI / 2, 0, (idx * Math.PI) / 4]}>
+        <mesh key={`medallion-spoke-${idx}`} position={[0, 0.016, 0]} rotation={[-Math.PI / 2, 0, (idx * Math.PI) / 4]}>
           <planeGeometry args={[7.1, idx % 2 === 0 ? 0.055 : 0.03]} />
           <meshStandardMaterial
-            color={VISUAL_TOKENS.colors.brushedBrass}
-            roughnessMap={pbr.brassRoughness}
-            roughness={0.52}
-            metalness={0.76}
+            color="#AD9056"
+            roughness={0.68}
+            metalness={0.58}
           />
         </mesh>
       ))}
-      <mesh position={[0, 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh position={[0, 0.018, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[3.52, 3.66, 72]} />
         <meshStandardMaterial
-          color={VISUAL_TOKENS.colors.brushedBrass}
-          roughnessMap={pbr.brassRoughness}
-          roughness={0.52}
-          metalness={0.76}
+          color="#AD9056"
+          roughness={0.68}
+          metalness={0.58}
         />
       </mesh>
 
@@ -1374,13 +1372,12 @@ export const TravertineGroundProps: React.FC = () => {
       ))}
 
       {[2.45, 6.85, 8.25].map((ringR, idx) => (
-        <mesh key={`water-ring-${idx}`} position={[0, -0.342, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <mesh key={`water-ring-${idx}`} position={[0, -0.336, 0]} rotation={[Math.PI / 2, 0, 0]}>
           <torusGeometry args={[ringR, 0.016, 8, 96]} />
           <meshStandardMaterial
-            color={VISUAL_TOKENS.colors.brushedBrass}
-            roughnessMap={pbr.brassRoughness}
-            roughness={0.50}
-            metalness={0.76}
+            color="#AD9056"
+            roughness={0.66}
+            metalness={0.58}
           />
         </mesh>
       ))}
@@ -1669,7 +1666,7 @@ export const HighRiseSkylineProps: React.FC = () => {
     if (podiumsRef.current && towersRef.current && crownsRef.current && spiresRef.current) {
       let spireIdx = 0;
       specs.forEach((s, i) => {
-        const baseY = -28.0; // anchored deep below mist shelf so zero floating bottoms ever show
+        const baseY = -36.0; // anchored deep below full continuous mist blanket
         const px = Math.cos(s.a) * s.r;
         const pz = Math.sin(s.a) * s.r;
         const col = palette[i % palette.length];
@@ -1772,14 +1769,18 @@ export const HighRiseSkylineProps: React.FC = () => {
           metalness={0.88}
         />
       </instancedMesh>
-      {/* Continuous layered morning mist deck concealing lower city streets */}
+      {/* Continuous solid-horizon morning mist blanket closing central void so zero cut tower bottoms ever show */}
       <mesh position={[0, -0.45, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[120, 120]} />
+        <planeGeometry args={[128, 128]} />
         <primitive object={mistMat} attach="material" />
       </mesh>
-      <mesh position={[0, -1.65, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[10.2, 86, 64]} />
-        <meshStandardMaterial color="#DAE2EB" roughness={0.96} transparent opacity={0.92} depthWrite={false} />
+      <mesh position={[0, -1.6, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[92, 64]} />
+        <meshStandardMaterial color="#D8E2EC" roughness={0.96} transparent opacity={0.95} depthWrite={false} />
+      </mesh>
+      <mesh position={[0, -3.2, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[96, 64]} />
+        <meshStandardMaterial color="#CDD8E4" roughness={0.98} />
       </mesh>
     </group>
   );
@@ -1808,10 +1809,10 @@ export const TroposphereCloudsProps: React.FC = () => {
       const angle = baseAngle + ((i % 8) - 3.5) * 0.068;
       const r = 20.5 + layer * 6.8 + ((i % 4) - 1.5) * 1.4;
       const y = (layer === 0 ? -3.0 : layer === 1 ? -0.4 : 2.1) + ((i % 5) - 2) * 0.36;
-      // Broad wide flat cloud shelves instead of isolated round balls
-      const sx = 3.2 + (i % 5) * 0.95;
-      const sy = 0.85 + (i % 3) * 0.36;
-      const sz = 2.6 + ((i + 2) % 4) * 0.78;
+      // Varied billowy cumulus mounds instead of flat disc pancakes
+      const sx = 2.6 + (i % 5) * 0.78;
+      const sy = 1.65 + (i % 3) * 0.58;
+      const sz = 2.3 + ((i + 2) % 4) * 0.68;
       const speed = 0.008 + (layer % 3) * 0.003;
       arr.push({ angle, r, y, sx, sy, sz, speed, layer });
     }
@@ -1925,6 +1926,43 @@ export const TroposphereCloudsProps: React.FC = () => {
             metalness={0.88}
           />
         </mesh>
+        {/* Longitudinal brushed-brass structural ribs/longerons along envelope */}
+        {[0, Math.PI * 0.5, Math.PI, Math.PI * 1.5, Math.PI * 0.25, Math.PI * 0.75, Math.PI * 1.25, Math.PI * 1.75].map((ang, idx) => (
+          <mesh key={`long-${idx}`} rotation={[ang, 0, Math.PI / 2]} scale={[1.0, 2.36, 1.0]}>
+            <torusGeometry args={[1.185, 0.011, 6, 40, Math.PI]} />
+            <meshStandardMaterial
+              color="#B89B62"
+              roughness={0.42}
+              metalness={0.82}
+            />
+          </mesh>
+        ))}
+        {/* Tapered brass tail collar + twin rear propeller nacelles & 3-blade propellers */}
+        <mesh position={[-2.62, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+          <coneGeometry args={[0.26, 0.42, 16]} />
+          <meshStandardMaterial color="#B89B62" roughness={0.38} metalness={0.84} />
+        </mesh>
+        {[-0.48, 0.48].map((pz, pIdx) => (
+          <group key={`prop-${pIdx}`} position={[-0.75, -1.68, pz]}>
+            <mesh rotation={[0, 0, Math.PI / 2]}>
+              <cylinderGeometry args={[0.075, 0.09, 0.36, 12]} />
+              <meshStandardMaterial color="#8F7542" roughness={0.4} metalness={0.84} />
+            </mesh>
+            {[0, (Math.PI * 2) / 3, (Math.PI * 4) / 3].map((ba, bIdx) => (
+              <mesh key={`blade-${bIdx}`} position={[-0.2, Math.cos(ba) * 0.14, Math.sin(ba) * 0.14]} rotation={[ba, 0, 0]}>
+                <boxGeometry args={[0.025, 0.24, 0.048]} />
+                <meshStandardMaterial color="#C8A96A" roughness={0.36} metalness={0.88} />
+              </mesh>
+            ))}
+          </group>
+        ))}
+        {/* Brass gondola porthole windows */}
+        {[-0.42, -0.14, 0.14, 0.42].map((wx, wIdx) => (
+          <mesh key={`win-${wIdx}`} position={[wx, -1.84, 0.265]}>
+            <boxGeometry args={[0.14, 0.13, 0.02]} />
+            <meshStandardMaterial color="#F2D79B" emissive="#FFCE73" emissiveIntensity={0.42} roughness={0.18} metalness={0.4} />
+          </mesh>
+        ))}
         {/* Cruciform tail stabilizer fins */}
         {[0, Math.PI / 2, Math.PI, Math.PI * 1.5].map((ang, idx) => (
           <mesh

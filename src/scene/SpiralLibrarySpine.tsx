@@ -589,13 +589,13 @@ export const SpiralLibrarySpine: React.FC = () => {
     const pgG = new THREE.BoxGeometry(0.066, 0.436, 0.308);
     pgG.translate(0, 0, 0.014);
 
-    // (c) Full-width raised gilt spine bands & waist cords wrapping cleanly across the rounded spine crown (eliminates polka-dot z-fighting)
-    const bTop = new THREE.BoxGeometry(0.084, 0.015, 0.036);
-    bTop.translate(0, 0.145, -0.178);
-    const bMid = new THREE.BoxGeometry(0.086, 0.028, 0.038);
-    bMid.translate(0, 0.018, -0.180);
-    const bBot = new THREE.BoxGeometry(0.084, 0.015, 0.036);
-    bBot.translate(0, -0.132, -0.178);
+    // (c) Delicate flush gilt-stamped spine fillets centered strictly inside the curved spine crown (zero staple ears)
+    const bTop = new THREE.BoxGeometry(0.036, 0.006, 0.010);
+    bTop.translate(0, 0.148, -0.194);
+    const bMid = new THREE.BoxGeometry(0.038, 0.012, 0.010);
+    bMid.translate(0, 0.024, -0.195);
+    const bBot = new THREE.BoxGeometry(0.036, 0.006, 0.010);
+    bBot.translate(0, -0.138, -0.194);
     const bandG = mergeGeometries([bTop, bMid, bBot]) ?? bTop;
 
     // Chamfered 1.40m travertine stair tread with bullnose bevel
@@ -1523,19 +1523,16 @@ export const SpiralLibrarySpine: React.FC = () => {
         />
       </instancedMesh>
 
-      {/* Brushed Brass Inner Structural Angle Brackets on Dividers */}
+      {/* Brushed Brass Inner Structural Angle Brackets on Dividers (satin roughness prevents glare sparkles) */}
       <instancedMesh
         ref={bracketsRef}
         args={[bracketGeo, undefined, brackets.length]}
         receiveShadow
       >
         <meshStandardMaterial
-          color={VISUAL_TOKENS.colors.brushedBrass}
-          normalMap={pbr.brassNormal}
-          normalScale={brassNormalScale}
-          roughnessMap={pbr.brassRoughness}
-          roughness={1.0}
-          metalness={brassMetalness}
+          color="#A88B52"
+          roughness={0.48}
+          metalness={0.80}
         />
       </instancedMesh>
 
@@ -1546,12 +1543,9 @@ export const SpiralLibrarySpine: React.FC = () => {
         receiveShadow
       >
         <meshStandardMaterial
-          color={VISUAL_TOKENS.colors.brushedBrass}
-          normalMap={pbr.brassNormal}
-          normalScale={brassNormalScale}
-          roughnessMap={pbr.brassRoughness}
-          roughness={1.0}
-          metalness={brassMetalness}
+          color="#A88B52"
+          roughness={0.48}
+          metalness={0.80}
         />
       </instancedMesh>
 
@@ -1563,11 +1557,8 @@ export const SpiralLibrarySpine: React.FC = () => {
       >
         <meshStandardMaterial
           color="#9D7E42"
-          normalMap={pbr.brassNormal}
-          normalScale={brassNormalScale}
-          roughnessMap={pbr.brassRoughness}
-          roughness={1.0}
-          metalness={brassMetalness}
+          roughness={0.50}
+          metalness={0.78}
         />
       </instancedMesh>
 
@@ -1659,8 +1650,10 @@ export const SpiralLibrarySpine: React.FC = () => {
           normalMap={pbr.travertineNormal}
           normalScale={travNormalScale}
           roughnessMap={pbr.travertineRoughness}
-          roughness={1.0}
+          color="#EAE6DF"
+          roughness={0.94}
           metalness={0.0}
+          envMapIntensity={0.55}
         />
       </instancedMesh>
       <instancedMesh
@@ -1673,8 +1666,10 @@ export const SpiralLibrarySpine: React.FC = () => {
           normalMap={pbr.travertineNormal}
           normalScale={travNormalScale}
           roughnessMap={pbr.travertineRoughness}
-          roughness={1.0}
+          color="#E5E0D7"
+          roughness={0.94}
           metalness={0.0}
+          envMapIntensity={0.55}
         />
       </instancedMesh>
       <instancedMesh
@@ -1722,42 +1717,47 @@ export const SpiralLibrarySpine: React.FC = () => {
             position={[Math.cos(rad) * midR, bridgeY - 0.14, Math.sin(rad) * midR]}
             rotation={[0, -rad, 0]}
           >
+            {/* Solid beveled travertine cross-beam anchoring 9F-A flush to outer interferometer ring (r=13.2m) */}
+            <mesh position={[0.15, -0.02, 0]} castShadow receiveShadow>
+              <boxGeometry args={[span + 0.5, 0.24, 0.88]} />
+              <meshStandardMaterial
+                map={pbr.travertineAlbedo}
+                normalMap={pbr.travertineNormal}
+                normalScale={travNormalScale}
+                roughnessMap={pbr.travertineRoughness}
+                color="#EAE4D8"
+                roughness={0.92}
+              />
+            </mesh>
             {/* Primary twin brushed-brass radial tie girders */}
-            <mesh position={[0, 0, -0.26]} castShadow receiveShadow>
-              <boxGeometry args={[span, 0.11, 0.08]} />
+            <mesh position={[0.15, -0.20, -0.34]} castShadow receiveShadow>
+              <boxGeometry args={[span + 0.4, 0.14, 0.10]} />
               <meshStandardMaterial
-                color={VISUAL_TOKENS.colors.brushedBrass}
-                normalMap={pbr.brassNormal}
-                normalScale={brassNormalScale}
-                roughnessMap={pbr.brassRoughness}
-                roughness={0.34}
-                metalness={brassMetalness}
+                color="#B5965A"
+                roughness={0.42}
+                metalness={0.82}
               />
             </mesh>
-            <mesh position={[0, 0, 0.26]} castShadow receiveShadow>
-              <boxGeometry args={[span, 0.11, 0.08]} />
+            <mesh position={[0.15, -0.20, 0.34]} castShadow receiveShadow>
+              <boxGeometry args={[span + 0.4, 0.14, 0.10]} />
               <meshStandardMaterial
-                color={VISUAL_TOKENS.colors.brushedBrass}
-                normalMap={pbr.brassNormal}
-                normalScale={brassNormalScale}
-                roughnessMap={pbr.brassRoughness}
-                roughness={0.34}
-                metalness={brassMetalness}
+                color="#B5965A"
+                roughness={0.42}
+                metalness={0.82}
               />
             </mesh>
-            {/* Diagonal tension brace */}
-            <mesh position={[-0.2, -0.58, 0]} rotation={[0, 0, 0.22]}>
-              <boxGeometry args={[span * 0.96, 0.06, 0.07]} />
+            {/* Diagonal structural truss strut under bridge */}
+            <mesh position={[0.1, -0.78, 0]} rotation={[0, 0, 0.24]}>
+              <boxGeometry args={[span * 0.96, 0.10, 0.16]} />
               <meshStandardMaterial
-                color={VISUAL_TOKENS.colors.brushedBrass}
-                roughnessMap={pbr.brassRoughness}
-                roughness={0.36}
-                metalness={brassMetalness}
+                color="#B5965A"
+                roughness={0.44}
+                metalness={0.82}
               />
             </mesh>
             {/* Travertine anchor pylon collar resting onto outer gravitational ring at r=13.2 */}
-            <mesh position={[span * 0.5, -0.45, 0]} receiveShadow>
-              <cylinderGeometry args={[0.28, 0.36, 1.35, 16]} />
+            <mesh position={[span * 0.5, -0.62, 0]} receiveShadow>
+              <cylinderGeometry args={[0.38, 0.48, 1.85, 20]} />
               <meshStandardMaterial
                 map={pbr.travertineAlbedo}
                 normalMap={pbr.travertineNormal}
