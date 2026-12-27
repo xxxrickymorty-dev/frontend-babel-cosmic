@@ -1041,6 +1041,38 @@
               "第 4 排顶藻井嵌入穹顶曲面只露短白横杠（穿模不闭合）"
             ]
           }
+        },
+        {
+          id: "round21",
+          label: "Round 21 (8.8 / 8F穿模回归)",
+          status: "failed",
+          notes: "Swarm round21：综合分 8.8/10（+0.4 vs round20 复核 8.4；材质 9.1 / 几何 8.6 / 接地阴影 7.9 / 氛围构图 9.1 / UI 9.4）。门禁未通过（build/console/page/404/clean/hud 全 0 错，但 FPS 均匀回退 -30% 且 8f_hero 出现 9F 长柱穿模新回归）。review.md 未单列各机位独立分，故此处均填综合分 8.8。详见 rounds/round21/review.md。",
+          images: {
+            "1f_hero": "./rounds/round21/1f_hero.png",
+            "2f_hero": "./rounds/round21/2f_hero.png",
+            "2f_closeup": "./rounds/round21/2f_closeup.png",
+            "10f_hero": "./rounds/round21/10f_hero.png"
+          },
+          criticScores: {
+            "1f_hero": 8.8,
+            "2f_hero": 8.8,
+            "2f_closeup": 8.8,
+            "10f_hero": 8.8
+          },
+          defects: {
+            "1f_hero": [
+              "冷白洞石底面与柔化丁达尔光束已验证修复（#31/#32）"
+            ],
+            "2f_hero": [
+              "保持标杆水准"
+            ],
+            "2f_closeup": [
+              "保持标杆水准"
+            ],
+            "10f_hero": [
+              "64/64 四边闭合藻井已验证修复（#32）"
+            ]
+          }
         }
       ]
     };
