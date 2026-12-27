@@ -91,6 +91,11 @@ export function useEnhancedGLTF(url: string, options?: EnhancedGLTFOptions): THR
       // Force seam-free triplanar UVs (0.72 on hero pedestals/pavilions for crisp travertine veins; 0.36 on sanctuary dome)
       obj.geometry = ensureBoxProjectedUVs(obj.geometry, isSanctuaryDome ? 0.36 : 0.72, true);
       const nodeName = (obj.name || '').toLowerCase();
+      if (isObservatory && nodeName.includes('corbels')) {
+        // Hide underside wedge bracket stub that peeks below terrace soffit on 1F & 9F overhead shots
+        obj.visible = false;
+        return;
+      }
       let isDomeRoof = isSanctuaryDome && nodeName.includes('dome_shell');
       let suppressSanctuaryWallShadow =
         isSanctuaryDome &&

@@ -1066,6 +1066,7 @@ export const SpiralLibrarySpine: React.FC = () => {
   }, []);
 
   const spineGroupRef = useRef<THREE.Group>(null);
+  const ninthFloorPiersRef = useRef<THREE.Group>(null);
   const floorChunkRefs = useRef<Array<THREE.Group | null>>([]);
   const lastCulledFloorRef = useRef<number>(-999);
   const treadsRef = useRef<THREE.InstancedMesh>(null);
@@ -1246,6 +1247,9 @@ export const SpiralLibrarySpine: React.FC = () => {
 
   useFrame(() => {
     const curFloor = cameraTelemetry.currentFloorIndex;
+    if (ninthFloorPiersRef.current) {
+      ninthFloorPiersRef.current.visible = curFloor === 8;
+    }
     if (lastCulledFloorRef.current !== curFloor) {
       lastCulledFloorRef.current = curFloor;
       applyFloorCulling(curFloor);
@@ -1700,101 +1704,79 @@ export const SpiralLibrarySpine: React.FC = () => {
         />
       </instancedMesh>
 
-      {/* Sculpted Travertine Anchor Support Columns Grounding 9F-A (-55 deg) & 9F-C (185 deg) to Lower Helix / Ring */}
-      {(() => {
-        const bay9A = BAYS.find((b) => b.id === '9F-A');
-        if (!bay9A) return null;
-        const rad = (bay9A.angleDeg * Math.PI) / 180;
-        const bridgeY = getHelixDatumY(8, bay9A.angleDeg);
-        const startR = 7.2;
-        const endR = 13.2;
-        const span = endR - startR;
-        const midR = (startR + endR) * 0.5;
-        return (
-          <group
-            position={[Math.cos(rad) * midR, bridgeY - 0.14, Math.sin(rad) * midR]}
-            rotation={[0, -rad, 0]}
-          >
-            {/* Full-width solid beveled travertine cross-beam anchoring 9F-A straight to outer interferometer ring */}
-            <mesh position={[-0.45, -0.02, 0]} castShadow receiveShadow>
-              <boxGeometry args={[span + 1.35, 0.24, 0.92]} />
-              <meshStandardMaterial
-                normalMap={pbr.travertineNormal}
-                normalScale={travNormalScale}
-                roughnessMap={pbr.travertineRoughness}
-                color="#E7E3DA"
-                roughness={0.92}
-                envMapIntensity={0.22}
-              />
-            </mesh>
-            {/* Prominent slender honed-travertine column descending from plinth center (r=7.2) past 8F void (zero floating stub) */}
-            <mesh position={[-3.0, -5.8, 0]} castShadow receiveShadow>
-              <cylinderGeometry args={[0.28, 0.34, 11.6, 20]} />
-              <meshStandardMaterial
-                normalMap={pbr.travertineNormal}
-                normalScale={travNormalScale}
-                roughnessMap={pbr.travertineRoughness}
-                color="#DEDBD2"
-                roughness={0.92}
-                envMapIntensity={0.22}
-              />
-            </mesh>
-            <mesh position={[-3.0, -0.22, 0]}>
-              <cylinderGeometry args={[0.50, 0.32, 0.24, 20]} />
-              <meshStandardMaterial color="#B5965A" roughness={0.44} metalness={0.82} />
-            </mesh>
-            {/* Secondary pier descending from r=9.2 onto 8F bookcase cornice */}
-            <mesh position={[-1.0, -1.9, 0]} castShadow receiveShadow>
-              <cylinderGeometry args={[0.28, 0.34, 3.8, 18]} />
-              <meshStandardMaterial
-                normalMap={pbr.travertineNormal}
-                normalScale={travNormalScale}
-                roughnessMap={pbr.travertineRoughness}
-                color="#DCD8CE"
-                roughness={0.92}
-                envMapIntensity={0.22}
-              />
-            </mesh>
-            {/* Outer anchor pylon collar resting onto outer gravitational ring at r=13.2 */}
-            <mesh position={[span * 0.5, -0.62, 0]} receiveShadow>
-              <cylinderGeometry args={[0.38, 0.48, 1.85, 20]} />
-              <meshStandardMaterial
-                normalMap={pbr.travertineNormal}
-                normalScale={travNormalScale}
-                roughnessMap={pbr.travertineRoughness}
-                color="#DED7C8"
-                roughness={0.92}
-              />
-            </mesh>
-          </group>
-        );
-      })()}
-      {(() => {
-        const bay9C = BAYS.find((b) => b.id === '9F-C');
-        if (!bay9C) return null;
-        const rad = (bay9C.angleDeg * Math.PI) / 180;
-        const bridgeY = getHelixDatumY(8, bay9C.angleDeg);
-        // Solid slender honed-travertine column grounding 9F-C plinth continuously past 8F void (zero floating stub)
-        return (
-          <group position={[Math.cos(rad) * 7.2, bridgeY - 0.14, Math.sin(rad) * 7.2]}>
-            <mesh position={[0, -5.8, 0]} castShadow receiveShadow>
-              <cylinderGeometry args={[0.28, 0.34, 11.6, 20]} />
-              <meshStandardMaterial
-                normalMap={pbr.travertineNormal}
-                normalScale={travNormalScale}
-                roughnessMap={pbr.travertineRoughness}
-                color="#DEDBD2"
-                roughness={0.92}
-                envMapIntensity={0.22}
-              />
-            </mesh>
-            <mesh position={[0, -0.22, 0]}>
-              <cylinderGeometry args={[0.50, 0.32, 0.24, 20]} />
-              <meshStandardMaterial color="#B5965A" roughness={0.44} metalness={0.82} />
-            </mesh>
-          </group>
-        );
-      })()}
+      {/* 9F-Only Slender Travertine Columns Grounding 9F-A (-55 deg) & 9F-C (185 deg) — Strictly Hidden Below 9F (Zero 8F Intrusion!) */}
+      <group ref={ninthFloorPiersRef} visible={false}>
+        {(() => {
+          const bay9A = BAYS.find((b) => b.id === '9F-A');
+          if (!bay9A) return null;
+          const rad = (bay9A.angleDeg * Math.PI) / 180;
+          const bridgeY = getHelixDatumY(8, bay9A.angleDeg);
+          const startR = 7.2;
+          const endR = 13.2;
+          const span = endR - startR;
+          const midR = (startR + endR) * 0.5;
+          return (
+            <group
+              position={[Math.cos(rad) * midR, bridgeY - 0.14, Math.sin(rad) * midR]}
+              rotation={[0, -rad, 0]}
+            >
+              {/* Clean full-span honed-travertine radial beam anchoring 9F-A to outer interferometer ring (zero stray stubs) */}
+              <mesh position={[-0.25, -0.02, 0]} castShadow receiveShadow>
+                <boxGeometry args={[span + 0.9, 0.22, 0.86]} />
+                <meshStandardMaterial
+                  normalMap={pbr.travertineNormal}
+                  normalScale={travNormalScale}
+                  roughnessMap={pbr.travertineRoughness}
+                  color="#E7E3DA"
+                  roughness={0.92}
+                  envMapIntensity={0.22}
+                />
+              </mesh>
+              {/* Prominent slender honed-travertine column descending cleanly behind 8F rim */}
+              <mesh position={[-3.0, -5.8, 0]} castShadow receiveShadow>
+                <cylinderGeometry args={[0.28, 0.34, 11.6, 20]} />
+                <meshStandardMaterial
+                  normalMap={pbr.travertineNormal}
+                  normalScale={travNormalScale}
+                  roughnessMap={pbr.travertineRoughness}
+                  color="#DEDBD2"
+                  roughness={0.92}
+                  envMapIntensity={0.22}
+                />
+              </mesh>
+              <mesh position={[-3.0, -0.22, 0]}>
+                <cylinderGeometry args={[0.50, 0.32, 0.24, 20]} />
+                <meshStandardMaterial color="#B5965A" roughness={0.44} metalness={0.82} />
+              </mesh>
+            </group>
+          );
+        })()}
+        {(() => {
+          const bay9C = BAYS.find((b) => b.id === '9F-C');
+          if (!bay9C) return null;
+          const rad = (bay9C.angleDeg * Math.PI) / 180;
+          const bridgeY = getHelixDatumY(8, bay9C.angleDeg);
+          return (
+            <group position={[Math.cos(rad) * 7.2, bridgeY - 0.14, Math.sin(rad) * 7.2]}>
+              <mesh position={[0, -5.8, 0]} castShadow receiveShadow>
+                <cylinderGeometry args={[0.28, 0.34, 11.6, 20]} />
+                <meshStandardMaterial
+                  normalMap={pbr.travertineNormal}
+                  normalScale={travNormalScale}
+                  roughnessMap={pbr.travertineRoughness}
+                  color="#DEDBD2"
+                  roughness={0.92}
+                  envMapIntensity={0.22}
+                />
+              </mesh>
+              <mesh position={[0, -0.22, 0]}>
+                <cylinderGeometry args={[0.50, 0.32, 0.24, 20]} />
+                <meshStandardMaterial color="#B5965A" roughness={0.44} metalness={0.82} />
+              </mesh>
+            </group>
+          );
+        })()}
+      </group>
 
     </group>
     {/* 360 Curved Drifting Printed Pages (camera & 10F rotunda excluded) */}
