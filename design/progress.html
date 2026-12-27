@@ -937,6 +937,42 @@
               "穹顶缺真深凹藻井与拱窗石质进深"
             ]
           }
+        },
+        {
+          id: "round18",
+          label: "Round 18 (Swarm +2.0 跃升)",
+          status: "failed",
+          notes: "Swarm round18：综合分 7.9/10（较 round17 5.9 大幅跃升 +2.0；材质 7.6 / 几何 7.4 / 接地阴影 7.5 / 氛围构图 7.6 / UI 9.2）。门禁全绿（build 0 错 / console·page·404 全 0 / clean=0 / debug 默认隐藏，均帧 42.9→43.5）。距 9.0 仅差 1.1 分，详见 rounds/round18/review.md。",
+          images: {
+            "1f_hero": "./rounds/round18/1f_hero.png",
+            "2f_hero": "./rounds/round18/2f_hero.png",
+            "2f_closeup": "./rounds/round18/2f_closeup.png",
+            "10f_hero": "./rounds/round18/10f_hero.png"
+          },
+          criticScores: {
+            "1f_hero": 7.6,
+            "2f_hero": 8.0,
+            "2f_closeup": 7.8,
+            "10f_hero": 7.8
+          },
+          defects: {
+            "1f_hero": [
+              "上半海水仍略亮青浅，加强深海透光反差",
+              "丁达尔光柱左缘硬横切，左下低模气泡突兀"
+            ],
+            "2f_hero": [
+              "中央地面黄铜环爆出白亮光弧（检查 roughness*roughnessMap 连乘与 Z-fighting）",
+              "2F 天空偏苍白灰蓝，补暖晴梯度"
+            ],
+            "2f_closeup": [
+              "书脊横向铜带过粗过宽像钉书夹，收窄贴合书脊",
+              "微抬黄铜托架 roughness 去高光火萤"
+            ],
+            "10f_hero": [
+              "穹顶藻井框偏小像漂浮贴纸且底排穿进环梁露锯齿白齿",
+              "软化黑铁窗棂对比"
+            ]
+          }
         }
       ]
     };
