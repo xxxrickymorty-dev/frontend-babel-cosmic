@@ -101,7 +101,7 @@ function getEnvFloorTarget(floorIdx: number): number {
   if (floorIdx === 9) return 0.72; // 10F Heaven Sanctuary luminous alabaster dome with coffer relief
   if (floorIdx === 1 || floorIdx === 2) return 0.78; // 2F/3F daylight travertine & skyline
   if (floorIdx === 3) return 0.72; // 4F clouds
-  if (floorIdx === 0) return 0.25; // 1F deep abyssal seabed (avoid warm HDRI tinting stone peach)
+  if (floorIdx === 0) return 0.16; // 1F deep abyssal seabed (minimal warm studio floor bounce)
   if (floorIdx === 4) return 0.36; // 5F stratosphere
   return 0.32; // 6F–9F lunar / deep space
 }

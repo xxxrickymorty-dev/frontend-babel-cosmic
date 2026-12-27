@@ -1700,7 +1700,7 @@ export const SpiralLibrarySpine: React.FC = () => {
         />
       </instancedMesh>
 
-      {/* Brushed-Brass Radial Cantilever Tie-Pier Anchoring 9F-A Bay to Outer Interferometer Ring */}
+      {/* Sculpted Travertine Anchor Support Columns Grounding 9F-A (-55 deg) & 9F-C (185 deg) to Lower Helix / Ring */}
       {(() => {
         const bay9A = BAYS.find((b) => b.id === '9F-A');
         if (!bay9A) return null;
@@ -1715,63 +1715,47 @@ export const SpiralLibrarySpine: React.FC = () => {
             position={[Math.cos(rad) * midR, bridgeY - 0.14, Math.sin(rad) * midR]}
             rotation={[0, -rad, 0]}
           >
-            {/* Solid beveled travertine cross-beam anchoring 9F-A flush from plinth into outer interferometer ring (r=13.2m) */}
-            <mesh position={[-0.2, -0.02, 0]} castShadow receiveShadow>
-              <boxGeometry args={[span + 0.85, 0.24, 0.92]} />
+            {/* Full-width solid beveled travertine cross-beam anchoring 9F-A straight to outer interferometer ring */}
+            <mesh position={[-0.45, -0.02, 0]} castShadow receiveShadow>
+              <boxGeometry args={[span + 1.35, 0.24, 0.92]} />
               <meshStandardMaterial
                 normalMap={pbr.travertineNormal}
                 normalScale={travNormalScale}
                 roughnessMap={pbr.travertineRoughness}
                 color="#E7E3DA"
                 roughness={0.92}
+                envMapIntensity={0.22}
               />
             </mesh>
-            {/* Vertical fluted travertine structural pier grounding 9F-A directly onto 8F bookcase cornice (r=9.2m) */}
-            <mesh position={[-1.0, -1.78, 0]} castShadow receiveShadow>
-              <cylinderGeometry args={[0.32, 0.40, 3.62, 18]} />
+            {/* Prominent slender honed-travertine column descending from plinth center (r=7.2) past 8F void (zero floating stub) */}
+            <mesh position={[-3.0, -5.8, 0]} castShadow receiveShadow>
+              <cylinderGeometry args={[0.28, 0.34, 11.6, 20]} />
               <meshStandardMaterial
                 normalMap={pbr.travertineNormal}
                 normalScale={travNormalScale}
                 roughnessMap={pbr.travertineRoughness}
-                color="#E2DDD3"
+                color="#DEDBD2"
                 roughness={0.92}
+                envMapIntensity={0.22}
               />
             </mesh>
-            <mesh position={[-1.0, -0.22, 0]}>
-              <cylinderGeometry args={[0.48, 0.34, 0.22, 18]} />
+            <mesh position={[-3.0, -0.22, 0]}>
+              <cylinderGeometry args={[0.50, 0.32, 0.24, 20]} />
               <meshStandardMaterial color="#B5965A" roughness={0.44} metalness={0.82} />
             </mesh>
-            <mesh position={[-1.0, -3.50, 0]}>
-              <cylinderGeometry args={[0.42, 0.52, 0.20, 18]} />
-              <meshStandardMaterial color="#B5965A" roughness={0.44} metalness={0.82} />
-            </mesh>
-            {/* Primary twin brushed-brass radial tie girders */}
-            <mesh position={[-0.15, -0.20, -0.34]} castShadow receiveShadow>
-              <boxGeometry args={[span + 0.75, 0.14, 0.10]} />
+            {/* Secondary pier descending from r=9.2 onto 8F bookcase cornice */}
+            <mesh position={[-1.0, -1.9, 0]} castShadow receiveShadow>
+              <cylinderGeometry args={[0.28, 0.34, 3.8, 18]} />
               <meshStandardMaterial
-                color="#B5965A"
-                roughness={0.42}
-                metalness={0.82}
+                normalMap={pbr.travertineNormal}
+                normalScale={travNormalScale}
+                roughnessMap={pbr.travertineRoughness}
+                color="#DCD8CE"
+                roughness={0.92}
+                envMapIntensity={0.22}
               />
             </mesh>
-            <mesh position={[-0.15, -0.20, 0.34]} castShadow receiveShadow>
-              <boxGeometry args={[span + 0.75, 0.14, 0.10]} />
-              <meshStandardMaterial
-                color="#B5965A"
-                roughness={0.42}
-                metalness={0.82}
-              />
-            </mesh>
-            {/* Diagonal structural truss strut under bridge */}
-            <mesh position={[0.1, -0.78, 0]} rotation={[0, 0, 0.24]}>
-              <boxGeometry args={[span * 0.96, 0.10, 0.16]} />
-              <meshStandardMaterial
-                color="#B5965A"
-                roughness={0.44}
-                metalness={0.82}
-              />
-            </mesh>
-            {/* Travertine anchor pylon collar resting onto outer gravitational ring at r=13.2 */}
+            {/* Outer anchor pylon collar resting onto outer gravitational ring at r=13.2 */}
             <mesh position={[span * 0.5, -0.62, 0]} receiveShadow>
               <cylinderGeometry args={[0.38, 0.48, 1.85, 20]} />
               <meshStandardMaterial
@@ -1781,6 +1765,32 @@ export const SpiralLibrarySpine: React.FC = () => {
                 color="#DED7C8"
                 roughness={0.92}
               />
+            </mesh>
+          </group>
+        );
+      })()}
+      {(() => {
+        const bay9C = BAYS.find((b) => b.id === '9F-C');
+        if (!bay9C) return null;
+        const rad = (bay9C.angleDeg * Math.PI) / 180;
+        const bridgeY = getHelixDatumY(8, bay9C.angleDeg);
+        // Solid slender honed-travertine column grounding 9F-C plinth continuously past 8F void (zero floating stub)
+        return (
+          <group position={[Math.cos(rad) * 7.2, bridgeY - 0.14, Math.sin(rad) * 7.2]}>
+            <mesh position={[0, -5.8, 0]} castShadow receiveShadow>
+              <cylinderGeometry args={[0.28, 0.34, 11.6, 20]} />
+              <meshStandardMaterial
+                normalMap={pbr.travertineNormal}
+                normalScale={travNormalScale}
+                roughnessMap={pbr.travertineRoughness}
+                color="#DEDBD2"
+                roughness={0.92}
+                envMapIntensity={0.22}
+              />
+            </mesh>
+            <mesh position={[0, -0.22, 0]}>
+              <cylinderGeometry args={[0.50, 0.32, 0.24, 20]} />
+              <meshStandardMaterial color="#B5965A" roughness={0.44} metalness={0.82} />
             </mesh>
           </group>
         );

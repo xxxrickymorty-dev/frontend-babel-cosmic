@@ -678,21 +678,9 @@ export const DeepSpaceSingularityProps: React.FC = () => {
         <sphereGeometry args={[1.65, 36, 36]} />
         <meshStandardMaterial color="#030407" roughness={0.98} metalness={0.0} />
       </mesh>
-      <mesh rotation={[Math.PI * 0.42, 0.2, 0]}>
-        <torusGeometry args={[1.95, 0.038, 14, 72]} />
-        <meshStandardMaterial
-          color="#FFF8EB"
-          emissive="#F6E8CC"
-          emissiveIntensity={0.62}
-          transparent
-          opacity={0.48}
-          blending={THREE.AdditiveBlending}
-          depthWrite={false}
-          toneMapped={false}
-        />
-      </mesh>
+      // Drop hard white torus ring across event horizon so soft shader accretion disk carries singularity cleanly
       <mesh rotation={[-Math.PI / 2 + 0.14, 0, 0]}>
-        <planeGeometry args={[13.2, 13.2]} />
+        <planeGeometry args={[13.8, 13.8]} />
         <primitive object={lensMat} attach="material" />
       </mesh>
 
@@ -1408,7 +1396,7 @@ export const HeavenSanctuaryDome: React.FC<{
         { r: 9.64, y: 6.13, tilt: 0.24, sx: 1.78, sy: 0.52 },
         { r: 9.02, y: 7.05, tilt: 0.44, sx: 1.62, sy: 0.58 },
         { r: 7.95, y: 7.96, tilt: 0.64, sx: 1.40, sy: 0.62 },
-        { r: 6.08, y: 8.92, tilt: 0.88, sx: 1.06, sy: 0.56 },
+        { r: 5.36, y: 8.78, tilt: 0.78, sx: 0.90, sy: 0.50 },
       ];
       let cIdx = 0;
       const bays = 16;

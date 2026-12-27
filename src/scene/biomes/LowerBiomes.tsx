@@ -6,7 +6,6 @@ import {
   createAuroraCurtainMaterial,
   createCumulusCloudMaterial,
   createEarthAtmosphereHaloMaterial,
-  createMistDeckMaterial,
   createOceanSurfaceMaterial,
   createUnderwaterCausticsMaterial,
   createVolumetricBeamMaterial,
@@ -282,7 +281,7 @@ export const AbyssalSeabedProps: React.FC = () => {
   const calmSandNormalScale = useMemo(() => new THREE.Vector2(0.48, 0.48), []);
   const causticsMat = useMemo(() => createUnderwaterCausticsMaterial(), []);
   const oceanSurfaceMat = useMemo(() => createOceanSurfaceMaterial(), []);
-  const beamMat = useMemo(() => createVolumetricBeamMaterial('#B0F4FA', 0.082, 3.2), []);
+  const beamMat = useMemo(() => createVolumetricBeamMaterial('#B0F4FA', 0.068, 3.4), []);
 
   const seabedGroupRef = useRef<THREE.Group>(null);
   const oceanCanopyRef = useRef<THREE.Mesh>(null);
@@ -603,14 +602,14 @@ export const AbyssalSeabedProps: React.FC = () => {
 
   const beams = useMemo(() => {
     const specs = [
-      { a: 1.65, r: 6.4, topR: 0.95, botR: 2.35 },
-      { a: 2.55, r: 8.2, topR: 1.05, botR: 2.55 },
-      { a: 3.65, r: 9.2, topR: 1.15, botR: 2.75 },
-      { a: 4.95, r: 5.8, topR: 0.9, botR: 2.25 },
+      { a: 1.65, r: 5.6, topR: 1.05, botR: 2.55 },
+      { a: 2.75, r: 6.2, topR: 1.15, botR: 2.75 },
+      { a: 3.85, r: 6.8, topR: 1.2, botR: 2.85 },
+      { a: 5.05, r: 5.2, topR: 0.95, botR: 2.35 },
     ];
     return specs.map((s) => ({
-      pos: [Math.cos(s.a) * s.r, FH * 0.48, Math.sin(s.a) * s.r] as [number, number, number],
-      rot: [0.24, 0.2, -0.22] as [number, number, number],
+      pos: [Math.cos(s.a) * s.r, FH * 0.44, Math.sin(s.a) * s.r] as [number, number, number],
+      rot: [0.2, 0.2, -0.18] as [number, number, number],
       topR: s.topR,
       botR: s.botR,
     }));
@@ -1635,7 +1634,6 @@ export const HighRiseSkylineProps: React.FC = () => {
   const towersRef = useRef<THREE.InstancedMesh>(null);
   const crownsRef = useRef<THREE.InstancedMesh>(null);
   const spiresRef = useRef<THREE.InstancedMesh>(null);
-  const mistMat = useMemo(() => createMistDeckMaterial(), []);
   const count = 42;
   const pbr = useMemo(() => getProceduralPBRSuite() as ExtendedPBRSuite, []);
   const curtain = useMemo(() => getCurtainWallTextures(), []);
@@ -1645,13 +1643,13 @@ export const HighRiseSkylineProps: React.FC = () => {
     for (let i = 0; i < count; i++) {
       const a = (i / count) * Math.PI * 2 + (i % 2) * 0.045;
       const ring = i % 3;
-      const r = ring === 0 ? 20.4 + (i % 4) * 1.4 : ring === 1 ? 26.2 + (i % 3) * 2.2 : 33.4 + (i % 4) * 2.5;
+      const r = ring === 0 ? 23.8 + (i % 4) * 1.5 : ring === 1 ? 28.5 + (i % 3) * 2.2 : 35.2 + (i % 4) * 2.6;
       const w = 1.95 + (i % 3) * 0.72;
       const d = 1.85 + ((i + 1) % 3) * 0.62;
-      const h = (ring === 0 ? 31.5 : ring === 1 ? 37.0 : 41.5) + (i % 6) * 2.6;
+      const h = (ring === 0 ? 36.0 : ring === 1 ? 40.5 : 45.0) + (i % 6) * 2.6;
       const crownH = 2.2 + (i % 3) * 1.1;
-      // Only mount rooftop spires on towers whose crowns rise decisively above the mist layer
-      const hasSpire = (i % 3 === 0 || i % 5 === 0) && h + crownH - 36.0 > 4.2;
+      // Only mount rooftop spires on outer tall skyline silhouettes clearly rising above the mist
+      const hasSpire = ring >= 1 && (i % 3 === 0 || i % 5 === 0) && h + crownH - 36.0 > 8.5;
       arr.push({ a, r, w, d, h, hasSpire, crownH });
     }
     return arr;
@@ -1771,18 +1769,18 @@ export const HighRiseSkylineProps: React.FC = () => {
           metalness={0.88}
         />
       </instancedMesh>
-      {/* Continuous solid-horizon morning mist blanket closing central void so zero cut tower bottoms ever show */}
-      <mesh position={[0, -0.45, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[128, 128]} />
-        <primitive object={mistMat} attach="material" />
+      {/* Multi-layer dense morning mist deck concealing lower tower shafts seamlessly into horizon haze */}
+      <mesh position={[0, 0.4, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[102, 64]} />
+        <meshStandardMaterial color="#E2E8EF" roughness={0.98} transparent opacity={0.44} depthWrite={false} />
       </mesh>
-      <mesh position={[0, -1.6, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[92, 64]} />
-        <meshStandardMaterial color="#D8E2EC" roughness={0.96} transparent opacity={0.95} depthWrite={false} />
+      <mesh position={[0, -0.8, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[104, 64]} />
+        <meshStandardMaterial color="#DCE4EC" roughness={0.98} transparent opacity={0.76} depthWrite={false} />
       </mesh>
-      <mesh position={[0, -3.2, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[96, 64]} />
-        <meshStandardMaterial color="#CDD8E4" roughness={0.98} />
+      <mesh position={[0, -2.0, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[108, 64]} />
+        <meshStandardMaterial color="#D5DEE8" roughness={0.98} />
       </mesh>
     </group>
   );
@@ -1806,18 +1804,18 @@ export const TroposphereCloudsProps: React.FC = () => {
     const arr = [];
     for (let i = 0; i < count; i++) {
       if (i >= 260) {
-        // Low fluffy transition cumulus ring softening central lower void without touching foreground books
+        // Low fluffy transition cumulus ring pushed outside foreground r>=16m with organic height variation
         const k = i - 260;
         const a = (k / 48) * Math.PI * 2 + (k % 2) * 0.08;
-        const r = 13.5 + (k % 4) * 2.2;
-        const y = -5.8 + (k % 3) * 0.45;
+        const r = 16.5 + (k % 4) * 2.4;
+        const y = -5.6 + (k % 3) * 0.85;
         arr.push({
           angle: a,
           r,
           y,
-          sx: 2.9 + (k % 3) * 0.75,
-          sy: 1.45 + (k % 2) * 0.42,
-          sz: 2.5 + ((k + 1) % 3) * 0.65,
+          sx: 2.5 + (k % 3) * 0.65,
+          sy: 2.05 + (k % 2) * 0.55,
+          sz: 2.2 + ((k + 1) % 3) * 0.55,
           speed: 0.005,
           layer: 1,
         });

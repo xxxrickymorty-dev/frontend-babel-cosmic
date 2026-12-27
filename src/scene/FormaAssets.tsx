@@ -77,6 +77,7 @@ export function useEnhancedGLTF(url: string, options?: EnhancedGLTFOptions): THR
   const tintHex = options?.tintHex;
 
   const isSanctuaryDome = url.includes('heaven_sanctuary_dome');
+  const isObservatory = url.includes('celestial_observatory');
 
   return useMemo(() => {
     const cloned = scene.clone(true);
@@ -177,6 +178,13 @@ export function useEnhancedGLTF(url: string, options?: EnhancedGLTFOptions): THR
                   ? '#FAF7F0'
                   : '#EFE9DE'
               );
+            } else if (isObservatory) {
+              // Keep elevated observatory terrace underside pale honed limestone (prevents peach/wood tint on 1F & 9F)
+              mat.map = null;
+              mat.normalScale = new THREE.Vector2(0.24, 0.24);
+              mat.roughness = 0.92;
+              mat.envMapIntensity = 0.16;
+              mat.color.set('#E6E4DF');
             } else {
               // Apply full porous Roman travertine uniformly across upper specimen pedestal tiers
               mat.normalScale = new THREE.Vector2(0.68, 0.68);
@@ -250,5 +258,5 @@ export function useEnhancedGLTF(url: string, options?: EnhancedGLTFOptions): THR
     });
 
     return cloned;
-  }, [scene, pbr, tintHex, isSanctuaryDome]);
+  }, [scene, pbr, tintHex, isSanctuaryDome, isObservatory]);
 }

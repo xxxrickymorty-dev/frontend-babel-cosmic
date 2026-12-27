@@ -283,7 +283,8 @@ export function createVolumetricBeamMaterial(
       void main() {
         vec3 viewDir = normalize(vViewPos);
         float fresnel = pow(abs(dot(vNormalView, viewDir)), uFresnelPower);
-        float verticalFade = smoothstep(0.0, 0.30, vUv.y) * (1.0 - smoothstep(0.68, 1.0, vUv.y));
+        // Strong dual-end fade guarantees zero horizontal hard-cutoff edge at top/bottom of shaft
+        float verticalFade = smoothstep(0.06, 0.44, vUv.y) * (1.0 - smoothstep(0.46, 0.88, vUv.y));
         float alpha = fresnel * verticalFade * uOpacity;
         gl_FragColor = vec4(uColor, alpha);
       }
@@ -433,16 +434,16 @@ export function createSingularityLensMaterial(): THREE.ShaderMaterial {
         vec2 p = (vUv - 0.5) * 2.0;
         float r = length(p);
         // Razor-sharp Einstein ring at r = 0.34 + subtle wave ripples outward
-        // Feather radial & inner photon ring gently so 9F lensing blends seamlessly into void
-        float einstein = exp(-pow((r - 0.34) * 20.0, 2.0)) * 0.82;
-        float radialDeflect = exp(-pow((r - 0.36) * 4.5, 2.0)) * 0.32;
-        float innerGlow = exp(-pow((r - 0.32) * 11.0, 2.0)) * 0.36;
+        // Smooth seamless Einstein lensing halo blended gracefully into deep space (no hard edge)
+        float einstein = exp(-pow((r - 0.34) * 16.0, 2.0)) * 0.72;
+        float radialDeflect = exp(-pow((r - 0.37) * 4.2, 2.0)) * 0.30;
+        float innerGlow = exp(-pow((r - 0.32) * 9.5, 2.0)) * 0.30;
         float outerArc = smoothstep(0.84, 1.0, sin(r * 28.0 - uTime * 1.0)) * smoothstep(0.36, 0.50, r) * (1.0 - smoothstep(0.65, 0.96, r));
-        float shadowCore = smoothstep(0.285, 0.335, r);
+        float shadowCore = smoothstep(0.285, 0.34, r);
         vec3 iceRim = vec3(0.80, 0.89, 0.99);
-        vec3 col = mix(mix(uChampagne, iceRim, smoothstep(0.34, 0.60, r)), uLight, clamp(einstein * 0.9, 0.0, 1.0));
-        float alpha = (einstein + innerGlow + radialDeflect + outerArc * 0.22) * shadowCore;
-        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.92));
+        vec3 col = mix(mix(uChampagne, iceRim, smoothstep(0.34, 0.62, r)), uLight, clamp(einstein * 0.85, 0.0, 1.0));
+        float alpha = (einstein + innerGlow + radialDeflect + outerArc * 0.20) * shadowCore;
+        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.88));
       }
     `,
     transparent: true,
@@ -604,7 +605,7 @@ export function createCumulusCloudMaterial(): THREE.ShaderMaterial {
 export function createGalacticDustLaneMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
-      uDustColor: { value: new THREE.Color('#05060A') },
+      uDustColor: { value: new THREE.Color('#020306') },
     },
     vertexShader: /* glsl */ `
       varying vec2 vUv;
@@ -645,12 +646,12 @@ export function createGalacticDustLaneMaterial(): THREE.ShaderMaterial {
         vec2 c = (vUv - 0.5) * 2.0;
         float r = length(c);
         float theta = atan(c.y, c.x);
-        // 2-arm logarithmic spiral dust lanes offset slightly inside bright star arms
+        // Distinct dark interstellar dust filaments carving crisp contrast against star arms
         float arm = cos(2.0 * (theta - r * 3.8 + 0.55));
-        float f = fbm(c * 5.5);
-        float lane = smoothstep(0.15, 0.85, arm * 0.5 + 0.5) * smoothstep(0.35, 0.78, f);
-        float radialMask = smoothstep(0.08, 0.26, r) * (1.0 - smoothstep(0.64, 0.98, r));
-        gl_FragColor = vec4(uDustColor, lane * radialMask * 0.94);
+        float f = fbm(c * 5.8);
+        float lane = smoothstep(0.05, 0.82, arm * 0.5 + 0.5) * smoothstep(0.22, 0.72, f);
+        float radialMask = smoothstep(0.06, 0.24, r) * (1.0 - smoothstep(0.66, 0.98, r));
+        gl_FragColor = vec4(uDustColor, lane * radialMask * 0.96);
       }
     `,
     transparent: true,
@@ -663,9 +664,9 @@ export function createGalacticDustLaneMaterial(): THREE.ShaderMaterial {
 export function createMilkyWayNebulaMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
-      uCoreColor: { value: new THREE.Color('#FFF4D8') },
-      uArmColor: { value: new THREE.Color('#F0CFA0') },
-      uOuterColor: { value: new THREE.Color('#0E1320') },
+      uCoreColor: { value: new THREE.Color('#FFF6E0') },
+      uArmColor: { value: new THREE.Color('#F2CF9A') },
+      uOuterColor: { value: new THREE.Color('#04060B') },
     },
     vertexShader: /* glsl */ `
       varying vec2 vUv;
@@ -710,17 +711,17 @@ export function createMilkyWayNebulaMaterial(): THREE.ShaderMaterial {
         float theta = atan(c.y, c.x);
 
         float spiral = 0.5 + 0.5 * cos(2.0 * (theta - r * 4.2));
-        float armMask = pow(spiral, 4.6);
-        float fil = pow(smoothstep(0.45, 0.90, fbm(c * 6.2 + vec2(cos(theta), sin(theta)) * 0.4)), 1.6);
-        float coreGlow = exp(-r * r * 24.0);
+        float armMask = pow(spiral, 6.0);
+        float fil = pow(smoothstep(0.46, 0.90, fbm(c * 6.5 + vec2(cos(theta), sin(theta)) * 0.4)), 1.8);
+        float coreGlow = exp(-r * r * 28.0);
 
-        float outerFade = 1.0 - smoothstep(0.24, 0.72, r);
-        float intensity = (coreGlow * 0.34 + armMask * (0.14 + fil * 0.86) * exp(-r * 2.4)) * outerFade;
+        float outerFade = 1.0 - smoothstep(0.20, 0.66, r);
+        float intensity = (coreGlow * 0.28 + armMask * (0.10 + fil * 0.90) * exp(-r * 2.8)) * outerFade;
 
-        vec3 col = mix(uArmColor, uOuterColor, smoothstep(0.24, 0.68, r));
-        col = mix(col, uCoreColor, clamp(coreGlow * 1.1, 0.0, 1.0));
+        vec3 col = mix(uArmColor, uOuterColor, smoothstep(0.20, 0.62, r));
+        col = mix(col, uCoreColor, clamp(coreGlow * 1.15, 0.0, 1.0));
 
-        gl_FragColor = vec4(col, clamp(intensity * 0.26, 0.0, 0.26));
+        gl_FragColor = vec4(col, clamp(intensity * 0.18, 0.0, 0.20));
       }
     `,
     transparent: true,
