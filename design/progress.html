@@ -899,6 +899,44 @@
               '10f_low 前景地面铜环仍有轻微多边形段感'
             ]
           }
+        },
+        {
+          id: "round17",
+          label: "Round 17 (Swarm 基线审计)",
+          status: "failed",
+          notes: "Swarm round17 基线审计：综合分 5.9/10（材质 6.0 / 几何 5.3 / 接地阴影 5.8 / 氛围构图 4.8 / UI 7.8）。build 0 错 / console·page·404 全 0 / debugPanel 默认隐藏通过；FPS 相对 round15 有 5/8 机位回退 11%–28%。详单见 rounds/round17/review.md。",
+          images: {
+            "1f_hero": "./rounds/round17/1f_hero.png",
+            "2f_hero": "./rounds/round17/2f_hero.png",
+            "2f_closeup": "./rounds/round17/2f_closeup.png",
+            "10f_hero": "./rounds/round17/10f_hero.png"
+          },
+          criticScores: {
+            "1f_hero": 5.5,
+            "2f_hero": 6.8,
+            "2f_closeup": 6.5,
+            "10f_hero": 6.0
+          },
+          defects: {
+            "1f_hero": [
+              "基调 #1E6A7D 过亮像泳池，需收敛回 #092D3A 深海对比",
+              "海床缺雕塑沙波、海藻偏薄片、礁石扁平",
+              "左下 FloorKnowledgeCard 略高遮挡 1F 遗迹"
+            ],
+            "2f_hero": [
+              "shadow-mapSize 1024→2048，日间 envIntensity 提至 0.65–0.90",
+              "N8AO / Bloom 默认参数未对齐 DESIGN.md §2.4",
+              "跨层穿帮与 FPS 较 round15 回退"
+            ],
+            "2f_closeup": [
+              "书脊规则小圆点需替换为腰封/装帧脊线",
+              "书墙背面橡木重复感偏强"
+            ],
+            "10f_hero": [
+              "10F 天窗/拱窗外偏蓝，改纯白圣殿天光",
+              "穹顶缺真深凹藻井与拱窗石质进深"
+            ]
+          }
         }
       ]
     };
