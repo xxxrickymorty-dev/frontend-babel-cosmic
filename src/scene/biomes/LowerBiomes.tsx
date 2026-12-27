@@ -282,7 +282,7 @@ export const AbyssalSeabedProps: React.FC = () => {
   const calmSandNormalScale = useMemo(() => new THREE.Vector2(0.48, 0.48), []);
   const causticsMat = useMemo(() => createUnderwaterCausticsMaterial(), []);
   const oceanSurfaceMat = useMemo(() => createOceanSurfaceMaterial(), []);
-  const beamMat = useMemo(() => createVolumetricBeamMaterial('#B0F4FA', 0.13, 2.2), []);
+  const beamMat = useMemo(() => createVolumetricBeamMaterial('#B0F4FA', 0.082, 3.2), []);
 
   const seabedGroupRef = useRef<THREE.Group>(null);
   const oceanCanopyRef = useRef<THREE.Mesh>(null);
@@ -603,13 +603,13 @@ export const AbyssalSeabedProps: React.FC = () => {
 
   const beams = useMemo(() => {
     const specs = [
-      { a: 1.65, r: 6.4, topR: 0.72, botR: 2.0 },
-      { a: 2.55, r: 8.2, topR: 0.82, botR: 2.25 },
-      { a: 3.65, r: 9.2, topR: 0.88, botR: 2.4 },
-      { a: 4.95, r: 5.8, topR: 0.7, botR: 1.95 },
+      { a: 1.65, r: 6.4, topR: 0.95, botR: 2.35 },
+      { a: 2.55, r: 8.2, topR: 1.05, botR: 2.55 },
+      { a: 3.65, r: 9.2, topR: 1.15, botR: 2.75 },
+      { a: 4.95, r: 5.8, topR: 0.9, botR: 2.25 },
     ];
     return specs.map((s) => ({
-      pos: [Math.cos(s.a) * s.r, FH * 0.58, Math.sin(s.a) * s.r] as [number, number, number],
+      pos: [Math.cos(s.a) * s.r, FH * 0.48, Math.sin(s.a) * s.r] as [number, number, number],
       rot: [0.24, 0.2, -0.22] as [number, number, number],
       topR: s.topR,
       botR: s.botR,
@@ -831,7 +831,7 @@ export const AbyssalSeabedProps: React.FC = () => {
 
       {beams.map((b, idx) => (
         <mesh key={idx} position={b.pos} rotation={b.rot}>
-          <cylinderGeometry args={[b.topR, b.botR, FH * 1.48, 32, 1, true]} />
+          <cylinderGeometry args={[b.topR, b.botR, FH * 1.04, 32, 1, true]} />
           <primitive object={beamMat} attach="material" />
         </mesh>
       ))}
@@ -1649,8 +1649,10 @@ export const HighRiseSkylineProps: React.FC = () => {
       const w = 1.95 + (i % 3) * 0.72;
       const d = 1.85 + ((i + 1) % 3) * 0.62;
       const h = (ring === 0 ? 31.5 : ring === 1 ? 37.0 : 41.5) + (i % 6) * 2.6;
-      const hasSpire = i % 3 === 0 || i % 5 === 0;
-      arr.push({ a, r, w, d, h, hasSpire, crownH: 2.2 + (i % 3) * 1.1 });
+      const crownH = 2.2 + (i % 3) * 1.1;
+      // Only mount rooftop spires on towers whose crowns rise decisively above the mist layer
+      const hasSpire = (i % 3 === 0 || i % 5 === 0) && h + crownH - 36.0 > 4.2;
+      arr.push({ a, r, w, d, h, hasSpire, crownH });
     }
     return arr;
   }, []);
@@ -1798,11 +1800,29 @@ export const TroposphereCloudsProps: React.FC = () => {
   const balloonRef = useRef<THREE.Group>(null);
   const cloudMat = useMemo(() => createCumulusCloudMaterial(), []);
   const pbr = useMemo(() => getProceduralPBRSuite() as ExtendedPBRSuite, []);
-  const count = 260;
+  const count = 308;
 
   const clusters = useMemo(() => {
     const arr = [];
     for (let i = 0; i < count; i++) {
+      if (i >= 260) {
+        // Low fluffy transition cumulus ring softening central lower void without touching foreground books
+        const k = i - 260;
+        const a = (k / 48) * Math.PI * 2 + (k % 2) * 0.08;
+        const r = 13.5 + (k % 4) * 2.2;
+        const y = -5.8 + (k % 3) * 0.45;
+        arr.push({
+          angle: a,
+          r,
+          y,
+          sx: 2.9 + (k % 3) * 0.75,
+          sy: 1.45 + (k % 2) * 0.42,
+          sz: 2.5 + ((k + 1) % 3) * 0.65,
+          speed: 0.005,
+          layer: 1,
+        });
+        continue;
+      }
       const bankIdx = Math.floor(i / 8);
       const baseAngle = (bankIdx / 32) * Math.PI * 2 + (bankIdx % 2) * 0.08;
       const layer = bankIdx % 3;

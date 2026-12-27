@@ -59,8 +59,16 @@ function resolveCameraPreset(camParam: string | null): CameraPresetPose | null {
       return { floorIdx: 3, ...getFloorCameraPose(3) };
     case '5f_hero':
       return { floorIdx: 4, ...getFloorCameraPose(4) };
-    case '6f_hero':
-      return { floorIdx: 5, ...getFloorCameraPose(5) };
+    case '6f_hero': {
+      // Shift slightly along outer rim so drifting atrium pages clear the Apollo Earthrise disc
+      // while framing the lunar observatory dome, radio dish, and crater horizon
+      const baseY = 5 * FH;
+      return {
+        floorIdx: 5,
+        camPos: [-1.45, baseY + 4.75, -13.72],
+        target: [0.6, baseY + 3.65, 0.4],
+      };
+    }
     case '7f_hero':
       return { floorIdx: 6, ...getFloorCameraPose(6) };
     case '8f_hero':

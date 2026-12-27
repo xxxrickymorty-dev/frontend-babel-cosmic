@@ -679,11 +679,15 @@ export const DeepSpaceSingularityProps: React.FC = () => {
         <meshStandardMaterial color="#030407" roughness={0.98} metalness={0.0} />
       </mesh>
       <mesh rotation={[Math.PI * 0.42, 0.2, 0]}>
-        <torusGeometry args={[1.95, 0.036, 14, 72]} />
+        <torusGeometry args={[1.95, 0.038, 14, 72]} />
         <meshStandardMaterial
-          color="#FFFFFF"
+          color="#FFF8EB"
           emissive="#F6E8CC"
-          emissiveIntensity={1.08}
+          emissiveIntensity={0.62}
+          transparent
+          opacity={0.48}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
           toneMapped={false}
         />
       </mesh>
@@ -1399,11 +1403,12 @@ export const HeavenSanctuaryDome: React.FC<{
 
     if (instCoffersRef.current) {
       const cDummy = new THREE.Object3D();
-      // Strictly centered inside the 3 clear vertical bays between dome_coffer_rings [5.55..5.81, 6.45..6.71, 7.38..7.64, 8.28..8.54]
+      // Strictly centered inside all 4 vertical bays: 3 bays between dome_coffer_rings + 4th top row under white-gold oculus
       const tiers = [
         { r: 9.64, y: 6.13, tilt: 0.24, sx: 1.78, sy: 0.52 },
         { r: 9.02, y: 7.05, tilt: 0.44, sx: 1.62, sy: 0.58 },
         { r: 7.95, y: 7.96, tilt: 0.64, sx: 1.40, sy: 0.62 },
+        { r: 6.08, y: 8.92, tilt: 0.88, sx: 1.06, sy: 0.56 },
       ];
       let cIdx = 0;
       const bays = 16;
@@ -1622,8 +1627,8 @@ export const HeavenSanctuaryDome: React.FC<{
         />
       </instancedMesh>
 
-      {/* 48 Sculpted Alabaster Stepped Pantheon Coffer Frame Cassettes (1 Draw Call) */}
-      <instancedMesh ref={instCoffersRef} args={[cofferFrameGeo, undefined, 48]} receiveShadow>
+      {/* 64 Sculpted Alabaster Stepped Pantheon Coffer Frame Cassettes (4 Tiers × 16 Bays, 1 Draw Call) */}
+      <instancedMesh ref={instCoffersRef} args={[cofferFrameGeo, undefined, 64]} receiveShadow>
         <meshStandardMaterial
           normalMap={pbr.plasterNormal ?? undefined}
           normalScale={new THREE.Vector2(0.09, 0.09)}

@@ -1646,14 +1646,13 @@ export const SpiralLibrarySpine: React.FC = () => {
         receiveShadow
       >
         <meshStandardMaterial
-          map={pbr.travertineAlbedo}
           normalMap={pbr.travertineNormal}
           normalScale={travNormalScale}
           roughnessMap={pbr.travertineRoughness}
-          color="#EAE6DF"
+          color="#EAE8E2"
           roughness={0.94}
           metalness={0.0}
-          envMapIntensity={0.55}
+          envMapIntensity={0.48}
         />
       </instancedMesh>
       <instancedMesh
@@ -1662,14 +1661,13 @@ export const SpiralLibrarySpine: React.FC = () => {
         receiveShadow
       >
         <meshStandardMaterial
-          map={pbr.travertineAlbedo}
           normalMap={pbr.travertineNormal}
           normalScale={travNormalScale}
           roughnessMap={pbr.travertineRoughness}
-          color="#E5E0D7"
+          color="#E2DFD9"
           roughness={0.94}
           metalness={0.0}
-          envMapIntensity={0.55}
+          envMapIntensity={0.48}
         />
       </instancedMesh>
       <instancedMesh
@@ -1717,29 +1715,47 @@ export const SpiralLibrarySpine: React.FC = () => {
             position={[Math.cos(rad) * midR, bridgeY - 0.14, Math.sin(rad) * midR]}
             rotation={[0, -rad, 0]}
           >
-            {/* Solid beveled travertine cross-beam anchoring 9F-A flush to outer interferometer ring (r=13.2m) */}
-            <mesh position={[0.15, -0.02, 0]} castShadow receiveShadow>
-              <boxGeometry args={[span + 0.5, 0.24, 0.88]} />
+            {/* Solid beveled travertine cross-beam anchoring 9F-A flush from plinth into outer interferometer ring (r=13.2m) */}
+            <mesh position={[-0.2, -0.02, 0]} castShadow receiveShadow>
+              <boxGeometry args={[span + 0.85, 0.24, 0.92]} />
               <meshStandardMaterial
-                map={pbr.travertineAlbedo}
                 normalMap={pbr.travertineNormal}
                 normalScale={travNormalScale}
                 roughnessMap={pbr.travertineRoughness}
-                color="#EAE4D8"
+                color="#E7E3DA"
                 roughness={0.92}
               />
             </mesh>
+            {/* Vertical fluted travertine structural pier grounding 9F-A directly onto 8F bookcase cornice (r=9.2m) */}
+            <mesh position={[-1.0, -1.78, 0]} castShadow receiveShadow>
+              <cylinderGeometry args={[0.32, 0.40, 3.62, 18]} />
+              <meshStandardMaterial
+                normalMap={pbr.travertineNormal}
+                normalScale={travNormalScale}
+                roughnessMap={pbr.travertineRoughness}
+                color="#E2DDD3"
+                roughness={0.92}
+              />
+            </mesh>
+            <mesh position={[-1.0, -0.22, 0]}>
+              <cylinderGeometry args={[0.48, 0.34, 0.22, 18]} />
+              <meshStandardMaterial color="#B5965A" roughness={0.44} metalness={0.82} />
+            </mesh>
+            <mesh position={[-1.0, -3.50, 0]}>
+              <cylinderGeometry args={[0.42, 0.52, 0.20, 18]} />
+              <meshStandardMaterial color="#B5965A" roughness={0.44} metalness={0.82} />
+            </mesh>
             {/* Primary twin brushed-brass radial tie girders */}
-            <mesh position={[0.15, -0.20, -0.34]} castShadow receiveShadow>
-              <boxGeometry args={[span + 0.4, 0.14, 0.10]} />
+            <mesh position={[-0.15, -0.20, -0.34]} castShadow receiveShadow>
+              <boxGeometry args={[span + 0.75, 0.14, 0.10]} />
               <meshStandardMaterial
                 color="#B5965A"
                 roughness={0.42}
                 metalness={0.82}
               />
             </mesh>
-            <mesh position={[0.15, -0.20, 0.34]} castShadow receiveShadow>
-              <boxGeometry args={[span + 0.4, 0.14, 0.10]} />
+            <mesh position={[-0.15, -0.20, 0.34]} castShadow receiveShadow>
+              <boxGeometry args={[span + 0.75, 0.14, 0.10]} />
               <meshStandardMaterial
                 color="#B5965A"
                 roughness={0.42}
@@ -1759,7 +1775,6 @@ export const SpiralLibrarySpine: React.FC = () => {
             <mesh position={[span * 0.5, -0.62, 0]} receiveShadow>
               <cylinderGeometry args={[0.38, 0.48, 1.85, 20]} />
               <meshStandardMaterial
-                map={pbr.travertineAlbedo}
                 normalMap={pbr.travertineNormal}
                 normalScale={travNormalScale}
                 roughnessMap={pbr.travertineRoughness}
