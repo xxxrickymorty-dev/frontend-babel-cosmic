@@ -88,7 +88,7 @@ export const LITERATURE_20F_PACK: WorldPack = {
       artStyle: 'ink_blueprint',
       styleParams: { intensity: 0.94, outlineStrength: 0.85, painterlyRadius: 1.1, saturation: 0.88, warmShadowShift: 0.18, paperGrain: 0.65, halftoneScale: 1.0, prismStrength: 0.0 },
       atmosphere: {
-        bg: '#EFEBE1', fog: '#ECE6DA', fogDensity: 0.011,
+        bg: '#EFEBE1', fog: '#ECE6DA', fogDensity: 0.0095,
         skyNadir: '#DDD5C5', skyHorizon: '#F3EEE3', skyZenith: '#CFD8DC',
         hemiSky: '#F5F2EA', hemiGround: '#ACA494', dirColor: '#FFF7E8', dirIntensity: 2.15,
         rimColor: '#B0BEC5', rimIntensity: 0.72, envIntensity: 0.66,
@@ -142,7 +142,7 @@ export const LITERATURE_20F_PACK: WorldPack = {
       artStyle: 'ukiyoe',
       styleParams: { intensity: 0.94, outlineStrength: 0.78, painterlyRadius: 0.8, saturation: 1.12, warmShadowShift: 0.25, paperGrain: 0.58, halftoneScale: 1.0, prismStrength: 0.0 },
       atmosphere: {
-        bg: '#DCE4EC', fog: '#DEE5EC', fogDensity: 0.008,
+        bg: '#DCE4EC', fog: '#DEE5EC', fogDensity: 0.0068,
         skyNadir: '#264666', skyHorizon: '#EFE8DA', skyZenith: '#5D88B0',
         hemiSky: '#F8F4EA', hemiGround: '#3E5E7A', dirColor: '#FFF3DA', dirIntensity: 2.25,
         rimColor: '#D65A48', rimIntensity: 0.65, envIntensity: 0.68,
@@ -248,7 +248,7 @@ export const LITERATURE_20F_PACK: WorldPack = {
       artStyle: 'bauhaus_halftone',
       styleParams: { intensity: 0.85, outlineStrength: 0.35, painterlyRadius: 0.6, saturation: 1.0, warmShadowShift: 0.3, paperGrain: 0.35, halftoneScale: 1.1, prismStrength: 0.0 },
       atmosphere: {
-        bg: '#232B36', fog: '#3A434E', fogDensity: 0.013,
+        bg: '#232B36', fog: '#3A434E', fogDensity: 0.0112,
         skyNadir: '#181E26', skyHorizon: '#636D78', skyZenith: '#202834',
         hemiSky: '#98A4B0', hemiGround: '#262422', dirColor: '#FFE0A6', dirIntensity: 1.65,
         rimColor: '#F5B864', rimIntensity: 0.85, envIntensity: 0.56,

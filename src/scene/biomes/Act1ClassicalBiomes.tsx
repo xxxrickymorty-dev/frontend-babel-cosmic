@@ -1103,6 +1103,7 @@ export const Floor03LiBaiMountains: React.FC = () => {
     () => [
       buildFeatheredMistBandMaterial('#F2ECE0', 0.54),
       buildFeatheredMistBandMaterial('#EAE2D4', 0.48),
+      buildFeatheredMistBandMaterial('#FBF4E4', 0.36),
     ],
     []
   );
@@ -1265,6 +1266,7 @@ export const Floor03LiBaiMountains: React.FC = () => {
     waterfallMat.uniforms.uTime.value = t;
     mistMats[0].uniforms.uTime.value = t;
     mistMats[1].uniforms.uTime.value = t * 0.8;
+    mistMats[2].uniforms.uTime.value = t * 0.45;
     if (sprayPtsRef.current) {
       sprayPtsRef.current.position.y = Math.sin(t * 0.7) * 0.32;
       sprayPtsRef.current.rotation.y = Math.sin(t * 0.35) * 0.025;
@@ -1306,6 +1308,11 @@ export const Floor03LiBaiMountains: React.FC = () => {
         <cylinderGeometry args={[20.5, 20.5, 6.2, 28, 1, true]} />
         <primitive object={mistMats[1]} attach="material" />
       </mesh>
+      {/* Faint warm xuan-paper atmospheric glow drifting behind distant Shanshui peaks */}
+      <mesh position={[0, 8.4, 0]}>
+        <cylinderGeometry args={[50.0, 50.0, 10.5, 28, 1, true]} />
+        <primitive object={mistMats[2]} attach="material" />
+      </mesh>
 
       {/* Hero tiered cliffside pavilion (观瀑亭) framed cleanly in 2.56 rad open vista */}
       {[
@@ -1317,10 +1324,14 @@ export const Floor03LiBaiMountains: React.FC = () => {
           position={[Math.cos(p.ang) * p.r, p.y, Math.sin(p.ang) * p.r]}
           rotation={[0, -p.ang + Math.PI * 0.5, 0]}
         >
-          {/* Ink-wash crag pillar */}
+          {/* Ink-wash crag pillar softened at throat by feathered cloud-mist veil */}
           <mesh position={[0, -4.1, 0]}>
             <cylinderGeometry args={[2.2, 3.6, 8.6, 12]} />
             <meshStandardMaterial color="#34424D" roughness={0.95} />
+          </mesh>
+          <mesh position={[0, -0.55, 2.35]}>
+            <planeGeometry args={[7.4, 3.2]} />
+            <meshBasicMaterial map={mistBandTex} color="#F6EFE2" transparent opacity={0.62} depthWrite={false} side={THREE.DoubleSide} />
           </mesh>
           {/* Timber deck + vermilion railing balustrade */}
           <mesh position={[0, 0.35, 0]}>
