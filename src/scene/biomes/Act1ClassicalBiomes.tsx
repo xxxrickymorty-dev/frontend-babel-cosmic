@@ -1014,71 +1014,10 @@ export const Floor02SophoclesTheater: React.FC = () => {
   );
 };
 
-function createCalligraphyScrollTexture(variant: number): THREE.CanvasTexture {
-  const w = 256;
-  const h = 768;
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d')!;
-
-  const bg = ctx.createLinearGradient(0, 0, 0, h);
-  bg.addColorStop(0, '#F3ECDC');
-  bg.addColorStop(0.5, '#EDE4CF');
-  bg.addColorStop(1, '#E3D7BF');
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, w, h);
-
-  ctx.strokeStyle = 'rgba(130, 108, 78, 0.45)';
-  ctx.lineWidth = 8;
-  ctx.strokeRect(10, 10, w - 20, h - 20);
-  ctx.strokeStyle = 'rgba(42, 48, 56, 0.25)';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(20, 20, w - 40, h - 40);
-
-  ctx.fillStyle = 'rgba(48, 62, 74, 0.18)';
-  ctx.beginPath();
-  ctx.moveTo(24, 620);
-  ctx.quadraticCurveTo(85, 480 + (variant % 2) * 35, 138, 560);
-  ctx.quadraticCurveTo(188, 445, 232, 600);
-  ctx.lineTo(232, 700);
-  ctx.lineTo(24, 700);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.strokeStyle = 'rgba(22, 26, 32, 0.86)';
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  const colX = variant % 2 === 0 ? [156, 100] : [132, 78];
-  colX.forEach((cx, cIdx) => {
-    const count = cIdx === 0 ? 5 : 3;
-    for (let i = 0; i < count; i++) {
-      const cy = 96 + i * 68 + cIdx * 24;
-      const seed = (variant * 13 + cIdx * 7 + i * 5) % 11;
-      ctx.lineWidth = 4.5 + (seed % 3) * 1.6;
-      ctx.beginPath();
-      ctx.moveTo(cx - 12, cy - 16 + (seed % 5));
-      ctx.quadraticCurveTo(cx + (seed % 7) - 3, cy - 4, cx + 10, cy - 12);
-      ctx.stroke();
-      ctx.lineWidth = 5.5 + (seed % 2) * 2.0;
-      ctx.beginPath();
-      ctx.moveTo(cx + 2, cy - 18);
-      ctx.quadraticCurveTo(cx - 8 + (seed % 9), cy + 6, cx + 4 - (seed % 6), cy + 26);
-      ctx.stroke();
-    }
-  });
-
-  ctx.fillStyle = '#A83226';
-  ctx.fillRect(46, 404, 28, 28);
-  ctx.strokeStyle = '#F3ECDC';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(51, 409, 18, 18);
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.needsUpdate = true;
-  return tex;
-}
+const CALLIGRAPHY_SCROLL_SPECS = [
+  { url: '/textures/calligraphy_scroll_1.webp', aspect: 354 / 1024 },
+  { url: '/textures/calligraphy_scroll_2.webp', aspect: 332 / 1024 },
+] as const;
 
 /** 3F · 李白 · 蜀道云山 (Tall ink-wash peaks, upturned-eave cliff pavilion, animated waterfall, plank road, cranes & feathered mist) */
 export const Floor03LiBaiMountains: React.FC = () => {
@@ -1092,10 +1031,17 @@ export const Floor03LiBaiMountains: React.FC = () => {
     ],
     []
   );
-  const scrollTextures = useMemo(
-    () => [createCalligraphyScrollTexture(0), createCalligraphyScrollTexture(1)],
-    []
-  );
+  const scrollTextures = useMemo(() => {
+    const loader = new THREE.TextureLoader();
+    return CALLIGRAPHY_SCROLL_SPECS.map(({ url }) => {
+      const tex = loader.load(url);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 8;
+      tex.minFilter = THREE.LinearMipmapLinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      return tex;
+    });
+  }, []);
   const mistBandTex = useMemo(() => createMistBandTexture(), []);
   const flameTex = useMemo(() => createLanternFlameTexture(), []);
   const waterfallMat = useMemo(() => buildAnimatedWaterfallMaterial('#F7FCFF'), []);
@@ -1413,31 +1359,36 @@ export const Floor03LiBaiMountains: React.FC = () => {
       </instancedMesh>
       {/* Delicate single-draw-call waterfall spray shimmer drifting off 观瀑亭 */}
       <points ref={sprayPtsRef} geometry={sprayGeo} material={sprayMat} frustumCulled={false} />
-      {bannerAngles.map((a, idx) => (
-        <group key={`scroll-banner-${idx}`} position={[Math.cos(a) * 14.4, 2.25 + (idx % 2) * 0.65, Math.sin(a) * 14.4]} rotation={[0, -a + Math.PI * 0.5, 0]}>
-          {/* Grounded dark ink crag pillar & scroll frame bracket (no floating scrolls in white air!) */}
-          <mesh position={[0, -4.2, -0.18]}>
-            <cylinderGeometry args={[0.72, 1.35, 4.4, 8]} />
-            <meshStandardMaterial color="#384752" roughness={0.95} />
-          </mesh>
-          <mesh position={[0, 2.38, -0.14]}>
-            <boxGeometry args={[1.92, 0.12, 0.22]} />
-            <meshStandardMaterial color="#4A382B" roughness={0.86} />
-          </mesh>
-          <mesh>
-            <planeGeometry args={[1.45, 4.4]} />
-            <meshStandardMaterial map={scrollTextures[idx % 2]} roughness={0.94} side={THREE.DoubleSide} />
-          </mesh>
-          <mesh position={[0, 2.22, 0]} rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[0.048, 0.048, 1.78, 10]} />
-            <meshStandardMaterial color="#8B6F43" roughness={0.45} metalness={0.62} />
-          </mesh>
-          <mesh position={[0, -2.22, 0]} rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[0.056, 0.056, 1.78, 10]} />
-            <meshStandardMaterial color="#3A3128" roughness={0.5} metalness={0.4} />
-          </mesh>
-        </group>
-      ))}
+      {bannerAngles.map((a, idx) => {
+        const specIdx = idx % CALLIGRAPHY_SCROLL_SPECS.length;
+        const scrollH = 4.35;
+        const scrollW = scrollH * CALLIGRAPHY_SCROLL_SPECS[specIdx].aspect;
+        return (
+          <group key={`scroll-banner-${idx}`} position={[Math.cos(a) * 14.4, 2.25 + (idx % 2) * 0.65, Math.sin(a) * 14.4]} rotation={[0, -a + Math.PI * 0.5, 0]}>
+            {/* Grounded dark ink crag pillar & scroll frame bracket (no floating scrolls in white air!) */}
+            <mesh position={[0, -4.2, -0.18]}>
+              <cylinderGeometry args={[0.72, 1.35, 4.4, 8]} />
+              <meshStandardMaterial color="#384752" roughness={0.95} />
+            </mesh>
+            <mesh position={[0, scrollH / 2 + 0.18, -0.14]}>
+              <boxGeometry args={[scrollW + 0.48, 0.12, 0.22]} />
+              <meshStandardMaterial color="#4A382B" roughness={0.86} />
+            </mesh>
+            <mesh>
+              <planeGeometry args={[scrollW, scrollH]} />
+              <meshStandardMaterial map={scrollTextures[specIdx]} roughness={0.94} side={THREE.DoubleSide} />
+            </mesh>
+            <mesh position={[0, scrollH / 2 + 0.02, 0]} rotation={[0, 0, Math.PI / 2]}>
+              <cylinderGeometry args={[0.048, 0.048, scrollW + 0.34, 10]} />
+              <meshStandardMaterial color="#8B6F43" roughness={0.45} metalness={0.62} />
+            </mesh>
+            <mesh position={[0, -scrollH / 2 - 0.02, 0]} rotation={[0, 0, Math.PI / 2]}>
+              <cylinderGeometry args={[0.056, 0.056, scrollW + 0.34, 10]} />
+              <meshStandardMaterial color="#3A3128" roughness={0.5} metalness={0.4} />
+            </mesh>
+          </group>
+        );
+      })}
     </CulledFloor>
   );
 };

@@ -36,6 +36,32 @@ export const LITERATURE_20F_PACK: WorldPack = {
       originalQuote: 'Ἄνδρα μοι ἔννεπε, Μοῦσα, πολύτροπον, ὃς μάλα πολλὰ πλάγχθη.',
       originalCitation: 'Ὅμηρος · Ὀδύσσεια',
       originalLang: 'grc',
+      passages: [
+        {
+          lines: [
+            'Ἄνδρα μοι ἔννεπε, Μοῦσα, πολύτροπον,',
+            'ὃς μάλα πολλὰ πλάγχθη.',
+          ],
+          translation: '告诉我吧，缪斯，那位足智多谋、历经漂泊的人。',
+          citation: 'Ὅμηρος · Ὀδύσσεια',
+        },
+        {
+          lines: [
+            'Οἵη περ φύλλων γενεή,',
+            'τοίη δὲ καὶ ἀνδρῶν.',
+          ],
+          translation: '正如林间树叶的枯荣，世间人的世代亦复如此。',
+          citation: 'Ὅμηρος · Ἰλιάς',
+        },
+        {
+          lines: [
+            'Τέτλαθι δή, κραδίη·',
+            'καὶ κύντερον ἄλλο ποτ’ ἔτλης.',
+          ],
+          translation: '忍耐吧，我的心；你曾承受过更沉重的苦难。',
+          citation: 'Ὅμηρος · Ὀδύσσεια XX',
+        },
+      ],
       artStyle: 'ink_blueprint',
       styleParams: { intensity: 0.92, outlineStrength: 0.82, painterlyRadius: 1.0, saturation: 0.94, warmShadowShift: 0.25, paperGrain: 0.55, halftoneScale: 1.0, prismStrength: 0.0 },
       atmosphere: {
@@ -65,6 +91,32 @@ export const LITERATURE_20F_PACK: WorldPack = {
       originalQuote: 'Πολλὰ τὰ δεινὰ κοὐδὲν ἀνθρώπου δεινότερον πέλει.',
       originalCitation: 'Σοφοκλῆς · Ἀντιγόνη',
       originalLang: 'grc',
+      passages: [
+        {
+          lines: [
+            'Πολλὰ τὰ δεινὰ κοὐδὲν',
+            'ἀνθρώπου δεινότερον πέλει.',
+          ],
+          translation: '世间奇观无数，然再无一物比人更令人惊叹。',
+          citation: 'Σοφοκλῆς · Ἀντιγόνη',
+        },
+        {
+          lines: [
+            'Μηδέν’ ὀλβίζειν, πρὶν ἂν',
+            'τέρμα τοῦ βίου περάσῃ.',
+          ],
+          translation: '在生命尚未走到终点之前，切勿轻言谁真正幸福。',
+          citation: 'Σοφοκλῆς · Οἰδίπους Τύραννος',
+        },
+        {
+          lines: [
+            'Οὔτοι συνέχθειν,',
+            'ἀλλὰ συμφιλεῖν ἔφυν.',
+          ],
+          translation: '我生来是为了共爱，而非共恨。',
+          citation: 'Σοφοκλῆς · Ἀντιγόνη',
+        },
+      ],
       artStyle: 'ink_blueprint',
       styleParams: { intensity: 0.9, outlineStrength: 0.78, painterlyRadius: 0.8, saturation: 0.95, warmShadowShift: 0.2, paperGrain: 0.48, halftoneScale: 1.0, prismStrength: 0.0 },
       atmosphere: {
@@ -94,6 +146,29 @@ export const LITERATURE_20F_PACK: WorldPack = {
       originalQuote: '飞流直下三千尺，疑是银河落九天。',
       originalCitation: '李白 · 望庐山瀑布',
       originalLang: 'zh',
+      passages: [
+        {
+          lines: [
+            '日照香炉生紫烟，遥看瀑布挂前川。',
+            '飞流直下三千尺，疑是银河落九天。',
+          ],
+          citation: '李白 · 望庐山瀑布',
+        },
+        {
+          lines: [
+            '噫吁嚱，危乎高哉！',
+            '蜀道之难，难于上青天。',
+          ],
+          citation: '李白 · 蜀道难',
+        },
+        {
+          lines: [
+            '君不见黄河之水天上来，',
+            '奔流到海不复回。',
+          ],
+          citation: '李白 · 将进酒',
+        },
+      ],
       artStyle: 'ink_blueprint',
       styleParams: { intensity: 0.94, outlineStrength: 0.85, painterlyRadius: 1.1, saturation: 0.88, warmShadowShift: 0.18, paperGrain: 0.65, halftoneScale: 1.0, prismStrength: 0.0 },
       atmosphere: {
@@ -123,6 +198,32 @@ export const LITERATURE_20F_PACK: WorldPack = {
       originalQuote: 'L’amor che move il sole e l’altre stelle.',
       originalCitation: 'Dante Alighieri · Paradiso',
       originalLang: 'it',
+      passages: [
+        {
+          lines: [
+            'L’amor che move il sole',
+            'e l’altre stelle.',
+          ],
+          translation: '是那推动太阳与其他星辰的爱。',
+          citation: 'Dante Alighieri · Paradiso XXXIII',
+        },
+        {
+          lines: [
+            'Nel mezzo del cammin di nostra vita',
+            'mi ritrovai per una selva oscura.',
+          ],
+          translation: '在人生旅程的中途，我迷失在一片幽暗的森林。',
+          citation: 'Dante Alighieri · Inferno I',
+        },
+        {
+          lines: [
+            'E quindi uscimmo',
+            'a riveder le stelle.',
+          ],
+          translation: '于是我们走出幽暗，重新看见了群星。',
+          citation: 'Dante Alighieri · Inferno XXXIV',
+        },
+      ],
       artStyle: 'ink_blueprint',
       styleParams: { intensity: 0.88, outlineStrength: 0.68, painterlyRadius: 0.9, saturation: 1.06, warmShadowShift: 0.35, paperGrain: 0.45, halftoneScale: 1.0, prismStrength: 0.0 },
       atmosphere: {
@@ -154,6 +255,32 @@ export const LITERATURE_20F_PACK: WorldPack = {
       originalQuote: '古池や 蛙飛びこむ 水の音',
       originalCitation: '松尾芭蕉 · 俳句',
       originalLang: 'ja',
+      passages: [
+        {
+          lines: [
+            '古池や',
+            '蛙飛びこむ 水の音',
+          ],
+          translation: '古池静寂，青蛙跃入水声响。',
+          citation: '松尾芭蕉 · 俳句',
+        },
+        {
+          lines: [
+            '月日は百代の過客にして、',
+            '行かふ年も又旅人也。',
+          ],
+          translation: '日月乃百代之过客，逝去之年亦为旅人。',
+          citation: '松尾芭蕉 · おくのほそ道',
+        },
+        {
+          lines: [
+            '旅に病んで',
+            '夢は枯野を かけ廻る',
+          ],
+          translation: '羁旅染病，梦魂仍绕枯野驰。',
+          citation: '松尾芭蕉 · 辞世句',
+        },
+      ],
       artStyle: 'ukiyoe',
       styleParams: { intensity: 0.94, outlineStrength: 0.78, painterlyRadius: 0.8, saturation: 1.12, warmShadowShift: 0.25, paperGrain: 0.58, halftoneScale: 1.0, prismStrength: 0.0 },
       atmosphere: {
@@ -183,6 +310,33 @@ export const LITERATURE_20F_PACK: WorldPack = {
       originalQuote: 'We are such stuff as dreams are made on.',
       originalCitation: 'William Shakespeare · The Tempest',
       originalLang: 'en',
+      passages: [
+        {
+          lines: [
+            'We are such stuff',
+            'as dreams are made on,',
+            'and our little life is rounded with a sleep.',
+          ],
+          translation: '我们由梦的质料构成，短暂一生环绕在酣睡之中。',
+          citation: 'William Shakespeare · The Tempest',
+        },
+        {
+          lines: [
+            'To be, or not to be,',
+            'that is the question.',
+          ],
+          translation: '生存还是毁灭，这是一个值得考虑的问题。',
+          citation: 'William Shakespeare · Hamlet',
+        },
+        {
+          lines: [
+            'Shall I compare thee to a summer’s day?',
+            'Thou art more lovely and more temperate.',
+          ],
+          translation: '我怎能把你比作夏天？你比夏天更加可爱温存。',
+          citation: 'William Shakespeare · Sonnet XVIII',
+        },
+      ],
       artStyle: 'impressionist',
       styleParams: { intensity: 0.85, outlineStrength: 0.25, painterlyRadius: 2.2, saturation: 1.08, warmShadowShift: 0.55, paperGrain: 0.35, halftoneScale: 1.0, prismStrength: 0.0 },
       atmosphere: {
@@ -212,6 +366,33 @@ export const LITERATURE_20F_PACK: WorldPack = {
       originalQuote: 'Les vrais paradis sont les paradis qu’on a perdus.',
       originalCitation: 'Marcel Proust · Le Temps retrouvé',
       originalLang: 'fr',
+      passages: [
+        {
+          lines: [
+            'Les vrais paradis sont les paradis',
+            'qu’on a perdus.',
+          ],
+          translation: '唯一真实的乐园，是我们已经失去的乐园。',
+          citation: 'Marcel Proust · Le Temps retrouvé',
+        },
+        {
+          lines: [
+            'Le véritable voyage de découverte ne consiste pas',
+            'à chercher de nouveaux paysages,',
+            'mais à avoir de nouveaux yeux.',
+          ],
+          translation: '真正的发现之旅，不在于寻找新风景，而在于拥有新的眼睛。',
+          citation: 'Marcel Proust · La Prisonnière',
+        },
+        {
+          lines: [
+            'Tout Combray et ses environs',
+            'sortit, ville et jardins, de ma tasse de thé.',
+          ],
+          translation: '整座贡布雷与它的花园，都从那盏茶杯里浮现。',
+          citation: 'Marcel Proust · Du côté de chez Swann',
+        },
+      ],
       artStyle: 'impressionist',
       styleParams: { intensity: 0.9, outlineStrength: 0.2, painterlyRadius: 2.6, saturation: 1.15, warmShadowShift: 0.65, paperGrain: 0.42, halftoneScale: 1.0, prismStrength: 0.0 },
       atmosphere: {
@@ -241,6 +422,33 @@ export const LITERATURE_20F_PACK: WorldPack = {
       originalQuote: 'Il y a un spectacle plus grand que la mer, c’est le ciel.',
       originalCitation: 'Victor Hugo · Les Misérables',
       originalLang: 'fr',
+      passages: [
+        {
+          lines: [
+            'Il y a un spectacle plus grand que la mer,',
+            'c’est le ciel ;',
+            'plus grand que le ciel, l’intérieur de l’âme.',
+          ],
+          translation: '比大海更辽阔的是天空；比天空更辽阔的是灵魂深处。',
+          citation: 'Victor Hugo · Les Misérables',
+        },
+        {
+          lines: [
+            'La nuit la plus sombre',
+            'finira par céder au soleil.',
+          ],
+          translation: '哪怕最漆黑的夜晚，也终将在黎明前退却。',
+          citation: 'Victor Hugo · Les Misérables',
+        },
+        {
+          lines: [
+            'L’architecture a été jusqu’au quinzième siècle',
+            'le registre principal de l’humanité.',
+          ],
+          translation: '建筑曾是人类最伟大的石书。',
+          citation: 'Victor Hugo · Notre-Dame de Paris',
+        },
+      ],
       artStyle: 'impressionist',
       styleParams: { intensity: 0.88, outlineStrength: 0.28, painterlyRadius: 2.3, saturation: 1.02, warmShadowShift: 0.45, paperGrain: 0.4, halftoneScale: 1.0, prismStrength: 0.0 },
       atmosphere: {
@@ -272,6 +480,33 @@ export const LITERATURE_20F_PACK: WorldPack = {
       originalQuote: 'It was the best of times, it was the worst of times.',
       originalCitation: 'Charles Dickens · A Tale of Two Cities',
       originalLang: 'en',
+      passages: [
+        {
+          lines: [
+            'It was the best of times,',
+            'it was the worst of times,',
+            'it was the age of wisdom, it was the age of foolishness.',
+          ],
+          translation: '这是最好的时代，也是最坏的时代。',
+          citation: 'Charles Dickens · A Tale of Two Cities',
+        },
+        {
+          lines: [
+            'Fog everywhere.',
+            'Fog up the river, where it flows among green aits and meadows.',
+          ],
+          translation: '雾无处不在，沿着泰晤士河向上弥漫。',
+          citation: 'Charles Dickens · Bleak House',
+        },
+        {
+          lines: [
+            'Pause you who read this,',
+            'and think for a moment of the long chain of iron or gold.',
+          ],
+          translation: '请驻足一瞬，思量那条由铁与金铸成的命运长链。',
+          citation: 'Charles Dickens · Great Expectations',
+        },
+      ],
       artStyle: 'bauhaus_halftone',
       styleParams: { intensity: 0.85, outlineStrength: 0.35, painterlyRadius: 0.6, saturation: 1.0, warmShadowShift: 0.3, paperGrain: 0.35, halftoneScale: 1.1, prismStrength: 0.0 },
       atmosphere: {
@@ -301,6 +536,32 @@ export const LITERATURE_20F_PACK: WorldPack = {
       originalQuote: 'Все счастливые семьи похожи друг на друга, каждая несчастливая семья несчастлива по-своему.',
       originalCitation: 'Лев Толстой · Анна Каренина',
       originalLang: 'ru',
+      passages: [
+        {
+          lines: [
+            'Все счастливые семьи похожи друг на друга,',
+            'каждая несчастливая семья несчастлива по-своему.',
+          ],
+          translation: '幸福的家庭都是相似的，不幸的家庭各有各的不幸。',
+          citation: 'Лев Толстой · Анна Каренина',
+        },
+        {
+          lines: [
+            'Как же я не видал прежде',
+            'этого высокого неба?',
+          ],
+          translation: '我从前怎会从未看见这片高远而宁静的天空？',
+          citation: 'Лев Толстой · Война и мир',
+        },
+        {
+          lines: [
+            'Всё пустое, всё обман,',
+            'кроме этого бесконечного неба.',
+          ],
+          translation: '除了这无垠的天空，一切皆是虚妄。',
+          citation: 'Лев Толстой · Война и мир',
+        },
+      ],
       artStyle: 'bauhaus_halftone',
       styleParams: { intensity: 0.84, outlineStrength: 0.3, painterlyRadius: 0.5, saturation: 0.96, warmShadowShift: 0.35, paperGrain: 0.32, halftoneScale: 1.05, prismStrength: 0.0 },
       atmosphere: {
@@ -330,6 +591,33 @@ export const LITERATURE_20F_PACK: WorldPack = {
       originalQuote: 'El mundo era tan reciente, que muchas cosas carecían de nombre.',
       originalCitation: 'Gabriel García Márquez · Cien años de soledad',
       originalLang: 'es',
+      passages: [
+        {
+          lines: [
+            'El mundo era tan reciente,',
+            'que muchas cosas carecían de nombre.',
+          ],
+          translation: '世界新生伊始，许多事物还没有名字。',
+          citation: 'Gabriel García Márquez · Cien años de soledad',
+        },
+        {
+          lines: [
+            'Muchos años después,',
+            'frente al pelotón de fusilamiento,',
+            'había de recordar aquella tarde remota.',
+          ],
+          translation: '多年以后，面对行刑队，他将回想起那个遥远的下午。',
+          citation: 'Gabriel García Márquez · Cien años de soledad',
+        },
+        {
+          lines: [
+            'La vida no es la que uno vivió,',
+            'sino la que uno recuerda y cómo la recuerda.',
+          ],
+          translation: '生活不是你活过的样子，而是你记住并诉说它的样子。',
+          citation: 'Gabriel García Márquez · Vivir para contarla',
+        },
+      ],
       artStyle: 'bauhaus_halftone',
       styleParams: { intensity: 0.88, outlineStrength: 0.28, painterlyRadius: 0.6, saturation: 1.16, warmShadowShift: 0.4, paperGrain: 0.35, halftoneScale: 1.0, prismStrength: 0.0 },
       atmosphere: {
@@ -359,6 +647,32 @@ export const LITERATURE_20F_PACK: WorldPack = {
       originalQuote: 'So we beat on, boats against the current, borne back ceaselessly into the past.',
       originalCitation: 'F. Scott Fitzgerald · The Great Gatsby',
       originalLang: 'en',
+      passages: [
+        {
+          lines: [
+            'So we beat on, boats against the current,',
+            'borne back ceaselessly into the past.',
+          ],
+          translation: '于是我们继续逆水行舟，不断地被浪潮推回到过去。',
+          citation: 'F. Scott Fitzgerald · The Great Gatsby',
+        },
+        {
+          lines: [
+            'Gatsby believed in the green light,',
+            'the orgastic future that year by year recedes before us.',
+          ],
+          translation: '盖茨比相信那盏绿光，那年复一年向后退去的未来。',
+          citation: 'F. Scott Fitzgerald · The Great Gatsby',
+        },
+        {
+          lines: [
+            'And so with the sunshine and the great bursts of leaves',
+            'I had that familiar conviction that life was beginning over again.',
+          ],
+          translation: '在阳光与繁叶涌动之间，生命仿佛又一次重新开始。',
+          citation: 'F. Scott Fitzgerald · The Great Gatsby',
+        },
+      ],
       artStyle: 'bauhaus_halftone',
       styleParams: { intensity: 0.86, outlineStrength: 0.3, painterlyRadius: 0.5, saturation: 1.12, warmShadowShift: 0.32, paperGrain: 0.28, halftoneScale: 1.05, prismStrength: 0.0 },
       atmosphere: {
@@ -390,6 +704,32 @@ export const LITERATURE_20F_PACK: WorldPack = {
       originalQuote: 'On ne voit bien qu’avec le cœur. L’essentiel est invisible pour les yeux.',
       originalCitation: 'Antoine de Saint-Exupéry · Le Petit Prince',
       originalLang: 'fr',
+      passages: [
+        {
+          lines: [
+            'On ne voit bien qu’avec le cœur.',
+            'L’essentiel est invisible pour les yeux.',
+          ],
+          translation: '只有用心才能看清；真正重要的东西，眼睛是看不见的。',
+          citation: 'Antoine de Saint-Exupéry · Le Petit Prince',
+        },
+        {
+          lines: [
+            'C’est le temps que tu as perdu pour ta rose',
+            'qui fait ta rose si importante.',
+          ],
+          translation: '正是你在玫瑰身上耗费的时间，使你的玫瑰如此重要。',
+          citation: 'Antoine de Saint-Exupéry · Le Petit Prince',
+        },
+        {
+          lines: [
+            'Aimer, ce n’est pas se regarder l’un l’autre,',
+            'c’est regarder ensemble dans la même direction.',
+          ],
+          translation: '爱不是彼此凝视，而是一起朝同一个方向望去。',
+          citation: 'Antoine de Saint-Exupéry · Terre des hommes',
+        },
+      ],
       artStyle: 'cinematic_pbr',
       styleParams: { intensity: 0.0, outlineStrength: 0.0, painterlyRadius: 0.0, saturation: 1.04, warmShadowShift: 0.0, paperGrain: 0.0, halftoneScale: 1.0, prismStrength: 0.0 },
       atmosphere: {
@@ -419,6 +759,32 @@ export const LITERATURE_20F_PACK: WorldPack = {
       originalQuote: 'Tout ce qu’un homme est capable d’imaginer, d’autres hommes seront capables de le réaliser.',
       originalCitation: 'Jules Verne · De la Terre à la Lune',
       originalLang: 'fr',
+      passages: [
+        {
+          lines: [
+            'Tout ce qu’un homme est capable d’imaginer,',
+            'd’autres hommes seront capables de le réaliser.',
+          ],
+          translation: '凡人所能想象之事，必有人能将其化为现实。',
+          citation: 'Jules Verne · De la Terre à la Lune',
+        },
+        {
+          lines: [
+            'La mer est tout. Elle couvre les sept dixièmes du globe.',
+            'Son souffle est pur et sain.',
+          ],
+          translation: '大海是一切；它覆盖地球十分之七，呼吸纯净而辽阔。',
+          citation: 'Jules Verne · Vingt mille lieues sous les mers',
+        },
+        {
+          lines: [
+            'La science, mon garçon,',
+            'est faite d’erreurs qu’il est bon de commettre.',
+          ],
+          translation: '科学是由一次次值得去犯的错误铺就的阶梯。',
+          citation: 'Jules Verne · Voyage au centre de la Terre',
+        },
+      ],
       artStyle: 'cinematic_pbr',
       styleParams: { intensity: 0.0, outlineStrength: 0.0, painterlyRadius: 0.0, saturation: 1.0, warmShadowShift: 0.0, paperGrain: 0.0, halftoneScale: 1.0, prismStrength: 0.0 },
       atmosphere: {
@@ -448,6 +814,32 @@ export const LITERATURE_20F_PACK: WorldPack = {
       originalQuote: 'Violence is the last refuge of the incompetent.',
       originalCitation: 'Isaac Asimov · Foundation',
       originalLang: 'en',
+      passages: [
+        {
+          lines: [
+            'Violence is the last refuge',
+            'of the incompetent.',
+          ],
+          translation: '暴力不过是无能者最后的避难所。',
+          citation: 'Isaac Asimov · Foundation',
+        },
+        {
+          lines: [
+            'Never let your sense of morals prevent you',
+            'from doing what is right.',
+          ],
+          translation: '切勿让僵化的成见阻碍你去做真正正确的事。',
+          citation: 'Isaac Asimov · Foundation',
+        },
+        {
+          lines: [
+            'Against stupidity the gods themselves',
+            'contend in vain.',
+          ],
+          translation: '面对愚昧，就连神们自己也无能为力。',
+          citation: 'Isaac Asimov · The Gods Themselves',
+        },
+      ],
       artStyle: 'cinematic_pbr',
       styleParams: { intensity: 0.0, outlineStrength: 0.0, painterlyRadius: 0.0, saturation: 1.05, warmShadowShift: 0.0, paperGrain: 0.0, halftoneScale: 1.0, prismStrength: 0.0 },
       atmosphere: {
@@ -477,6 +869,29 @@ export const LITERATURE_20F_PACK: WorldPack = {
       originalQuote: '给岁月以文明，而不是给文明以岁月。',
       originalCitation: '刘慈欣 · 三体',
       originalLang: 'zh',
+      passages: [
+        {
+          lines: [
+            '给岁月以文明，',
+            '而不是给文明以岁月。',
+          ],
+          citation: '刘慈欣 · 黑暗森林',
+        },
+        {
+          lines: [
+            '弱小和无知不是生存的障碍，',
+            '傲慢才是。',
+          ],
+          citation: '刘慈欣 · 死神永生',
+        },
+        {
+          lines: [
+            '宇宙就是一座黑暗森林，',
+            '每个文明都是带枪的猎人。',
+          ],
+          citation: '刘慈欣 · 黑暗森林',
+        },
+      ],
       artStyle: 'cinematic_pbr',
       styleParams: { intensity: 0.0, outlineStrength: 0.0, painterlyRadius: 0.0, saturation: 1.08, warmShadowShift: 0.0, paperGrain: 0.0, halftoneScale: 1.0, prismStrength: 0.0 },
       atmosphere: {
@@ -508,6 +923,32 @@ export const LITERATURE_20F_PACK: WorldPack = {
       originalQuote: 'Es war spät abends, als K. ankam. Das Dorf lag in tiefem Schnee.',
       originalCitation: 'Franz Kafka · Das Schloss',
       originalLang: 'de',
+      passages: [
+        {
+          lines: [
+            'Es war spät abends, als K. ankam.',
+            'Das Dorf lag in tiefem Schnee.',
+          ],
+          translation: 'K.抵达时已是深夜，村庄沉浸在厚雪之中。',
+          citation: 'Franz Kafka · Das Schloss',
+        },
+        {
+          lines: [
+            'Vor dem Gesetz steht ein Türhüter.',
+            'Zu diesem Türhüter kommt ein Mann vom Lande.',
+          ],
+          translation: '法律门前站着一名守门人，一个乡下人走了过来。',
+          citation: 'Franz Kafka · Der Process',
+        },
+        {
+          lines: [
+            'Ein Buch muss die Axt sein',
+            'für das gefrorene Meer in uns.',
+          ],
+          translation: '一本书必须是一把斧头，劈开我们心中冰封的大海。',
+          citation: 'Franz Kafka · Briefe',
+        },
+      ],
       artStyle: 'cubist_prism',
       styleParams: { intensity: 0.76, outlineStrength: 0.28, painterlyRadius: 0.0, saturation: 0.98, warmShadowShift: 0.14, paperGrain: 0.2, halftoneScale: 1.0, prismStrength: 0.42 },
       atmosphere: {
@@ -537,6 +978,32 @@ export const LITERATURE_20F_PACK: WorldPack = {
       originalQuote: 'Il faut imaginer Sisyphe heureux.',
       originalCitation: 'Albert Camus · Le Mythe de Sisyphe',
       originalLang: 'fr',
+      passages: [
+        {
+          lines: [
+            'Il faut imaginer',
+            'Sisyphe heureux.',
+          ],
+          translation: '我们必须想象西西弗是幸福的。',
+          citation: 'Albert Camus · Le Mythe de Sisyphe',
+        },
+        {
+          lines: [
+            'Au milieu de l’hiver, j’apprenais enfin',
+            'qu’il y avait en moi un été invincible.',
+          ],
+          translation: '在深冬的中心，我终于发现我内心有一个不可战胜的夏天。',
+          citation: 'Albert Camus · Retour à Tipasa',
+        },
+        {
+          lines: [
+            'Il y a dans les hommes plus de choses à admirer',
+            'que de choses à mépriser.',
+          ],
+          translation: '在人类身上，值得赞赏的东西永远多于值得鄙视的东西。',
+          citation: 'Albert Camus · La Peste',
+        },
+      ],
       artStyle: 'cubist_prism',
       styleParams: { intensity: 0.68, outlineStrength: 0.2, painterlyRadius: 0.0, saturation: 1.1, warmShadowShift: 0.1, paperGrain: 0.16, halftoneScale: 1.0, prismStrength: 0.34 },
       atmosphere: {
@@ -566,6 +1033,32 @@ export const LITERATURE_20F_PACK: WorldPack = {
       originalQuote: 'Le città, come i sogni, sono costruite di desideri e di paure.',
       originalCitation: 'Italo Calvino · Le città invisibili',
       originalLang: 'it',
+      passages: [
+        {
+          lines: [
+            'Le città, come i sogni,',
+            'sono costruite di desideri e di paure.',
+          ],
+          translation: '城市如同梦境，是由愿望与恐惧建成的。',
+          citation: 'Italo Calvino · Le città invisibili',
+        },
+        {
+          lines: [
+            'La luna era allora così vicina alla terra',
+            'che ci salivamo con una scala.',
+          ],
+          translation: '那时月亮离地球如此之近，只需一架梯子就能攀上去。',
+          citation: 'Italo Calvino · Le cosmicomiche',
+        },
+        {
+          lines: [
+            'Stai per cominciare a leggere',
+            'il nuovo romanzo di Italo Calvino.',
+          ],
+          translation: '你正要开始读伊塔洛·卡尔维诺的新小说。',
+          citation: 'Italo Calvino · Se una notte d’inverno un viaggiatore',
+        },
+      ],
       artStyle: 'cubist_prism',
       styleParams: { intensity: 0.78, outlineStrength: 0.22, painterlyRadius: 0.0, saturation: 1.08, warmShadowShift: 0.1, paperGrain: 0.15, halftoneScale: 1.0, prismStrength: 0.45 },
       atmosphere: {
@@ -595,6 +1088,32 @@ export const LITERATURE_20F_PACK: WorldPack = {
       originalQuote: 'El universo (que otros llaman la Biblioteca) se compone de un número indefinido de galerías.',
       originalCitation: 'Jorge Luis Borges · La biblioteca de Babel',
       originalLang: 'es',
+      passages: [
+        {
+          lines: [
+            'El universo (que otros llaman la Biblioteca)',
+            'se compone de un número indefinido de galerías.',
+          ],
+          translation: '宇宙（别人管它叫图书馆）由无限延伸的回廊构成。',
+          citation: 'Jorge Luis Borges · La biblioteca de Babel',
+        },
+        {
+          lines: [
+            'Yo siempre me imaginé',
+            'que el Paraíso sería algún tipo de biblioteca.',
+          ],
+          translation: '我一直想象着天堂将是图书馆的模样。',
+          citation: 'Jorge Luis Borges · Poema de los dones',
+        },
+        {
+          lines: [
+            'El tiempo se bifurca perpetuamente',
+            'hacia innumerables futuros.',
+          ],
+          translation: '时间永远分岔，通向无数个未来。',
+          citation: 'Jorge Luis Borges · El jardín de senderos que se bifurcan',
+        },
+      ],
       artStyle: 'pure_sanctuary',
       styleParams: { intensity: 0.94, outlineStrength: 0.0, painterlyRadius: 0.0, saturation: 0.97, warmShadowShift: 0.0, paperGrain: 0.08, halftoneScale: 1.0, prismStrength: 0.0 },
       atmosphere: {

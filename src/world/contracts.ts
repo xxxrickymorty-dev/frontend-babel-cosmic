@@ -172,6 +172,12 @@ export interface LiteraryBook {
   spineColor: string;
 }
 
+export interface LiteraryPassage {
+  lines: string[];
+  translation?: string;
+  citation: string;
+}
+
 export interface FloorRealm {
   index: number; // 0 (1F) .. 19 (20F)
   id: string; // '1F' .. '20F'
@@ -184,6 +190,7 @@ export interface FloorRealm {
   originalQuote?: string;
   originalCitation?: string;
   originalLang?: string;
+  passages?: LiteraryPassage[];
   artStyle: ArtStyleId;
   styleParams: StyleParams;
   atmosphere: FloorAtmosphere;

@@ -121,6 +121,33 @@ body,
   letter-spacing: 0.1em;
 }
 
+.editorial-title-display {
+  font-family: "STZhongsong", "Songti SC", "Palatino Linotype", "Book Antiqua", "Baskerville", Georgia, serif;
+  letter-spacing: 0.04em;
+}
+
+.gallery-nav-btn {
+  position: relative;
+  transition: opacity 200ms ease, color 200ms ease;
+}
+.gallery-nav-btn::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -3px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  opacity: 0.72;
+}
+.gallery-nav-btn:hover::after,
+.gallery-nav-btn[data-active="true"]::after {
+  transform: scaleX(1);
+}
+
 @keyframes editorialCharDrop {
   0% {
     opacity: 0;

@@ -32,6 +32,7 @@ interface WorldState {
   cameraMode: 'pilgrim' | 'free';
   autoClimb: boolean;
   soundEnabled: boolean;
+  indexDrawerOpen: boolean;
   activeBookId: string | null;
   hoveredBook: HoveredWorldBook | null;
   artStyleOverride: ArtStyleId | 'auto';
@@ -44,6 +45,8 @@ interface WorldState {
   setCameraMode: (mode: 'pilgrim' | 'free') => void;
   toggleAutoClimb: (force?: boolean) => void;
   toggleSound: () => void;
+  setIndexDrawerOpen: (open: boolean) => void;
+  toggleIndexDrawer: () => void;
   openBook: (bookId: string) => void;
   closeBook: () => void;
   setHoveredBook: (info: HoveredWorldBook | null) => void;
@@ -70,6 +73,7 @@ export const useWorldStore = create<WorldState>((set, get) => ({
   cameraMode: 'pilgrim',
   autoClimb: false,
   soundEnabled: true,
+  indexDrawerOpen: false,
   activeBookId: null,
   hoveredBook: null,
   artStyleOverride: 'auto',
@@ -110,9 +114,20 @@ export const useWorldStore = create<WorldState>((set, get) => ({
     set({ soundEnabled: next });
   },
 
+  setIndexDrawerOpen: (open) => {
+    if (get().indexDrawerOpen === open) return;
+    set({ indexDrawerOpen: open });
+  },
+
+  toggleIndexDrawer: () => {
+    const next = !get().indexDrawerOpen;
+    acoustics.playSwitch(next);
+    set({ indexDrawerOpen: next });
+  },
+
   openBook: (bookId) => {
     acoustics.playBookSlide();
-    set({ activeBookId: bookId, hoveredBook: null });
+    set({ activeBookId: bookId, hoveredBook: null, indexDrawerOpen: false });
   },
 
   closeBook: () => {
@@ -165,6 +180,6 @@ export const useWorldStore = create<WorldState>((set, get) => ({
       pilgrimTelemetry.requestedProgressFloors = targetProgress;
     }
     acoustics.playGlide();
-    set({ currentFloorIndex: clamped, cameraMode: 'pilgrim' });
+    set({ currentFloorIndex: clamped, cameraMode: 'pilgrim', indexDrawerOpen: false });
   },
 }));

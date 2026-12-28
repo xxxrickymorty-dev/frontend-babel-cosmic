@@ -1,0 +1,54 @@
+{
+  "round": "v2_museum_ui_redesign",
+  "url": "http://localhost:4173",
+  "shots": {
+    "3f_hero": {
+      "path": "design\\rounds\\v2_museum_ui_redesign\\3f_hero.png",
+      "url": "http://localhost:4173/?clean=1&cam=3f_hero",
+      "camId": "3f_hero",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 60.5,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-28T12:14:49Z"
+    },
+    "10f_hero": {
+      "path": "design\\rounds\\v2_museum_ui_redesign\\10f_hero.png",
+      "url": "http://localhost:4173/?clean=1&cam=10f_hero",
+      "camId": "10f_hero",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 60.7,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-28T12:14:55Z"
+    }
+  },
+  "hudCheck": {
+    "path": "design\\rounds\\v2_museum_ui_redesign\\hud_default.png",
+    "hudVisibleInDefault": true,
+    "debugPanelVisibleInDefault": false,
+    "debugPanelVisibleInDebug": true,
+    "cleanModeOverlayCount": 0,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedUrls": []
+  },
+  "mobileCheck": {
+    "path": "design\\rounds\\v2_museum_ui_redesign\\mobile_390x844.png",
+    "width": 390,
+    "height": 844,
+    "scrubberVisible": true,
+    "headerOverflow": false,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedUrls": []
+  }
+}

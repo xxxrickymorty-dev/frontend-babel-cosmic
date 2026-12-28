@@ -1,79 +1,28 @@
-import React, { useState } from 'react';
-import { ART_STYLE_LABELS } from '../world/contracts';
+import React, { useEffect, useState } from 'react';
+import { ART_STYLE_LABELS, type LiteraryPassage, pilgrimTelemetry } from '../world/contracts';
 import { useWorldStore } from '../store/useWorldStore';
 
-const IconFootprints: React.FC = () => (
-  <svg
-    width="14"
-    height="14"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <circle cx="12" cy="12" r="3" />
-    <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4" />
-  </svg>
-);
-
-const IconOrbit: React.FC = () => (
-  <svg
-    width="14"
-    height="14"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <circle cx="12" cy="12" r="8" />
-    <ellipse cx="12" cy="12" rx="11" ry="4" transform="rotate(-22 12 12)" />
-  </svg>
-);
-
-const IconClimb: React.FC = () => (
-  <svg
-    width="14"
-    height="14"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <path d="M4 18h4v-4h4v-4h4V6h4" />
-  </svg>
-);
+const ROMAN_NUMERALS = ['I', 'II', 'III'] as const;
 
 const IconSound: React.FC<{ on: boolean }> = ({ on }) => (
   <svg
-    width="14"
-    height="14"
+    width="13"
+    height="13"
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth="2"
+    strokeWidth="1.6"
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
   >
     <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
     {on ? (
-      <>
-        <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-        <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-      </>
+      <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
     ) : (
       <>
-        <line x1="23" y1="9" x2="17" y2="15" />
-        <line x1="17" y1="9" x2="23" y2="15" />
+        <line x1="22" y1="9" x2="16" y2="15" />
+        <line x1="16" y1="9" x2="22" y2="15" />
       </>
     )}
   </svg>
@@ -81,12 +30,12 @@ const IconSound: React.FC<{ on: boolean }> = ({ on }) => (
 
 const IconClose: React.FC = () => (
   <svg
-    width="12"
-    height="12"
+    width="11"
+    height="11"
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth="2"
+    strokeWidth="1.6"
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
@@ -96,211 +45,357 @@ const IconClose: React.FC = () => (
   </svg>
 );
 
+function splitAuthorAndMotif(title: string): { author: string; motif: string } {
+  const parts = title.split('·').map((s) => s.trim());
+  if (parts.length >= 2) {
+    return { author: parts[0], motif: parts.slice(1).join(' · ') };
+  }
+  return { author: title, motif: '' };
+}
+
 export const LiteraryHUD: React.FC = () => {
   const [hintDismissed, setHintDismissed] = useState(false);
+  const [autoPassageIdx, setAutoPassageIdx] = useState(0);
+  const [manualPassageIdx, setManualPassageIdx] = useState<number | null>(null);
 
   const worldPack = useWorldStore((s) => s.worldPack);
   const currentFloorIndex = useWorldStore((s) => s.currentFloorIndex);
   const cameraMode = useWorldStore((s) => s.cameraMode);
   const autoClimb = useWorldStore((s) => s.autoClimb);
   const soundEnabled = useWorldStore((s) => s.soundEnabled);
+  const indexDrawerOpen = useWorldStore((s) => s.indexDrawerOpen);
   const artStyleOverride = useWorldStore((s) => s.artStyleOverride);
   const hoveredBook = useWorldStore((s) => s.hoveredBook);
 
   const setCameraMode = useWorldStore((s) => s.setCameraMode);
   const toggleAutoClimb = useWorldStore((s) => s.toggleAutoClimb);
   const toggleSound = useWorldStore((s) => s.toggleSound);
+  const toggleIndexDrawer = useWorldStore((s) => s.toggleIndexDrawer);
 
   const floor = worldPack.floors[currentFloorIndex] ?? worldPack.floors[0];
   const isLight = floor.atmosphere.isLightBg;
   const activeStyle = artStyleOverride === 'auto' ? floor.artStyle : artStyleOverride;
   const styleLabel = ART_STYLE_LABELS[activeStyle];
+  const { author, motif } = splitAuthorAndMotif(floor.title);
+  const padNum = String(floor.index + 1).padStart(2, '0');
 
-  const surfaceCls = isLight
-    ? 'bg-[#FAF9F5]/[0.92] text-[#0F172A] shadow-[0_8px_24px_rgba(15,23,42,0.12),0_2px_6px_rgba(15,23,42,0.06)]'
-    : 'bg-[#0C1119]/[0.88] text-[#F8FAFC] shadow-[0_10px_28px_rgba(0,0,0,0.42),0_2px_6px_rgba(0,0,0,0.28)]';
+  const passages: LiteraryPassage[] =
+    floor.passages && floor.passages.length > 0
+      ? floor.passages
+      : [
+          {
+            lines: [floor.originalQuote ?? floor.epigraph],
+            citation: floor.originalCitation ?? floor.region,
+          },
+        ];
 
-  const mutedTextCls = isLight ? 'text-[#475569]' : 'text-[#CBD5E1]';
-  const idleBtnCls = isLight
-    ? 'text-[#0F172A] hover:bg-[#0F172A]/[0.08]'
-    : 'text-[#F8FAFC] hover:bg-white/[0.14]';
+  // Reset manual passage choice whenever the user changes floor
+  useEffect(() => {
+    setManualPassageIdx(null);
+    setAutoPassageIdx(0);
+  }, [currentFloorIndex]);
 
-  const activeModeBtnCls = 'bg-[#DC2626] text-white shadow-[0_2px_6px_rgba(220,38,38,0.28)]';
-  const activeClimbBtnCls = isLight
-    ? 'bg-[#065F46] text-white shadow-[0_2px_6px_rgba(6,95,70,0.25)]'
-    : 'bg-[#059669] text-white shadow-[0_2px_6px_rgba(5,150,105,0.3)]';
-  const activeSoundBtnCls = isLight
-    ? 'bg-[#0F172A] text-white shadow-[0_2px_6px_rgba(15,23,42,0.22)]'
-    : 'bg-[#F8FAFC] text-[#0F172A] shadow-[0_2px_6px_rgba(0,0,0,0.24)]';
-  const floorIdAccentCls = isLight ? 'text-[#991B1B]' : 'text-[#FCA5A5]';
+  // Choreograph passage I -> II -> III automatically as the Pilgrim climbs across each floor
+  useEffect(() => {
+    let lastBucket = -1;
+    const unsub = pilgrimTelemetry.subscribe((progressFloors, _altY, floorIdx) => {
+      const local = Math.max(0, Math.min(0.999, progressFloors - floorIdx));
+      const bucket = Math.min(passages.length - 1, Math.floor(local * passages.length));
+      if (bucket !== lastBucket) {
+        lastBucket = bucket;
+        setAutoPassageIdx(bucket);
+      }
+    });
+    return unsub;
+  }, [passages.length]);
+
+  const activePassageIdx = Math.min(
+    passages.length - 1,
+    manualPassageIdx !== null ? manualPassageIdx : autoPassageIdx
+  );
+  const activePassage = passages[activePassageIdx];
+
+  const isCJK = floor.originalLang === 'zh' || floor.originalLang === 'ja';
+  const primaryInk = isLight ? 'text-[#181512]' : 'text-[#F6F1E6]';
+  const secondaryInk = isLight ? 'text-[#3D3730]' : 'text-[#DDD5C7]';
+  const mutedInk = isLight ? 'text-[#575046]' : 'text-[#BEB6A6]';
+  const accentInk = isLight ? 'text-[#991B1B]' : 'text-[#E2C285]';
+  const ruleBg = isLight ? 'bg-[#181512]/25' : 'bg-[#F6F1E6]/28';
+  const accentRuleBg = isLight ? 'bg-[#991B1B]/75' : 'bg-[#D6B97C]/80';
+
+  const textShadowCls = isLight
+    ? '[text-shadow:0_1px_16px_rgba(255,253,247,0.92),0_0_28px_rgba(255,253,247,0.72)]'
+    : '[text-shadow:0_2px_20px_rgba(0,0,0,0.76),0_1px_4px_rgba(0,0,0,0.88)]';
+
+  // Soft borderless radial optical scrim (zero visible box edge) ensuring crisp contrast on any sky
+  const scrimStyle: React.CSSProperties = isLight
+    ? {
+        background:
+          'radial-gradient(ellipse 56% 72% at 14% 12%, rgba(246, 242, 233, 0.72) 0%, rgba(246, 242, 233, 0.34) 36%, rgba(246, 242, 233, 0) 68%)',
+      }
+    : {
+        background:
+          'radial-gradient(ellipse 56% 72% at 14% 12%, rgba(8, 11, 18, 0.62) 0%, rgba(8, 11, 18, 0.28) 38%, rgba(8, 11, 18, 0) 70%)',
+      };
+
+  const footnoteScrimStyle: React.CSSProperties = isLight
+    ? {
+        background:
+          'radial-gradient(ellipse at 12% 88%, rgba(246, 242, 233, 0.84) 0%, rgba(246, 242, 233, 0.48) 42%, rgba(246, 242, 233, 0) 74%)',
+      }
+    : {
+        background:
+          'radial-gradient(ellipse at 12% 88%, rgba(8, 11, 18, 0.66) 0%, rgba(8, 11, 18, 0.28) 44%, rgba(8, 11, 18, 0) 74%)',
+      };
+
+  // Precompute staggered character timing across all lines of the active passage
+  const allCharsCount = Math.max(
+    1,
+    activePassage.lines.reduce(
+      (sum, line) => sum + Array.from(line.replace(/\s+/g, '')).length,
+      0
+    )
+  );
+  const maxCascadeMs = 1500;
+  const rawStepMs = isCJK ? 46 : 20;
+  const stepMs = Math.min(rawStepMs, maxCascadeMs / allCharsCount);
+  const citeDelayMs = Math.round(allCharsCount * stepMs + 140);
+  let charCounter = 0;
 
   return (
     <>
-      <header className="pointer-events-none fixed top-0 left-0 right-0 z-20 p-3 md:p-4 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between tabular-nums">
-        {/* Top-left floating gallery pill */}
-        <div
-          className={`pointer-events-auto inline-flex items-center gap-2.5 self-start max-w-full rounded-full backdrop-blur-md px-3.5 py-2 border-l-[3px] border-[#DC2626] transition-colors duration-300 ${surfaceCls}`}
-        >
-          <span className="text-[11px] font-semibold tracking-[0.14em] uppercase whitespace-nowrap shrink-0">
-            BABEL · 20F
-          </span>
-          <span
-            className={`w-px h-3.5 shrink-0 ${isLight ? 'bg-[#18181B]/[0.18]' : 'bg-white/[0.22]'}`}
-            aria-hidden="true"
-          />
-          <div className="flex items-baseline gap-2 min-w-0">
-            <span className="flex items-baseline gap-1.5 min-w-0 truncate">
-              <span className={`text-[11px] font-bold tracking-[0.04em] shrink-0 ${floorIdAccentCls}`}>
-                {floor.id}
+      {/* Borderless optical sky scrim behind top-left masthead & literary passages */}
+      <div
+        aria-hidden="true"
+        style={scrimStyle}
+        className="pointer-events-none fixed top-0 left-0 w-[min(920px,100vw)] h-[440px] z-10 transition-opacity duration-500"
+      />
+
+      {/* Frameless Exhibition Masthead & Minimal Text Navigation */}
+      <header
+        className={`pointer-events-none fixed top-0 left-0 right-0 z-20 px-4 sm:px-6 md:px-8 pt-4 md:pt-6 flex items-start justify-between gap-3 tabular-nums ${textShadowCls}`}
+      >
+        {/* Top-left architectural masthead (zero pill/card box) */}
+        <div className="min-w-0 max-w-[60vw] sm:max-w-[52vw]">
+          <div className={`flex items-center gap-2 text-[9.5px] md:text-[10px] font-medium tracking-[0.22em] uppercase ${mutedInk}`}>
+            <span className={primaryInk}>BABEL</span>
+            <span aria-hidden="true" className="opacity-45">/</span>
+            <span className={`font-semibold ${accentInk}`}>{padNum} · 20</span>
+            <span aria-hidden="true" className="hidden sm:inline opacity-45">/</span>
+            <span className="hidden sm:inline whitespace-nowrap">{styleLabel}</span>
+          </div>
+          <div className={`mt-1 flex items-baseline gap-2.5 min-w-0 ${primaryInk}`}>
+            <h1 className="m-0 editorial-title-display text-[20px] sm:text-[23px] md:text-[27px] font-semibold leading-none whitespace-nowrap">
+              {author}
+            </h1>
+            {motif && (
+              <span className={`hidden sm:inline text-[12px] md:text-[13px] tracking-[0.06em] whitespace-nowrap truncate ${secondaryInk}`}>
+                {motif}
               </span>
-              <span className="text-[13px] font-semibold whitespace-nowrap truncate">
-                {floor.title}
-              </span>
-            </span>
-            <span
-              className={`hidden sm:inline text-[11px] font-medium whitespace-nowrap shrink-0 ${mutedTextCls}`}
-            >
-              {styleLabel}
-            </span>
+            )}
           </div>
         </div>
 
-        {/* Top-right compact pill row */}
+        {/* Top-right bare typographic controls (zero rounded pills) */}
         <nav
           aria-label="视图控制"
-          className={`pointer-events-auto flex items-center gap-1 flex-nowrap overflow-x-auto no-scrollbar max-w-full self-start sm:self-auto rounded-full backdrop-blur-md p-1 transition-colors duration-300 ${surfaceCls}`}
+          className={`pointer-events-auto flex items-center gap-2.5 sm:gap-3.5 md:gap-4 shrink-0 pt-0.5 text-[11px] font-medium tracking-[0.14em] ${primaryInk}`}
         >
           <button
             type="button"
             data-testid="camera-mode-toggle"
+            data-active={cameraMode === 'pilgrim'}
             onClick={() => setCameraMode(cameraMode === 'pilgrim' ? 'free' : 'pilgrim')}
             aria-pressed={cameraMode === 'pilgrim'}
             aria-label={cameraMode === 'pilgrim' ? '切换为自由环视' : '切换为跟随旅人'}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-              cameraMode === 'pilgrim' ? activeModeBtnCls : idleBtnCls
-            }`}
+            className="gallery-nav-btn inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer bg-transparent border-0 p-0 text-inherit"
           >
-            {cameraMode === 'pilgrim' ? <IconFootprints /> : <IconOrbit />}
-            <span>{cameraMode === 'pilgrim' ? '跟随旅人' : '自由环视'}</span>
+            <span
+              className={`inline-block w-[5px] h-[5px] rounded-full transition-colors ${
+                cameraMode === 'pilgrim'
+                  ? 'bg-[#DC2626]'
+                  : isLight
+                  ? 'border border-[#181512]/55 bg-transparent'
+                  : 'border border-[#F6F1E6]/60 bg-transparent'
+              }`}
+              aria-hidden="true"
+            />
+            <span>{cameraMode === 'pilgrim' ? '跟随' : '环视'}</span>
           </button>
+
+          <span className={`w-px h-2.5 shrink-0 ${ruleBg}`} aria-hidden="true" />
 
           <button
             type="button"
+            data-active={autoClimb}
             onClick={() => toggleAutoClimb()}
             aria-pressed={autoClimb}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-              autoClimb ? activeClimbBtnCls : idleBtnCls
-            }`}
+            className="gallery-nav-btn inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer bg-transparent border-0 p-0 text-inherit"
           >
-            <IconClimb />
-            <span>自动攀登</span>
+            <span
+              className={`inline-block w-[5px] h-[5px] rounded-full transition-colors ${
+                autoClimb
+                  ? 'bg-[#059669]'
+                  : isLight
+                  ? 'border border-[#181512]/40 bg-transparent'
+                  : 'border border-[#F6F1E6]/45 bg-transparent'
+              }`}
+              aria-hidden="true"
+            />
+            <span>漫游</span>
           </button>
+
+          <span className={`w-px h-2.5 shrink-0 ${ruleBg}`} aria-hidden="true" />
 
           <button
             type="button"
+            data-active={soundEnabled}
             onClick={toggleSound}
             aria-pressed={soundEnabled}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-              soundEnabled ? activeSoundBtnCls : idleBtnCls
+            aria-label={soundEnabled ? '关闭音效' : '开启音效'}
+            className={`gallery-nav-btn inline-flex items-center gap-1 whitespace-nowrap cursor-pointer bg-transparent border-0 p-0 ${
+              soundEnabled ? primaryInk : `${mutedInk} opacity-65`
             }`}
           >
             <IconSound on={soundEnabled} />
-            <span>{soundEnabled ? '音效 开' : '音效 关'}</span>
+            <span className="hidden sm:inline">声景</span>
+          </button>
+
+          <span className={`hidden md:inline-block w-px h-2.5 shrink-0 ${ruleBg}`} aria-hidden="true" />
+
+          <button
+            type="button"
+            data-testid="index-drawer-toggle"
+            data-active={indexDrawerOpen}
+            onClick={toggleIndexDrawer}
+            aria-expanded={indexDrawerOpen}
+            className="hidden md:inline-flex gallery-nav-btn items-center whitespace-nowrap cursor-pointer bg-transparent border-0 p-0 text-inherit"
+          >
+            <span>目录</span>
           </button>
         </nav>
       </header>
 
-      {/* Bottom-left desktop dismissible control hint */}
-      {!hintDismissed && (
-        <div
-          className={`hidden md:flex fixed bottom-4 left-4 z-20 items-center gap-2.5 rounded-full backdrop-blur-md px-3.5 py-1.5 text-[11px] font-medium tabular-nums transition-colors duration-300 ${surfaceCls}`}
+      {/* Top-left multi-passage kinetic original-language inscription */}
+      <section
+        key={`${floor.id}-${activePassageIdx}`}
+        aria-label="文学原文"
+        lang={floor.originalLang}
+        className="pointer-events-none fixed top-[74px] sm:top-[84px] md:top-[96px] left-4 sm:left-6 md:left-8 z-20 max-w-[min(330px,calc(100vw-68px))] sm:max-w-[min(420px,54vw)] md:max-w-[min(460px,42vw)]"
+      >
+        <div className={`w-10 h-px mb-3 md:mb-3.5 ${accentRuleBg}`} aria-hidden="true" />
+
+        <blockquote
+          className={`m-0 space-y-1 md:space-y-1.5 ${primaryInk} ${textShadowCls} ${
+            isCJK
+              ? 'editorial-quote-cjk text-[18px] sm:text-[21px] md:text-[25px] leading-[1.48]'
+              : 'editorial-quote-latin text-[16.5px] sm:text-[19px] md:text-[22px] leading-[1.38] tracking-[0.01em]'
+          }`}
         >
-          <span className={mutedTextCls}>滚轮 / ↑↓ 逐级登阶 · 拖拽 环视 · 点击书脊 翻阅</span>
-          <button
-            type="button"
-            onClick={() => setHintDismissed(true)}
-            aria-label="隐藏操作提示"
-            className={`p-0.5 rounded-full cursor-pointer transition-colors ${idleBtnCls}`}
+          {activePassage.lines.map((line, li) => {
+            const tokens = line.split(/(\s+)/);
+            return (
+              <div key={`line-${li}`} className="block">
+                {tokens.map((tok, ti) => {
+                  if (/^\s+$/.test(tok)) {
+                    return <React.Fragment key={`sp-${li}-${ti}`}>{tok}</React.Fragment>;
+                  }
+                  const chars = Array.from(tok);
+                  return (
+                    <span key={`w-${li}-${ti}`} className="inline-block whitespace-nowrap">
+                      {chars.map((ch, ci) => {
+                        const delay = Math.round(charCounter * stepMs);
+                        charCounter += 1;
+                        return (
+                          <span
+                            key={`c-${li}-${ti}-${ci}`}
+                            className="editorial-char-drop"
+                            style={{ animationDelay: `${delay}ms` }}
+                          >
+                            {ch}
+                          </span>
+                        );
+                      })}
+                    </span>
+                  );
+                })}
+              </div>
+            );
+          })}
+        </blockquote>
+
+        {activePassage.translation && (
+          <p
+            style={{ animationDelay: `${Math.max(120, citeDelayMs - 80)}ms` }}
+            className={`editorial-cite-fade mt-2 md:mt-2.5 text-[11.5px] md:text-[12.5px] leading-[1.55] tracking-[0.02em] ${secondaryInk} ${textShadowCls}`}
           >
-            <IconClose />
-          </button>
-        </div>
-      )}
+            {activePassage.translation}
+          </p>
+        )}
 
-      {/* Frameless top-left kinetic original-language literary inscription */}
-      {(() => {
-        const quoteText = floor.originalQuote ?? floor.epigraph;
-        const isCJK = floor.originalLang === 'zh' || floor.originalLang === 'ja';
-        const tokens = quoteText.split(/(\s+)/);
-        const totalChars = Math.max(1, Array.from(quoteText.replace(/\s+/g, '')).length);
-        const maxCascadeMs = 1550;
-        const rawStepMs = isCJK ? 62 : 24;
-        const stepMs = Math.min(rawStepMs, maxCascadeMs / totalChars);
-        let charIdx = 0;
-
-        const inkCls = isLight
-          ? 'text-[#1C1917] [text-shadow:0_1px_14px_rgba(255,253,247,0.92),0_0_24px_rgba(255,253,247,0.78)]'
-          : 'text-[#FAF6EE] [text-shadow:0_2px_18px_rgba(0,0,0,0.72),0_1px_4px_rgba(0,0,0,0.85)]';
-        const hairlineCls = isLight ? 'bg-[#991B1B]/70' : 'bg-[#D6B97C]/80';
-        const citeCls = isLight ? 'text-[#292524]' : 'text-[#F5EFE0]';
-        const citeDelayMs = Math.round(totalChars * stepMs + 160);
-
-        return (
-          <section
-            key={floor.id}
-            aria-label="文学原文"
-            lang={floor.originalLang}
-            className="pointer-events-none fixed top-[116px] sm:top-[68px] md:top-[74px] left-4 md:left-6 z-20 max-w-[min(340px,calc(100vw-32px))] md:max-w-[min(460px,40vw)]"
-          >
-            <div className={`w-7 h-px mb-2.5 md:mb-3 ${hairlineCls}`} aria-hidden="true" />
-            <blockquote
-              className={`m-0 ${inkCls} ${
-                isCJK
-                  ? 'editorial-quote-cjk text-[19px] md:text-[26px] leading-[1.52]'
-                  : 'editorial-quote-latin text-[17px] md:text-[23px] leading-[1.36] tracking-[0.01em]'
-              }`}
+        {/* Whisper citation + interactive hairline Roman numeral stanza switcher (I · II · III) */}
+        <div
+          style={{ animationDelay: `${citeDelayMs}ms` }}
+          className={`editorial-cite-fade mt-2.5 md:mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[10.5px] md:text-[11px] tracking-[0.14em] ${mutedInk} ${textShadowCls}`}
+        >
+          <span>— {activePassage.citation}</span>
+          {passages.length > 1 && (
+            <div
+              className="pointer-events-auto inline-flex items-center gap-2.5 tabular-nums"
+              role="group"
+              aria-label="切换原文段落"
             >
-              {tokens.map((tok, ti) => {
-                if (/^\s+$/.test(tok)) {
-                  return <React.Fragment key={`sp-${ti}`}>{tok}</React.Fragment>;
-                }
-                const chars = Array.from(tok);
+              {passages.map((_, pi) => {
+                const isActive = pi === activePassageIdx;
                 return (
-                  <span key={`w-${ti}`} className="inline-block whitespace-nowrap">
-                    {chars.map((ch, ci) => {
-                      const delay = Math.round(charIdx * stepMs);
-                      charIdx += 1;
-                      return (
-                        <span
-                          key={`c-${ti}-${ci}`}
-                          className="editorial-char-drop"
-                          style={{ animationDelay: `${delay}ms` }}
-                        >
-                          {ch}
-                        </span>
-                      );
-                    })}
-                  </span>
+                  <button
+                    key={pi}
+                    type="button"
+                    onClick={() => setManualPassageIdx(pi)}
+                    aria-pressed={isActive}
+                    aria-label={`第 ${pi + 1} 段原文`}
+                    className={`cursor-pointer bg-transparent border-0 p-0 pb-[2px] text-[10px] tracking-[0.16em] transition-colors ${
+                      isActive
+                        ? `${primaryInk} border-b border-current font-semibold`
+                        : `${mutedInk} opacity-60 hover:opacity-100`
+                    }`}
+                  >
+                    {ROMAN_NUMERALS[pi] ?? pi + 1}
+                  </button>
                 );
               })}
-            </blockquote>
-            {floor.originalCitation && (
-              <p
-                className={`editorial-cite-fade mt-2 md:mt-2.5 text-[11px] md:text-[12px] tracking-[0.14em] ${citeCls} ${
-                  isLight
-                    ? '[text-shadow:0_1px_10px_rgba(255,253,247,0.92)]'
-                    : '[text-shadow:0_1px_12px_rgba(0,0,0,0.85)]'
-                }`}
-                style={{ animationDelay: `${citeDelayMs}ms` }}
-              >
-                — {floor.originalCitation}
-              </p>
-            )}
-          </section>
-        );
-      })()}
+            </div>
+          )}
+        </div>
+      </section>
 
-      {/* Floating hovered-book tooltip */}
+      {/* Bottom-left whisper-quiet footnote hint (zero pill box) */}
+      {!hintDismissed && (
+        <>
+          <div
+            aria-hidden="true"
+            style={footnoteScrimStyle}
+            className="hidden md:block pointer-events-none fixed bottom-0 left-0 w-[440px] h-[96px] z-10"
+          />
+          <div
+            className={`hidden md:flex fixed bottom-5 left-8 z-20 items-center gap-3 text-[9.5px] font-medium tracking-[0.18em] uppercase tabular-nums ${
+              isLight ? 'text-[#2D261F]' : 'text-[#E7E0D2]'
+            } ${textShadowCls}`}
+          >
+            <span>SCROLL 登阶 · DRAG 环视 · CLICK 翻阅</span>
+            <button
+              type="button"
+              onClick={() => setHintDismissed(true)}
+              aria-label="隐藏操作提示"
+              className="opacity-65 hover:opacity-100 transition-opacity cursor-pointer bg-transparent border-0 p-0 text-inherit"
+            >
+              <IconClose />
+            </button>
+          </div>
+        </>
+      )}
+
+      {/* Minimal sharp-corner hovered-book catalogue tooltip */}
       {hoveredBook && (
         <div
           role="tooltip"
@@ -311,13 +406,13 @@ export const LiteraryHUD: React.FC = () => {
             ),
             top: Math.max(12, hoveredBook.y - 54),
           }}
-          className="pointer-events-none fixed z-30 rounded-lg bg-[#0F141D]/[0.92] text-white backdrop-blur-md px-3 py-2 border-l-[3px] border-[#DC2626] shadow-[0_10px_24px_rgba(0,0,0,0.32)] tabular-nums max-w-[210px]"
+          className="pointer-events-none fixed z-30 bg-[#0C0F14]/[0.92] text-[#F6F1E6] backdrop-blur-sm px-3 py-2 border-l-[2px] border-[#D6B97C] tabular-nums max-w-[210px]"
         >
           <div className="text-[12px] font-semibold leading-tight truncate">
             《{hoveredBook.title}》
           </div>
-          <div className="text-[10px] text-[#CBD5E1] mt-0.5 truncate">
-            {hoveredBook.author} · {hoveredBook.floorIndex + 1}F
+          <div className="text-[10px] tracking-[0.06em] text-[#BEB6A6] mt-0.5 truncate">
+            {hoveredBook.author}
           </div>
         </div>
       )}
