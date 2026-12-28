@@ -114,14 +114,14 @@ export function TopHUD() {
           </nav>
 
           {/* Global Action Pills */}
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full flex-nowrap">
             <button
               type="button"
               onClick={openDictModal}
-              className="text-[11px] font-medium px-2.5 py-1 rounded bg-white shadow-[0_1px_2px_rgba(15,23,42,0.07)] hover:bg-zinc-100 text-zinc-800 cursor-pointer transition-colors flex items-center gap-1.5"
+              className="text-[11px] font-medium px-2.5 py-1 rounded bg-white shadow-[0_1px_2px_rgba(15,23,42,0.07)] hover:bg-zinc-100 text-zinc-800 cursor-pointer transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
             >
               <svg
-                className="w-3.5 h-3.5 text-zinc-500"
+                className="w-3.5 h-3.5 text-zinc-500 shrink-0"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -136,14 +136,14 @@ export function TopHUD() {
             <button
               type="button"
               onClick={() => toggleCinemaTour()}
-              className={`text-[11px] font-medium px-2.5 py-1 rounded shadow-[0_1px_2px_rgba(15,23,42,0.07)] cursor-pointer transition-colors flex items-center gap-1.5 ${
+              className={`text-[11px] font-medium px-2.5 py-1 rounded shadow-[0_1px_2px_rgba(15,23,42,0.07)] cursor-pointer transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                 cinemaTour
                   ? 'bg-[#15803D] text-white'
                   : 'bg-white hover:bg-zinc-100 text-zinc-800'
               }`}
             >
               <span
-                className={`w-1.5 h-1.5 rounded-full ${
+                className={`w-1.5 h-1.5 rounded-full shrink-0 ${
                   cinemaTour ? 'bg-white animate-pulse' : 'bg-zinc-400'
                 }`}
               />
@@ -152,14 +152,14 @@ export function TopHUD() {
             <button
               type="button"
               onClick={openCodexModal}
-              className="text-[11px] font-medium px-2.5 py-1 rounded bg-zinc-900 hover:bg-zinc-800 text-white cursor-pointer transition-colors"
+              className="text-[11px] font-medium px-2.5 py-1 rounded bg-zinc-900 hover:bg-zinc-800 text-white cursor-pointer transition-colors whitespace-nowrap shrink-0"
             >
               10F 法典
             </button>
             <button
               type="button"
               onClick={toggleStrictClimb}
-              className={`text-[11px] font-medium px-2.5 py-1 rounded shadow-[0_1px_2px_rgba(15,23,42,0.07)] cursor-pointer transition-colors ${
+              className={`text-[11px] font-medium px-2.5 py-1 rounded shadow-[0_1px_2px_rgba(15,23,42,0.07)] cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
                 strictClimb
                   ? 'bg-[#DC2626] text-white'
                   : 'bg-white hover:bg-zinc-100 text-zinc-800'
@@ -170,10 +170,10 @@ export function TopHUD() {
             <button
               type="button"
               onClick={toggleSound}
-              className="text-[11px] font-medium px-2 py-1 rounded bg-white shadow-[0_1px_2px_rgba(15,23,42,0.07)] hover:bg-zinc-100 text-zinc-800 cursor-pointer transition-colors flex items-center gap-1"
+              className="text-[11px] font-medium px-2 py-1 rounded bg-white shadow-[0_1px_2px_rgba(15,23,42,0.07)] hover:bg-zinc-100 text-zinc-800 cursor-pointer transition-colors flex items-center gap-1 whitespace-nowrap shrink-0"
             >
               <span
-                className={`w-1.5 h-1.5 rounded-full ${
+                className={`w-1.5 h-1.5 rounded-full shrink-0 ${
                   soundEnabled ? 'bg-[#15803D]' : 'bg-zinc-400'
                 }`}
               />
@@ -313,7 +313,7 @@ export function TopHUD() {
       )}
 
       {/* BOTTOM-LEFT NAVIGATION LEGEND */}
-      <footer className="fixed bottom-4 left-4 z-20 pointer-events-none">
+      <footer className="hidden md:block fixed bottom-4 left-4 z-20 pointer-events-none">
         {legendVisible ? (
           <div className="pointer-events-auto bg-[#FAF9F5]/95 backdrop-blur ring-1 ring-zinc-900/10 shadow-[0_4px_12px_rgba(15,23,42,0.10)] rounded px-3 py-1.5 text-[11px] text-zinc-700 flex flex-wrap items-center gap-x-3 gap-y-1">
             <span>

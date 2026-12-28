@@ -1,0 +1,93 @@
+{
+  "desktop": {
+    "legendVisibleDesktop": true,
+    "legendCollapsed": true,
+    "legendRestored": true,
+    "nextUncalibratedVisible": true,
+    "row2": {
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "overflows": false
+    },
+    "baySwitchCount": 3,
+    "bayAsc1After": true,
+    "bayClosedByBackdrop": true,
+    "codexThreeDistinct": true,
+    "codexClosedByBackdrop": true,
+    "cleanModeOverlayCount": 0,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedUrls": []
+  },
+  "mobile": {
+    "scrubberVisible": true,
+    "footerVisibleMobile": false,
+    "floorBadgeAfterScrub": "3F",
+    "pillHeights": [
+      {
+        "text": "1F",
+        "h": 19
+      },
+      {
+        "text": "2F",
+        "h": 21
+      },
+      {
+        "text": "3F",
+        "h": 21
+      },
+      {
+        "text": "4F",
+        "h": 21
+      },
+      {
+        "text": "5F",
+        "h": 21
+      },
+      {
+        "text": "6F",
+        "h": 21
+      },
+      {
+        "text": "7F",
+        "h": 21
+      },
+      {
+        "text": "8F",
+        "h": 21
+      },
+      {
+        "text": "9F",
+        "h": 21
+      },
+      {
+        "text": "10F",
+        "h": 21
+      },
+      {
+        "text": "检索 ⌘K",
+        "h": 25
+      },
+      {
+        "text": "电影巡航",
+        "h": 25
+      },
+      {
+        "text": "10F 法典",
+        "h": 25
+      },
+      {
+        "text": "自由漫游",
+        "h": 25
+      },
+      {
+        "text": "音效 ON",
+        "h": 25
+      }
+    ],
+    "anyWrappedPill": false,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedUrls": []
+  }
+}

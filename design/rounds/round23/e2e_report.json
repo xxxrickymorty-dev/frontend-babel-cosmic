@@ -1,0 +1,66 @@
+{
+  "desktop": {
+    "nextUncalibratedVisible": true,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedUrls": []
+  },
+  "mobile": {
+    "viewport": "390x844",
+    "scrubberVisible": true,
+    "desktopRulerHidden": true,
+    "initialValue": "2.4",
+    "afterScrubValue": "21",
+    "floorBadgeAfterScrub": "3F",
+    "scrubberMoved": true,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedUrls": []
+  },
+  "bayModal": {
+    "bayPillText": "检索\n⌘K",
+    "roleDialog": true,
+    "ariaModal": "true",
+    "ariaLabelledBy": "spotlight-search-title",
+    "switchCount": 0,
+    "beforeStates": [],
+    "afterStates": [],
+    "calibrationChanged": false,
+    "ascTextBefore": "已飞升典籍 0/27",
+    "ascTextAfter": "0/27",
+    "closedByBackdrop": true
+  },
+  "codexModal": {
+    "roleDialog": true,
+    "ariaModal": "true",
+    "ariaLabelledBy": "master-codex-modal-title",
+    "cursorHasHeader": true,
+    "claudeHasHeader": true,
+    "agentsHasHeader": true,
+    "allThreeDistinct": true,
+    "hasExportJson": true,
+    "hasImportJson": true,
+    "closedByBackdrop": true
+  },
+  "spotlightAndBookDrawer": {
+    "openedViaCtrlK": true,
+    "spotlightOpen": true,
+    "dictionaryResultCount": 72,
+    "bookDrawerOpened": true,
+    "bookDrawerTitle": "Badge"
+  },
+  "forbiddenHits": [],
+  "legendDismiss": {
+    "initiallyVisible": true,
+    "collapsedToPill": true,
+    "restored": true
+  },
+  "hudOverflowCheck": {
+    "headerHeight": 78,
+    "row2": {
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "overflows": false
+    }
+  }
+}
