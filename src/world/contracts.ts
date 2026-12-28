@@ -32,8 +32,8 @@ export const SPIRAL_CONFIG = {
   floorHeight: 10.5, // Total vertical rise 199.5m (19 * 10.5)
   stairRadius: 4.8,
   stairWidth: 1.56,
-  ribbonRadius: 9.2,
-  bookcaseHeight: 3.8,
+  ribbonRadius: 6.55,
+  bookcaseHeight: 1.42,
   stepsPerFloor: 36, // 0.2917m rise per tread — true monumental stair ratio
   turnsPerFloor: 1.0,
   windowBehind: 1,

@@ -25,13 +25,13 @@ interface PresetPose {
 function buildFollowHeroPose(floorFloat: number): PresetPose {
   const stepPose = getStepSurfacePose(floorFloat * STEPS_PER_FLOOR);
   const a = stepPose.angleRad;
-  // Trailing 3.6m behind Pilgrim along the curved helix, slightly outside (r = 5.95m) in open gallery
-  const camA = a - 0.66;
-  const camR = 5.98;
-  const camY = stepPose.treadTopY + 1.85;
-  const lookA = a + 0.36;
-  const lookR = 5.15;
-  const lookY = stepPose.treadTopY + 1.55;
+  // Trailing 3.6m behind Pilgrim along the curved helix, cleanly inside r=6.19m low credenza for wide open sky panorama
+  const camA = a - 0.68;
+  const camR = 5.65;
+  const camY = stepPose.treadTopY + 2.02;
+  const lookA = a + 0.38;
+  const lookR = 5.35;
+  const lookY = stepPose.treadTopY + 1.72;
   return {
     progressFloors: floorFloat,
     floorIdx: Math.min(MAX_PROGRESS, Math.floor(floorFloat)),
@@ -66,6 +66,8 @@ function resolveCameraPreset(presetId: string | null): PresetPose | null {
       return buildFollowHeroPose(6.22);
     case '11f_hero':
       return buildFollowHeroPose(10.22);
+    case '12f_hero':
+      return buildFollowHeroPose(11.22);
     case '15f_hero':
       return buildFollowHeroPose(14.22);
     case '19f_hero':
@@ -492,20 +494,20 @@ export const PilgrimCameraRig: React.FC = () => {
         .lerp(sancLook, blend);
     } else {
       const distScale = orbit.distScale;
-      const baseAngle = p.angleRad - 0.66 * distScale + orbit.yaw;
-      const camR = 5.98 + (distScale - 1.0) * 1.4;
-      const camY = p.treadTopY + 1.85 + Math.sin(orbit.pitch) * 2.15;
+      const baseAngle = p.angleRad - 0.68 * distScale + orbit.yaw;
+      const camR = THREE.MathUtils.clamp(5.65 + (distScale - 1.0) * 0.85, 4.9, 6.02);
+      const camY = p.treadTopY + 2.02 + Math.sin(orbit.pitch) * 2.15;
 
-      const lookAngle = p.angleRad + 0.36;
+      const lookAngle = p.angleRad + 0.38;
       desiredCamPosRef.current.set(
         Math.cos(baseAngle) * camR,
         camY,
         Math.sin(baseAngle) * camR
       );
       desiredLookAtRef.current.set(
-        Math.cos(lookAngle) * 5.15,
-        p.treadTopY + 1.55,
-        Math.sin(lookAngle) * 5.15
+        Math.cos(lookAngle) * 5.35,
+        p.treadTopY + 1.72,
+        Math.sin(lookAngle) * 5.35
       );
     }
 

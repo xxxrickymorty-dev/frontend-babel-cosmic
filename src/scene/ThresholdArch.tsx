@@ -84,10 +84,11 @@ const PORTAL_VEIL_FRAG = /* glsl */ `
 `;
 
 function buildArchGeometries() {
-  // Clear inner width: 2.36m (-1.18..+1.18), clear height: 3.60m above tread top (0.14 -> 3.74)
-  const innerHalfW = 1.18;
+  // Clear inner width: 2.08m (-1.04..+1.04), clear height: 3.60m above tread top (0.14 -> 3.74)
+  // Outer edge sits at 4.8 + 1.28 = 6.08m (portal rib 6.21m), nesting cleanly beside r=6.55m credenza
+  const innerHalfW = 1.04;
   const springY = 2.56 + TREAD_TOP_OFF; // 2.70m
-  const outerHalfW = 1.54;
+  const outerHalfW = 1.28;
   const archThickness = 0.42;
 
   const shape = new THREE.Shape();
@@ -135,14 +136,14 @@ function buildArchGeometries() {
 
   // Outer sculpted portal rib for Act transition portals
   const portalOuterShape = new THREE.Shape();
-  portalOuterShape.moveTo(-outerHalfW - 0.24, -0.35);
-  portalOuterShape.lineTo(-outerHalfW - 0.04, -0.35);
-  portalOuterShape.lineTo(-outerHalfW - 0.04, springY + 0.06);
-  portalOuterShape.absarc(0, springY + 0.06, outerHalfW + 0.04, Math.PI, 0, true);
-  portalOuterShape.lineTo(outerHalfW + 0.04, -0.35);
-  portalOuterShape.lineTo(outerHalfW + 0.24, -0.35);
-  portalOuterShape.lineTo(outerHalfW + 0.24, springY + 0.06);
-  portalOuterShape.absarc(0, springY + 0.06, outerHalfW + 0.24, 0, Math.PI, false);
+  portalOuterShape.moveTo(-outerHalfW - 0.13, -0.35);
+  portalOuterShape.lineTo(-outerHalfW - 0.03, -0.35);
+  portalOuterShape.lineTo(-outerHalfW - 0.03, springY + 0.06);
+  portalOuterShape.absarc(0, springY + 0.06, outerHalfW + 0.03, Math.PI, 0, true);
+  portalOuterShape.lineTo(outerHalfW + 0.03, -0.35);
+  portalOuterShape.lineTo(outerHalfW + 0.13, -0.35);
+  portalOuterShape.lineTo(outerHalfW + 0.13, springY + 0.06);
+  portalOuterShape.absarc(0, springY + 0.06, outerHalfW + 0.13, 0, Math.PI, false);
   portalOuterShape.closePath();
 
   const portalOuterRibGeo = new THREE.ExtrudeGeometry(portalOuterShape, {

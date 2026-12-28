@@ -16,7 +16,7 @@ const FH = SPIRAL_CONFIG.floorHeight; // 10.5m
 const STEPS_PER_FLOOR = SPIRAL_CONFIG.stepsPerFloor; // 36
 const STAIR_R = SPIRAL_CONFIG.stairRadius; // 4.8m
 const STAIR_W = SPIRAL_CONFIG.stairWidth; // 1.56m
-const RIBBON_R = SPIRAL_CONFIG.ribbonRadius; // 9.2m
+const RIBBON_R = SPIRAL_CONFIG.ribbonRadius; // 6.55m (low intimate reading credenza)
 const TREAD_TOP_OFF = SPIRAL_CONFIG.treadTopOffset; // 0.14m
 const MAX_HELIX_FLOOR = SPIRAL_CONFIG.totalFloors - 2; // 18 (19F climbs 189.0m -> 199.5m)
 const WINDOW_SIZE = 4; // [cur-1 .. cur+2] O(1) sliding window
@@ -157,69 +157,66 @@ function buildFloorModuleAssets(): FloorModuleAssets {
   const stairURepeat = 24;
   const stoneKickURepeat = 36;
 
-  // Bookcase curved helical profiles
+  // Sleek 2-tier waist/chest-high reading credenza profiles (total height 1.42m, compact depth ~0.72m)
   const backWallProfile: Array<[number, number]> = [
-    [-0.08, 1.87],
-    [-0.05, 1.9],
-    [0.05, 1.9],
-    [0.08, 1.87],
-    [0.08, -1.87],
-    [0.05, -1.9],
-    [-0.05, -1.9],
-    [-0.08, -1.87],
+    [-0.06, 0.64],
+    [-0.04, 0.66],
+    [0.04, 0.66],
+    [0.06, 0.64],
+    [0.06, -0.64],
+    [0.04, -0.66],
+    [-0.04, -0.66],
+    [-0.06, -0.64],
   ];
   const toeProfile: Array<[number, number]> = [
-    [-0.44, 0.14],
-    [-0.42, 0.17],
-    [0.49, 0.17],
-    [0.52, 0.14],
-    [0.52, 0.0],
-    [-0.32, 0.0],
-    [-0.34, 0.11],
-    [-0.44, 0.12],
+    [-0.34, 0.10],
+    [-0.32, 0.12],
+    [0.34, 0.12],
+    [0.36, 0.10],
+    [0.36, 0.0],
+    [-0.24, 0.0],
+    [-0.26, 0.08],
+    [-0.34, 0.09],
   ];
   const stoneKickProfile: Array<[number, number]> = [
-    [-0.46, 0.16],
-    [0.48, 0.16],
-    [0.52, 0.12],
-    [0.52, -0.18],
-    [-0.46, -0.18],
-    [-0.46, 0.12],
+    [-0.36, 0.10],
+    [0.36, 0.10],
+    [0.38, 0.06],
+    [0.38, -0.14],
+    [-0.36, -0.14],
+    [-0.36, 0.06],
   ];
-  const shelfOffsets = [0.16, 1.22, 2.28, 3.34];
+  const shelfOffsets = [0.12, 0.72];
   const shelfProfile: Array<[number, number]> = [
-    [-0.485, 0.02],
-    [-0.468, 0.042],
-    [-0.44, 0.042],
-    [-0.425, 0.036],
-    [0.43, 0.036],
-    [0.45, 0.018],
-    [0.45, -0.018],
-    [0.43, -0.038],
-    [-0.34, -0.038],
-    [-0.355, -0.02],
-    [-0.445, -0.02],
-    [-0.465, -0.036],
-    [-0.485, -0.018],
+    [-0.36, 0.018],
+    [-0.345, 0.032],
+    [-0.32, 0.032],
+    [0.31, 0.032],
+    [0.33, 0.016],
+    [0.33, -0.016],
+    [0.31, -0.032],
+    [-0.28, -0.032],
+    [-0.30, -0.018],
+    [-0.345, -0.03],
+    [-0.36, -0.016],
   ];
   const corProfile: Array<[number, number]> = [
-    [-0.60, 0.11],
-    [-0.56, 0.16],
-    [0.52, 0.16],
-    [0.55, 0.11],
-    [0.55, 0.04],
-    [0.50, 0.0],
-    [-0.36, 0.0],
-    [-0.38, -0.03],
-    [-0.50, -0.03],
-    [-0.52, 0.05],
-    [-0.60, 0.07],
+    [-0.42, 0.08],
+    [-0.39, 0.12],
+    [0.36, 0.12],
+    [0.38, 0.08],
+    [0.38, 0.03],
+    [0.34, 0.0],
+    [-0.28, 0.0],
+    [-0.30, -0.02],
+    [-0.38, -0.02],
+    [-0.42, 0.04],
   ];
   const coveProfile: Array<[number, number]> = [
-    [-0.44, -0.02],
-    [-0.18, -0.02],
-    [-0.18, -0.028],
-    [-0.44, -0.028],
+    [-0.32, -0.018],
+    [-0.12, -0.018],
+    [-0.12, -0.026],
+    [-0.32, -0.026],
   ];
 
   // Stair structural spine & inner/outer stringers aligned flush under treads
@@ -242,23 +239,23 @@ function buildFloorModuleAssets(): FloorModuleAssets {
   ];
 
   const backWallGeo = buildSingleFloorProfileHelix(
-    RIBBON_R + 0.32,
-    1.9,
+    RIBBON_R + 0.24,
+    0.70,
     backWallProfile,
     segs,
     oakURepeat * 0.85,
-    3.2
+    2.4
   );
-  const toePlinth = buildSingleFloorProfileHelix(RIBBON_R, 0.0, toeProfile, segs, oakURepeat, 2.4);
+  const toePlinth = buildSingleFloorProfileHelix(RIBBON_R, 0.0, toeProfile, segs, oakURepeat, 2.0);
   const shelfGeos = shelfOffsets.map((yOff) =>
-    buildSingleFloorProfileHelix(RIBBON_R, yOff, shelfProfile, segs, oakURepeat, 2.4)
+    buildSingleFloorProfileHelix(RIBBON_R, yOff, shelfProfile, segs, oakURepeat, 2.0)
   );
-  const cornice = buildSingleFloorProfileHelix(RIBBON_R, 3.68, corProfile, segs, oakURepeat, 2.4);
+  const cornice = buildSingleFloorProfileHelix(RIBBON_R, 1.30, corProfile, segs, oakURepeat, 2.0);
   const oakTrimGeo = mergeGeometries([toePlinth, ...shelfGeos, cornice])!;
 
   const stoneKickGeo = buildSingleFloorProfileHelix(
-    RIBBON_R + 0.08,
-    -0.14,
+    RIBBON_R + 0.04,
+    -0.06,
     stoneKickProfile,
     segs,
     stoneKickURepeat,
@@ -266,7 +263,7 @@ function buildFloorModuleAssets(): FloorModuleAssets {
   );
 
   const coveGeo = mergeGeometries(
-    [1.22, 2.28, 3.34].map((yOff) =>
+    [0.72, 1.30].map((yOff) =>
       buildSingleFloorProfileHelix(RIBBON_R, yOff, coveProfile, 56, 12, 1.0)
     )
   )!;
@@ -306,12 +303,12 @@ function buildFloorModuleAssets(): FloorModuleAssets {
   );
   const handrailGeo = mergeGeometries([innerRail, outerRail])!;
 
-  // Monumental stone/oak landing pad bridging stairs (r = 5.45m) to bookcase (r = 8.78m) at theta = 0
+  // Compact stone/oak landing pad bridging stairs (r = 5.45m) flush to low credenza (r = 6.30m)
   const padShape = new THREE.Shape();
   padShape.moveTo(5.45, -0.22);
-  padShape.lineTo(8.84, -0.22);
-  padShape.lineTo(8.84, 0.115);
-  padShape.lineTo(8.81, 0.14);
+  padShape.lineTo(6.30, -0.22);
+  padShape.lineTo(6.30, 0.115);
+  padShape.lineTo(6.27, 0.14);
   padShape.lineTo(5.48, 0.14);
   padShape.lineTo(5.45, 0.115);
   padShape.closePath();
@@ -328,10 +325,10 @@ function buildFloorModuleAssets(): FloorModuleAssets {
 
   const corbShape = new THREE.Shape();
   corbShape.moveTo(5.45, -0.22);
-  corbShape.lineTo(8.82, -0.22);
-  corbShape.lineTo(8.82, -0.62);
-  corbShape.lineTo(7.15, -0.38);
-  corbShape.lineTo(5.45, -0.68);
+  corbShape.lineTo(6.30, -0.22);
+  corbShape.lineTo(6.30, -0.52);
+  corbShape.lineTo(5.88, -0.34);
+  corbShape.lineTo(5.45, -0.58);
   corbShape.closePath();
   const landingCorbelGeo = new THREE.ExtrudeGeometry(corbShape, {
     depth: 0.88,
@@ -384,20 +381,20 @@ function buildFloorModuleAssets(): FloorModuleAssets {
   ];
   const balusterGeo = new THREE.LatheGeometry(balPts, 14);
 
-  // Chamfered vertical oak divider
+  // Chamfered vertical oak divider (2-tier credenza height)
   const divShape = new THREE.Shape();
-  divShape.moveTo(-0.46, -1.92);
-  divShape.lineTo(0.42, -1.92);
-  divShape.lineTo(0.46, -1.78);
-  divShape.lineTo(0.46, 1.66);
-  divShape.lineTo(0.40, 1.74);
-  divShape.lineTo(-0.46, 1.74);
+  divShape.moveTo(-0.34, -0.64);
+  divShape.lineTo(0.30, -0.64);
+  divShape.lineTo(0.34, -0.56);
+  divShape.lineTo(0.34, 0.58);
+  divShape.lineTo(0.28, 0.64);
+  divShape.lineTo(-0.34, 0.64);
   divShape.closePath();
   const dividerGeo = new THREE.ExtrudeGeometry(divShape, {
-    depth: 0.064,
+    depth: 0.056,
     bevelEnabled: true,
-    bevelThickness: 0.008,
-    bevelSize: 0.008,
+    bevelThickness: 0.007,
+    bevelSize: 0.007,
     bevelSegments: 2,
   });
   dividerGeo.center();
@@ -407,39 +404,39 @@ function buildFloorModuleAssets(): FloorModuleAssets {
   }
   divUv.needsUpdate = true;
 
-  // Curved brushed-brass corbel shelf bracket
+  // Curved brushed-brass corbel shelf bracket (scaled for credenza depth)
   const brkShape = new THREE.Shape();
   brkShape.moveTo(0.0, 0.0);
-  brkShape.lineTo(0.19, 0.0);
-  brkShape.lineTo(0.19, -0.026);
-  brkShape.lineTo(0.155, -0.026);
-  brkShape.absarc(0.155, -0.155, 0.129, Math.PI * 0.5, Math.PI, false);
-  brkShape.lineTo(0.026, -0.19);
-  brkShape.lineTo(0.0, -0.19);
+  brkShape.lineTo(0.14, 0.0);
+  brkShape.lineTo(0.14, -0.02);
+  brkShape.lineTo(0.114, -0.02);
+  brkShape.absarc(0.114, -0.114, 0.094, Math.PI * 0.5, Math.PI, false);
+  brkShape.lineTo(0.02, -0.14);
+  brkShape.lineTo(0.0, -0.14);
   brkShape.closePath();
   const bracketGeo = new THREE.ExtrudeGeometry(brkShape, {
-    depth: 0.068,
+    depth: 0.056,
     curveSegments: 12,
     bevelEnabled: true,
-    bevelThickness: 0.005,
-    bevelSize: 0.005,
+    bevelThickness: 0.004,
+    bevelSize: 0.004,
     bevelSegments: 2,
   });
-  bracketGeo.translate(0, 0, -0.034);
+  bracketGeo.translate(0, 0, -0.028);
   bracketGeo.rotateY(-Math.PI / 2);
 
   // Outer brass pilaster strap bracket
   const strapShape = new THREE.Shape();
-  strapShape.moveTo(-0.024, -0.44);
-  strapShape.lineTo(0.024, -0.44);
-  strapShape.lineTo(0.024, 0.44);
-  strapShape.lineTo(-0.024, 0.44);
+  strapShape.moveTo(-0.02, -0.28);
+  strapShape.lineTo(0.02, -0.28);
+  strapShape.lineTo(0.02, 0.28);
+  strapShape.lineTo(-0.02, 0.28);
   strapShape.closePath();
   const outerStrapGeo = new THREE.ExtrudeGeometry(strapShape, {
-    depth: 0.052,
+    depth: 0.044,
     bevelEnabled: true,
-    bevelThickness: 0.005,
-    bevelSize: 0.005,
+    bevelThickness: 0.004,
+    bevelSize: 0.004,
     bevelSegments: 1,
   });
   outerStrapGeo.center();
@@ -462,10 +459,10 @@ function buildFloorModuleAssets(): FloorModuleAssets {
   });
   bookendGeo.translate(0, 0, -0.075);
 
-  // Rounded-spine hardcover museum book
+  // Rounded-spine hardcover museum book (proportioned for 2-tier credenza)
   const bkShape = new THREE.Shape();
-  const bhw = 0.043;
-  const bhd = 0.172;
+  const bhw = 0.038;
+  const bhd = 0.145;
   bkShape.moveTo(-bhw, -bhd);
   bkShape.lineTo(bhw, -bhd);
   bkShape.lineTo(bhw, bhd * 0.72);
@@ -473,25 +470,25 @@ function buildFloorModuleAssets(): FloorModuleAssets {
   bkShape.quadraticCurveTo(-bhw * 0.88, bhd, -bhw, bhd * 0.72);
   bkShape.closePath();
   const bookGeo = new THREE.ExtrudeGeometry(bkShape, {
-    depth: 0.48,
+    depth: 0.38,
     curveSegments: 3,
     bevelEnabled: true,
-    bevelThickness: 0.006,
-    bevelSize: 0.005,
+    bevelThickness: 0.005,
+    bevelSize: 0.004,
     bevelSegments: 1,
   });
   bookGeo.rotateX(-Math.PI / 2);
   bookGeo.center();
 
-  const bookPageGeo = new THREE.BoxGeometry(0.066, 0.436, 0.308);
-  bookPageGeo.translate(0, 0, 0.014);
+  const bookPageGeo = new THREE.BoxGeometry(0.056, 0.345, 0.255);
+  bookPageGeo.translate(0, 0, 0.012);
 
-  const bTop = new THREE.BoxGeometry(0.036, 0.006, 0.010);
-  bTop.translate(0, 0.148, -0.194);
-  const bMid = new THREE.BoxGeometry(0.038, 0.012, 0.010);
-  bMid.translate(0, 0.024, -0.195);
-  const bBot = new THREE.BoxGeometry(0.036, 0.006, 0.010);
-  bBot.translate(0, -0.138, -0.194);
+  const bTop = new THREE.BoxGeometry(0.030, 0.005, 0.009);
+  bTop.translate(0, 0.115, -0.164);
+  const bMid = new THREE.BoxGeometry(0.032, 0.010, 0.009);
+  bMid.translate(0, 0.018, -0.165);
+  const bBot = new THREE.BoxGeometry(0.030, 0.005, 0.009);
+  bBot.translate(0, -0.108, -0.164);
   const bookBandGeo = mergeGeometries([bTop, bMid, bBot]) ?? bTop;
 
   // Slightly larger hero interactive literary folio book
@@ -540,12 +537,12 @@ function buildFloorModuleAssets(): FloorModuleAssets {
     );
   }
 
-  // 32 vertical oak dividers + paired brass corbels + outer brass straps
-  const divCount = 32;
-  const divR = RIBBON_R + 0.02;
-  const brkR = RIBBON_R - 0.30;
-  const dividerHalfThick = 0.041;
-  const bracketShelfUndersides = [1.182, 2.242, 3.302];
+  // 26 vertical oak dividers + paired brass corbels + outer brass straps (scaled to r=6.55m)
+  const divCount = 26;
+  const divR = RIBBON_R + 0.01;
+  const brkR = RIBBON_R - 0.22;
+  const dividerHalfThick = 0.036;
+  const bracketShelfUndersides = [0.69, 1.27];
   const dividerMats: THREE.Matrix4[] = [];
   const bracketMats: THREE.Matrix4[] = [];
   const outerStrapMats: THREE.Matrix4[] = [];
@@ -558,7 +555,7 @@ function buildFloorModuleAssets(): FloorModuleAssets {
     const sinA = Math.sin(angle);
     const tanX = -sinA;
     const tanZ = cosA;
-    dividerMats.push(toMat(cosA * divR, baseY + 1.83, sinA * divR, -angle));
+    dividerMats.push(toMat(cosA * divR, baseY + 0.68, sinA * divR, -angle));
     for (const yUnder of bracketShelfUndersides) {
       bracketMats.push(
         toMat(
@@ -577,12 +574,11 @@ function buildFloorModuleAssets(): FloorModuleAssets {
         )
       );
     }
-    const strapR = RIBBON_R + 0.455;
-    outerStrapMats.push(toMat(cosA * strapR, baseY + 3.16, sinA * strapR, -angle));
+    const strapR = RIBBON_R + 0.34;
     outerStrapMats.push(toMat(cosA * strapR, baseY + 0.68, sinA * strapR, -angle));
   }
 
-  // Curated cloth/linen book spine palette (~700 books per floor)
+  // Curated cloth/linen book spine palette (2 rows per floor)
   const palette = [
     new THREE.Color('#F0EDE5'),
     new THREE.Color('#E3DAC8'),
@@ -594,27 +590,27 @@ function buildFloorModuleAssets(): FloorModuleAssets {
     new THREE.Color('#3C4B5C'),
     new THREE.Color('#9A6B52'),
   ];
-  const shelfTops = [0.198, 1.258, 2.318];
-  const baseBookHeight = 0.48;
-  const baseBookThick = 0.084;
-  const totalArcLen = Math.PI * 2 * (RIBBON_R - 0.14);
-  const avgBayArc = totalArcLen / divCount; // ~1.78m per bay
+  const shelfTops = [0.152, 0.752];
+  const baseBookHeight = 0.38;
+  const baseBookThick = 0.074;
+  const totalArcLen = Math.PI * 2 * (RIBBON_R - 0.10);
+  const avgBayArc = totalArcLen / divCount; // ~1.56m per bay
 
   const bookMats: THREE.Matrix4[] = [];
   const bookColors: THREE.Color[] = [];
   const bookBandMats: THREE.Matrix4[] = [];
   const bookendMats: THREE.Matrix4[] = [];
 
-  for (let row = 0; row < 3; row++) {
+  for (let row = 0; row < 2; row++) {
     const shelfTop = shelfTops[row];
     for (let bay = 0; bay < divCount; bay++) {
-      // Leave graceful open breathing space around the 4 interactive book angles on middle shelf
+      // Leave graceful open breathing space around the 4 interactive book angles on top shelf
       const bayT0 = bay / divCount;
       const bayT1 = (bay + 1) / divCount;
       const isReadingBreak = (bay + row * 2) % 3 === 1;
       const runCount = isReadingBreak ? 6 + ((bay + row) % 3) : 8 + ((bay * 5 + row * 7) % 6);
       const startFromRight = (bay + row) % 3 === 0;
-      let cursorOffset = 0.19;
+      let cursorOffset = 0.16;
 
       for (let k = 0; k < runCount; k++) {
         const tScale = 0.60 + (((bay * 17 + k * 13 + row * 11) % 9) * 0.072);
@@ -622,9 +618,9 @@ function buildFloorModuleAssets(): FloorModuleAssets {
         const hScale = 0.74 + (((bay * 19 + k * 23 + row * 5) % 10) * 0.052);
         const dScale = 0.85 + (((bay * 11 + k * 7 + row * 3) % 5) * 0.055);
         const prelimCenter = cursorOffset + actualThick * 0.5;
-        if (prelimCenter > avgBayArc - 0.21) break;
+        if (prelimCenter > avgBayArc - 0.18) break;
 
-        const isLastLean = k === runCount - 1 && (bay + row) % 3 === 1 && prelimCenter < avgBayArc - 0.34;
+        const isLastLean = k === runCount - 1 && (bay + row) % 3 === 1 && prelimCenter < avgBayArc - 0.30;
         const lean = isLastLean ? (startFromRight ? 0.11 : -0.11) : 0;
         const centerArc = prelimCenter + (isLastLean ? 0.032 : 0);
         const fracInBay = startFromRight ? 1 - centerArc / avgBayArc : centerArc / avgBayArc;
@@ -632,7 +628,7 @@ function buildFloorModuleAssets(): FloorModuleAssets {
         const angle = t * Math.PI * 2;
         const baseY = t * FH;
         const y = baseY + shelfTop + baseBookHeight * hScale * 0.5 - 0.004;
-        const r = RIBBON_R - 0.14 + (((bay + k) % 4) - 1.5) * 0.02;
+        const r = RIBBON_R - 0.10 + (((bay + k) % 4) - 1.5) * 0.018;
 
         const mat = toMat(
           Math.cos(angle) * r,
@@ -653,12 +649,12 @@ function buildFloorModuleAssets(): FloorModuleAssets {
       }
 
       const endCursor = cursorOffset + 0.02;
-      if (endCursor < avgBayArc - 0.18) {
+      if (endCursor < avgBayArc - 0.16) {
         const beFrac = startFromRight ? 1 - endCursor / avgBayArc : endCursor / avgBayArc;
         const beT = bayT0 + (bayT1 - bayT0) * beFrac;
         const beAngle = beT * Math.PI * 2;
         const beBaseY = beT * FH;
-        const beR = RIBBON_R - 0.14;
+        const beR = RIBBON_R - 0.10;
         bookendMats.push(
           toMat(
             Math.cos(beAngle) * beR,
@@ -778,7 +774,7 @@ const StaticFloorModule: React.FC<FloorSlotProps> = React.memo(
 
     return (
       <group ref={slotRef}>
-        {/* Curved Light-Oak 3-Tier Bookcase */}
+        {/* Curved Light-Oak 2-Tier Low Reading Credenza */}
         <mesh geometry={assets.backWallGeo} castShadow receiveShadow>
           <meshStandardMaterial
             map={pbr.oakAlbedo}
@@ -872,12 +868,12 @@ const StaticFloorModule: React.FC<FloorSlotProps> = React.memo(
             metalness={0.0}
           />
         </mesh>
-        <mesh position={[7.14, 0.142, 0.77]} receiveShadow>
-          <boxGeometry args={[3.34, 0.018, 0.036]} />
+        <mesh position={[5.875, 0.142, 0.77]} receiveShadow>
+          <boxGeometry args={[0.86, 0.018, 0.036]} />
           <meshStandardMaterial color="#B89652" roughness={0.38} metalness={0.82} />
         </mesh>
-        <mesh position={[7.14, 0.142, -0.77]} receiveShadow>
-          <boxGeometry args={[3.34, 0.018, 0.036]} />
+        <mesh position={[5.875, 0.142, -0.77]} receiveShadow>
+          <boxGeometry args={[0.86, 0.018, 0.036]} />
           <meshStandardMaterial color="#B89652" roughness={0.38} metalness={0.82} />
         </mesh>
 
@@ -979,8 +975,8 @@ const InteractiveLiteraryBook: React.FC<InteractiveBookProps> = ({
   const placement = useMemo(() => {
     const frac = BOOK_SLOT_FRACS[book.slotIndex % BOOK_SLOT_FRACS.length];
     const angle = getHelixAngleRad(frac);
-    const y = book.floorIndex * FH + frac * FH + 1.258 + 0.29;
-    const baseR = RIBBON_R - 0.34; // Pulled slightly proud so visitors notice & click easily
+    const y = book.floorIndex * FH + frac * FH + 0.752 + 0.23;
+    const baseR = RIBBON_R - 0.26; // Pulled slightly proud on top shelf so visitors notice & click easily
     return {
       angle,
       cosA: Math.cos(angle),
@@ -1047,12 +1043,12 @@ const InteractiveLiteraryBook: React.FC<InteractiveBookProps> = ({
         <meshStandardMaterial color="#F7F1E2" roughness={0.9} metalness={0.0} />
       </mesh>
       {/* Brushed-brass spine crest plate & soft amber pip */}
-      <mesh position={[0, 0.04, -0.228]}>
-        <boxGeometry args={[0.058, 0.14, 0.012]} />
+      <mesh position={[0, 0.03, -0.194]}>
+        <boxGeometry args={[0.050, 0.11, 0.011]} />
         <meshStandardMaterial color="#D4AF63" roughness={0.32} metalness={0.86} />
       </mesh>
-      <mesh position={[0, 0.285, -0.18]}>
-        <sphereGeometry args={[0.022, 10, 8]} />
+      <mesh position={[0, 0.225, -0.15]}>
+        <sphereGeometry args={[0.020, 10, 8]} />
         <meshStandardMaterial
           color="#FFD694"
           emissive="#FFAE4A"
@@ -1328,10 +1324,10 @@ export const ModularSpiralSpine: React.FC = () => {
             <cylinderGeometry args={[0.048, 0.062, 1.0, 20]} />
             <meshStandardMaterial color="#C6A96C" roughness={0.34} metalness={0.82} />
           </mesh>
-          {/* Grounded 1F Bookcase Travertine End-Pilaster */}
-          <group position={[RIBBON_R + 0.04, 0, 0]}>
-            <mesh position={[0.04, 1.9, 0]} castShadow receiveShadow>
-              <boxGeometry args={[1.24, 3.86, 0.34]} />
+          {/* Grounded 1F Credenza Travertine End-Pilaster */}
+          <group position={[RIBBON_R + 0.02, 0, 0]}>
+            <mesh position={[0.02, 0.72, 0]} castShadow receiveShadow>
+              <boxGeometry args={[0.92, 1.48, 0.30]} />
               <meshStandardMaterial
                 map={pbr.travertineAlbedo}
                 normalMap={pbr.travertineNormal}
@@ -1340,8 +1336,8 @@ export const ModularSpiralSpine: React.FC = () => {
                 roughness={1.0}
               />
             </mesh>
-            <mesh position={[0.04, -0.32, 0]} castShadow receiveShadow>
-              <boxGeometry args={[1.46, 0.64, 0.52]} />
+            <mesh position={[0.02, -0.18, 0]} castShadow receiveShadow>
+              <boxGeometry args={[1.08, 0.42, 0.44]} />
               <meshStandardMaterial
                 map={pbr.travertineAlbedo}
                 normalMap={pbr.travertineNormal}
