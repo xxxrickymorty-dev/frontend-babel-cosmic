@@ -1,0 +1,94 @@
+{
+  "url": "http://localhost:4173",
+  "desktop": {
+    "cleanModeOverlayCount": 0,
+    "climbChanged": true,
+    "camToggleFound": true,
+    "camToggleOk": true,
+    "camLabels": [
+      "跟随旅人",
+      "自由环视"
+    ],
+    "rulerJumps": {
+      "1F": {
+        "clicked": true,
+        "headerContainsFloor": true,
+        "headerText": "BABEL · 20F | 1F · 荷马深海 | 水墨蓝图 | 跟随旅人 | 自动攀登 | 音效 ON"
+      },
+      "5F": {
+        "clicked": true,
+        "headerContainsFloor": true,
+        "headerText": "BABEL · 20F | 5F · 江户浮世绘 | 浮世绘木版 | 跟随旅人 | 自动攀登 | 音效 ON"
+      },
+      "11F": {
+        "clicked": true,
+        "headerContainsFloor": true,
+        "headerText": "BABEL · 20F | 11F · 拉美魔幻云城 | 现代主义网点 | 跟随旅人 | 自动攀登 | 音效 ON"
+      },
+      "20F": {
+        "clicked": true,
+        "headerContainsFloor": true,
+        "headerText": "BABEL · 20F | 20F · 博尔赫斯无限巴别穹顶 | 纯白圣殿 | 跟随旅人 | 自动攀登 | 音效 ON"
+      }
+    },
+    "drawerOpenedByCanvasClick": true,
+    "drawerHitShot": "7f_closeup",
+    "drawerHitXY": [
+      1020,
+      370
+    ],
+    "drawerClosedByEsc": true,
+    "drawerClosedByBackdrop": true,
+    "debugPanelVisibleInDebug": true,
+    "forbiddenCurriculum": [],
+    "forbiddenPet": [],
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedUrls": []
+  },
+  "mobile": {
+    "scrubberVisible": true,
+    "scrubberChangedFloor": true,
+    "headerBefore": "BABEL · 20F | 1F · 荷马深海 | 跟随旅人 | 自动攀登 | 音效 ON",
+    "headerAfter": "BABEL · 20F | 11F · 拉美魔幻云城 | 跟随旅人 | 自动攀登 | 音效 ON",
+    "overlap": {
+      "headerOverflow": false,
+      "headerRect": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 105.5,
+        "top": 0,
+        "right": 390,
+        "bottom": 105.5,
+        "left": 0
+      },
+      "scrubberRect": {
+        "x": 340,
+        "y": 306,
+        "width": 40,
+        "height": 232,
+        "top": 306,
+        "right": 380,
+        "bottom": 538,
+        "left": 340
+      },
+      "footerRect": {
+        "x": 12,
+        "y": 762,
+        "width": 322,
+        "height": 70,
+        "top": 762,
+        "right": 334,
+        "bottom": 832,
+        "left": 12
+      },
+      "scrubberOverlapsHeader": false,
+      "scrubberOverlapsFooter": false
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedUrls": []
+  },
+  "passed": true
+}
