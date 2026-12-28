@@ -590,8 +590,8 @@ export const Floor02SophoclesTheater: React.FC = () => {
       geo: buildCleanRingSlabGeometry(13.2 + tier * 1.45, 14.8 + tier * 1.45, 0.92, 0.04, 0, Math.PI * 2, 56, 0.14),
     }));
     const mGeo = buildCleanRingSlabGeometry(8.2, 13.6, 0.52, 0.035, 0, Math.PI * 2, 56, 0.12);
-    // Exact span between 132 deg (2.30 rad) and 158 deg (2.76 rad) — zero cantilevered floating ends!
-    const corniceGeo = buildCleanRingSlabGeometry(15.35, 16.65, 0.44, 0.04, 2.26, 2.8, 28, 0.14);
+    // Exact flush span resting inside 132° (2.304 rad) & 158° (2.758 rad) Doric capitals — zero overhang!
+    const corniceGeo = buildCleanRingSlabGeometry(15.48, 16.52, 0.42, 0.04, 2.295, 2.765, 28, 0.14);
 
     // Terracotta krater/amphora urn
     const uPts = [

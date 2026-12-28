@@ -186,34 +186,34 @@ vec3 applyLiteraryStyle(vec3 linearIn, vec2 uv, int styleId) {
     vec2 rotPx = vec2(px.x * 0.7071 - px.y * 0.7071, px.x * 0.7071 + px.y * 0.7071) / scale;
     vec2 cell = fract(rotPx) - 0.5;
     float dotDist = length(cell);
-    float midMask = smoothstep(0.12, 0.38, lum) * (1.0 - smoothstep(0.68, 0.92, lum));
+    float midMask = smoothstep(0.12, 0.36, lum) * (1.0 - smoothstep(0.62, 0.86, lum));
     float dotRadius = 0.23 * (1.0 - lum);
     float dotMask = smoothstep(dotRadius + 0.05, dotRadius - 0.05, dotDist);
     crisp *= 1.0 - dotMask * midMask * 0.13;
-    vec3 outSrgb = mix(crisp, vec3(0.11, 0.11, 0.13), smoothstep(0.24, 0.52, edge) * 0.24);
+    vec3 outSrgb = mix(crisp, vec3(0.11, 0.11, 0.13), smoothstep(0.24, 0.50, edge) * 0.26);
     return litToLinear(outSrgb) + hdrExcess * 0.95;
   }
 
-  // Style 5: Cubist Prism (refined crystal-edge RGB dispersion + subtle faceted light-plane contrast)
+  // Style 5: Cubist Prism (refined crystal-edge RGB dispersion + crisp diagonal facet light planes)
   if (styleId == 5) {
     float edge = litSobelEdge(uv);
-    float prismAmt = 0.0014 * clamp(uPrismStrength, 0.5, 1.1);
-    vec2 disp = normalize(uv - vec2(0.5) + vec2(0.0001)) * prismAmt * (0.22 + edge * 1.45);
+    float prismAmt = 0.0016 * clamp(uPrismStrength, 0.45, 1.1);
+    vec2 disp = normalize(uv - vec2(0.5) + vec2(0.0001)) * prismAmt * (0.24 + edge * 1.5);
     float rCh = litToPerceptual(litSoftClamp(texture2D(inputBuffer, uv + disp).rgb)).r;
     float gCh = srgb.g;
     float bCh = litToPerceptual(litSoftClamp(texture2D(inputBuffer, uv - disp).rgb)).b;
     vec3 dispersed = vec3(rCh, gCh, bCh);
-    float facet = smoothstep(0.18, 0.52, edge) * (sin((uv.x * 1.6 - uv.y * 1.2) * 18.0) > 0.0 ? 0.05 : -0.04);
+    float facet = smoothstep(0.16, 0.48, edge) * (sin((uv.x * 1.65 - uv.y * 1.25) * 16.0) > 0.0 ? 0.07 : -0.05);
     vec3 contrasted = clamp(smoothstep(0.02, 0.98, dispersed) + facet, 0.0, 1.0);
-    vec3 outSrgb = mix(contrasted, vec3(0.93, 0.89, 0.82), smoothstep(0.34, 0.68, edge) * 0.13);
+    vec3 outSrgb = mix(contrasted, vec3(0.94, 0.90, 0.84), smoothstep(0.32, 0.66, edge) * 0.15);
     return litToLinear(outSrgb) + hdrExcess * 0.95;
   }
 
   // Style 6: Pure Sanctuary (luminous alabaster clarity + gentle cathedral highlight warmth)
   if (styleId == 6) {
-    vec3 alabaster = mix(srgb, vec3(0.985, 0.968, 0.935), smoothstep(0.54, 0.98, lum) * 0.16);
-    alabaster = litAdjustSat(alabaster, 0.96);
-    alabaster = clamp(alabaster * 1.015 + vec3(0.008, 0.007, 0.005), 0.0, 1.0);
+    vec3 alabaster = mix(srgb, vec3(0.99, 0.972, 0.935), smoothstep(0.50, 0.98, lum) * 0.18);
+    alabaster = litAdjustSat(alabaster, 0.97);
+    alabaster = clamp(alabaster * 1.02 + vec3(0.009, 0.008, 0.005), 0.0, 1.0);
     return litToLinear(alabaster) + hdrExcess;
   }
 

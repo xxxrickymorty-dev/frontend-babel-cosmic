@@ -11,88 +11,166 @@ import {
   createSolarCoronaMaterial,
   createSolarPhotosphereMaterial,
 } from '../CosmicShaders';
-import { BRUSHED_BRASS_HEX, CulledFloor, createSoftGlowTexture, getLunarHeight } from './shared';
+import {
+  BRUSHED_BRASS_HEX,
+  CulledFloor,
+  createGlareNodeTexture,
+  createMistBandTexture,
+  createSoftGlowTexture,
+  getLunarHeight,
+  isFloorNear,
+  useDispose,
+} from './shared';
 
-/** 13F · 圣埃克苏佩里 · 玫瑰 (Planet B-612 + 3 volcanoes + crimson Rose inside crystal bell jar) */
+/** 13F · 圣埃克苏佩里 · 玫瑰 (Planet B-612 + velvet layered rose in crystal cloche + baobab + smoke wisps + lamplighter asteroid) */
 export const Floor13LittlePrinceB612: React.FC = () => {
   const pbr = useMemo(() => getProceduralPBRSuite(), []);
   const obsModel = useEnhancedGLTF(FORMA_MODEL_PATHS.observatory);
   const obsClone = useMemo(() => obsModel.clone(true), [obsModel]);
+  const mistTex = useMemo(() => createMistBandTexture(), []);
+  const starTex = useMemo(() => createGlareNodeTexture(), []);
+  const lampGlowTex = useMemo(() => createSoftGlowTexture('#FFF4CC', '#FFA83E'), []);
   const ringsRef = useRef<THREE.Group>(null);
   const b612Ref = useRef<THREE.Group>(null);
   const companionRef = useRef<THREE.Group>(null);
 
+  const petalGeo = useMemo(() => {
+    const g = new THREE.SphereGeometry(0.18, 12, 10, 0, Math.PI * 0.92, 0.18, Math.PI * 0.65);
+    g.scale(0.95, 1.35, 0.55);
+    return g;
+  }, []);
+  const scarfGeo = useMemo(() => {
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.32, 3.06, 0.55),
+      new THREE.Vector3(-0.95, 3.22, 0.85),
+      new THREE.Vector3(-1.62, 2.98, 0.68),
+      new THREE.Vector3(-2.15, 2.66, 0.42),
+    ]);
+    return new THREE.TubeGeometry(curve, 18, 0.055, 6, false);
+  }, []);
+
+  useDispose([petalGeo, scarfGeo]);
+
   useFrame((state, delta) => {
-    if (Math.abs(12 - pilgrimTelemetry.progressFloors) > 0.85) return;
+    if (!isFloorNear(12, 0.85)) return;
     const dt = Math.min(delta, 0.05);
     const t = state.clock.elapsedTime;
-    if (ringsRef.current) ringsRef.current.rotation.y += dt * 0.05;
-    if (b612Ref.current) b612Ref.current.rotation.y = t * 0.08 + 0.4;
-    if (companionRef.current) companionRef.current.rotation.y = t * 0.14;
+    if (ringsRef.current) ringsRef.current.rotation.y += dt * 0.025;
+    if (b612Ref.current) b612Ref.current.rotation.y = Math.sin(t * 0.18) * 0.14 + 0.35;
+    if (companionRef.current) companionRef.current.position.y = Math.sin(t * 0.55) * 0.14;
   });
 
-  // Hero B-612 placed dead-center in open sky vista above credenza (2.64 rad + companion 2.18 rad)
+  // Hero B-612 dead-center in open sky vista above credenza (2.64 rad + lamplighter companion 2.26 rad)
   const b612A = 2.64;
   return (
     <CulledFloor floorIdx={12}>
       <group ref={ringsRef} position={[0, 4.6, 0]}>
         <mesh rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[15.5, 0.1, 12, 96]} />
-          <meshStandardMaterial color={BRUSHED_BRASS_HEX} normalMap={pbr.brassNormal} roughnessMap={pbr.brassRoughness} roughness={0.3} metalness={0.9} />
+          <torusGeometry args={[15.8, 0.022, 8, 96]} />
+          <meshBasicMaterial color="#F2D492" transparent opacity={0.42} />
         </mesh>
-        <mesh rotation={[0.38, 0.4, 0.18]}>
-          <torusGeometry args={[17.8, 0.065, 10, 96]} />
-          <meshStandardMaterial color={BRUSHED_BRASS_HEX} roughnessMap={pbr.brassRoughness} roughness={0.32} metalness={0.88} />
+        <mesh rotation={[0.28, 0.4, 0.14]}>
+          <torusGeometry args={[18.2, 0.016, 8, 96]} />
+          <meshBasicMaterial color="#D8C294" transparent opacity={0.3} />
         </mesh>
+        {[2.1, 2.48, 2.86, 3.35].map((sa, idx) => (
+          <sprite key={`st-${idx}`} position={[Math.cos(sa) * 15.8, Math.sin(idx * 1.4) * 1.2, Math.sin(sa) * 15.8]} scale={[0.9, 0.9, 1]}>
+            <spriteMaterial map={starTex} transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.72} />
+          </sprite>
+        ))}
       </group>
 
-      {/* Hero Asteroid B-612 with 3 tiny volcanoes & Rose inside gleaming crystal bell jar */}
+      {/* Hero Asteroid B-612 with 3 wispy volcanoes, baobab shoot, scarf & layered velvet Rose inside crystal cloche */}
       <group ref={b612Ref} position={[Math.cos(b612A) * 15.2, 4.35, Math.sin(b612A) * 15.2]} scale={0.96}>
         <mesh receiveShadow>
           <sphereGeometry args={[3.2, 36, 28]} />
           <meshStandardMaterial map={pbr.travertineAlbedo} normalMap={pbr.travertineNormal} color="#C9A878" roughness={0.94} />
         </mesh>
-        {/* 3 miniature conical volcanoes */}
+        <mesh geometry={scarfGeo}>
+          <meshStandardMaterial color="#F4C44E" emissive="#B87A18" emissiveIntensity={0.22} roughness={0.82} />
+        </mesh>
+        <group position={[1.4, 2.72, 0.65]} rotation={[0.22, 0, -0.35]}>
+          <mesh position={[0, 0.25, 0]}>
+            <cylinderGeometry args={[0.04, 0.08, 0.52, 8]} />
+            <meshStandardMaterial color="#6B543A" roughness={0.92} />
+          </mesh>
+          <mesh position={[0.1, 0.52, 0]} rotation={[0, 0, -0.6]}>
+            <sphereGeometry args={[0.13, 8, 6]} />
+            <meshStandardMaterial color="#4A8A48" roughness={0.82} />
+          </mesh>
+          <mesh position={[-0.08, 0.48, 0.06]} rotation={[0, 0, 0.65]}>
+            <sphereGeometry args={[0.11, 8, 6]} />
+            <meshStandardMaterial color="#589C50" roughness={0.82} />
+          </mesh>
+        </group>
         {[
           { pos: [-1.7, 2.4, 0.8] as [number, number, number], rot: [0.35, 0.1, 0.58] as [number, number, number], s: 0.72 },
           { pos: [1.5, 2.3, -1.1] as [number, number, number], rot: [-0.38, 0, -0.52] as [number, number, number], s: 0.65 },
           { pos: [0.9, 2.6, 1.4] as [number, number, number], rot: [0.46, 0, -0.32] as [number, number, number], s: 0.54 },
         ].map((v, i) => (
-          <mesh key={i} position={v.pos} rotation={v.rot}>
-            <coneGeometry args={[0.72 * v.s, 1.15 * v.s, 14]} />
-            <meshStandardMaterial color="#8A6C4C" roughness={0.92} />
-          </mesh>
+          <group key={i} position={v.pos} rotation={v.rot}>
+            <mesh>
+              <coneGeometry args={[0.72 * v.s, 1.15 * v.s, 14]} />
+              <meshStandardMaterial color="#8A6C4C" roughness={0.92} />
+            </mesh>
+            <sprite position={[0, 0.88 * v.s, 0]} scale={[1.35 * v.s, 0.85 * v.s, 1]}>
+              <spriteMaterial map={mistTex} color="#D8CFC4" transparent opacity={0.42} depthWrite={false} />
+            </sprite>
+          </group>
         ))}
-        {/* Sculpted Crimson Rose atop B-612 inside crystal bell jar */}
+
+        {/* Layered Velvet Crimson Rose inside crystal bell jar */}
         <group position={[0, 3.18, 0]}>
-          {/* Emerald stem & leaves */}
           <mesh position={[0, 0.56, 0]}>
             <cylinderGeometry args={[0.045, 0.055, 1.15, 8]} />
             <meshStandardMaterial color="#2D7844" roughness={0.78} />
           </mesh>
-          <mesh position={[0.24, 0.42, 0]} rotation={[0, 0, -0.7]}>
+          <mesh position={[0.24, 0.42, 0]} rotation={[0, 0, -0.7]} scale={[1.2, 0.42, 0.7]}>
             <sphereGeometry args={[0.18, 10, 8]} />
-            <meshStandardMaterial color="#348A4E" roughness={0.76} />
+            <meshStandardMaterial color="#348A4E" roughness={0.74} />
           </mesh>
-          <mesh position={[-0.22, 0.6, 0.08]} rotation={[0, 0.2, 0.75]}>
+          <mesh position={[-0.22, 0.6, 0.08]} rotation={[0, 0.2, 0.75]} scale={[1.2, 0.42, 0.7]}>
             <sphereGeometry args={[0.15, 10, 8]} />
-            <meshStandardMaterial color="#348A4E" roughness={0.76} />
+            <meshStandardMaterial color="#348A4E" roughness={0.74} />
           </mesh>
-          {/* Layered crimson velvet rose petals */}
-          <mesh position={[0, 1.18, 0]}>
-            <dodecahedronGeometry args={[0.28, 1]} />
-            <meshStandardMaterial color="#CC1E38" emissive="#8A0E24" emissiveIntensity={0.48} roughness={0.52} />
+          <mesh position={[0, 1.24, 0]}>
+            <coneGeometry args={[0.14, 0.34, 12]} />
+            <meshStandardMaterial color="#B81630" emissive="#780C20" emissiveIntensity={0.45} roughness={0.48} />
           </mesh>
-          {[0, 1, 2, 3, 4].map((p) => {
-            const pa = (p / 5) * Math.PI * 2;
+          {[0, 1, 2, 3].map((p) => {
+            const pa = (p / 4) * Math.PI * 2 + 0.3;
             return (
-              <mesh key={p} position={[Math.cos(pa) * 0.24, 1.18, Math.sin(pa) * 0.24]} rotation={[0.45, -pa, 0.25]}>
-                <sphereGeometry args={[0.22, 10, 8]} />
-                <meshStandardMaterial color="#E02844" emissive="#901228" emissiveIntensity={0.42} roughness={0.46} />
+              <mesh
+                key={`pi-${p}`}
+                geometry={petalGeo}
+                position={[Math.cos(pa) * 0.14, 1.18, Math.sin(pa) * 0.14]}
+                rotation={[0.35, -pa + Math.PI * 0.5, 0]}
+                scale={0.72}
+              >
+                <meshStandardMaterial color="#D41C3C" emissive="#881026" emissiveIntensity={0.4} roughness={0.48} side={THREE.DoubleSide} />
               </mesh>
             );
           })}
-          {/* Crystal glass bell jar dome */}
+          {[0, 1, 2, 3, 4, 5].map((p) => {
+            const pa = (p / 6) * Math.PI * 2;
+            return (
+              <mesh
+                key={`po-${p}`}
+                geometry={petalGeo}
+                position={[Math.cos(pa) * 0.24, 1.14, Math.sin(pa) * 0.24]}
+                rotation={[0.68, -pa + Math.PI * 0.5, 0]}
+                scale={0.96}
+              >
+                <meshStandardMaterial color="#E62C4A" emissive="#901228" emissiveIntensity={0.36} roughness={0.46} side={THREE.DoubleSide} />
+              </mesh>
+            );
+          })}
+          <sprite position={[0.14, 1.42, 0.12]} scale={[0.42, 0.42, 1]}>
+            <spriteMaterial map={starTex} transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.8} />
+          </sprite>
+          <sprite position={[-0.28, 1.0, 0.22]} scale={[0.28, 0.28, 1]}>
+            <spriteMaterial map={starTex} transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.62} />
+          </sprite>
           <mesh position={[0, 0.88, 0]}>
             <cylinderGeometry args={[0.88, 0.96, 1.75, 28, 1, true]} />
             <meshStandardMaterial color="#F2FAFF" transparent opacity={0.22} roughness={0.05} metalness={0.2} side={THREE.DoubleSide} depthWrite={false} />
@@ -109,21 +187,24 @@ export const Floor13LittlePrinceB612: React.FC = () => {
         </group>
       </group>
 
-      {/* Companion mini-asteroids (Lamplighter asteroid + Observatory terrace) */}
+      {/* Companion Lamplighter mini-asteroid pulled cleanly into left-center vista */}
       <group ref={companionRef}>
-        <group position={[Math.cos(2.05) * 14.2, 3.6, Math.sin(2.05) * 14.2]}>
+        <group position={[Math.cos(2.26) * 14.4, 5.1, Math.sin(2.26) * 14.4]}>
           <mesh>
-            <sphereGeometry args={[1.35, 20, 16]} />
+            <sphereGeometry args={[1.18, 20, 16]} />
             <meshStandardMaterial map={pbr.lunarAlbedo} color="#B8A99A" roughness={0.94} />
           </mesh>
-          <mesh position={[0, 1.85, 0]}>
-            <cylinderGeometry args={[0.045, 0.065, 1.3, 8]} />
+          <mesh position={[0, 1.65, 0]}>
+            <cylinderGeometry args={[0.042, 0.06, 1.25, 8]} />
             <meshStandardMaterial color="#2D2824" metalness={0.75} roughness={0.4} />
           </mesh>
-          <mesh position={[0, 2.6, 0]}>
-            <sphereGeometry args={[0.24, 12, 10]} />
-            <meshStandardMaterial color="#FFE29E" emissive="#FFB042" emissiveIntensity={1.6} />
+          <mesh position={[0, 2.38, 0]}>
+            <sphereGeometry args={[0.2, 12, 10]} />
+            <meshStandardMaterial color="#FFE29E" emissive="#FFB042" emissiveIntensity={1.65} />
           </mesh>
+          <sprite position={[0, 2.38, 0]} scale={[2.2, 2.2, 1]}>
+            <spriteMaterial map={lampGlowTex} transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.62} />
+          </sprite>
         </group>
       </group>
 
@@ -485,6 +566,7 @@ export const Floor15AsimovFoundation: React.FC = () => {
   const pbr = useMemo(() => getProceduralPBRSuite(), []);
   const solarMat = useMemo(() => createSolarPhotosphereMaterial(), []);
   const coronaMat = useMemo(() => createSolarCoronaMaterial(), []);
+  const nodeStarTex = useMemo(() => createGlareNodeTexture(), []);
   const sharedBrassMat = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
@@ -635,6 +717,26 @@ export const Floor15AsimovFoundation: React.FC = () => {
           <torusGeometry args={[2.75, 0.032, 10, 64]} />
           <primitive object={sharedBrassMat} attach="material" />
         </mesh>
+        <mesh rotation={[Math.PI * 0.22, -0.5, 0]}>
+          <torusGeometry args={[2.08, 0.016, 8, 64]} />
+          <meshBasicMaterial color="#FFE394" transparent opacity={0.48} />
+        </mesh>
+        {[-2.35, 2.35].map((px) => (
+          <mesh key={`cap-${px}`} position={[px, 0, 0]}>
+            <sphereGeometry args={[0.11, 10, 8]} />
+            <primitive object={sharedBrassMat} attach="material" />
+          </mesh>
+        ))}
+        {Array.from({ length: 14 }, (_, i) => {
+          const a = (i / 14) * Math.PI * 2;
+          const rr = 1.9 + (i % 3) * 0.42;
+          const yy = Math.sin(i * 1.9) * 1.15;
+          return (
+            <sprite key={`pn-${i}`} position={[Math.cos(a) * rr, yy, Math.sin(a) * rr]} scale={[0.48, 0.48, 1]}>
+              <spriteMaterial map={nodeStarTex} color="#FFE8A8" transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.86} />
+            </sprite>
+          );
+        })}
         <pointLight intensity={3.2} distance={14} color="#FFD280" />
       </group>
 
@@ -756,60 +858,77 @@ export const Floor16LiuCixinThreeBody: React.FC = () => {
         </mesh>
       </group>
 
-      {/* THREE SUNS (三日凌空): Soft radial additive astronomical glow sprites (zero hard bullseyes!) */}
+      {/* THREE SUNS (三日凌空): Soft feathered core sprites (zero stark flat disc edges!) */}
       <group position={[Math.cos(2.18) * 28, 8.2, Math.sin(2.18) * 28]}>
-        <sprite scale={[12.5, 12.5, 1]}>
-          <spriteMaterial map={amberGlow} transparent blending={THREE.AdditiveBlending} depthWrite={false} fog={false} />
+        <sprite scale={[14.0, 14.0, 1]}>
+          <spriteMaterial map={amberGlow} transparent blending={THREE.AdditiveBlending} depthWrite={false} fog={false} opacity={0.92} />
         </sprite>
-        <mesh>
-          <sphereGeometry args={[1.65, 28, 24]} />
-          <meshBasicMaterial color="#FFEAB8" fog={false} />
-        </mesh>
+        <sprite scale={[5.2, 5.2, 1]}>
+          <spriteMaterial map={amberGlow} color="#FFF8DE" transparent blending={THREE.AdditiveBlending} depthWrite={false} fog={false} />
+        </sprite>
       </group>
       <group position={[Math.cos(2.74) * 32, 10.6, Math.sin(2.74) * 32]}>
-        <sprite scale={[9.8, 9.8, 1]}>
-          <spriteMaterial map={cyanGlow} transparent blending={THREE.AdditiveBlending} depthWrite={false} fog={false} />
+        <sprite scale={[10.8, 10.8, 1]}>
+          <spriteMaterial map={cyanGlow} transparent blending={THREE.AdditiveBlending} depthWrite={false} fog={false} opacity={0.9} />
         </sprite>
-        <mesh>
-          <sphereGeometry args={[1.05, 24, 20]} />
-          <meshBasicMaterial color="#ECF8FF" fog={false} />
-        </mesh>
+        <sprite scale={[3.4, 3.4, 1]}>
+          <spriteMaterial map={cyanGlow} color="#F4FBFF" transparent blending={THREE.AdditiveBlending} depthWrite={false} fog={false} />
+        </sprite>
       </group>
       <group position={[Math.cos(3.04) * 30, 7.6, Math.sin(3.04) * 30]}>
-        <sprite scale={[11.2, 11.2, 1]}>
-          <spriteMaterial map={crimsonGlow} transparent blending={THREE.AdditiveBlending} depthWrite={false} fog={false} />
+        <sprite scale={[12.2, 12.2, 1]}>
+          <spriteMaterial map={crimsonGlow} transparent blending={THREE.AdditiveBlending} depthWrite={false} fog={false} opacity={0.88} />
         </sprite>
+        <sprite scale={[4.0, 4.0, 1]}>
+          <spriteMaterial map={crimsonGlow} color="#FFD6C8" transparent blending={THREE.AdditiveBlending} depthWrite={false} fog={false} />
+        </sprite>
+      </group>
+
+      {/* Chaotic hairline 3-body orbit arcs behind the Three Suns */}
+      <group position={[Math.cos(2.62) * 30, 8.6, Math.sin(2.62) * 30]} rotation={[0.45, -0.35, 0.22]}>
         <mesh>
-          <sphereGeometry args={[1.38, 24, 20]} />
-          <meshBasicMaterial color="#FF9E82" fog={false} />
+          <torusGeometry args={[8.4, 0.022, 6, 96]} />
+          <meshBasicMaterial color="#F2D492" transparent opacity={0.28} />
+        </mesh>
+        <mesh rotation={[0.72, 0.52, -0.3]}>
+          <torusGeometry args={[10.2, 0.018, 6, 96]} />
+          <meshBasicMaterial color="#8AC8FF" transparent opacity={0.22} />
         </mesh>
       </group>
 
-      {/* Hero Mirror-Silver Strong-Interaction "Droplet" Probe (水滴) + Electric Blue Wake */}
+      {/* Hero Mirror-Silver Strong-Interaction "Droplet" Probe (水滴) + Tapered Plasma Shock-Cone Wake */}
       <group ref={dropletRef} position={[Math.cos(2.40) * 10.6, 6.75, Math.sin(2.40) * 10.6]}>
         <mesh geometry={dropletGeo} scale={1.28}>
           <meshStandardMaterial color="#F2F8FF" emissive="#9EC4F0" emissiveIntensity={0.28} metalness={0.96} roughness={0.04} envMapIntensity={3.4} />
         </mesh>
-        <mesh position={[0, 0, 2.05]}>
-          <torusGeometry args={[0.45, 0.042, 10, 32]} />
-          <meshBasicMaterial color="#66CFFF" transparent opacity={0.82} blending={THREE.AdditiveBlending} />
+        <mesh position={[0, 0, 2.7]} rotation={[-Math.PI * 0.5, 0, 0]}>
+          <coneGeometry args={[0.92, 3.2, 24, 1, true]} />
+          <meshBasicMaterial color="#58C4FF" transparent opacity={0.24} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} depthWrite={false} />
         </mesh>
-        <mesh position={[0, 0, 2.85]}>
-          <torusGeometry args={[0.78, 0.028, 8, 32]} />
-          <meshBasicMaterial color="#4AA8FF" transparent opacity={0.48} blending={THREE.AdditiveBlending} />
+        <mesh position={[0, 0, 2.0]}>
+          <torusGeometry args={[0.42, 0.036, 10, 32]} />
+          <meshBasicMaterial color="#7AD8FF" transparent opacity={0.82} blending={THREE.AdditiveBlending} />
+        </mesh>
+        <mesh position={[0, 0, 2.75]}>
+          <torusGeometry args={[0.72, 0.024, 8, 32]} />
+          <meshBasicMaterial color="#4AA8FF" transparent opacity={0.5} blending={THREE.AdditiveBlending} />
+        </mesh>
+        <mesh position={[0, 0, 3.55]}>
+          <torusGeometry args={[1.05, 0.016, 8, 32]} />
+          <meshBasicMaterial color="#388CFF" transparent opacity={0.26} blending={THREE.AdditiveBlending} />
         </mesh>
         <pointLight position={[0, 0, 1.9]} intensity={3.8} distance={16} color="#7AD4FF" />
       </group>
 
-      {/* Sophon Cosmic Unfolding Lattice (智子展开) */}
-      <group ref={sophonRef} position={[0, 4.2, 0]}>
+      {/* Sophon Cosmic Unfolding Lattice (智子展开) — tilted cleanly clear of left amber sun! */}
+      <group ref={sophonRef} position={[0, 2.4, 0]}>
         <mesh rotation={[0.32, 0.25, 0.14]}>
           <icosahedronGeometry args={[19.5, 1]} />
-          <meshBasicMaterial color="#7BC4FF" wireframe transparent opacity={0.14} />
+          <meshBasicMaterial color="#7BC4FF" wireframe transparent opacity={0.12} />
         </mesh>
-        <mesh rotation={[Math.PI * 0.44, 0, 0.22]}>
-          <torusGeometry args={[16.8, 0.04, 8, 96]} />
-          <meshBasicMaterial color="#D8BA74" transparent opacity={0.5} />
+        <mesh rotation={[Math.PI * 0.44, 0.28, -0.26]}>
+          <torusGeometry args={[17.2, 0.028, 8, 96]} />
+          <meshBasicMaterial color="#D8BA74" transparent opacity={0.38} />
         </mesh>
       </group>
     </CulledFloor>

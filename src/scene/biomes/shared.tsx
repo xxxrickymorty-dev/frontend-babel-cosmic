@@ -1479,13 +1479,15 @@ export function buildAnimatedWaterfallMaterial(tintHex = '#F7FCFF'): THREE.Shade
                    mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
       }
       void main() {
-        float sideFade = smoothstep(0.0, 0.24, vUv.x) * (1.0 - smoothstep(0.76, 1.0, vUv.x));
-        float endFade = smoothstep(0.0, 0.16, vUv.y) * (1.0 - smoothstep(0.88, 1.0, vUv.y));
         float s1 = vnoise(vec2(vUv.x * 11.0, vUv.y * 5.0 + uTime * 1.45));
         float s2 = vnoise(vec2(vUv.x * 23.0 + 3.1, vUv.y * 9.0 + uTime * 2.3));
-        float ribbons = smoothstep(0.28, 0.85, s1 * 0.65 + s2 * 0.45);
-        float core = mix(0.28, 0.95, ribbons);
-        float alpha = core * sideFade * endFade * 0.82;
+        // Noise-modulated wide side & vertical fades eliminate hard rectangular sheet edges
+        float xWarp = vUv.x + (s1 - 0.5) * 0.16;
+        float sideFade = smoothstep(0.06, 0.38, xWarp) * (1.0 - smoothstep(0.62, 0.94, xWarp));
+        float endFade = smoothstep(0.0, 0.22, vUv.y) * (1.0 - smoothstep(0.76, 1.0, vUv.y));
+        float ribbons = smoothstep(0.3, 0.86, s1 * 0.62 + s2 * 0.42);
+        float core = mix(0.24, 0.92, ribbons);
+        float alpha = core * sideFade * endFade * 0.78;
         gl_FragColor = vec4(uColor, alpha);
       }
     `,

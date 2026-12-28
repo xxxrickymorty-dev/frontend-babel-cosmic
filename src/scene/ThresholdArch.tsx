@@ -487,7 +487,7 @@ export const ThresholdArches: React.FC = () => {
         const fromStyle = ART_STYLE_INDEX[prevFloor.artStyle];
         const toStyle = ART_STYLE_INDEX[nextFloor.artStyle];
         pilgrimTelemetry.triggerStyleWave(fromStyle, toStyle, 0.5, 0.5);
-        acoustics.playArchChime();
+        acoustics.playArchChime(nextFloor.actIndex);
       }
     }
   });

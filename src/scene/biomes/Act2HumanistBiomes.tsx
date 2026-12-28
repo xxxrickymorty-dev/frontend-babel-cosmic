@@ -125,6 +125,7 @@ export const Floor05BashoUkiyoe: React.FC = () => {
   const flameTex = useMemo(() => createLanternFlameTexture(), []);
   const foamTex = useMemo(() => createSeaFoamRingTexture(), []);
   const cloudBandMat = useMemo(() => buildFeatheredMistBandMaterial('#F4ECE0', 0.48), []);
+  const waveCrestMistMat = useMemo(() => buildFeatheredMistBandMaterial('#2B5580', 0.34), []);
 
   const sakuraRef = useRef<THREE.InstancedMesh>(null);
   const riverLanternsRef = useRef<THREE.Group>(null);
@@ -171,7 +172,7 @@ export const Floor05BashoUkiyoe: React.FC = () => {
     };
   }, []);
 
-  useDispose([waveMat, cloudBandMat, fujiSlopeGeo, fujiCapGeo, kasagiGeo, petalGeo]);
+  useDispose([waveMat, cloudBandMat, waveCrestMistMat, fujiSlopeGeo, fujiCapGeo, kasagiGeo, petalGeo]);
 
   const petalSeeds = useMemo(
     () =>
@@ -192,6 +193,7 @@ export const Floor05BashoUkiyoe: React.FC = () => {
     const dt = Math.min(delta, 0.05);
     waveMat.uniforms.uTime.value = t;
     cloudBandMat.uniforms.uTime.value = t * 0.65;
+    waveCrestMistMat.uniforms.uTime.value = t * 0.45;
 
     if (sakuraRef.current) {
       for (let i = 0; i < petalCount; i++) {
@@ -222,13 +224,17 @@ export const Floor05BashoUkiyoe: React.FC = () => {
 
   return (
     <CulledFloor floorIdx={4}>
-      {/* Soft low staggered Hokusai wave bands clear of 3.55 rad right stair */}
-      {[19.5, 29.0, 39.5].map((r, idx) => (
-        <mesh key={`wave-${idx}`} position={[0, -3.2 + idx * 0.34, 0]}>
-          <cylinderGeometry args={[r, r + 1.0, 2.2 + idx * 0.6, 56, 1, true]} />
+      {/* Low wave bands + feathered blue sea-mist crest veil (zero straight edge under right stair) */}
+      {[21.5, 31.0, 41.0].map((r, idx) => (
+        <mesh key={`wave-${idx}`} position={[0, -3.75 + idx * 0.25, 0]}>
+          <cylinderGeometry args={[r, r + 1.0, 1.9 + idx * 0.5, 56, 1, true]} />
           <primitive object={waveMat} attach="material" />
         </mesh>
       ))}
+      <mesh position={[0, -2.05, 0]}>
+        <cylinderGeometry args={[24.0, 24.0, 3.8, 48, 1, true]} />
+        <primitive object={waveCrestMistMat} attach="material" />
+      </mesh>
       <mesh position={[0, -2.5, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[8.5, 84, 64]} />
         <meshStandardMaterial color="#183656" roughness={0.94} metalness={0.0} />
@@ -1029,19 +1035,29 @@ export const Floor07ProustGarden: React.FC = () => {
             <cylinderGeometry args={[0.075, 0.085, 3.6, 8]} />
             <meshStandardMaterial color="#364C40" roughness={0.62} metalness={0.52} />
           </mesh>
-          {/* Draped green climbing foliage & soft clustered rose/wisteria garlands (zero hard cones!) */}
-          {[0.45, 1.05, 1.57, 2.09, 2.69].map((ga, gi) => (
+          {/* Airy feathered alpha-blended climbing rose & pastel wisteria sprigs (zero grape-blob spheres!) */}
+          {[0.42, 0.98, 1.57, 2.16, 2.72].map((ga, gi) => (
             <group key={gi} position={[Math.cos(ga) * 2.1, 3.6 + Math.sin(ga) * 2.1, 0]}>
-              <mesh geometry={garlandTuftGeo} scale={[0.92, 0.76, 0.74]}>
-                <meshStandardMaterial color="#3D6841" roughness={0.9} />
+              <mesh geometry={garlandTuftGeo} scale={[0.72, 0.54, 0.54]}>
+                <meshStandardMaterial color="#426D45" roughness={0.9} />
               </mesh>
-              <mesh geometry={roseClusterGeo} position={[0, -0.06, 0.26]} scale={[0.85, 0.8, 0.72]}>
-                <meshStandardMaterial color={gi % 2 === 0 ? '#DF8EA8' : '#F6DAE2'} roughness={0.82} />
-              </mesh>
-              {/* Soft organic draped wisteria blossom cluster */}
-              <mesh geometry={roseClusterGeo} position={[0.08 * (gi - 2), -0.42, 0.16]} scale={[0.42, 0.85, 0.42]}>
-                <meshStandardMaterial color={gi % 2 === 0 ? '#9F80BB' : '#BA9DD0'} roughness={0.86} />
-              </mesh>
+              {[-0.22, 0, 0.22].map((ox, oi) => (
+                <mesh
+                  key={oi}
+                  position={[ox, -0.18 - oi * 0.14, 0.24]}
+                  rotation={[0.12 * oi, (oi - 1) * 0.36, 0.18 * (gi - 2)]}
+                >
+                  <planeGeometry args={[0.52, 0.62]} />
+                  <meshBasicMaterial
+                    map={petalTex}
+                    color={oi === 1 ? '#F7DAE4' : gi % 2 === 0 ? '#CEB7E4' : '#E8B6C8'}
+                    transparent
+                    opacity={0.78}
+                    side={THREE.DoubleSide}
+                    depthWrite={false}
+                  />
+                </mesh>
+              ))}
             </group>
           ))}
         </group>
