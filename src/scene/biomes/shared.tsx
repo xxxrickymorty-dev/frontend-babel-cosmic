@@ -1021,3 +1021,521 @@ export function createSoftGlowTexture(innerHex: string, midHex: string): THREE.C
   return tex;
 }
 
+/** Shared disposable interface for safe unmount cleanup across all biome files */
+export type DisposableResource = { dispose: () => void };
+
+/** Disposes locally created geometries, materials, and textures on unmount */
+export function useDispose(
+  resources: ReadonlyArray<DisposableResource | null | undefined>
+): void {
+  const ref = useRef<ReadonlyArray<DisposableResource | null | undefined>>(resources);
+  ref.current = resources;
+  useEffect(() => {
+    return () => {
+      for (const r of ref.current) {
+        if (r && typeof r.dispose === 'function') r.dispose();
+      }
+    };
+  }, []);
+}
+
+/**
+ * Consistent `useFrame` floor-proximity guard aligned with `<CulledFloor maxDist={0.72}>`.
+ * Prevents invisible off-floor animations from wasting CPU/GPU work.
+ */
+export function isFloorNear(floorIdx: number, pad = 0.85): boolean {
+  return Math.abs(floorIdx - pilgrimTelemetry.progressFloors) <= pad;
+}
+
+let cachedWaterRippleNormal: THREE.CanvasTexture | null = null;
+/** Tileable procedural water-ripple normal map for 1F seabed, 5F wave troughs, 7F pond, 8F/12F/18F seas */
+export function createWaterRippleNormalTexture(): THREE.CanvasTexture {
+  if (cachedWaterRippleNormal) return cachedWaterRippleNormal;
+  const s = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = s;
+  canvas.height = s;
+  const ctx = canvas.getContext('2d')!;
+  const img = ctx.createImageData(s, s);
+  const d = img.data;
+
+  const hAt = (u: number, v: number) => {
+    const a = u * Math.PI * 2;
+    const b = v * Math.PI * 2;
+    return (
+      Math.sin(a * 3 + Math.cos(b * 2) * 0.9) * 0.34 +
+      Math.cos(b * 4 - Math.sin(a * 3) * 0.8) * 0.28 +
+      Math.sin((a + b) * 5) * 0.16 +
+      Math.cos((a * 2 - b * 5) * 1.0) * 0.12
+    );
+  };
+
+  const eps = 1 / s;
+  for (let y = 0; y < s; y++) {
+    for (let x = 0; x < s; x++) {
+      const u = x / s;
+      const v = y / s;
+      const hx = (hAt(u + eps, v) - hAt(u - eps, v)) * 2.1;
+      const hy = (hAt(u, v + eps) - hAt(u, v - eps)) * 2.1;
+      const len = Math.hypot(hx, hy, 1);
+      const i = (y * s + x) * 4;
+      d[i] = Math.round(((-hx / len) * 0.5 + 0.5) * 255);
+      d[i + 1] = Math.round(((-hy / len) * 0.5 + 0.5) * 255);
+      d[i + 2] = Math.round(((1 / len) * 0.5 + 0.5) * 255);
+      d[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(4, 4);
+  tex.needsUpdate = true;
+  cachedWaterRippleNormal = tex;
+  return tex;
+}
+
+let cachedSeaFoamRing: THREE.CanvasTexture | null = null;
+/** Soft radial organic sea-foam lace alpha texture for surf halos (5F/7F/8F/12F/18F) */
+export function createSeaFoamRingTexture(): THREE.CanvasTexture {
+  if (cachedSeaFoamRing) return cachedSeaFoamRing;
+  const s = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = s;
+  canvas.height = s;
+  const ctx = canvas.getContext('2d')!;
+  const half = s * 0.5;
+  ctx.clearRect(0, 0, s, s);
+
+  const img = ctx.createImageData(s, s);
+  const d = img.data;
+  for (let y = 0; y < s; y++) {
+    for (let x = 0; x < s; x++) {
+      const dx = (x - half) / half;
+      const dy = (y - half) / half;
+      const r = Math.hypot(dx, dy);
+      const a = Math.atan2(dy, dx);
+      const wobble =
+        Math.sin(a * 7) * 0.045 +
+        Math.cos(a * 13 + 0.8) * 0.03 +
+        Math.sin(a * 21 - 0.5) * 0.018;
+      const ringEnv = Math.exp(-Math.pow((r - (0.64 + wobble)) / 0.16, 2));
+      const lace =
+        0.55 +
+        0.45 * Math.sin(r * 28 + Math.sin(a * 9) * 2.2) * Math.cos(a * 11 + r * 14);
+      const innerFade = smoothstep(0.32, 0.5, r);
+      const outerFade = 1 - smoothstep(0.84, 0.99, r);
+      const alpha = Math.max(0, Math.min(1, ringEnv * lace * innerFade * outerFade));
+      const i = (y * s + x) * 4;
+      d[i] = 240;
+      d[i + 1] = 247;
+      d[i + 2] = 252;
+      d[i + 3] = Math.round(alpha * 230);
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  cachedSeaFoamRing = tex;
+  return tex;
+}
+
+let cachedMistBand: THREE.CanvasTexture | null = null;
+/** Soft feathered puff/mist alpha texture (zero hard edges) for 3F/8F/9F/10F/17F fog & steam */
+export function createMistBandTexture(): THREE.CanvasTexture {
+  if (cachedMistBand) return cachedMistBand;
+  const w = 512;
+  const h = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+  ctx.clearRect(0, 0, w, h);
+
+  const puffs = [
+    { x: 0.18, y: 0.56, rx: 0.24, ry: 0.34, a: 0.38 },
+    { x: 0.36, y: 0.48, rx: 0.28, ry: 0.38, a: 0.46 },
+    { x: 0.56, y: 0.54, rx: 0.3, ry: 0.4, a: 0.48 },
+    { x: 0.76, y: 0.5, rx: 0.26, ry: 0.34, a: 0.4 },
+    { x: 0.48, y: 0.62, rx: 0.42, ry: 0.3, a: 0.36 },
+  ];
+  for (const p of puffs) {
+    ctx.save();
+    ctx.translate(p.x * w, p.y * h);
+    ctx.scale(p.rx * w, p.ry * h);
+    const g = ctx.createRadialGradient(0, 0, 0.05, 0, 0, 1);
+    g.addColorStop(0, `rgba(255,255,255,${p.a})`);
+    g.addColorStop(0.55, `rgba(255,255,255,${p.a * 0.45})`);
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, 1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  cachedMistBand = tex;
+  return tex;
+}
+
+let cachedLanternFlame: THREE.CanvasTexture | null = null;
+/** Warm teardrop flame & halo sprite texture for braziers, candles, Toro & Globe chandeliers */
+export function createLanternFlameTexture(): THREE.CanvasTexture {
+  if (cachedLanternFlame) return cachedLanternFlame;
+  const s = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = s;
+  canvas.height = s;
+  const ctx = canvas.getContext('2d')!;
+  const c = s * 0.5;
+  ctx.clearRect(0, 0, s, s);
+
+  const halo = ctx.createRadialGradient(c, c + 6, 2, c, c + 6, 58);
+  halo.addColorStop(0, 'rgba(255, 232, 165, 0.92)');
+  halo.addColorStop(0.32, 'rgba(255, 164, 58, 0.48)');
+  halo.addColorStop(0.7, 'rgba(255, 118, 28, 0.14)');
+  halo.addColorStop(1, 'rgba(255, 100, 10, 0)');
+  ctx.fillStyle = halo;
+  ctx.fillRect(0, 0, s, s);
+
+  ctx.beginPath();
+  ctx.moveTo(c, 18);
+  ctx.bezierCurveTo(c + 24, 52, c + 22, 88, c, 94);
+  ctx.bezierCurveTo(c - 22, 88, c - 24, 52, c, 18);
+  ctx.closePath();
+  const fg = ctx.createLinearGradient(0, 20, 0, 94);
+  fg.addColorStop(0, 'rgba(255, 250, 224, 0.95)');
+  fg.addColorStop(0.55, 'rgba(255, 204, 96, 0.95)');
+  fg.addColorStop(1, 'rgba(255, 128, 34, 0.72)');
+  ctx.fillStyle = fg;
+  ctx.fill();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  cachedLanternFlame = tex;
+  return tex;
+}
+
+let cachedPetalAlpha: THREE.CanvasTexture | null = null;
+/** Delicate notched sakura/rose petal silhouette texture (5F sakura, 7F roses, 13F petals) */
+export function createPetalAlphaTexture(): THREE.CanvasTexture {
+  if (cachedPetalAlpha) return cachedPetalAlpha;
+  const s = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = s;
+  canvas.height = s;
+  const ctx = canvas.getContext('2d')!;
+  const c = s * 0.5;
+  ctx.clearRect(0, 0, s, s);
+
+  ctx.beginPath();
+  ctx.moveTo(c, 114);
+  ctx.bezierCurveTo(22, 88, 12, 38, 42, 16);
+  ctx.quadraticCurveTo(56, 8, c, 28);
+  ctx.quadraticCurveTo(72, 8, 86, 16);
+  ctx.bezierCurveTo(116, 38, 106, 88, c, 114);
+  ctx.closePath();
+  const g = ctx.createLinearGradient(0, 12, 0, 114);
+  g.addColorStop(0, 'rgba(255, 245, 248, 1)');
+  g.addColorStop(0.65, 'rgba(255, 214, 226, 0.96)');
+  g.addColorStop(1, 'rgba(242, 162, 186, 0.85)');
+  ctx.fillStyle = g;
+  ctx.fill();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  cachedPetalAlpha = tex;
+  return tex;
+}
+
+let cachedGlareNode: THREE.CanvasTexture | null = null;
+/** Crisp delicate 4-point glare star node texture for 4F Paradiso, 15F Radiant, 16F Sophon, 19F Cosmic */
+export function createGlareNodeTexture(): THREE.CanvasTexture {
+  if (cachedGlareNode) return cachedGlareNode;
+  const s = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = s;
+  canvas.height = s;
+  const ctx = canvas.getContext('2d')!;
+  const c = s * 0.5;
+  ctx.clearRect(0, 0, s, s);
+
+  const core = ctx.createRadialGradient(c, c, 0, c, c, 34);
+  core.addColorStop(0, 'rgba(255,255,255,1)');
+  core.addColorStop(0.3, 'rgba(255,244,210,0.68)');
+  core.addColorStop(1, 'rgba(255,220,160,0)');
+  ctx.fillStyle = core;
+  ctx.fillRect(0, 0, s, s);
+
+  for (const ang of [0, Math.PI * 0.5]) {
+    ctx.save();
+    ctx.translate(c, c);
+    ctx.rotate(ang);
+    const sg = ctx.createLinearGradient(-56, 0, 56, 0);
+    sg.addColorStop(0, 'rgba(255,255,255,0)');
+    sg.addColorStop(0.5, 'rgba(255,252,235,0.9)');
+    sg.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = sg;
+    ctx.fillRect(-56, -2.5, 112, 5);
+    ctx.restore();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  cachedGlareNode = tex;
+  return tex;
+}
+
+let cachedTudorPlaster: THREE.CanvasTexture | null = null;
+/** Warm aged limewash stucco/plaster texture with subtle trowel marks for 6F Globe & 3F/5F architecture */
+export function createTudorTimberPlasterTexture(): THREE.CanvasTexture {
+  if (cachedTudorPlaster) return cachedTudorPlaster;
+  const s = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = s;
+  canvas.height = s;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#E6D6BC';
+  ctx.fillRect(0, 0, s, s);
+  for (let i = 0; i < 650; i++) {
+    const x = (Math.sin(i * 12.9898) * 43758.5453) % 1;
+    const y = (Math.sin(i * 78.233) * 43758.5453) % 1;
+    const px = Math.abs(x) * s;
+    const py = Math.abs(y) * s;
+    const r = 6 + (i % 14);
+    ctx.fillStyle = i % 3 === 0 ? 'rgba(165, 140, 108, 0.08)' : 'rgba(255, 248, 234, 0.09)';
+    ctx.beginPath();
+    ctx.ellipse(px, py, r * 1.6, r * 0.7, (i % 7) * 0.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const damp = ctx.createLinearGradient(0, s * 0.72, 0, s);
+  damp.addColorStop(0, 'rgba(92, 72, 50, 0)');
+  damp.addColorStop(1, 'rgba(72, 54, 36, 0.22)');
+  ctx.fillStyle = damp;
+  ctx.fillRect(0, s * 0.72, s, s * 0.28);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.needsUpdate = true;
+  cachedTudorPlaster = tex;
+  return tex;
+}
+
+/**
+ * Builds a swept concave East-Asian pitched pagoda/pavilion roof with gently upturned corner eaves
+ * (replaces bare straight `coneGeometry` on 3F & 5F).
+ */
+export function buildPitchedEaveRoofGeo(
+  radius = 3.2,
+  height = 1.45,
+  sides = 6,
+  rings = 7,
+  upturn = 0.28
+): THREE.BufferGeometry {
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+  const segPerSide = 4;
+  const totalU = sides * segPerSide;
+
+  for (let ir = 0; ir <= rings; ir++) {
+    const v = ir / rings; // 0 = apex, 1 = outer eave edge
+    const rBase = Math.pow(v, 0.88) * radius;
+    const slopeY = height * Math.pow(1 - v, 1.38);
+
+    for (let iu = 0; iu <= totalU; iu++) {
+      const uFrac = iu / totalU;
+      const sector = Math.floor(uFrac * sides) % sides;
+      const localT = (uFrac * sides) - Math.floor(uFrac * sides);
+      const a0 = (sector / sides) * Math.PI * 2;
+      const a1 = ((sector + 1) / sides) * Math.PI * 2;
+
+      const x0 = Math.cos(a0) * rBase;
+      const z0 = Math.sin(a0) * rBase;
+      const x1 = Math.cos(a1) * rBase;
+      const z1 = Math.sin(a1) * rBase;
+
+      const cornerness = Math.pow(Math.abs(localT - 0.5) * 2, 2.2);
+      const flare = 1 + 0.14 * cornerness * v * v;
+      const x = (x0 + (x1 - x0) * localT) * flare;
+      const z = (z0 + (z1 - z0) * localT) * flare;
+      const eaveLift = upturn * cornerness * Math.pow(v, 2.6);
+      positions.push(x, slopeY + eaveLift, z);
+      uvs.push(uFrac * sides, v);
+    }
+  }
+
+  const stride = totalU + 1;
+  for (let ir = 0; ir < rings; ir++) {
+    for (let iu = 0; iu < totalU; iu++) {
+      const a = ir * stride + iu;
+      const b = a + 1;
+      const c = a + stride;
+      const d = c + 1;
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Builds an organic multi-lobe foliage cluster (olive canopy, rose garland, pine tuft)
+ * replacing crude raw `dodecahedronGeometry` primitives. Disposes all temporary sub-geometries.
+ */
+export function buildFoliageTuftGeo(lobes = 7, spread = 0.55): THREE.BufferGeometry {
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+
+  for (let i = 0; i < lobes; i++) {
+    const phi = (i / lobes) * Math.PI * 2;
+    const isCore = i === 0;
+    const r = isCore ? 0.34 : 0.22 + (i % 3) * 0.045;
+    const part = new THREE.SphereGeometry(r, 9, 7);
+    const sx = isCore ? 1.25 : 1.05 + (i % 2) * 0.18;
+    const sy = isCore ? 0.78 : 0.62 + ((i + 1) % 3) * 0.12;
+    const sz = isCore ? 1.1 : 0.96;
+    part.scale(sx, sy, sz);
+    const ox = isCore ? 0 : Math.cos(phi) * spread * (0.55 + (i % 2) * 0.35);
+    const oy = isCore ? 0.08 : (i % 3 - 0.8) * spread * 0.24;
+    const oz = isCore ? 0 : Math.sin(phi) * spread * (0.55 + (i % 2) * 0.35);
+    part.translate(ox, oy, oz);
+    part.computeVertexNormals();
+
+    const pPos = part.attributes.position;
+    const pNorm = part.attributes.normal;
+    const pUv = part.attributes.uv;
+    const pIdx = part.index;
+    const offset = positions.length / 3;
+    for (let k = 0; k < pPos.count; k++) {
+      positions.push(pPos.getX(k), pPos.getY(k), pPos.getZ(k));
+      normals.push(pNorm.getX(k), pNorm.getY(k), pNorm.getZ(k));
+      uvs.push(pUv ? pUv.getX(k) : 0, pUv ? pUv.getY(k) : 0);
+    }
+    if (pIdx) {
+      for (let k = 0; k < pIdx.count; k++) indices.push(offset + pIdx.getX(k));
+    } else {
+      for (let k = 0; k < pPos.count; k++) indices.push(offset + k);
+    }
+    part.dispose();
+  }
+
+  const merged = new THREE.BufferGeometry();
+  merged.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  merged.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  merged.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  merged.setIndex(indices);
+  return merged;
+}
+
+/** Scrolling silky ink-wash waterfall foam ShaderMaterial (3F cascading cliff falls) */
+export function buildAnimatedWaterfallMaterial(tintHex = '#F7FCFF'): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uColor: { value: new THREE.Color(tintHex) },
+    },
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      uniform vec3 uColor;
+      varying vec2 vUv;
+      float hash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+      }
+      float vnoise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+                   mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+      }
+      void main() {
+        float sideFade = smoothstep(0.0, 0.24, vUv.x) * (1.0 - smoothstep(0.76, 1.0, vUv.x));
+        float endFade = smoothstep(0.0, 0.16, vUv.y) * (1.0 - smoothstep(0.88, 1.0, vUv.y));
+        float s1 = vnoise(vec2(vUv.x * 11.0, vUv.y * 5.0 + uTime * 1.45));
+        float s2 = vnoise(vec2(vUv.x * 23.0 + 3.1, vUv.y * 9.0 + uTime * 2.3));
+        float ribbons = smoothstep(0.28, 0.85, s1 * 0.65 + s2 * 0.45);
+        float core = mix(0.28, 0.95, ribbons);
+        float alpha = core * sideFade * endFade * 0.82;
+        gl_FragColor = vec4(uColor, alpha);
+      }
+    `,
+  });
+}
+
+/** Soft feathered drifting Shanshui cloud/mist band ShaderMaterial (no hard ring seams) */
+export function buildFeatheredMistBandMaterial(
+  colorHex = '#EFE8DC',
+  opacity = 0.44
+): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uColor: { value: new THREE.Color(colorHex) },
+      uOpacity: { value: opacity },
+    },
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      uniform vec3 uColor;
+      uniform float uOpacity;
+      varying vec2 vUv;
+      float hash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+      }
+      float vnoise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+                   mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+      }
+      void main() {
+        float vFade = smoothstep(0.0, 0.36, vUv.y) * (1.0 - smoothstep(0.58, 1.0, vUv.y));
+        float n1 = vnoise(vec2(vUv.x * 6.0 + uTime * 0.025, vUv.y * 2.5));
+        float n2 = vnoise(vec2(vUv.x * 13.0 - uTime * 0.018, vUv.y * 4.0 + 1.7));
+        float cloud = smoothstep(0.24, 0.86, n1 * 0.62 + n2 * 0.38);
+        gl_FragColor = vec4(uColor, vFade * cloud * uOpacity);
+      }
+    `,
+  });
+}
+

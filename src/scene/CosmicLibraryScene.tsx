@@ -103,9 +103,11 @@ const AltitudeAtmosphere: React.FC<{
 
       const altY = pilgrimTelemetry.altitudeY;
       const shadowCenterY = Math.round(Math.max(0, altY - 0.8) * 4) * 0.25;
-      dirTarget.position.set(0, shadowCenterY, 0);
+      const px = pilgrimTelemetry.pilgrimPos[0] * 0.38;
+      const pz = pilgrimTelemetry.pilgrimPos[2] * 0.38;
+      dirTarget.position.set(px, shadowCenterY, pz);
       dirTarget.updateMatrixWorld();
-      dirRef.current.position.set(16, shadowCenterY + 22, 14);
+      dirRef.current.position.set(px + 14, shadowCenterY + 20, pz + 12);
     }
 
     if (rimRef.current) {
@@ -322,7 +324,7 @@ const SceneLoadingOverlay: React.FC = () => {
       <div className="w-56">
         <div className="mb-3 flex items-baseline justify-between">
           <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#18181B]">
-            Babel Library
+            BABEL · 20F
           </span>
           <span className="text-sm font-semibold tabular-nums text-[#18181B]">
             {pct}%
@@ -398,16 +400,16 @@ const CosmicLibrarySceneContent: React.FC = () => {
         position={[16, 22, 14]}
         intensity={initialAtmo.dirIntensity}
         color={initialAtmo.dirColor}
-        shadow-mapSize={[2048, 2048]}
-        shadow-radius={2.8}
-        shadow-bias={-0.00025}
-        shadow-normalBias={0.018}
-        shadow-camera-left={-16}
-        shadow-camera-right={16}
-        shadow-camera-top={16}
-        shadow-camera-bottom={-16}
+        shadow-mapSize={[1024, 1024]}
+        shadow-radius={2.4}
+        shadow-bias={-0.0003}
+        shadow-normalBias={0.02}
+        shadow-camera-left={-11.5}
+        shadow-camera-right={11.5}
+        shadow-camera-top={11.5}
+        shadow-camera-bottom={-11.5}
         shadow-camera-near={2}
-        shadow-camera-far={82}
+        shadow-camera-far={62}
       />
       <directionalLight
         ref={rimRef}
@@ -440,6 +442,8 @@ const CosmicLibrarySceneContent: React.FC = () => {
             <N8AO
               key="n8ao"
               halfRes
+              aoSamples={8}
+              denoiseSamples={4}
               aoRadius={0.85}
               distanceFalloff={0.85}
               intensity={1.35}
@@ -525,7 +529,7 @@ export const CosmicLibraryCanvas: React.FC = () => {
         shadows="soft"
         dpr={[1, 1.25]}
         gl={{
-          antialias: true,
+          antialias: false,
           powerPreference: 'high-performance',
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: 1.0,

@@ -59,15 +59,21 @@ export const AtmosphericSkyDome: React.FC = () => {
             : mix(uHorizon, uNadir, pow(clamp(-y, 0.0, 1.0), 0.65));
           float band = exp(-abs(y) * 7.0) * 0.035;
           col += band * uHorizon;
-          float daylightSky = smoothstep(0.15, 0.45, uZenith.b - uZenith.r * 0.7) * smoothstep(0.03, 0.25, y);
-          if (daylightSky > 0.01) {
+          float lumSky = dot(uHorizon, vec3(0.299, 0.587, 0.114));
+          float daylightSky = smoothstep(0.14, 0.44, uZenith.b - uZenith.r * 0.7) * smoothstep(0.03, 0.25, y);
+          float warmDuskSky = smoothstep(0.16, 0.58, lumSky) * smoothstep(0.06, 0.45, uHorizon.r - uHorizon.b) * smoothstep(0.02, 0.28, y);
+          float cloudVis = max(daylightSky, warmDuskSky * 0.75);
+          if (cloudVis > 0.01) {
             vec2 warpUv = vLocalDir.xz / (max(y, 0.08) + 0.32);
             float wOff = (skyNoise(warpUv * 2.2) - 0.5) * 0.35;
             vec2 cloudUv = (warpUv + vec2(wOff, -wOff * 0.6)) * vec2(4.2, 11.5);
-            float c = smoothstep(0.60, 0.88, (0.65 * skyNoise(cloudUv) + 0.35 * skyNoise(cloudUv * 2.15 + vec2(3.7, 1.9))));
-            col = mix(col, vec3(0.97, 0.96, 0.93), c * 0.16 * daylightSky);
+            float c = smoothstep(0.58, 0.88, (0.65 * skyNoise(cloudUv) + 0.35 * skyNoise(cloudUv * 2.15 + vec2(3.7, 1.9))));
+            vec3 cloudCol = mix(vec3(0.97, 0.96, 0.93), uHorizon * 1.18 + vec3(0.12, 0.07, 0.04), warmDuskSky * 0.65);
+            col = mix(col, cloudCol, c * 0.16 * cloudVis);
           }
-          gl_FragColor = vec4(col, 1.0);
+          // Subtle ±0.5/255 dithering removes 8-bit gradient banding on dark cosmic/abyssal skies
+          float dither = (skyHash(gl_FragCoord.xy) - 0.5) / 255.0;
+          gl_FragColor = vec4(col + dither, 1.0);
         }
       `,
       side: THREE.BackSide,
@@ -102,7 +108,7 @@ export const AtmosphericSkyDome: React.FC = () => {
 
   return (
     <mesh ref={meshRef} renderOrder={-10}>
-      <sphereGeometry args={[340, 20, 14]} />
+      <sphereGeometry args={[340, 32, 20]} />
       <shaderMaterial ref={matRef} attach="material" args={[shaderArgs]} />
     </mesh>
   );
@@ -435,13 +441,28 @@ export function createMistDeckMaterial(): THREE.ShaderMaterial {
     fragmentShader: /* glsl */ `
       uniform vec3 uColor;
       varying vec2 vUv;
+      float mistHash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+      }
+      float mistNoise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(mistHash(i), mistHash(i + vec2(1.0, 0.0)), u.x),
+          mix(mistHash(i + vec2(0.0, 1.0)), mistHash(i + vec2(1.0, 1.0)), u.x),
+          u.y
+        );
+      }
       void main() {
         vec2 c = (vUv - 0.5) * 2.0;
         float r = length(c);
         float innerCut = smoothstep(0.28, 0.48, r);
         float outerFade = 1.0 - smoothstep(0.62, 1.0, r);
-        float wisp = 0.84 + 0.16 * sin(c.x * 8.0 + c.y * 6.5);
-        gl_FragColor = vec4(uColor, innerCut * outerFade * wisp * 0.38);
+        float n = 0.65 * mistNoise(c * 4.2 + vec2(1.7, 0.9)) + 0.35 * mistNoise(c * 8.6 - vec2(2.3, 1.1));
+        float wisp = 0.58 + 0.42 * smoothstep(0.20, 0.85, n);
+        float dither = (mistHash(gl_FragCoord.xy) - 0.5) / 255.0;
+        gl_FragColor = vec4(uColor + dither, innerCut * outerFade * wisp * 0.38);
       }
     `,
     transparent: true,

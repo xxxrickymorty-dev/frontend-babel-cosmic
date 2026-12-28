@@ -129,6 +129,10 @@ export const LiteraryHUD: React.FC = () => {
   const activeClimbBtnCls = isLight
     ? 'bg-[#065F46] text-white shadow-[0_2px_6px_rgba(6,95,70,0.25)]'
     : 'bg-[#059669] text-white shadow-[0_2px_6px_rgba(5,150,105,0.3)]';
+  const activeSoundBtnCls = isLight
+    ? 'bg-[#0F172A] text-white shadow-[0_2px_6px_rgba(15,23,42,0.22)]'
+    : 'bg-[#F8FAFC] text-[#0F172A] shadow-[0_2px_6px_rgba(0,0,0,0.24)]';
+  const floorIdAccentCls = isLight ? 'text-[#991B1B]' : 'text-[#FCA5A5]';
 
   return (
     <>
@@ -145,8 +149,13 @@ export const LiteraryHUD: React.FC = () => {
             aria-hidden="true"
           />
           <div className="flex items-baseline gap-2 min-w-0">
-            <span className="text-[13px] font-semibold whitespace-nowrap truncate">
-              {floor.id} · {floor.title}
+            <span className="flex items-baseline gap-1.5 min-w-0 truncate">
+              <span className={`text-[11px] font-bold tracking-[0.04em] shrink-0 ${floorIdAccentCls}`}>
+                {floor.id}
+              </span>
+              <span className="text-[13px] font-semibold whitespace-nowrap truncate">
+                {floor.title}
+              </span>
             </span>
             <span
               className={`hidden sm:inline text-[11px] font-medium whitespace-nowrap shrink-0 ${mutedTextCls}`}
@@ -191,10 +200,12 @@ export const LiteraryHUD: React.FC = () => {
             type="button"
             onClick={toggleSound}
             aria-pressed={soundEnabled}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${idleBtnCls}`}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+              soundEnabled ? activeSoundBtnCls : idleBtnCls
+            }`}
           >
             <IconSound on={soundEnabled} />
-            <span>音效 {soundEnabled ? 'ON' : 'OFF'}</span>
+            <span>{soundEnabled ? '音效 开' : '音效 关'}</span>
           </button>
         </nav>
       </header>
@@ -219,10 +230,10 @@ export const LiteraryHUD: React.FC = () => {
       {/* Bottom-center restrained epigraph strip */}
       <footer className="pointer-events-none fixed bottom-3 md:bottom-4 left-3 right-14 md:left-1/2 md:right-auto md:-translate-x-1/2 z-20 flex justify-center md:max-w-[min(640px,calc(100vw-25rem))] tabular-nums">
         <div
-          className={`rounded-2xl backdrop-blur-md px-4 py-2.5 text-center transition-colors duration-300 ${surfaceCls}`}
+          className={`rounded-2xl backdrop-blur-md px-4 py-2 text-center border-l-[3px] border-[#DC2626] transition-colors duration-300 ${surfaceCls}`}
         >
           <div className="flex items-center justify-center gap-2 text-[10px] font-semibold tracking-[0.08em] uppercase mb-0.5">
-            <span className={isLight ? 'text-[#991B1B]' : 'text-[#FCA5A5]'}>
+            <span className={floorIdAccentCls}>
               {floor.actTitle}
             </span>
             <span className={mutedTextCls}>·</span>

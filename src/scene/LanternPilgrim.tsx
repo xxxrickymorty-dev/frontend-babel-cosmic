@@ -1,4 +1,4 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import {
@@ -106,7 +106,6 @@ export const LanternPilgrim: React.FC = () => {
     ];
     const outerCloakGeo = new THREE.LatheGeometry(cloakPts, 36);
     const cPos = outerCloakGeo.attributes.position;
-    const hemRingPts: THREE.Vector3[] = [];
     for (let i = 0; i < cPos.count; i++) {
       const x = cPos.getX(i);
       const y = cPos.getY(i);
@@ -129,14 +128,17 @@ export const LanternPilgrim: React.FC = () => {
         const nz = z * scale - backSweep;
         cPos.setX(i, nx);
         cPos.setZ(i, nz);
-        if (Math.abs(y - 0.26) < 0.012 && hemRingPts.length < 36) {
-          hemRingPts.push(new THREE.Vector3(nx, y + 0.008, nz));
-        }
       }
     }
     outerCloakGeo.computeVertexNormals();
 
-    // Conformed gold-braid hem ribbon hugging the exact fluted cloak bottom edge!
+    // Conformed gold-braid hem ribbon strictly stride-sampling the bottom Lathe ring (j=0) for zero seam kinks
+    const hemRingPts: THREE.Vector3[] = [];
+    const cloakStride = cloakPts.length;
+    for (let seg = 0; seg < 36; seg++) {
+      const idx = seg * cloakStride;
+      hemRingPts.push(new THREE.Vector3(cPos.getX(idx), cPos.getY(idx) + 0.008, cPos.getZ(idx)));
+    }
     const hemTrimCurve = new THREE.CatmullRomCurve3(hemRingPts, true);
     const hemTrimGeo = new THREE.TubeGeometry(hemTrimCurve, 48, 0.011, 8, true);
 
@@ -266,16 +268,11 @@ export const LanternPilgrim: React.FC = () => {
     };
   }, []);
 
-  // Cloak PBR material with subtle custom vertex wind ripple & climb sway
-  const cloakMat = useMemo(() => {
-    const mat = new THREE.MeshStandardMaterial({
-      color: '#C76A4B',
-      normalMap: pbr.plasterNormal,
-      normalScale: new THREE.Vector2(0.24, 0.24),
-      roughness: 0.88,
-      metalness: 0.02,
-      side: THREE.DoubleSide,
-    });
+  // Shared wind-ripple vertex displacement so cloak & gold hem braid stay millimeter-welded
+  const attachCloakWindShader = (
+    mat: THREE.MeshStandardMaterial | THREE.MeshPhysicalMaterial,
+    cacheKey: string
+  ) => {
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.uTime = cloakUniforms.uTime;
       shader.uniforms.uSway = cloakUniforms.uSway;
@@ -300,9 +297,83 @@ export const LanternPilgrim: React.FC = () => {
           `
         );
     };
-    mat.customProgramCacheKey = () => 'lantern-pilgrim-cloak-sway-v1';
+    mat.customProgramCacheKey = () => cacheKey;
+  };
+
+  // Velvety heritage terracotta-rust woven wool cloak material (harmonious in dark & 20F alabaster rooms)
+  const cloakMat = useMemo(() => {
+    const mat = new THREE.MeshPhysicalMaterial({
+      color: '#A8583F',
+      normalMap: pbr.plasterNormal,
+      normalScale: new THREE.Vector2(0.14, 0.14),
+      roughness: 0.90,
+      metalness: 0.0,
+      sheen: 0.58,
+      sheenRoughness: 0.86,
+      sheenColor: new THREE.Color('#E8C7AA'),
+      side: THREE.DoubleSide,
+    });
+    attachCloakWindShader(mat, 'lantern-pilgrim-cloak-sway-v2');
     return mat;
   }, [pbr.plasterNormal, cloakUniforms]);
+
+  // Matched brushed-gold hem braid sharing identical wind-ripple vertex shader
+  const hemTrimMat = useMemo(() => {
+    const mat = new THREE.MeshStandardMaterial({
+      color: '#D1AC63',
+      roughness: 0.36,
+      metalness: 0.86,
+    });
+    attachCloakWindShader(mat, 'lantern-pilgrim-hem-sway-v2');
+    return mat;
+  }, [cloakUniforms]);
+
+  // Travelling-wave silk scarf shader pinned cleanly at the neck (y >= 1.32)
+  const scarfMat = useMemo(() => {
+    const mat = new THREE.MeshPhysicalMaterial({
+      color: '#8B3E2E',
+      roughness: 0.82,
+      metalness: 0.0,
+      sheen: 0.52,
+      sheenRoughness: 0.72,
+      sheenColor: new THREE.Color('#DF9B84'),
+    });
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uTime = cloakUniforms.uTime;
+      shader.uniforms.uSway = cloakUniforms.uSway;
+      shader.vertexShader = shader.vertexShader
+        .replace(
+          '#include <common>',
+          /* glsl */ `
+          #include <common>
+          uniform float uTime;
+          uniform float uSway;
+          `
+        )
+        .replace(
+          '#include <begin_vertex>',
+          /* glsl */ `
+          #include <begin_vertex>
+          float tailW = 1.0 - smoothstep(0.60, 1.32, transformed.y);
+          float wave = sin(uTime * 3.1 - (1.36 - transformed.y) * 5.8) * 0.042;
+          float lift = cos(uTime * 2.1 - (1.36 - transformed.y) * 4.2) * 0.024;
+          transformed.x += wave * tailW * (0.65 + uSway * 3.4);
+          transformed.z -= (abs(lift) * 0.6 + uSway * 0.65) * tailW;
+          `
+        );
+    };
+    mat.customProgramCacheKey = () => 'lantern-pilgrim-scarf-sway-v1';
+    return mat;
+  }, [cloakUniforms]);
+
+  useEffect(() => {
+    return () => {
+      cloakMat.dispose();
+      hemTrimMat.dispose();
+      scarfMat.dispose();
+      Object.values(geoms).forEach((g) => g.dispose());
+    };
+  }, [cloakMat, hemTrimMat, scarfMat, geoms]);
 
   useFrame((state, delta) => {
     const root = rootRef.current;
@@ -391,12 +462,12 @@ export const LanternPilgrim: React.FC = () => {
       if (isLeftPlanted) {
         leftY = plantedY;
         leftZ = plantedZ;
-        rightY = THREE.MathUtils.lerp(-0.05, swingY, movingBlend);
+        rightY = THREE.MathUtils.lerp(0, swingY, movingBlend);
         rightZ = THREE.MathUtils.lerp(-0.05, swingZ, movingBlend);
       } else {
         rightY = plantedY;
         rightZ = plantedZ;
-        leftY = THREE.MathUtils.lerp(0.05, swingY, movingBlend);
+        leftY = THREE.MathUtils.lerp(0, swingY, movingBlend);
         leftZ = THREE.MathUtils.lerp(0.05, swingZ, movingBlend);
       }
     }
@@ -470,7 +541,7 @@ export const LanternPilgrim: React.FC = () => {
       targetLanternColorTmp.set(realm.atmosphere.lanternColor);
       lanternColorTmp.lerp(targetLanternColorTmp, Math.min(dt * 4, 1));
       const flicker = 1.0 + Math.sin(t * 7.3) * 0.04 + Math.cos(t * 13.1) * 0.025;
-      const lightStrength = realm.atmosphere.isLightBg ? 3.2 : 9.5;
+      const lightStrength = realm.atmosphere.isLightBg ? 2.4 : 6.4;
       if (lanternLightRef.current) {
         lanternLightRef.current.color.copy(lanternColorTmp);
         lanternLightRef.current.intensity = lightStrength * flicker;
@@ -542,8 +613,8 @@ export const LanternPilgrim: React.FC = () => {
             <meshStandardMaterial
               color="#ECE5D8"
               normalMap={pbr.plasterNormal}
-              normalScale={new THREE.Vector2(0.18, 0.18)}
-              roughness={0.88}
+              normalScale={new THREE.Vector2(0.10, 0.10)}
+              roughness={0.90}
               metalness={0.0}
               side={THREE.DoubleSide}
             />
@@ -552,19 +623,20 @@ export const LanternPilgrim: React.FC = () => {
           {/* Outer Terracotta Wind-Rippled Cloak */}
           <mesh geometry={geoms.outerCloakGeo} material={cloakMat} castShadow receiveShadow />
 
-          {/* Conformed Brushed-Gold Hem Braid */}
-          <mesh geometry={geoms.hemTrimGeo}>
-            <meshStandardMaterial color="#D4AF63" roughness={0.34} metalness={0.86} />
-          </mesh>
+          {/* Conformed Brushed-Gold Hem Braid (shares wind-ripple shader hook) */}
+          <mesh geometry={geoms.hemTrimGeo} material={hemTrimMat} />
 
           {/* Softly Draped Warm Ivory-Parchment Shoulder Capelet */}
           <mesh geometry={geoms.cowlGeo} castShadow receiveShadow>
-            <meshStandardMaterial
-              color="#DCD1B9"
+            <meshPhysicalMaterial
+              color="#DDD3BE"
               normalMap={pbr.plasterNormal}
-              normalScale={new THREE.Vector2(0.16, 0.16)}
+              normalScale={new THREE.Vector2(0.10, 0.10)}
               roughness={0.92}
               metalness={0.0}
+              sheen={0.38}
+              sheenRoughness={0.88}
+              sheenColor="#F4EFE4"
               side={THREE.DoubleSide}
             />
           </mesh>
@@ -574,16 +646,18 @@ export const LanternPilgrim: React.FC = () => {
             <meshStandardMaterial color="#B89652" roughness={0.38} metalness={0.82} />
           </mesh>
 
-          {/* Dark-Bronze Neck Collar Bridging Hood to Capelet */}
-          <mesh position={[0, 1.385, -0.01]} rotation={[0.12, 0, 0]}>
-            <cylinderGeometry args={[0.115, 0.138, 0.08, 20]} />
-            <meshStandardMaterial color="#3A2F28" roughness={0.88} metalness={0.05} />
+          {/* Seamless Ivory Neck Linen + Brushed-Bronze Mantle Collar (zero dark slicing gap!) */}
+          <mesh position={[0, 1.388, -0.008]} rotation={[0.08, 0, 0]}>
+            <cylinderGeometry args={[0.122, 0.150, 0.095, 24]} />
+            <meshStandardMaterial color="#DFD6C2" roughness={0.90} metalness={0.0} />
+          </mesh>
+          <mesh position={[0, 1.382, -0.008]} rotation={[Math.PI * 0.5 + 0.08, 0, 0]}>
+            <torusGeometry args={[0.132, 0.014, 10, 28]} />
+            <meshStandardMaterial color="#C8A866" roughness={0.36} metalness={0.84} />
           </mesh>
 
-          {/* Iconic Trailing Silk Scarf Ribbon (cleanly outside cowl & cloak!) */}
-          <mesh geometry={geoms.scarfGeo}>
-            <meshStandardMaterial color="#9E3F2C" roughness={0.88} metalness={0.0} />
-          </mesh>
+          {/* Iconic Trailing Silk Scarf Ribbon (travelling-wave shader pinned at neck) */}
+          <mesh geometry={geoms.scarfGeo} material={scarfMat} />
 
           {/* Brass Cloak Clasp */}
           <mesh position={[0, 1.31, 0.185]}>
@@ -594,12 +668,15 @@ export const LanternPilgrim: React.FC = () => {
           {/* Sculpted Matte Alabaster-Parchment Hood (outward normals!) & Deep Recessed Warm-Charcoal Visor */}
           <group ref={headRef}>
             <mesh geometry={geoms.hoodGeo} castShadow receiveShadow>
-              <meshStandardMaterial
-                color="#E5DCC8"
+              <meshPhysicalMaterial
+                color="#E2DAC7"
                 normalMap={pbr.plasterNormal}
-                normalScale={new THREE.Vector2(0.14, 0.14)}
-                roughness={0.9}
+                normalScale={new THREE.Vector2(0.09, 0.09)}
+                roughness={0.90}
                 metalness={0.0}
+                sheen={0.35}
+                sheenRoughness={0.88}
+                sheenColor="#F6F2E8"
               />
             </mesh>
             <mesh geometry={geoms.faceShadowGeo} position={[0, 1.52, 0.068]}>
@@ -613,7 +690,7 @@ export const LanternPilgrim: React.FC = () => {
           </mesh>
           <mesh position={[-0.20, 1.13, 0.14]} rotation={[Math.PI * 0.44, -0.58, 0]} castShadow>
             <cylinderGeometry args={[0.042, 0.032, 0.24, 12]} />
-            <meshStandardMaterial color="#B95D42" roughness={0.88} />
+            <meshStandardMaterial color="#9E4F38" roughness={0.88} />
           </mesh>
           <mesh position={[-0.27, 1.15, 0.21]} rotation={[Math.PI * 0.44, -0.58, 0]}>
             <cylinderGeometry args={[0.035, 0.035, 0.028, 12]} />
@@ -631,15 +708,23 @@ export const LanternPilgrim: React.FC = () => {
               <torusGeometry args={[0.135, 0.011, 8, 24]} />
               <meshStandardMaterial color="#C6A96C" roughness={0.28} metalness={0.88} />
             </mesh>
-            {/* Domed brass cap */}
+            {/* Domed brass cap + top finial ring */}
             <mesh position={[0, -0.115, 0]}>
               <coneGeometry args={[0.095, 0.068, 6]} />
               <meshStandardMaterial color="#C6A96C" roughness={0.3} metalness={0.86} />
             </mesh>
-            {/* Base cup */}
+            <mesh position={[0, -0.072, 0]} rotation={[0, Math.PI * 0.5, 0]}>
+              <torusGeometry args={[0.022, 0.005, 8, 16]} />
+              <meshStandardMaterial color="#D4AF63" roughness={0.28} metalness={0.88} />
+            </mesh>
+            {/* Base cup + stepped finial tip */}
             <mesh position={[0, -0.285, 0]}>
               <cylinderGeometry args={[0.072, 0.054, 0.036, 6]} />
               <meshStandardMaterial color="#C6A96C" roughness={0.32} metalness={0.86} />
+            </mesh>
+            <mesh position={[0, -0.322, 0]} rotation={[Math.PI, 0, 0]}>
+              <coneGeometry args={[0.024, 0.042, 8]} />
+              <meshStandardMaterial color="#C6A96C" roughness={0.3} metalness={0.86} />
             </mesh>
             {/* 6 Hexagonal brass cage mullions */}
             {[0, 1, 2, 3, 4, 5].map((m) => {
@@ -651,26 +736,32 @@ export const LanternPilgrim: React.FC = () => {
                 </mesh>
               );
             })}
-            {/* Warm luminous glass core */}
+            {/* Frosted glass inner sleeve + warm luminous filament bead */}
             <mesh position={[0, -0.20, 0]}>
-              <cylinderGeometry args={[0.056, 0.052, 0.13, 12]} />
+              <cylinderGeometry args={[0.056, 0.052, 0.13, 14]} />
               <meshStandardMaterial
                 ref={lanternCoreMatRef}
                 color="#FFF5D9"
                 emissive="#FFBE6B"
-                emissiveIntensity={1.45}
-                roughness={0.18}
+                emissiveIntensity={1.42}
+                roughness={0.28}
                 metalness={0.0}
+                transparent
+                opacity={0.84}
               />
             </mesh>
-            {/* Real local pointLight illuminating stair treads & oak shelves */}
+            <mesh position={[0, -0.195, 0]}>
+              <sphereGeometry args={[0.022, 10, 8]} />
+              <meshBasicMaterial color="#FFF9E6" />
+            </mesh>
+            {/* Balanced local pointLight illuminating stair treads without blowing out nearby credenza */}
             <pointLight
               ref={lanternLightRef}
               position={[0, -0.20, 0]}
               color="#FFBE6B"
-              intensity={6.5}
-              distance={11.5}
-              decay={1.8}
+              intensity={6.4}
+              distance={9.5}
+              decay={2.0}
             />
           </group>
         </group>

@@ -21,6 +21,9 @@ export const LiteraryRuler: React.FC = () => {
 
   const needleRef = useRef<HTMLDivElement | null>(null);
   const needleLabelRef = useRef<HTMLSpanElement | null>(null);
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const btnRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const rowCentersPctRef = useRef<number[]>([]);
   const totalFloors = worldPack.floors.length;
 
   const currentFloor = worldPack.floors[currentFloorIndex] ?? worldPack.floors[0];
@@ -43,12 +46,50 @@ export const LiteraryRuler: React.FC = () => {
       }));
   }, [worldPack.floors]);
 
-  // Direct-DOM 60fps needle updates (zero React re-renders during scrolling)
+  // Measure true vertical centers of all 20 floor buttons inside the ACT-grouped track
+  useEffect(() => {
+    const measureCenters = () => {
+      const track = trackRef.current;
+      if (!track) return;
+      const trackRect = track.getBoundingClientRect();
+      if (trackRect.height <= 1) return;
+      const next: number[] = [];
+      for (let i = 0; i < totalFloors; i++) {
+        const btn = btnRefs.current[i];
+        if (btn) {
+          const r = btn.getBoundingClientRect();
+          const centerY = r.top + r.height * 0.5 - trackRect.top;
+          next[i] = Math.max(0, Math.min(100, (centerY / trackRect.height) * 100));
+        } else {
+          next[i] = (1 - i / Math.max(1, totalFloors - 1)) * 100;
+        }
+      }
+      rowCentersPctRef.current = next;
+    };
+
+    const rafId = window.requestAnimationFrame(measureCenters);
+    window.addEventListener('resize', measureCenters);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', measureCenters);
+    };
+  }, [totalFloors, actGroups]);
+
+  // Direct-DOM 60fps needle updates interpolated precisely between measured button centers
   useEffect(() => {
     const maxIdx = Math.max(1, totalFloors - 1);
     const updateNeedle = (progressFloors: number, floorIdx: number) => {
-      const pct = Math.max(0, Math.min(1, progressFloors / maxIdx));
-      const topPct = (1 - pct) * 100;
+      const clamped = Math.max(0, Math.min(maxIdx, progressFloors));
+      const centers = rowCentersPctRef.current;
+      let topPct: number;
+      if (centers.length === totalFloors) {
+        const lo = Math.floor(clamped);
+        const hi = Math.min(maxIdx, Math.ceil(clamped));
+        const frac = clamped - lo;
+        topPct = centers[lo] + (centers[hi] - centers[lo]) * frac;
+      } else {
+        topPct = (1 - clamped / maxIdx) * 100;
+      }
       if (needleRef.current) {
         needleRef.current.style.top = `${topPct.toFixed(3)}%`;
       }
@@ -78,12 +119,13 @@ export const LiteraryRuler: React.FC = () => {
       {/* Desktop right-edge 20F architectural altitude ruler */}
       <aside
         aria-label="二十层文学标尺"
-        className={`hidden md:flex fixed right-4 top-1/2 -translate-y-1/2 z-20 w-[198px] max-h-[calc(100vh-148px)] flex-col rounded-2xl backdrop-blur-md py-3 px-2.5 select-none tabular-nums transition-colors duration-300 ${panelSurfaceCls}`}
+        className={`hidden md:flex fixed right-4 top-1/2 -translate-y-1/2 z-20 w-[202px] max-h-[calc(100vh-148px)] flex-col rounded-2xl backdrop-blur-md py-2.5 px-2.5 overflow-y-auto no-scrollbar select-none tabular-nums transition-colors duration-300 ${panelSurfaceCls}`}
       >
-        <div className="relative flex-1 flex flex-col justify-between min-h-[420px]">
+        <div className="relative flex-1 flex flex-col justify-between min-h-[380px]">
           {/* Vertical datum track + 60fps Drafting-Red needle */}
           <div
-            className={`pointer-events-none absolute left-[6px] top-1.5 bottom-1.5 w-[2px] rounded-full ${trackLineCls}`}
+            ref={trackRef}
+            className={`pointer-events-none absolute left-[6px] top-0 bottom-0 w-[2px] rounded-full ${trackLineCls}`}
           >
             <div
               ref={needleRef}
@@ -111,6 +153,9 @@ export const LiteraryRuler: React.FC = () => {
                   return (
                     <button
                       key={fl.id}
+                      ref={(el) => {
+                        btnRefs.current[fl.index] = el;
+                      }}
                       type="button"
                       onClick={() => jumpToFloor(fl.index)}
                       title={`${fl.id} · ${fl.title}`}
@@ -121,8 +166,8 @@ export const LiteraryRuler: React.FC = () => {
                       }`}
                     >
                       <span
-                        className={`text-[10px] font-semibold w-[22px] shrink-0 ${
-                          active ? 'text-white' : mutedCls
+                        className={`text-[9.5px] text-right w-[22px] shrink-0 ${
+                          active ? 'font-bold text-white' : `font-medium opacity-75 ${mutedCls}`
                         }`}
                       >
                         {fl.id}

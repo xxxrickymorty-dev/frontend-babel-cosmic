@@ -42,8 +42,7 @@ float litNoise(vec2 p) {
 }
 
 vec3 litToPerceptual(vec3 linearC) {
-  vec3 soft = linearC / (1.0 + max(linearC, vec3(0.0)) * 0.25);
-  return clamp(pow(max(soft, vec3(0.0)), vec3(1.0 / 2.2)), 0.0, 1.0);
+  return pow(clamp(linearC, vec3(0.0), vec3(1.0)), vec3(1.0 / 2.2));
 }
 
 vec3 litToLinear(vec3 srgbC) {
@@ -106,10 +105,10 @@ vec3 litAdjustSat(vec3 c, float sat) {
 }
 
 vec3 litSoftClamp(vec3 c) {
-  // Smoothly roll off extreme specular glints on brass rails so Bloom yields warm champagne-gold, never red sparks
+  // Tame extreme specular sparks while keeping emissives (lantern, portal, stars) above Bloom threshold (1.35)
   vec3 pos = max(c, vec3(0.0));
-  vec3 excess = max(pos - vec3(1.02), vec3(0.0));
-  return min(pos, vec3(1.02)) + excess / (1.0 + excess * 3.2);
+  vec3 excess = max(pos - vec3(1.58), vec3(0.0));
+  return min(pos, vec3(1.58)) + excess / (1.0 + excess * 2.2);
 }
 
 vec3 applyLiteraryStyle(vec3 linearIn, vec2 uv, int styleId) {
@@ -120,97 +119,102 @@ vec3 applyLiteraryStyle(vec3 linearIn, vec2 uv, int styleId) {
     return safeIn;
   }
 
+  // Preserve HDR emissive excess above 1.0 through the [0..1] perceptual artistic stylization
+  vec3 hdrExcess = max(safeIn - vec3(1.0), vec3(0.0));
   vec3 srgb = litToPerceptual(safeIn);
   vec2 px = uv * uResolution;
   float lum = litLuma(srgb);
 
-  // Style 0: Ink Blueprint (refined architectural sumi-e contours + warm Xuan parchment wash)
+  // Style 0: Ink Blueprint (architectural sumi-e contours + subtle shadow hatching + Xuan parchment wash)
   if (styleId == 0) {
     float edge = litSobelEdge(uv);
-    float outline = smoothstep(0.15, 0.38, edge) * max(0.45, uOutlineStrength);
-    float fiber = (litNoise(px * vec2(0.08, 0.35)) - 0.5) * 0.036
-                + (litNoise(px * vec2(0.32, 0.07)) - 0.5) * 0.024;
+    float outline = smoothstep(0.14, 0.36, edge) * max(0.45, uOutlineStrength);
+    float fiber = (litNoise(px * vec2(0.08, 0.35)) - 0.5) * 0.032
+                + (litNoise(px * vec2(0.32, 0.07)) - 0.5) * 0.020;
     float grain = fiber * max(0.45, uPaperGrain);
-    vec3 muted = litAdjustSat(srgb, 0.62);
-    vec3 paperTint = mix(vec3(0.09, 0.14, 0.21), vec3(0.95, 0.92, 0.85), smoothstep(0.08, 0.92, lum));
-    vec3 washed = mix(muted, paperTint, 0.28) + grain;
-    vec3 inkCol = vec3(0.10, 0.13, 0.19);
+    float hatch = smoothstep(0.24, 0.09, lum) * smoothstep(0.02, 0.08, lum)
+                * smoothstep(0.55, 0.90, sin((px.x + px.y) * 0.36) * 0.5 + 0.5) * 0.028;
+    vec3 muted = litAdjustSat(srgb, 0.68);
+    vec3 paperTint = mix(vec3(0.08, 0.13, 0.21), vec3(0.96, 0.93, 0.87), smoothstep(0.08, 0.92, lum));
+    vec3 washed = mix(muted, paperTint, 0.22) + grain - hatch;
+    vec3 inkCol = vec3(0.09, 0.12, 0.18);
     vec3 outSrgb = mix(washed, inkCol, clamp(outline * 0.46, 0.0, 0.54));
-    return litToLinear(outSrgb);
+    return litToLinear(outSrgb) + hdrExcess * 0.85;
   }
 
-  // Style 1: Ukiyo-e Woodblock (smooth 5-6 band quantization + delicate sumi-e contour + warm washi)
+  // Style 1: Ukiyo-e Woodblock (smooth 5-6 band quantization + crisp sumi-e contour + warm washi)
   if (styleId == 1) {
     float edge = litSobelEdge(uv);
-    float sumi = smoothstep(0.15, 0.36, edge) * max(0.48, uOutlineStrength);
+    float sumi = smoothstep(0.13, 0.32, edge) * max(0.48, uOutlineStrength);
     float bands = 5.5;
     float q = floor(lum * bands) / bands;
     float frac = fract(lum * bands);
     float softLum = q + smoothstep(0.30, 0.70, frac) / bands;
     vec3 chroma = lum > 0.005 ? srgb * (softLum / lum) : srgb;
-    chroma = litAdjustSat(mix(srgb, chroma, 0.56), 1.18);
-    float washi = (litNoise(px * vec2(0.22, 0.09)) - 0.5) * 0.032 * max(0.45, uPaperGrain);
+    chroma = litAdjustSat(mix(srgb, chroma, 0.54), 1.18);
+    float washi = (litNoise(px * vec2(0.16, 0.08)) - 0.5) * 0.025 * max(0.45, uPaperGrain);
     vec3 graded = mix(
-      chroma * vec3(0.91, 0.95, 1.05),
+      chroma * vec3(0.90, 0.94, 1.06),
       chroma * vec3(1.04, 0.99, 0.89),
       smoothstep(0.24, 0.84, lum)
     ) + washi;
-    vec3 outSrgb = mix(graded, vec3(0.11, 0.10, 0.12), clamp(sumi * 0.48, 0.0, 0.56));
-    return litToLinear(outSrgb);
+    vec3 outSrgb = mix(graded, vec3(0.10, 0.09, 0.12), clamp(sumi * 0.50, 0.0, 0.56));
+    return litToLinear(outSrgb) + hdrExcess * 0.82;
   }
 
-  // Style 2: Impressionist Painterly (crisp Kuwahara-lite + rich Monet contrast + sculpted treads)
+  // Style 2: Impressionist Painterly (crisp Kuwahara-lite blend preserving daylight brightness & brass speculars)
   if (styleId == 2) {
-    float rad = clamp(uPainterlyRadius > 0.5 ? uPainterlyRadius * 0.85 : 2.1, 1.5, 2.5);
-    vec3 painted = litKuwaharaLite(uv, rad);
-    painted = clamp(smoothstep(0.06, 0.94, painted) * 0.92, 0.0, 1.0);
+    float rad = clamp(uPainterlyRadius > 0.5 ? uPainterlyRadius * 0.82 : 2.0, 1.4, 2.4);
+    vec3 kuw = litKuwaharaLite(uv, rad);
+    vec3 painted = mix(srgb, kuw, 0.70);
     float pLum = litLuma(painted);
-    float warmShift = max(0.55, uWarmShadowShift);
-    vec3 shadowLift = mix(painted, painted * vec3(0.80, 0.83, 1.15) + vec3(0.015, 0.0, 0.04), (1.0 - smoothstep(0.14, 0.56, pLum)) * warmShift * 0.78);
-    vec3 highlightLift = shadowLift + vec3(0.055, 0.036, -0.024) * smoothstep(0.55, 0.92, pLum) * warmShift;
-    highlightLift = litAdjustSat(highlightLift, 1.24);
-    float weave = (sin(px.x * 1.15 + px.y * 0.35) * 0.5 + sin(px.y * 1.15 - px.x * 0.35) * 0.5) * 0.015;
+    float warmShift = max(0.50, uWarmShadowShift);
+    vec3 shadowLift = mix(painted, painted * vec3(0.84, 0.87, 1.12) + vec3(0.012, 0.0, 0.03), (1.0 - smoothstep(0.14, 0.54, pLum)) * warmShift * 0.65);
+    vec3 highlightLift = shadowLift + vec3(0.042, 0.028, -0.016) * smoothstep(0.56, 0.94, pLum) * warmShift;
+    highlightLift = litAdjustSat(highlightLift, 1.20);
+    float weave = (sin(px.x * 1.15 + px.y * 0.35) * 0.5 + sin(px.y * 1.15 - px.x * 0.35) * 0.5) * 0.012;
     vec3 outSrgb = clamp(highlightLift + weave * max(0.35, uPaperGrain), 0.0, 1.0);
-    return litToLinear(outSrgb);
+    return litToLinear(outSrgb) + hdrExcess * 0.92;
   }
 
-  // Style 3: Bauhaus Halftone (crisp vibrance + 45 deg Ben-Day print dots in midtones)
+  // Style 3: Bauhaus Halftone (crisp vibrance + clean whites + 45 deg Ben-Day print dots in midtones)
   if (styleId == 3) {
     float edge = litSobelEdge(uv);
-    vec3 crisp = litAdjustSat(srgb, 1.14);
-    crisp = mix(crisp, crisp * vec3(1.06, 0.98, 0.92), 0.24);
+    vec3 crisp = litAdjustSat(srgb, 1.16);
+    crisp = mix(crisp, crisp * vec3(1.04, 0.99, 0.95), 0.12);
     float scale = max(4.2, uHalftoneScale > 0.5 ? uHalftoneScale : 5.6);
     vec2 rotPx = vec2(px.x * 0.7071 - px.y * 0.7071, px.x * 0.7071 + px.y * 0.7071) / scale;
     vec2 cell = fract(rotPx) - 0.5;
     float dotDist = length(cell);
-    float midMask = smoothstep(0.12, 0.38, lum) * (1.0 - smoothstep(0.68, 0.94, lum));
-    float dotRadius = 0.24 * (1.0 - lum);
+    float midMask = smoothstep(0.12, 0.38, lum) * (1.0 - smoothstep(0.68, 0.92, lum));
+    float dotRadius = 0.23 * (1.0 - lum);
     float dotMask = smoothstep(dotRadius + 0.05, dotRadius - 0.05, dotDist);
-    crisp *= 1.0 - dotMask * midMask * 0.14;
-    vec3 outSrgb = mix(crisp, vec3(0.12, 0.12, 0.14), smoothstep(0.24, 0.52, edge) * 0.22);
-    return litToLinear(outSrgb);
+    crisp *= 1.0 - dotMask * midMask * 0.13;
+    vec3 outSrgb = mix(crisp, vec3(0.11, 0.11, 0.13), smoothstep(0.24, 0.52, edge) * 0.24);
+    return litToLinear(outSrgb) + hdrExcess * 0.95;
   }
 
-  // Style 5: Cubist Prism (refined crystal-edge RGB dispersion at 0.35x + sculptural contrast)
+  // Style 5: Cubist Prism (refined crystal-edge RGB dispersion + subtle faceted light-plane contrast)
   if (styleId == 5) {
     float edge = litSobelEdge(uv);
-    float prismAmt = 0.0012 * clamp(uPrismStrength, 0.5, 1.1);
-    vec2 disp = normalize(uv - vec2(0.5) + vec2(0.0001)) * prismAmt * (0.2 + edge * 1.4);
+    float prismAmt = 0.0014 * clamp(uPrismStrength, 0.5, 1.1);
+    vec2 disp = normalize(uv - vec2(0.5) + vec2(0.0001)) * prismAmt * (0.22 + edge * 1.45);
     float rCh = litToPerceptual(litSoftClamp(texture2D(inputBuffer, uv + disp).rgb)).r;
     float gCh = srgb.g;
     float bCh = litToPerceptual(litSoftClamp(texture2D(inputBuffer, uv - disp).rgb)).b;
     vec3 dispersed = vec3(rCh, gCh, bCh);
-    vec3 contrasted = smoothstep(0.03, 0.97, dispersed);
-    vec3 outSrgb = mix(contrasted, vec3(0.92, 0.87, 0.78), smoothstep(0.36, 0.72, edge) * 0.12);
-    return litToLinear(outSrgb);
+    float facet = smoothstep(0.18, 0.52, edge) * (sin((uv.x * 1.6 - uv.y * 1.2) * 18.0) > 0.0 ? 0.05 : -0.04);
+    vec3 contrasted = clamp(smoothstep(0.02, 0.98, dispersed) + facet, 0.0, 1.0);
+    vec3 outSrgb = mix(contrasted, vec3(0.93, 0.89, 0.82), smoothstep(0.34, 0.68, edge) * 0.13);
+    return litToLinear(outSrgb) + hdrExcess * 0.95;
   }
 
-  // Style 6: Pure Sanctuary (luminous alabaster clarity + gentle ethereal highlight lift)
+  // Style 6: Pure Sanctuary (luminous alabaster clarity + gentle cathedral highlight warmth)
   if (styleId == 6) {
-    vec3 alabaster = mix(srgb, vec3(0.98, 0.96, 0.93), smoothstep(0.58, 0.98, lum) * 0.18);
-    alabaster = litAdjustSat(alabaster, 0.95);
-    alabaster = clamp(alabaster * 1.02 + vec3(0.01, 0.009, 0.006), 0.0, 1.0);
-    return litToLinear(alabaster);
+    vec3 alabaster = mix(srgb, vec3(0.985, 0.968, 0.935), smoothstep(0.54, 0.98, lum) * 0.16);
+    alabaster = litAdjustSat(alabaster, 0.96);
+    alabaster = clamp(alabaster * 1.015 + vec3(0.008, 0.007, 0.005), 0.0, 1.0);
+    return litToLinear(alabaster) + hdrExcess;
   }
 
   return safeIn;
@@ -223,8 +227,7 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor)
     return;
   }
 
-  vec3 styled = applyLiteraryStyle(inputColor.rgb, uv, uStyleId);
-
+  vec3 styled;
   if (uWaveActive > 0.5) {
     float aspect = uResolution.x / max(uResolution.y, 1.0);
     vec2 diff = (uv - uWaveOrigin) * vec2(aspect, 1.0);
@@ -236,6 +239,8 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor)
     styled = mix(toCol, fromCol, edgeMask);
     float rim = exp(-pow((dist - waveR) / 0.038, 2.0)) * (1.0 - smoothstep(0.85, 1.0, uWaveProgress));
     styled += vec3(0.96, 0.86, 0.64) * rim * 0.34;
+  } else {
+    styled = applyLiteraryStyle(inputColor.rgb, uv, uStyleId);
   }
 
   vec3 finalRgb = mix(safeBase, styled, clamp(uIntensity, 0.0, 1.0));
@@ -271,6 +276,7 @@ export class LiteraryStyleEffectImpl extends Effect {
 export const LiteraryStyleEffect = forwardRef<LiteraryStyleEffectImpl>(
   (_, ref) => {
     const effect = useMemo(() => new LiteraryStyleEffectImpl(), []);
+    const bufSize = useMemo(() => new THREE.Vector2(1440, 900), []);
 
     useEffect(() => {
       return () => {
@@ -278,7 +284,7 @@ export const LiteraryStyleEffect = forwardRef<LiteraryStyleEffectImpl>(
       };
     }, [effect]);
 
-    useFrame(({ size }, delta) => {
+    useFrame(({ gl }, delta) => {
       const store = useWorldStore.getState();
       const styleEnabled = store.debugSettings.styleEnabled;
       const floor = store.worldPack.floors[pilgrimTelemetry.currentFloorIndex] ?? store.worldPack.floors[0];
@@ -301,9 +307,10 @@ export const LiteraryStyleEffect = forwardRef<LiteraryStyleEffectImpl>(
       (u.get('uPaperGrain') as THREE.Uniform<number>).value = sp.paperGrain;
       (u.get('uHalftoneScale') as THREE.Uniform<number>).value = sp.halftoneScale;
       (u.get('uPrismStrength') as THREE.Uniform<number>).value = sp.prismStrength;
+      gl.getDrawingBufferSize(bufSize);
       (u.get('uResolution') as THREE.Uniform<THREE.Vector2>).value.set(
-        Math.max(1, size.width),
-        Math.max(1, size.height)
+        Math.max(1, bufSize.x),
+        Math.max(1, bufSize.y)
       );
 
       // Advance active radial portal wave when crossing ThresholdArches

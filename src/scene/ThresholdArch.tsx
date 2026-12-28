@@ -1,4 +1,4 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import {
@@ -83,6 +83,33 @@ const PORTAL_VEIL_FRAG = /* glsl */ `
   }
 `;
 
+function applyMeterBoxUVs(geo: THREE.BufferGeometry, metersPerTile = 1.8): void {
+  geo.computeVertexNormals();
+  const pos = geo.attributes.position;
+  const nrm = geo.attributes.normal;
+  const uvs = new Float32Array(pos.count * 2);
+  const inv = 1 / Math.max(0.1, metersPerTile);
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    const ax = Math.abs(nrm.getX(i));
+    const ay = Math.abs(nrm.getY(i));
+    const az = Math.abs(nrm.getZ(i));
+    if (ay >= ax && ay >= az) {
+      uvs[i * 2] = x * inv;
+      uvs[i * 2 + 1] = z * inv;
+    } else if (ax >= az) {
+      uvs[i * 2] = z * inv;
+      uvs[i * 2 + 1] = y * inv;
+    } else {
+      uvs[i * 2] = x * inv;
+      uvs[i * 2 + 1] = y * inv;
+    }
+  }
+  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+}
+
 function buildArchGeometries() {
   // Clear inner width: 2.08m (-1.04..+1.04), clear height: 3.60m above tread top (0.14 -> 3.74)
   // Outer edge sits at 4.8 + 1.28 = 6.08m (portal rib 6.21m), nesting cleanly beside r=6.55m credenza
@@ -111,6 +138,7 @@ function buildArchGeometries() {
     bevelSegments: 2,
   });
   archBodyGeo.translate(0, 0, -archThickness * 0.5);
+  applyMeterBoxUVs(archBodyGeo, 1.8);
 
   // Inner brass archivolt trim rib
   const trimShape = new THREE.Shape();
@@ -133,6 +161,7 @@ function buildArchGeometries() {
     bevelSegments: 2,
   });
   brassTrimGeo.translate(0, 0, -(archThickness + 0.07) * 0.5);
+  applyMeterBoxUVs(brassTrimGeo, 1.4);
 
   // Outer sculpted portal rib for Act transition portals
   const portalOuterShape = new THREE.Shape();
@@ -155,6 +184,24 @@ function buildArchGeometries() {
     bevelSegments: 2,
   });
   portalOuterRibGeo.translate(0, 0, -(archThickness + 0.18) * 0.5);
+  applyMeterBoxUVs(portalOuterRibGeo, 1.4);
+
+  // Carved tapered trapezoidal keystone voussoir
+  const ksShape = new THREE.Shape();
+  ksShape.moveTo(-0.14, -0.22);
+  ksShape.lineTo(0.14, -0.22);
+  ksShape.lineTo(0.22, 0.20);
+  ksShape.lineTo(-0.22, 0.20);
+  ksShape.closePath();
+  const keystoneGeo = new THREE.ExtrudeGeometry(ksShape, {
+    depth: archThickness + 0.12,
+    bevelEnabled: true,
+    bevelThickness: 0.022,
+    bevelSize: 0.018,
+    bevelSegments: 2,
+  });
+  keystoneGeo.translate(0, 0, -(archThickness + 0.12) * 0.5);
+  applyMeterBoxUVs(keystoneGeo, 1.0);
 
   // Exact curved arch-shaped portal veil plane filling the clear opening
   const veilShape = new THREE.Shape();
@@ -177,7 +224,7 @@ function buildArchGeometries() {
   }
   veilGeo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
 
-  return { archBodyGeo, brassTrimGeo, portalOuterRibGeo, veilGeo, springY, outerHalfW, innerHalfW };
+  return { archBodyGeo, brassTrimGeo, portalOuterRibGeo, keystoneGeo, veilGeo, springY, outerHalfW, innerHalfW };
 }
 
 interface SingleArchProps {
@@ -211,6 +258,12 @@ const SingleThresholdArch: React.FC<SingleArchProps> = React.memo(
       });
     }, [floor]);
 
+    useEffect(() => {
+      return () => {
+        veilMat?.dispose();
+      };
+    }, [veilMat]);
+
     useFrame((state) => {
       if (veilMatRef.current) {
         veilMatRef.current.uniforms.uTime.value = state.clock.elapsedTime;
@@ -226,17 +279,17 @@ const SingleThresholdArch: React.FC<SingleArchProps> = React.memo(
         position={[STAIR_R, floor.index * FH, 0]}
         visible={false}
       >
-        {/* Main Honed-Travertine Arch */}
+        {/* Main Honed-Travertine Arch (satin limestone finish, zero dimpled bevel sparkle) */}
         <mesh geometry={geoms.archBodyGeo} castShadow receiveShadow>
           <meshStandardMaterial
             map={pbr.travertineAlbedo}
             normalMap={pbr.travertineNormal}
             normalScale={travNormalScale}
             roughnessMap={pbr.travertineRoughness}
-            color={isPortal ? '#F5EFE3' : '#EFE8DB'}
-            roughness={0.86}
+            color={isPortal ? '#F4EEE2' : '#EFE8DB'}
+            roughness={0.94}
             metalness={0.0}
-            envMapIntensity={1.15}
+            envMapIntensity={0.68}
           />
         </mesh>
 
@@ -247,37 +300,72 @@ const SingleThresholdArch: React.FC<SingleArchProps> = React.memo(
             normalMap={pbr.brassNormal}
             normalScale={brassNormalScale}
             roughnessMap={pbr.brassRoughness}
-            roughness={0.44}
-            metalness={0.72}
-            envMapIntensity={1.2}
+            roughness={0.54}
+            metalness={0.76}
+            envMapIntensity={0.92}
           />
         </mesh>
 
-        {/* Grounded Pier Plinth Collars (sit flush down onto stair stringer/landing) */}
+        {/* Grounded Pier Plinth Collars & Springing-Line Carved Impost Moldings */}
         {[-1, 1].map((side) => (
-          <mesh
-            key={`plinth-${side}`}
-            position={[side * (geoms.innerHalfW + 0.18), -0.06, 0]}
-            castShadow
-            receiveShadow
-          >
-            <boxGeometry args={[0.48, 0.56, 0.58]} />
+          <React.Fragment key={`pier-${side}`}>
+            <mesh
+              position={[side * (geoms.innerHalfW + 0.18), -0.06, 0]}
+              castShadow
+              receiveShadow
+            >
+              <boxGeometry args={[0.48, 0.56, 0.58]} />
+              <meshStandardMaterial
+                map={pbr.travertineAlbedo}
+                normalMap={pbr.travertineNormal}
+                normalScale={travNormalScale}
+                roughnessMap={pbr.travertineRoughness}
+                color="#DDD5C5"
+                roughness={0.96}
+              />
+            </mesh>
+            <mesh
+              position={[side * (geoms.innerHalfW + 0.12), geoms.springY - 0.04, 0]}
+              castShadow
+              receiveShadow
+            >
+              <boxGeometry args={[0.38, 0.11, 0.56]} />
+              <meshStandardMaterial
+                map={pbr.travertineAlbedo}
+                normalMap={pbr.travertineNormal}
+                normalScale={travNormalScale}
+                roughnessMap={pbr.travertineRoughness}
+                color="#E5DDD0"
+                roughness={0.88}
+              />
+            </mesh>
+            <mesh
+              position={[side * (geoms.innerHalfW + 0.12), geoms.springY - 0.11, 0]}
+              receiveShadow
+            >
+              <boxGeometry args={[0.34, 0.04, 0.52]} />
+              <meshStandardMaterial color="#C8A866" roughness={0.38} metalness={0.84} />
+            </mesh>
+          </React.Fragment>
+        ))}
+
+        {/* Sculpted Beveled Keystone Voussoir & Brass Medallion Boss */}
+        <group position={[0, apexY - 0.14, 0]}>
+          <mesh geometry={geoms.keystoneGeo} castShadow receiveShadow>
             <meshStandardMaterial
               map={pbr.travertineAlbedo}
               normalMap={pbr.travertineNormal}
               normalScale={travNormalScale}
               roughnessMap={pbr.travertineRoughness}
-              color="#DDD5C5"
-              roughness={0.96}
+              color="#ECE4D5"
+              roughness={0.84}
             />
           </mesh>
-        ))}
-
-        {/* Keystone & Brass Threshold Strip */}
-        <mesh position={[0, apexY - 0.16, 0]} castShadow>
-          <boxGeometry args={[0.38, 0.44, 0.54]} />
-          <meshStandardMaterial color="#C6A96C" roughness={0.34} metalness={0.84} />
-        </mesh>
+          <mesh position={[0, -0.01, 0]} rotation={[Math.PI * 0.5, 0, 0]}>
+            <cylinderGeometry args={[0.095, 0.095, 0.62, 20]} />
+            <meshStandardMaterial color="#C9A862" roughness={0.32} metalness={0.86} />
+          </mesh>
+        </group>
         <mesh position={[0, TREAD_TOP_OFF + 0.006, 0]} receiveShadow>
           <boxGeometry args={[geoms.innerHalfW * 1.98, 0.014, 0.18]} />
           <meshStandardMaterial
@@ -298,9 +386,9 @@ const SingleThresholdArch: React.FC<SingleArchProps> = React.memo(
                 normalMap={pbr.brassNormal}
                 normalScale={brassNormalScale}
                 roughnessMap={pbr.brassRoughness}
-                roughness={0.4}
-                metalness={0.74}
-                envMapIntensity={1.2}
+                roughness={0.52}
+                metalness={0.76}
+                envMapIntensity={0.92}
               />
             </mesh>
 
@@ -325,10 +413,17 @@ const SingleThresholdArch: React.FC<SingleArchProps> = React.memo(
               </mesh>
             </group>
 
-            {/* Luminous Painterly Portal Veil */}
+            {/* Luminous Painterly Portal Veil + subtle warm bounce light */}
             <mesh geometry={geoms.veilGeo} renderOrder={4}>
               <primitive object={veilMat} ref={veilMatRef} attach="material" />
             </mesh>
+            <pointLight
+              position={[0, 1.9, 0.2]}
+              color={floor.atmosphere.lanternColor}
+              intensity={2.2}
+              distance={6.8}
+              decay={2.0}
+            />
           </>
         )}
       </group>
@@ -342,8 +437,18 @@ export const ThresholdArches: React.FC = () => {
   const pbr = useMemo(() => getProceduralPBRSuite(), []);
   const geoms = useMemo(() => buildArchGeometries(), []);
 
-  const travNormalScale = useMemo(() => new THREE.Vector2(0.32, 0.32), []);
-  const brassNormalScale = useMemo(() => new THREE.Vector2(0.35, 0.35), []);
+  useEffect(() => {
+    return () => {
+      geoms.archBodyGeo.dispose();
+      geoms.brassTrimGeo.dispose();
+      geoms.portalOuterRibGeo.dispose();
+      geoms.keystoneGeo.dispose();
+      geoms.veilGeo.dispose();
+    };
+  }, [geoms]);
+
+  const travNormalScale = useMemo(() => new THREE.Vector2(0.14, 0.14), []);
+  const brassNormalScale = useMemo(() => new THREE.Vector2(0.16, 0.16), []);
 
   const archRefs = useRef<Array<THREE.Group | null>>([]);
   const prevFloorRef = useRef<number | null>(null);

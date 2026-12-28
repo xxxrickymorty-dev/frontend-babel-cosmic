@@ -21,6 +21,37 @@ const TREAD_TOP_OFF = SPIRAL_CONFIG.treadTopOffset; // 0.14m
 const MAX_HELIX_FLOOR = SPIRAL_CONFIG.totalFloors - 2; // 18 (19F climbs 189.0m -> 199.5m)
 const WINDOW_SIZE = 4; // [cur-1 .. cur+2] O(1) sliding window
 
+/**
+ * Projects box-triplanar meter-scale UVs onto extruded stone geometries so
+ * bevels, side extrudes, and walking tops share crisp, unstretched grain.
+ */
+function applyMeterBoxUVs(geo: THREE.BufferGeometry, metersPerTile = 1.6): void {
+  geo.computeVertexNormals();
+  const pos = geo.attributes.position;
+  const nrm = geo.attributes.normal;
+  const uvs = new Float32Array(pos.count * 2);
+  const inv = 1 / Math.max(0.1, metersPerTile);
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    const ax = Math.abs(nrm.getX(i));
+    const ay = Math.abs(nrm.getY(i));
+    const az = Math.abs(nrm.getZ(i));
+    if (ay >= ax && ay >= az) {
+      uvs[i * 2] = x * inv;
+      uvs[i * 2 + 1] = z * inv;
+    } else if (ax >= az) {
+      uvs[i * 2] = z * inv;
+      uvs[i * 2 + 1] = y * inv;
+    } else {
+      uvs[i * 2] = x * inv;
+      uvs[i * 2 + 1] = y * inv;
+    }
+  }
+  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+}
+
 function buildFloorHelixCurve(
   radius: number,
   yOffset = 0,
@@ -129,6 +160,7 @@ interface FloorModuleAssets {
   landingCorbelGeo: THREE.BufferGeometry;
   treadGeo: THREE.BufferGeometry;
   riserGeo: THREE.BufferGeometry;
+  nosingGeo: THREE.BufferGeometry;
   balusterGeo: THREE.BufferGeometry;
   dividerGeo: THREE.BufferGeometry;
   bracketGeo: THREE.BufferGeometry;
@@ -322,6 +354,7 @@ function buildFloorModuleAssets(): FloorModuleAssets {
   landingPadGeo.translate(0, 0, -0.78);
   // Adjust top to sit exactly at TREAD_TOP_OFF (0.14m - bevel handled cleanly by translating -0.016)
   landingPadGeo.translate(0, -0.016, 0);
+  applyMeterBoxUVs(landingPadGeo, 1.8);
 
   const corbShape = new THREE.Shape();
   corbShape.moveTo(5.45, -0.22);
@@ -338,6 +371,7 @@ function buildFloorModuleAssets(): FloorModuleAssets {
     bevelSegments: 2,
   });
   landingCorbelGeo.translate(0, 0, -0.44);
+  applyMeterBoxUVs(landingCorbelGeo, 1.8);
 
   // EXACT chamfered travertine tread: TOP walking surface at EXACT local y = 0.0
   // When placed at y = baseY + TREAD_TOP_OFF, top surface === getStepSurfacePose(stepIdx).treadTopY!
@@ -359,10 +393,16 @@ function buildFloorModuleAssets(): FloorModuleAssets {
     bevelSegments: 2,
   });
   treadGeo.translate(0, 0, -0.44);
+  applyMeterBoxUVs(treadGeo, 1.5);
 
   // Chamfered stone riser sealing gap beneath each tread to the previous step
   const riserGeo = new THREE.BoxGeometry(STAIR_W - 0.08, 0.28, 0.08);
   riserGeo.translate(0, -0.18, -0.38);
+  applyMeterBoxUVs(riserGeo, 1.5);
+
+  // Recessed brushed-brass stair-nosing inlay along each tread's leading edge
+  const nosingGeo = new THREE.BoxGeometry(STAIR_W - 0.20, 0.010, 0.022);
+  nosingGeo.translate(0, -0.002, -0.422);
 
   // Turned brushed-brass stanchion / baluster spanning tread top to handrail underside (0.96m)
   const balPts = [
@@ -678,6 +718,7 @@ function buildFloorModuleAssets(): FloorModuleAssets {
     landingCorbelGeo,
     treadGeo,
     riserGeo,
+    nosingGeo,
     balusterGeo,
     dividerGeo,
     bracketGeo,
@@ -704,6 +745,7 @@ function buildFloorModuleAssets(): FloorModuleAssets {
 interface FloorSlotProps {
   assets: FloorModuleAssets;
   pbr: ReturnType<typeof getProceduralPBRSuite>;
+  coveMat: THREE.MeshStandardMaterial;
   oakNormalScale: THREE.Vector2;
   travNormalScale: THREE.Vector2;
   brassNormalScale: THREE.Vector2;
@@ -712,9 +754,10 @@ interface FloorSlotProps {
 }
 
 const StaticFloorModule: React.FC<FloorSlotProps> = React.memo(
-  ({ assets, pbr, oakNormalScale, travNormalScale, brassNormalScale, linenNormalScale, slotRef }) => {
+  ({ assets, pbr, coveMat, oakNormalScale, travNormalScale, brassNormalScale, linenNormalScale, slotRef }) => {
     const treadsRef = useRef<THREE.InstancedMesh>(null);
     const risersRef = useRef<THREE.InstancedMesh>(null);
+    const nosingsRef = useRef<THREE.InstancedMesh>(null);
     const balustersRef = useRef<THREE.InstancedMesh>(null);
     const dividersRef = useRef<THREE.InstancedMesh>(null);
     const bracketsRef = useRef<THREE.InstancedMesh>(null);
@@ -735,6 +778,7 @@ const StaticFloorModule: React.FC<FloorSlotProps> = React.memo(
       };
       populate(treadsRef.current, assets.treadMats);
       populate(risersRef.current, assets.riserMats);
+      populate(nosingsRef.current, assets.treadMats);
       populate(balustersRef.current, assets.balusterMats);
       populate(dividersRef.current, assets.dividerMats);
       populate(bracketsRef.current, assets.bracketMats);
@@ -756,6 +800,7 @@ const StaticFloorModule: React.FC<FloorSlotProps> = React.memo(
       const allInstanced = [
         treadsRef.current,
         risersRef.current,
+        nosingsRef.current,
         balustersRef.current,
         dividersRef.current,
         bracketsRef.current,
@@ -784,7 +829,7 @@ const StaticFloorModule: React.FC<FloorSlotProps> = React.memo(
             color="#B89E80"
             roughness={0.86}
             metalness={0.02}
-            envMapIntensity={0.4}
+            envMapIntensity={0.62}
           />
         </mesh>
         <mesh geometry={assets.oakTrimGeo} castShadow receiveShadow>
@@ -793,10 +838,10 @@ const StaticFloorModule: React.FC<FloorSlotProps> = React.memo(
             normalMap={pbr.oakNormal}
             normalScale={oakNormalScale}
             roughnessMap={pbr.oakRoughness}
-            color="#E0CAAA"
-            roughness={0.78}
+            color="#DAC2A2"
+            roughness={0.82}
             metalness={0.03}
-            envMapIntensity={0.6}
+            envMapIntensity={0.66}
           />
         </mesh>
         <mesh geometry={assets.stoneKickGeo} receiveShadow>
@@ -811,15 +856,8 @@ const StaticFloorModule: React.FC<FloorSlotProps> = React.memo(
           />
         </mesh>
 
-        {/* Non-blooming warm cove light strip (emissiveIntensity <= 0.85) */}
-        <mesh geometry={assets.coveGeo}>
-          <meshStandardMaterial
-            color="#F5CE8F"
-            emissive="#FFAD4D"
-            emissiveIntensity={0.85}
-            roughness={0.82}
-          />
-        </mesh>
+        {/* Biome-reactive warm cove light strip (non-blooming, smoothly tinted by floor atmosphere) */}
+        <mesh geometry={assets.coveGeo} material={coveMat} />
 
         {/* Helical Travertine Stair Spine & Stringers */}
         <mesh geometry={assets.stairTravGeo} castShadow receiveShadow>
@@ -836,12 +874,13 @@ const StaticFloorModule: React.FC<FloorSlotProps> = React.memo(
         {/* Brushed-Brass Inner & Outer Handrails */}
         <mesh geometry={assets.handrailGeo} castShadow receiveShadow>
           <meshStandardMaterial
-            color="#C6A96C"
+            color="#C9A86A"
             normalMap={pbr.brassNormal}
             normalScale={brassNormalScale}
             roughnessMap={pbr.brassRoughness}
-            roughness={0.95}
-            metalness={0.82}
+            roughness={0.78}
+            metalness={0.86}
+            envMapIntensity={1.12}
           />
         </mesh>
 
@@ -900,14 +939,26 @@ const StaticFloorModule: React.FC<FloorSlotProps> = React.memo(
             metalness={0.0}
           />
         </instancedMesh>
-        <instancedMesh ref={balustersRef} args={[assets.balusterGeo, undefined, assets.balusterMats.length]} frustumCulled={false} receiveShadow>
+        <instancedMesh ref={nosingsRef} args={[assets.nosingGeo, undefined, assets.treadMats.length]} frustumCulled={false} receiveShadow>
           <meshStandardMaterial
-            color="#C6A96C"
+            color="#C2A164"
             normalMap={pbr.brassNormal}
             normalScale={brassNormalScale}
             roughnessMap={pbr.brassRoughness}
-            roughness={0.95}
-            metalness={0.82}
+            roughness={0.78}
+            metalness={0.86}
+            envMapIntensity={1.08}
+          />
+        </instancedMesh>
+        <instancedMesh ref={balustersRef} args={[assets.balusterGeo, undefined, assets.balusterMats.length]} frustumCulled={false} receiveShadow>
+          <meshStandardMaterial
+            color="#C9A86A"
+            normalMap={pbr.brassNormal}
+            normalScale={brassNormalScale}
+            roughnessMap={pbr.brassRoughness}
+            roughness={0.78}
+            metalness={0.86}
+            envMapIntensity={1.12}
           />
         </instancedMesh>
         <instancedMesh ref={dividersRef} args={[assets.dividerGeo, undefined, assets.dividerMats.length]} frustumCulled={false} castShadow receiveShadow>
@@ -916,19 +967,44 @@ const StaticFloorModule: React.FC<FloorSlotProps> = React.memo(
             normalMap={pbr.oakNormal}
             normalScale={oakNormalScale}
             roughnessMap={pbr.oakRoughness}
-            color="#D5BC9B"
-            roughness={0.94}
+            color="#CEB492"
+            roughness={0.84}
             metalness={0.03}
+            envMapIntensity={0.64}
           />
         </instancedMesh>
         <instancedMesh ref={bracketsRef} args={[assets.bracketGeo, undefined, assets.bracketMats.length]} frustumCulled={false} receiveShadow>
-          <meshStandardMaterial color="#A88B52" roughness={0.46} metalness={0.8} />
+          <meshStandardMaterial
+            color="#B69658"
+            normalMap={pbr.brassNormal}
+            normalScale={brassNormalScale}
+            roughnessMap={pbr.brassRoughness}
+            roughness={0.82}
+            metalness={0.84}
+            envMapIntensity={1.08}
+          />
         </instancedMesh>
         <instancedMesh ref={outerStrapsRef} args={[assets.outerStrapGeo, undefined, assets.outerStrapMats.length]} frustumCulled={false} receiveShadow>
-          <meshStandardMaterial color="#A88B52" roughness={0.46} metalness={0.8} />
+          <meshStandardMaterial
+            color="#B69658"
+            normalMap={pbr.brassNormal}
+            normalScale={brassNormalScale}
+            roughnessMap={pbr.brassRoughness}
+            roughness={0.82}
+            metalness={0.84}
+            envMapIntensity={1.08}
+          />
         </instancedMesh>
         <instancedMesh ref={bookendsRef} args={[assets.bookendGeo, undefined, assets.bookendMats.length]} frustumCulled={false} receiveShadow>
-          <meshStandardMaterial color="#9D7E42" roughness={0.48} metalness={0.78} />
+          <meshStandardMaterial
+            color="#AE8E50"
+            normalMap={pbr.brassNormal}
+            normalScale={brassNormalScale}
+            roughnessMap={pbr.brassRoughness}
+            roughness={0.82}
+            metalness={0.84}
+            envMapIntensity={1.05}
+          />
         </instancedMesh>
         <instancedMesh ref={booksRef} args={[assets.bookGeo, undefined, assets.bookMats.length]} frustumCulled={false} receiveShadow>
           <meshStandardMaterial
@@ -943,7 +1019,13 @@ const StaticFloorModule: React.FC<FloorSlotProps> = React.memo(
           <meshStandardMaterial color="#F4EFE4" roughness={0.9} metalness={0.0} />
         </instancedMesh>
         <instancedMesh ref={bookBandsRef} args={[assets.bookBandGeo, undefined, assets.bookBandMats.length]} frustumCulled={false}>
-          <meshStandardMaterial color="#B89652" roughness={0.34} metalness={0.82} />
+          <meshStandardMaterial
+            color="#C2A05B"
+            roughnessMap={pbr.brassRoughness}
+            roughness={0.68}
+            metalness={0.86}
+            envMapIntensity={1.08}
+          />
         </instancedMesh>
       </group>
     );
@@ -969,6 +1051,7 @@ const InteractiveLiteraryBook: React.FC<InteractiveBookProps> = ({
   onHoverOut,
 }) => {
   const groupRef = useRef<THREE.Group>(null);
+  const plateMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const hoveredRef = useRef(false);
   const pullRef = useRef(0);
 
@@ -995,6 +1078,14 @@ const InteractiveLiteraryBook: React.FC<InteractiveBookProps> = ({
     pullRef.current = THREE.MathUtils.lerp(pullRef.current, target, Math.min(dt * 10, 1));
     const r = placement.baseR - pullRef.current;
     g.position.set(placement.cosA * r, placement.y, placement.sinA * r);
+    if (plateMatRef.current) {
+      const targetEmissive = hoveredRef.current ? 0.58 : 0.08;
+      plateMatRef.current.emissiveIntensity = THREE.MathUtils.lerp(
+        plateMatRef.current.emissiveIntensity,
+        targetEmissive,
+        Math.min(dt * 10, 1)
+      );
+    }
   });
 
   const handleOver = (e: ThreeEvent<PointerEvent>) => {
@@ -1042,19 +1133,30 @@ const InteractiveLiteraryBook: React.FC<InteractiveBookProps> = ({
       <mesh geometry={pageGeo} receiveShadow>
         <meshStandardMaterial color="#F7F1E2" roughness={0.9} metalness={0.0} />
       </mesh>
-      {/* Brushed-brass spine crest plate & soft amber pip */}
+      {/* Brushed-brass spine crest plate, raised bands & silk bookmark ribbon */}
       <mesh position={[0, 0.03, -0.194]}>
-        <boxGeometry args={[0.050, 0.11, 0.011]} />
-        <meshStandardMaterial color="#D4AF63" roughness={0.32} metalness={0.86} />
-      </mesh>
-      <mesh position={[0, 0.225, -0.15]}>
-        <sphereGeometry args={[0.020, 10, 8]} />
+        <boxGeometry args={[0.054, 0.115, 0.011]} />
         <meshStandardMaterial
-          color="#FFD694"
-          emissive="#FFAE4A"
-          emissiveIntensity={0.82}
-          roughness={0.4}
+          ref={plateMatRef}
+          color="#D4AF63"
+          emissive="#F2C879"
+          emissiveIntensity={0.08}
+          roughness={0.34}
+          metalness={0.86}
         />
+      </mesh>
+      <mesh position={[0, 0.145, -0.188]}>
+        <boxGeometry args={[0.072, 0.012, 0.014]} />
+        <meshStandardMaterial color="#C6A15A" roughness={0.36} metalness={0.86} />
+      </mesh>
+      <mesh position={[0, -0.135, -0.188]}>
+        <boxGeometry args={[0.072, 0.012, 0.014]} />
+        <meshStandardMaterial color="#C6A15A" roughness={0.36} metalness={0.86} />
+      </mesh>
+      {/* Subtle silk bookmark ribbon peeking over top edge */}
+      <mesh position={[0.012, 0.228, -0.095]} rotation={[0.42, 0.08, -0.08]}>
+        <boxGeometry args={[0.014, 0.056, 0.004]} />
+        <meshStandardMaterial color="#9E3326" roughness={0.88} metalness={0.02} />
       </mesh>
     </group>
   );
@@ -1132,13 +1234,18 @@ const DriftingParchmentPages: React.FC = () => {
         continue;
       }
 
+      // Smooth top/bottom vertical fade envelope so pages never pop when wrapping
+      const bottomEnv = THREE.MathUtils.smoothstep(s.localY, -2.0, -0.4);
+      const topEnv = 1.0 - THREE.MathUtils.smoothstep(s.localY, 9.4, 11.0);
+      const envScale = bottomEnv * topEnv;
+
       dummy.position.set(px, py, pz);
       dummy.rotation.set(
         Math.sin(t * s.tumble + s.phase) * 0.7,
         orbitAngle + Math.PI * 0.5,
         Math.cos(t * s.tumble * 0.82 + s.phase) * 0.5
       );
-      dummy.scale.setScalar(0.75 + (i % 4) * 0.08);
+      dummy.scale.setScalar((0.75 + (i % 4) * 0.08) * envScale);
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
     }
@@ -1167,6 +1274,48 @@ export const ModularSpiralSpine: React.FC = () => {
   const travNormalScale = useMemo(() => new THREE.Vector2(0.32, 0.32), []);
   const brassNormalScale = useMemo(() => new THREE.Vector2(0.35, 0.35), []);
   const linenNormalScale = useMemo(() => new THREE.Vector2(0.32, 0.32), []);
+  const coveMat = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: '#F4DFBA',
+        emissive: '#FFAD4D',
+        emissiveIntensity: 0.65,
+        roughness: 0.82,
+      }),
+    []
+  );
+  const coveColorTmp = useMemo(() => new THREE.Color('#FFAD4D'), []);
+  const coveNeutralWarm = useMemo(() => new THREE.Color('#F2DEC0'), []);
+
+  useEffect(() => {
+    return () => {
+      coveMat.dispose();
+      const geos: THREE.BufferGeometry[] = [
+        assets.backWallGeo,
+        assets.oakTrimGeo,
+        assets.stoneKickGeo,
+        assets.coveGeo,
+        assets.stairTravGeo,
+        assets.handrailGeo,
+        assets.landingPadGeo,
+        assets.landingCorbelGeo,
+        assets.treadGeo,
+        assets.riserGeo,
+        assets.nosingGeo,
+        assets.balusterGeo,
+        assets.dividerGeo,
+        assets.bracketGeo,
+        assets.outerStrapGeo,
+        assets.bookendGeo,
+        assets.bookGeo,
+        assets.bookPageGeo,
+        assets.bookBandGeo,
+        assets.interactiveBookGeo,
+        assets.interactivePageGeo,
+      ];
+      for (const g of geos) g.dispose();
+    };
+  }, [assets, coveMat]);
 
   const slotRefs = useRef<Array<THREE.Group | null>>([null, null, null, null]);
   const lastWindowStartRef = useRef<number>(-999);
@@ -1193,12 +1342,24 @@ export const ModularSpiralSpine: React.FC = () => {
 
   // Apply O(1) modular sliding window [max(0, cur-1) .. min(18, cur+2)]
   // Inside the closed 20F Sanctuary Pantheon dome (>= 18.95), hide the helix so zero rail/oak protrudes into the sacred marble rotunda.
-  useFrame(() => {
+  useFrame((_, delta) => {
     const insideSanctuary = pilgrimTelemetry.progressFloors >= 18.95;
     const curFloor = Math.min(
       SPIRAL_CONFIG.totalFloors - 1,
       Math.max(0, Math.floor(pilgrimTelemetry.progressFloors + 0.001))
     );
+    const activeFloor = worldPack.floors[curFloor];
+    if (activeFloor) {
+      const dt = Math.min(delta, 0.05);
+      coveColorTmp.set(activeFloor.atmosphere.lanternColor).lerp(coveNeutralWarm, 0.25);
+      coveMat.emissive.lerp(coveColorTmp, Math.min(dt * 4.0, 1));
+      const targetInt = activeFloor.atmosphere.isLightBg ? 0.38 : 0.72;
+      coveMat.emissiveIntensity = THREE.MathUtils.lerp(
+        coveMat.emissiveIntensity,
+        targetInt,
+        Math.min(dt * 4.0, 1)
+      );
+    }
     const startFloor = Math.max(0, Math.min(MAX_HELIX_FLOOR - (WINDOW_SIZE - 1), curFloor - 1));
 
     if (insideSanctuary) {
@@ -1282,6 +1443,7 @@ export const ModularSpiralSpine: React.FC = () => {
             key={`helix-slot-${slotIdx}`}
             assets={assets}
             pbr={pbr}
+            coveMat={coveMat}
             oakNormalScale={oakNormalScale}
             travNormalScale={travNormalScale}
             brassNormalScale={brassNormalScale}
@@ -1316,14 +1478,26 @@ export const ModularSpiralSpine: React.FC = () => {
               />
             </mesh>
           </group>
-          <mesh position={[STAIR_R - 0.72, TREAD_TOP_OFF + 0.50, 0]} castShadow receiveShadow>
-            <cylinderGeometry args={[0.048, 0.062, 1.0, 20]} />
-            <meshStandardMaterial color="#C6A96C" roughness={0.34} metalness={0.82} />
-          </mesh>
-          <mesh position={[STAIR_R + 0.72, TREAD_TOP_OFF + 0.50, 0]} castShadow receiveShadow>
-            <cylinderGeometry args={[0.048, 0.062, 1.0, 20]} />
-            <meshStandardMaterial color="#C6A96C" roughness={0.34} metalness={0.82} />
-          </mesh>
+          <group position={[STAIR_R - 0.72, TREAD_TOP_OFF + 0.50, 0]}>
+            <mesh castShadow receiveShadow>
+              <cylinderGeometry args={[0.048, 0.062, 1.0, 20]} />
+              <meshStandardMaterial color="#C9A86A" roughness={0.34} metalness={0.86} />
+            </mesh>
+            <mesh position={[0, 0.52, 0]} castShadow>
+              <sphereGeometry args={[0.064, 16, 12]} />
+              <meshStandardMaterial color="#D4B474" roughness={0.28} metalness={0.88} />
+            </mesh>
+          </group>
+          <group position={[STAIR_R + 0.72, TREAD_TOP_OFF + 0.50, 0]}>
+            <mesh castShadow receiveShadow>
+              <cylinderGeometry args={[0.048, 0.062, 1.0, 20]} />
+              <meshStandardMaterial color="#C9A86A" roughness={0.34} metalness={0.86} />
+            </mesh>
+            <mesh position={[0, 0.52, 0]} castShadow>
+              <sphereGeometry args={[0.064, 16, 12]} />
+              <meshStandardMaterial color="#D4B474" roughness={0.28} metalness={0.88} />
+            </mesh>
+          </group>
           {/* Grounded 1F Credenza Travertine End-Pilaster */}
           <group position={[RIBBON_R + 0.02, 0, 0]}>
             <mesh position={[0.02, 0.72, 0]} castShadow receiveShadow>

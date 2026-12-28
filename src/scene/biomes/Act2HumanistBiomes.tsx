@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import { pilgrimTelemetry } from '../../world/contracts';
 import { getProceduralPBRSuite } from '../pbrTextures';
 import {
   createHokusaiWaveMaterial,
@@ -14,22 +13,173 @@ import {
   InstancedFormaPavilions,
   PavilionTransform,
   SOFT_CURB_NORMAL_SCALE,
+  STONE_NORMAL_SCALE,
   buildCleanRingSlabGeometry,
+  buildFeatheredMistBandMaterial,
+  buildFoliageTuftGeo,
+  createGlareNodeTexture,
+  createLanternFlameTexture,
+  createPetalAlphaTexture,
+  createSeaFoamRingTexture,
+  createSoftGlowTexture,
+  createTudorTimberPlasterTexture,
+  createWaterRippleNormalTexture,
+  isFloorNear,
+  useDispose,
 } from './shared';
 
-/** 5F · 松尾芭蕉 · 浮世道 (Torii, Hokusai waves, Mt. Fuji, drum bridge, Toro lanterns & sakura) */
+/** Smooth soft-edged lighthouse Fresnel volumetric beam (zero harsh triangle edges) */
+function createSoftLighthouseBeamMaterial(colorHex = '#FFE6A8', opacity = 0.24): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uColor: { value: new THREE.Color(colorHex) },
+      uOpacity: { value: opacity },
+    },
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    vertexShader: `
+      varying vec2 vUv;
+      varying vec3 vNormalV;
+      varying vec3 vViewPos;
+      void main() {
+        vUv = uv;
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        vViewPos = -mvPos.xyz;
+        vNormalV = normalize(normalMatrix * normal);
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uColor;
+      uniform float uOpacity;
+      varying vec2 vUv;
+      varying vec3 vNormalV;
+      varying vec3 vViewPos;
+      void main() {
+        vec3 n = normalize(vNormalV);
+        vec3 v = normalize(vViewPos);
+        // Edge-softening grazing falloff eliminates hard cylinder silhouette edges
+        float edge = pow(abs(dot(n, v)), 1.75);
+        // Smooth radial fade from lantern lens (vUv.y = 1) outward to open sea (vUv.y = 0)
+        float distFade = smoothstep(0.0, 0.72, vUv.y) * smoothstep(1.0, 0.9, vUv.y);
+        float nearBoost = mix(0.22, 1.0, pow(vUv.y, 1.5));
+        float alpha = edge * distFade * nearBoost * uOpacity;
+        gl_FragColor = vec4(uColor, alpha);
+      }
+    `,
+  });
+}
+
+/** Animated dark stormy sea ocean shader with rolling swell & moonlit crests */
+function createStormOceanMaterial(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uDeep: { value: new THREE.Color('#132232') },
+      uCrest: { value: new THREE.Color('#395672') },
+      uMoon: { value: new THREE.Color('#C6DCF4') },
+    },
+    vertexShader: `
+      uniform float uTime;
+      varying vec3 vWorldPos;
+      varying float vHeight;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        float w1 = sin(wp.x * 0.24 + uTime * 1.15) * cos(wp.z * 0.21 + uTime * 0.85) * 0.42;
+        float w2 = sin((wp.x * 0.45 - wp.z * 0.35) + uTime * 1.65) * 0.22;
+        float w3 = cos((wp.x * 0.14 + wp.z * 0.52) - uTime * 0.95) * 0.16;
+        float h = w1 + w2 + w3;
+        wp.y += h;
+        vWorldPos = wp.xyz;
+        vHeight = h;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uDeep;
+      uniform vec3 uCrest;
+      uniform vec3 uMoon;
+      varying vec3 vWorldPos;
+      varying float vHeight;
+      void main() {
+        float crestMask = smoothstep(-0.25, 0.58, vHeight);
+        vec3 col = mix(uDeep, uCrest, crestMask * 0.85);
+        // Subtle foam glint on highest storm crests
+        float foam = smoothstep(0.46, 0.72, vHeight) * 0.32;
+        col = mix(col, uMoon, foam);
+        // Soft distance horizon fade
+        float dist = length(vWorldPos.xz);
+        col = mix(col, vec3(0.09, 0.14, 0.20), smoothstep(42.0, 74.0, dist));
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `,
+  });
+}
+
+/** 5F · 松尾芭蕉 · 浮世道 (Mt. Fuji in vista, curved-kasagi Torii, drum bridge, river lanterns, non-clipping wave bands & notched sakura) */
 export const Floor05BashoUkiyoe: React.FC = () => {
   const waveMat = useMemo(() => createHokusaiWaveMaterial(), []);
+  const petalTex = useMemo(() => createPetalAlphaTexture(), []);
+  const flameTex = useMemo(() => createLanternFlameTexture(), []);
+  const foamTex = useMemo(() => createSeaFoamRingTexture(), []);
+  const cloudBandMat = useMemo(() => buildFeatheredMistBandMaterial('#F4ECE0', 0.48), []);
+
   const sakuraRef = useRef<THREE.InstancedMesh>(null);
-  const petalCount = 140;
+  const riverLanternsRef = useRef<THREE.Group>(null);
+  const petalCount = 135;
+
+  const { fujiSlopeGeo, fujiCapGeo, kasagiGeo, petalGeo } = useMemo(() => {
+    // Graceful concave volcanic profile for Mt. Fuji (Hokusai silhouette)
+    const fPts: THREE.Vector2[] = [];
+    const cPts: THREE.Vector2[] = [];
+    for (let i = 0; i <= 14; i++) {
+      const t = i / 14;
+      const r = 21.5 * Math.pow(1 - t, 1.52) + 2.4 * t;
+      const y = t * 23.5;
+      fPts.push(new THREE.Vector2(r, y));
+      if (t >= 0.62) {
+        cPts.push(new THREE.Vector2(r + 0.18, y + 0.12));
+      }
+    }
+    fPts.push(new THREE.Vector2(0, 23.2));
+    cPts.push(new THREE.Vector2(0, 23.45));
+
+    // Gently upturned curved kasagi top lintel for Torii gate
+    const kShape = new THREE.Shape();
+    kShape.moveTo(-4.15, 0.34);
+    kShape.quadraticCurveTo(0, -0.08, 4.15, 0.34);
+    kShape.lineTo(3.92, -0.22);
+    kShape.quadraticCurveTo(0, -0.56, -3.92, -0.22);
+    kShape.closePath();
+    const kGeo = new THREE.ExtrudeGeometry(kShape, {
+      depth: 0.72,
+      bevelEnabled: true,
+      bevelThickness: 0.04,
+      bevelSize: 0.04,
+      bevelSegments: 2,
+      curveSegments: 16,
+    });
+    kGeo.translate(0, 0, -0.36);
+
+    return {
+      fujiSlopeGeo: new THREE.LatheGeometry(fPts, 42),
+      fujiCapGeo: new THREE.LatheGeometry(cPts, 42),
+      kasagiGeo: kGeo,
+      petalGeo: new THREE.PlaneGeometry(0.18, 0.16),
+    };
+  }, []);
+
+  useDispose([waveMat, cloudBandMat, fujiSlopeGeo, fujiCapGeo, kasagiGeo, petalGeo]);
 
   const petalSeeds = useMemo(
     () =>
       Array.from({ length: petalCount }, (_, i) => ({
         a: (i * 2.39996) % (Math.PI * 2),
-        r: 5.2 + ((i * 19) % 100) * 0.16,
-        y: (i * 0.37) % 10.0,
-        speed: 0.32 + (i % 5) * 0.1,
+        r: 5.8 + ((i * 19) % 100) * 0.15,
+        y: (i * 0.37) % 10.2,
+        speed: 0.3 + (i % 5) * 0.09,
         phase: i * 0.85,
       })),
     []
@@ -37,54 +187,77 @@ export const Floor05BashoUkiyoe: React.FC = () => {
   const dummy = useMemo(() => new THREE.Object3D(), []);
 
   useFrame((state, delta) => {
-    if (Math.abs(4 - pilgrimTelemetry.progressFloors) > 0.85) return;
+    if (!isFloorNear(4, 0.85)) return;
     const t = state.clock.elapsedTime;
     const dt = Math.min(delta, 0.05);
     waveMat.uniforms.uTime.value = t;
+    cloudBandMat.uniforms.uTime.value = t * 0.65;
+
     if (sakuraRef.current) {
       for (let i = 0; i < petalCount; i++) {
         const p = petalSeeds[i];
         p.y -= p.speed * dt;
         if (p.y < -0.5) p.y = 10.2;
-        const driftA = p.a + t * 0.05 + Math.sin(t + p.phase) * 0.07;
+        const driftA = p.a + t * 0.045 + Math.sin(t + p.phase) * 0.065;
         dummy.position.set(Math.cos(driftA) * p.r, p.y, Math.sin(driftA) * p.r);
-        dummy.rotation.set(t * 0.9 + p.phase, driftA, Math.sin(t * 0.8 + p.phase));
-        dummy.scale.set(0.085, 0.052, 0.015);
+        dummy.rotation.set(t * 0.8 + p.phase, driftA, Math.sin(t * 0.75 + p.phase));
+        dummy.scale.setScalar(0.95 + (i % 3) * 0.2);
         dummy.updateMatrix();
         sakuraRef.current.setMatrixAt(i, dummy.matrix);
       }
       sakuraRef.current.instanceMatrix.needsUpdate = true;
     }
+
+    if (riverLanternsRef.current) {
+      riverLanternsRef.current.children.forEach((child, idx) => {
+        child.position.y = -2.28 + Math.sin(t * 1.4 + idx * 1.3) * 0.08;
+      });
+    }
   });
 
-  const toriiAngles = [2.45, 3.55, 4.18, 5.45];
+  // Hero Torii framed cleanly on left edge of vista so Mt. Fuji rises unobstructed at 2.68 rad;
+  // zero Torii or waves colliding with 3.55 rad right-stair peek.
+  const toriiAngles = [2.42, 4.18, 5.42];
+  const riverLanternAngles = [2.22, 2.34, 2.52, 2.64, 2.78, 2.94, 3.12, 3.28];
 
   return (
     <CulledFloor floorIdx={4}>
-      {[15.2, 22.0, 30.5].map((r, idx) => (
-        <mesh key={`wave-${idx}`} position={[0, -1.6 + idx * 0.48, 0]}>
-          <cylinderGeometry args={[r, r + 1.4, 3.8 + idx * 1.1, 72, 1, true]} />
+      {/* Soft low staggered Hokusai wave bands clear of 3.55 rad right stair */}
+      {[19.5, 29.0, 39.5].map((r, idx) => (
+        <mesh key={`wave-${idx}`} position={[0, -3.2 + idx * 0.34, 0]}>
+          <cylinderGeometry args={[r, r + 1.0, 2.2 + idx * 0.6, 56, 1, true]} />
           <primitive object={waveMat} attach="material" />
         </mesh>
       ))}
       <mesh position={[0, -2.5, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[8.5, 78, 64]} />
-        <meshStandardMaterial color="#183656" roughness={0.96} metalness={0.0} />
+        <ringGeometry args={[8.5, 84, 64]} />
+        <meshStandardMaterial color="#183656" roughness={0.94} metalness={0.0} />
       </mesh>
-      {/* Iconic snow-capped Mt. Fuji lifted slightly taller for wide open-sky horizon */}
-      <group position={[Math.cos(3.72) * 38, -1.8, Math.sin(3.72) * 38]}>
-        <mesh position={[0, 14.5, 0]}>
-          <coneGeometry args={[24, 29.0, 40]} />
-          <meshStandardMaterial color="#2D4663" roughness={0.96} metalness={0.0} />
+      {/* Subtle woodblock sea-foam lace accent */}
+      <mesh position={[0, -2.42, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[10.5, 23.0, 56]} />
+        <meshBasicMaterial map={foamTex} color="#EAF2FA" transparent opacity={0.28} depthWrite={false} />
+      </mesh>
+
+      {/* Iconic snow-capped Mt. Fuji pulled slightly back/lower so full summit sits cleanly inside top frame */}
+      <group position={[Math.cos(2.68) * 52, -4.4, Math.sin(2.68) * 52]} scale={[1.05, 0.86, 1.05]}>
+        <mesh geometry={fujiSlopeGeo}>
+          <meshStandardMaterial color="#2C4563" roughness={0.95} metalness={0.0} />
         </mesh>
-        <mesh position={[0, 24.4, 0]}>
-          <coneGeometry args={[8.4, 9.4, 40]} />
+        <mesh geometry={fujiCapGeo}>
           <meshStandardMaterial color="#F7F0E4" roughness={0.94} metalness={0.0} />
         </mesh>
       </group>
-      {/* Arched vermilion wooden drum bridge (太鼓桥) */}
-      <group position={[Math.cos(2.0) * 14.2, -0.4, Math.sin(2.0) * 14.2]} rotation={[0, -2.0 + Math.PI * 0.5, 0]}>
-        <mesh rotation={[0, 0, 0]}>
+
+      {/* Soft feathered Ukiyo-e cloud band floating across Mt. Fuji base */}
+      <mesh position={[0, 3.2, 0]}>
+        <cylinderGeometry args={[28.5, 28.5, 5.2, 48, 1, true]} />
+        <primitive object={cloudBandMat} attach="material" />
+      </mesh>
+
+      {/* Arched vermilion wooden drum bridge (太鼓桥) framing left vista */}
+      <group position={[Math.cos(2.08) * 14.2, -0.55, Math.sin(2.08) * 14.2]} rotation={[0, -2.08 + Math.PI * 0.5, 0]}>
+        <mesh>
           <torusGeometry args={[4.4, 0.42, 8, 28, Math.PI]} />
           <meshStandardMaterial color="#B83226" roughness={0.55} />
         </mesh>
@@ -97,16 +270,40 @@ export const Floor05BashoUkiyoe: React.FC = () => {
           <meshStandardMaterial color="#C83E30" roughness={0.5} />
         </mesh>
       </group>
-      {/* Carved stone Toro lanterns glowing softly */}
-      {[1.65, 2.85, 3.85, 4.75].map((a, idx) => (
-        <group key={`toro-${idx}`} position={[Math.cos(a) * 12.2, -1.2, Math.sin(a) * 12.2]}>
+
+      {/* Floating paper river lanterns (灯笼流) glowing across the indigo water */}
+      <group ref={riverLanternsRef}>
+        {riverLanternAngles.map((a, idx) => {
+          const r = 12.6 + (idx % 3) * 1.45;
+          return (
+            <group key={`river-l-${idx}`} position={[Math.cos(a) * r, -2.28, Math.sin(a) * r]}>
+              <mesh position={[0, -0.1, 0]}>
+                <boxGeometry args={[0.42, 0.05, 0.42]} />
+                <meshStandardMaterial color="#4B3426" roughness={0.9} />
+              </mesh>
+              <mesh position={[0, 0.12, 0]}>
+                <boxGeometry args={[0.28, 0.34, 0.28]} />
+                <meshStandardMaterial color="#FFEBC2" emissive="#FFA84A" emissiveIntensity={1.25} />
+              </mesh>
+            </group>
+          );
+        })}
+      </group>
+
+      {/* Carved stone Toro lanterns with warm flame halos */}
+      {[1.68, 2.86, 4.75].map((a, idx) => (
+        <group key={`toro-${idx}`} position={[Math.cos(a) * 12.4, -1.25, Math.sin(a) * 12.4]}>
           <mesh position={[0, 1.4, 0]}>
             <cylinderGeometry args={[0.24, 0.34, 2.6, 6]} />
             <meshStandardMaterial color="#9A968D" roughness={0.94} />
           </mesh>
           <mesh position={[0, 2.95, 0]}>
             <boxGeometry args={[0.68, 0.62, 0.68]} />
-            <meshStandardMaterial color="#FFE2B0" emissive="#FFB058" emissiveIntensity={1.15} />
+            <meshStandardMaterial color="#FFE2B0" emissive="#FFB058" emissiveIntensity={1.18} />
+          </mesh>
+          <mesh position={[0, 2.98, 0.42]}>
+            <planeGeometry args={[1.1, 1.1]} />
+            <meshBasicMaterial map={flameTex} transparent opacity={0.55} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide} />
           </mesh>
           <mesh position={[0, 3.45, 0]}>
             <coneGeometry args={[0.78, 0.52, 6]} />
@@ -114,8 +311,10 @@ export const Floor05BashoUkiyoe: React.FC = () => {
           </mesh>
         </group>
       ))}
+
+      {/* Vermilion Torii gates with curved upturned kasagi lintels, shimenawa rope & paper shide */}
       {toriiAngles.map((a, idx) => (
-        <group key={`torii-${idx}`} position={[Math.cos(a) * 15.8, -1.2, Math.sin(a) * 15.8]} rotation={[0, -a + Math.PI * 0.5, 0]}>
+        <group key={`torii-${idx}`} position={[Math.cos(a) * 15.8, -1.15, Math.sin(a) * 15.8]} rotation={[0, -a + Math.PI * 0.5, 0]}>
           {[-2.3, 2.3].map((px, pIdx) => (
             <group key={pIdx} position={[px, 0, 0]}>
               <mesh position={[0, 0.45, 0]}>
@@ -128,176 +327,529 @@ export const Floor05BashoUkiyoe: React.FC = () => {
               </mesh>
             </group>
           ))}
+          {/* Lower nuki crossbeam */}
           <mesh position={[0, 5.4, 0]}>
             <boxGeometry args={[6.4, 0.38, 0.36]} />
             <meshStandardMaterial color="#C23528" roughness={0.44} />
           </mesh>
-          <mesh position={[0, 6.75, 0]}>
-            <boxGeometry args={[8.2, 0.48, 0.76]} />
+          {/* Braided shimenawa rope + zigzag paper shide pendants */}
+          <mesh position={[0, 5.05, 0.24]}>
+            <torusGeometry args={[2.1, 0.08, 6, 20, Math.PI]} />
+            <meshStandardMaterial color="#C9AD74" roughness={0.92} />
+          </mesh>
+          {[-1.3, 0, 1.3].map((sx, si) => (
+            <mesh key={si} position={[sx, 4.78 - (si === 1 ? 0.14 : 0), 0.28]}>
+              <boxGeometry args={[0.14, 0.42, 0.03]} />
+              <meshStandardMaterial color="#F8F4EC" roughness={0.9} />
+            </mesh>
+          ))}
+          {/* Curved upturned kasagi lintel + dark lacquer cap */}
+          <mesh geometry={kasagiGeo} position={[0, 6.72, 0]}>
             <meshStandardMaterial color="#C23528" roughness={0.4} />
           </mesh>
-          <mesh position={[0, 7.08, 0]}>
-            <boxGeometry args={[8.5, 0.18, 0.88]} />
-            <meshStandardMaterial color="#1F1B1C" roughness={0.55} />
+          <mesh geometry={kasagiGeo} position={[0, 7.05, 0]} scale={[1.03, 0.34, 1.15]}>
+            <meshStandardMaterial color="#1F1B1C" roughness={0.52} />
           </mesh>
-          <mesh position={[0, 6.1, 0]}>
+          <mesh position={[0, 6.02, 0]}>
             <boxGeometry args={[0.72, 1.12, 0.24]} />
             <meshStandardMaterial color="#1F1B1C" roughness={0.45} />
           </mesh>
         </group>
       ))}
-      <instancedMesh ref={sakuraRef} args={[undefined, undefined, petalCount]}>
-        <circleGeometry args={[0.5, 6]} />
-        <meshBasicMaterial color="#F8D2DC" side={THREE.DoubleSide} transparent opacity={0.78} depthWrite={false} />
+
+      <instancedMesh ref={sakuraRef} args={[petalGeo, undefined, petalCount]} frustumCulled={false}>
+        <meshBasicMaterial
+          map={petalTex}
+          color="#FCE0E8"
+          side={THREE.DoubleSide}
+          transparent
+          opacity={0.88}
+          depthWrite={false}
+        />
       </instancedMesh>
     </CulledFloor>
   );
 };
 
-/** 6F · 莎士比亚 · 环球幕 (Rich 3-tier Elizabethan Globe Theater, crimson banners & chandeliers) */
+/** 6F · 莎士比亚 · 环球幕 (Instanced 3-tier Elizabethan "Wooden O" colonnade, "Heavens" stage canopy, draped velvet banners & brass chandeliers — ~16 draw calls!) */
 export const Floor06ShakespeareGlobe: React.FC = () => {
   const pbr = useMemo(() => getProceduralPBRSuite(), []);
-  const tiers = [0.2, 3.4, 6.6];
+  const plasterTex = useMemo(() => createTudorTimberPlasterTexture(), []);
+  const flameTex = useMemo(() => createLanternFlameTexture(), []);
+  const starTex = useMemo(() => createGlareNodeTexture(), []);
+
+  const wallArchRef = useRef<THREE.InstancedMesh>(null);
+  const backingRef = useRef<THREE.InstancedMesh>(null);
+  const hBeamRef = useRef<THREE.InstancedMesh>(null);
+  const vPostRef = useRef<THREE.InstancedMesh>(null);
+  const spindleRef = useRef<THREE.InstancedMesh>(null);
+  const bannerRef = useRef<THREE.InstancedMesh>(null);
+  const bannerTrimRef = useRef<THREE.InstancedMesh>(null);
+  const chainRef = useRef<THREE.InstancedMesh>(null);
+  const ringRef = useRef<THREE.InstancedMesh>(null);
+  const taperRef = useRef<THREE.InstancedMesh>(null);
+  const flameRef = useRef<THREE.InstancedMesh>(null);
+  const pennantRef = useRef<THREE.Mesh>(null);
+
+  const tiers = useMemo(() => [0.2, 3.4, 6.6], []);
   const segments = 16;
+  const totalBays = tiers.length * segments;
+  const spindlesPerBay = 7;
+  const bannerCount = 8;
+  const chandCount = 8;
+  const candlesPerChand = 6;
+
+  const {
+    colonnadeWallGeo,
+    backingGeo,
+    hBeamGeo,
+    vPostGeo,
+    spindleGeo,
+    roofEaveGeo,
+    bannerGeo,
+    bannerTrimGeo,
+    chainGeo,
+    chandRingGeo,
+    taperGeo,
+    flameGeo,
+  } = useMemo(() => {
+    // True arched Tudor double-bay gallery facade with recessed openings (zero flat checkerboard!)
+    const wall = new THREE.Shape();
+    wall.moveTo(-3.45, 0);
+    wall.lineTo(3.45, 0);
+    wall.lineTo(3.45, 3.0);
+    wall.lineTo(-3.45, 3.0);
+    wall.closePath();
+
+    for (const cx of [-1.62, 1.62]) {
+      const hole = new THREE.Path();
+      hole.moveTo(cx - 1.12, 0.85);
+      hole.lineTo(cx + 1.12, 0.85);
+      hole.lineTo(cx + 1.12, 1.98);
+      hole.quadraticCurveTo(cx + 0.92, 2.58, cx, 2.68);
+      hole.quadraticCurveTo(cx - 0.92, 2.58, cx - 1.12, 1.98);
+      hole.closePath();
+      wall.holes.push(hole);
+    }
+    const cWallGeo = new THREE.ExtrudeGeometry(wall, {
+      depth: 0.42,
+      bevelEnabled: true,
+      bevelThickness: 0.04,
+      bevelSize: 0.04,
+      bevelSegments: 2,
+      curveSegments: 14,
+    });
+    cWallGeo.translate(0, 0, -0.21);
+
+    // Swallowtail crimson velvet stage banner
+    const bShape = new THREE.Shape();
+    bShape.moveTo(-0.78, 1.85);
+    bShape.lineTo(0.78, 1.85);
+    bShape.lineTo(0.78, -1.65);
+    bShape.lineTo(0, -1.12);
+    bShape.lineTo(-0.78, -1.65);
+    bShape.closePath();
+    const bGeo = new THREE.ExtrudeGeometry(bShape, { depth: 0.06, bevelEnabled: false });
+    bGeo.translate(0, 0, -0.03);
+
+    // Sloped inward-pitching thatched "Wooden O" gallery overhang roof
+    const rPts = [
+      new THREE.Vector2(15.6, 0.0),
+      new THREE.Vector2(17.9, 1.55),
+      new THREE.Vector2(18.6, 1.48),
+      new THREE.Vector2(18.6, 1.25),
+      new THREE.Vector2(15.75, -0.18),
+    ];
+    const rGeo = new THREE.LatheGeometry(rPts, 32);
+    rGeo.computeVertexNormals();
+
+    return {
+      colonnadeWallGeo: cWallGeo,
+      backingGeo: new THREE.BoxGeometry(6.8, 2.95, 0.25),
+      hBeamGeo: new THREE.BoxGeometry(7.05, 0.28, 0.34),
+      vPostGeo: new THREE.BoxGeometry(0.34, 3.05, 0.38),
+      spindleGeo: new THREE.CylinderGeometry(0.055, 0.065, 0.72, 6),
+      roofEaveGeo: rGeo,
+      bannerGeo: bGeo,
+      bannerTrimGeo: new THREE.BoxGeometry(1.74, 0.14, 0.12),
+      chainGeo: new THREE.CylinderGeometry(0.03, 0.03, 4.2, 6),
+      chandRingGeo: new THREE.TorusGeometry(0.92, 0.055, 8, 22),
+      taperGeo: new THREE.CylinderGeometry(0.045, 0.05, 0.32, 7),
+      flameGeo: new THREE.PlaneGeometry(0.38, 0.48),
+    };
+  }, []);
+
+  useDispose([
+    colonnadeWallGeo,
+    backingGeo,
+    hBeamGeo,
+    vPostGeo,
+    spindleGeo,
+    roofEaveGeo,
+    bannerGeo,
+    bannerTrimGeo,
+    chainGeo,
+    chandRingGeo,
+    taperGeo,
+    flameGeo,
+  ]);
+
+  const dummy = useMemo(() => new THREE.Object3D(), []);
+
+  useEffect(() => {
+    let bayIdx = 0;
+    let hIdx = 0;
+    let vIdx = 0;
+    let sIdx = 0;
+    let bIdx = 0;
+    const r = 17.5;
+
+    tiers.forEach((ty, ti) => {
+      for (let i = 0; i < segments; i++) {
+        const a = (i / segments) * Math.PI * 2;
+        const cosA = Math.cos(a);
+        const sinA = Math.sin(a);
+        const rotY = -a - Math.PI * 0.5;
+        const px = cosA * r;
+        const pz = sinA * r;
+        // Normal pointing inward toward center stage
+        const inX = -cosA;
+        const inZ = -sinA;
+        const tanX = -sinA;
+        const tanZ = cosA;
+
+        if (wallArchRef.current) {
+          dummy.position.set(px, ty, pz);
+          dummy.rotation.set(0, rotY, 0);
+          dummy.scale.set(1, 1, 1);
+          dummy.updateMatrix();
+          wallArchRef.current.setMatrixAt(bayIdx, dummy.matrix);
+        }
+        if (backingRef.current) {
+          dummy.position.set(px - inX * 0.65, ty + 1.5, pz - inZ * 0.65);
+          dummy.rotation.set(0, rotY, 0);
+          dummy.scale.set(1, 1, 1);
+          dummy.updateMatrix();
+          backingRef.current.setMatrixAt(bayIdx, dummy.matrix);
+        }
+        bayIdx++;
+
+        // Horizontal Tudor lintel + sill beams
+        for (const oy of [0.1, 2.94]) {
+          if (hBeamRef.current) {
+            dummy.position.set(px + inX * 0.24, ty + oy, pz + inZ * 0.24);
+            dummy.rotation.set(0, rotY, 0);
+            dummy.scale.set(1, 1, 1);
+            dummy.updateMatrix();
+            hBeamRef.current.setMatrixAt(hIdx++, dummy.matrix);
+          }
+        }
+        // Vertical corner & center posts
+        for (const tx of [-3.3, 0, 3.3]) {
+          if (vPostRef.current) {
+            dummy.position.set(px + inX * 0.24 + tanX * tx, ty + 1.5, pz + inZ * 0.24 + tanZ * tx);
+            dummy.rotation.set(0, rotY, 0);
+            dummy.scale.set(1, 1, 1);
+            dummy.updateMatrix();
+            vPostRef.current.setMatrixAt(vIdx++, dummy.matrix);
+          }
+        }
+        // Turned oak balustrade spindles lining lower gallery openings
+        for (let k = 0; k < spindlesPerBay; k++) {
+          const sx = -2.75 + (k / (spindlesPerBay - 1)) * 5.5;
+          if (Math.abs(sx) < 0.25) continue;
+          if (spindleRef.current) {
+            dummy.position.set(px + inX * 0.26 + tanX * sx, ty + 0.56, pz + inZ * 0.26 + tanZ * sx);
+            dummy.rotation.set(0, rotY, 0);
+            dummy.scale.set(1, 1, 1);
+            dummy.updateMatrix();
+            spindleRef.current.setMatrixAt(sIdx++, dummy.matrix);
+          }
+        }
+
+        // Crimson velvet swallowtail banners on alternating mid-tier bays
+        if (ti === 1 && i % 2 === 0 && bIdx < bannerCount) {
+          if (bannerRef.current) {
+            dummy.position.set(px + inX * 0.52, ty + 0.45, pz + inZ * 0.52);
+            dummy.rotation.set(0, rotY, 0);
+            dummy.scale.set(1, 1, 1);
+            dummy.updateMatrix();
+            bannerRef.current.setMatrixAt(bIdx, dummy.matrix);
+          }
+          if (bannerTrimRef.current) {
+            dummy.position.set(px + inX * 0.54, ty + 2.3, pz + inZ * 0.54);
+            dummy.rotation.set(0, rotY, 0);
+            dummy.scale.set(1, 1, 1);
+            dummy.updateMatrix();
+            bannerTrimRef.current.setMatrixAt(bIdx, dummy.matrix);
+          }
+          bIdx++;
+        }
+      }
+    });
+
+    if (wallArchRef.current) wallArchRef.current.instanceMatrix.needsUpdate = true;
+    if (backingRef.current) backingRef.current.instanceMatrix.needsUpdate = true;
+    if (hBeamRef.current) hBeamRef.current.instanceMatrix.needsUpdate = true;
+    if (vPostRef.current) vPostRef.current.instanceMatrix.needsUpdate = true;
+    if (spindleRef.current) {
+      spindleRef.current.count = sIdx;
+      spindleRef.current.instanceMatrix.needsUpdate = true;
+    }
+    if (bannerRef.current) bannerRef.current.instanceMatrix.needsUpdate = true;
+    if (bannerTrimRef.current) bannerTrimRef.current.instanceMatrix.needsUpdate = true;
+
+    for (let i = 0; i < chandCount; i++) {
+      const a = (i / chandCount) * Math.PI * 2 + 0.18;
+      const cx = Math.cos(a) * 13.8;
+      const cz = Math.sin(a) * 13.8;
+      if (chainRef.current) {
+        dummy.position.set(cx, 7.2, cz);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        chainRef.current.setMatrixAt(i, dummy.matrix);
+      }
+      if (ringRef.current) {
+        dummy.position.set(cx, 5.1, cz);
+        dummy.rotation.set(Math.PI * 0.5, 0, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        ringRef.current.setMatrixAt(i, dummy.matrix);
+      }
+      if (taperRef.current) {
+        for (let k = 0; k < candlesPerChand; k++) {
+          const ka = (k / candlesPerChand) * Math.PI * 2;
+          dummy.position.set(cx + Math.cos(ka) * 0.92, 5.28, cz + Math.sin(ka) * 0.92);
+          dummy.rotation.set(0, 0, 0);
+          dummy.scale.set(1, 1, 1);
+          dummy.updateMatrix();
+          taperRef.current.setMatrixAt(i * candlesPerChand + k, dummy.matrix);
+        }
+      }
+    }
+    if (chainRef.current) chainRef.current.instanceMatrix.needsUpdate = true;
+    if (ringRef.current) ringRef.current.instanceMatrix.needsUpdate = true;
+    if (taperRef.current) taperRef.current.instanceMatrix.needsUpdate = true;
+  }, [dummy, tiers]);
+
+  useFrame((state) => {
+    if (!isFloorNear(5, 0.85)) return;
+    const t = state.clock.elapsedTime;
+    if (flameRef.current) {
+      for (let i = 0; i < chandCount; i++) {
+        const a = (i / chandCount) * Math.PI * 2 + 0.18;
+        const cx = Math.cos(a) * 13.8;
+        const cz = Math.sin(a) * 13.8;
+        for (let k = 0; k < candlesPerChand; k++) {
+          const idx = i * candlesPerChand + k;
+          const ka = (k / candlesPerChand) * Math.PI * 2;
+          const flicker = 0.88 + Math.sin(t * 7.8 + idx * 1.2) * 0.14;
+          dummy.position.set(cx + Math.cos(ka) * 0.92, 5.56, cz + Math.sin(ka) * 0.92);
+          dummy.lookAt(state.camera.position);
+          dummy.scale.set(flicker, flicker * 1.12, 1);
+          dummy.updateMatrix();
+          flameRef.current.setMatrixAt(idx, dummy.matrix);
+        }
+      }
+      flameRef.current.instanceMatrix.needsUpdate = true;
+    }
+    if (pennantRef.current) {
+      pennantRef.current.rotation.y = Math.sin(t * 2.2) * 0.14;
+    }
+  });
+
+  const stageA = 2.58;
 
   return (
     <CulledFloor floorIdx={5}>
-      {tiers.map((ty, ti) => (
-        <group key={`tier-${ti}`} position={[0, ty, 0]}>
-          {Array.from({ length: segments }, (_, i) => {
-            const a = (i / segments) * Math.PI * 2;
-            const r = 17.5;
-            return (
-              <group key={i} position={[Math.cos(a) * r, 0, Math.sin(a) * r]} rotation={[0, -a - Math.PI * 0.5, 0]}>
-                <mesh position={[0, 1.5, 0]}>
-                  <boxGeometry args={[6.9, 2.9, 0.48]} />
-                  <meshStandardMaterial color="#DFCBB0" normalMap={pbr.plasterNormal} roughness={0.94} />
-                </mesh>
-                {/* Warm candlelit oak gallery arches facing inward */}
-                {[-1.7, 1.7].map((bx) => (
-                  <mesh key={bx} position={[bx, 1.48, 0.28]}>
-                    <boxGeometry args={[2.1, 1.75, 0.14]} />
-                    <meshStandardMaterial color="#4A2D1C" emissive="#6B3C1A" emissiveIntensity={0.38} roughness={0.9} />
-                  </mesh>
-                ))}
-                {/* Warm candlelit sill strip inside galleries */}
-                <mesh position={[0, 0.85, 0.34]}>
-                  <boxGeometry args={[5.8, 0.16, 0.12]} />
-                  <meshStandardMaterial color="#6D4B30" roughness={0.82} />
-                </mesh>
-                {/* Tudor half-timber oak beams & vertical posts */}
-                <mesh position={[0, 0.08, 0.36]}>
-                  <boxGeometry args={[7.1, 0.34, 0.3]} />
-                  <meshStandardMaterial map={pbr.oakAlbedo} color="#4A311F" roughness={0.86} />
-                </mesh>
-                <mesh position={[0, 2.92, 0.36]}>
-                  <boxGeometry args={[7.1, 0.34, 0.3]} />
-                  <meshStandardMaterial map={pbr.oakAlbedo} color="#4A311F" roughness={0.86} />
-                </mesh>
-                {[-3.32, 0, 3.32].map((px) => (
-                  <mesh key={px} position={[px, 1.5, 0.38]}>
-                    <boxGeometry args={[0.32, 3.05, 0.32]} />
-                    <meshStandardMaterial map={pbr.oakAlbedo} color="#3B2516" roughness={0.86} />
-                  </mesh>
-                ))}
-                {/* Diagonal Tudor brace timbers */}
-                <mesh position={[-1.7, 2.55, 0.37]} rotation={[0, 0, 0.48]}>
-                  <boxGeometry args={[0.16, 1.15, 0.16]} />
-                  <meshStandardMaterial map={pbr.oakAlbedo} color="#4A311F" roughness={0.86} />
-                </mesh>
-                <mesh position={[1.7, 2.55, 0.37]} rotation={[0, 0, -0.48]}>
-                  <boxGeometry args={[0.16, 1.15, 0.16]} />
-                  <meshStandardMaterial map={pbr.oakAlbedo} color="#4A311F" roughness={0.86} />
-                </mesh>
-                {/* Crimson velvet stage banners hanging from mid-tier galleries */}
-                {ti === 1 && i % 2 === 0 && (
-                  <group position={[0, 0.35, 0.54]}>
-                    <mesh>
-                      <boxGeometry args={[1.6, 3.8, 0.08]} />
-                      <meshStandardMaterial color="#8A1E2E" emissive="#2B080D" emissiveIntensity={0.28} roughness={0.88} />
-                    </mesh>
-                    <mesh position={[0, -1.9, 0.05]}>
-                      <boxGeometry args={[1.72, 0.18, 0.12]} />
-                      <meshStandardMaterial color={BRUSHED_BRASS_HEX} roughness={0.34} metalness={0.86} />
-                    </mesh>
-                    <mesh position={[0, 0.55, 0.06]}>
-                      <octahedronGeometry args={[0.28, 0]} />
-                      <meshStandardMaterial color={BRUSHED_BRASS_HEX} roughness={0.28} metalness={0.9} />
-                    </mesh>
-                  </group>
-                )}
-              </group>
-            );
-          })}
-        </group>
-      ))}
-      {/* Warm circular wooden pit stage glow */}
+      {/* Instanced 3-tier Elizabethan "Wooden O" arched colonnade */}
+      <instancedMesh ref={wallArchRef} args={[colonnadeWallGeo, undefined, totalBays]} frustumCulled={false}>
+        <meshStandardMaterial map={plasterTex} normalMap={pbr.plasterNormal} color="#E6D6BC" roughness={0.94} />
+      </instancedMesh>
+      <instancedMesh ref={backingRef} args={[backingGeo, undefined, totalBays]} frustumCulled={false}>
+        <meshStandardMaterial color="#4E2F1D" emissive="#8E5324" emissiveIntensity={0.72} roughness={0.92} />
+      </instancedMesh>
+      <instancedMesh ref={hBeamRef} args={[hBeamGeo, undefined, totalBays * 2]} frustumCulled={false}>
+        <meshStandardMaterial map={pbr.oakAlbedo} color="#4A301D" roughness={0.86} />
+      </instancedMesh>
+      <instancedMesh ref={vPostRef} args={[vPostGeo, undefined, totalBays * 3]} frustumCulled={false}>
+        <meshStandardMaterial map={pbr.oakAlbedo} color="#3B2415" roughness={0.86} />
+      </instancedMesh>
+      <instancedMesh ref={spindleRef} args={[spindleGeo, undefined, totalBays * spindlesPerBay]} frustumCulled={false}>
+        <meshStandardMaterial color="#5E3E26" roughness={0.82} />
+      </instancedMesh>
+
+      {/* Overhanging pitched thatched "Wooden O" gallery eave roof with textured oak grain */}
+      <mesh geometry={roofEaveGeo} position={[0, 9.55, 0]}>
+        <meshStandardMaterial map={pbr.oakAlbedo} normalMap={pbr.plasterNormal} color="#786248" roughness={0.95} side={THREE.DoubleSide} />
+      </mesh>
+
+      {/* Star-painted "Heavens" Elizabethan stage canopy centered in hero vista (2.58 rad) */}
+      <group position={[Math.cos(stageA) * 14.2, 0.2, Math.sin(stageA) * 14.2]} rotation={[0, -stageA + Math.PI * 0.5, 0]}>
+        {[-2.25, 2.25].map((px, i) => (
+          <group key={i} position={[px, 0, 0]}>
+            <mesh position={[0, 3.15, 0]}>
+              <cylinderGeometry args={[0.24, 0.28, 6.2, 12]} />
+              <meshStandardMaterial map={pbr.oakAlbedo} color="#5D3D24" roughness={0.8} />
+            </mesh>
+            <mesh position={[0, 6.25, 0]}>
+              <boxGeometry args={[0.72, 0.28, 0.72]} />
+              <meshStandardMaterial color={BRUSHED_BRASS_HEX} metalness={0.84} roughness={0.34} />
+            </mesh>
+          </group>
+        ))}
+        {/* Canopy roof + midnight-blue star-painted underside */}
+        <mesh position={[0, 6.55, 0]}>
+          <boxGeometry args={[5.8, 0.36, 4.2]} />
+          <meshStandardMaterial color="#18223A" roughness={0.7} />
+        </mesh>
+        <mesh position={[0, 6.34, 0]} rotation={[Math.PI * 0.5, 0, 0]}>
+          <torusGeometry args={[1.45, 0.06, 8, 32]} />
+          <meshStandardMaterial color={BRUSHED_BRASS_HEX} emissive="#D4A64A" emissiveIntensity={0.35} metalness={0.88} roughness={0.3} />
+        </mesh>
+        {[-1.4, -0.5, 0.5, 1.4, 0].map((sx, si) => (
+          <mesh key={si} position={[sx, 6.32, si % 2 === 0 ? -0.6 : 0.6]} rotation={[Math.PI * 0.5, 0, 0]}>
+            <planeGeometry args={[0.62, 0.62]} />
+            <meshBasicMaterial map={starTex} color="#FFE4A0" transparent blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide} />
+          </mesh>
+        ))}
+        {/* Playhouse gable roof with subtle oak shingle grain & fluttering crimson theater pennant */}
+        <mesh position={[0, 7.65, 0]} rotation={[0, Math.PI * 0.25, 0]}>
+          <coneGeometry args={[3.4, 1.9, 4]} />
+          <meshStandardMaterial map={pbr.oakAlbedo} normalMap={pbr.plasterNormal} color="#786147" roughness={0.94} />
+        </mesh>
+        <mesh position={[0, 9.2, 0]}>
+          <cylinderGeometry args={[0.04, 0.05, 1.8, 6]} />
+          <meshStandardMaterial color="#3B2A1E" roughness={0.8} />
+        </mesh>
+        <mesh ref={pennantRef} position={[0.72, 9.75, 0]}>
+          <planeGeometry args={[1.45, 0.55]} />
+          <meshStandardMaterial color="#9E1E2B" roughness={0.82} side={THREE.DoubleSide} />
+        </mesh>
+      </group>
+
+      {/* Instanced crimson velvet swallowtail banners */}
+      <instancedMesh ref={bannerRef} args={[bannerGeo, undefined, bannerCount]} frustumCulled={false}>
+        <meshStandardMaterial color="#8A1E2E" emissive="#2B080D" emissiveIntensity={0.28} roughness={0.88} />
+      </instancedMesh>
+      <instancedMesh ref={bannerTrimRef} args={[bannerTrimGeo, undefined, bannerCount]} frustumCulled={false}>
+        <meshStandardMaterial color={BRUSHED_BRASS_HEX} roughness={0.32} metalness={0.88} />
+      </instancedMesh>
+
+      {/* Circular wooden pit stage floor */}
       <mesh position={[0, -0.5, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[8.5, 17.8, 48]} />
         <meshStandardMaterial map={pbr.oakAlbedo} color="#5A3F2B" roughness={0.88} />
       </mesh>
-      {/* 8 suspended multi-candle brass theatrical chandeliers */}
-      {Array.from({ length: 8 }, (_, i) => {
-        const a = (i / 8) * Math.PI * 2 + 0.18;
-        return (
-          <group key={`globe-chand-${i}`} position={[Math.cos(a) * 13.8, 5.1, Math.sin(a) * 13.8]}>
-            <mesh position={[0, 2.1, 0]}>
-              <cylinderGeometry args={[0.03, 0.03, 4.2, 6]} />
-              <meshStandardMaterial color="#58462A" metalness={0.8} roughness={0.4} />
-            </mesh>
-            <mesh rotation={[Math.PI * 0.5, 0, 0]}>
-              <torusGeometry args={[0.92, 0.055, 8, 22]} />
-              <meshStandardMaterial color={BRUSHED_BRASS_HEX} roughness={0.32} metalness={0.88} />
-            </mesh>
-            {[0, 1, 2, 3, 4, 5].map((c) => {
-              const ca = (c / 6) * Math.PI * 2;
-              return (
-                <mesh key={c} position={[Math.cos(ca) * 0.92, 0.16, Math.sin(ca) * 0.92]}>
-                  <sphereGeometry args={[0.12, 8, 8]} />
-                  <meshStandardMaterial color="#FFE5A6" emissive="#FFB042" emissiveIntensity={1.55} />
-                </mesh>
-              );
-            })}
-          </group>
-        );
-      })}
+
+      {/* Instanced brass theatrical chandeliers with flickering flames */}
+      <instancedMesh ref={chainRef} args={[chainGeo, undefined, chandCount]} frustumCulled={false}>
+        <meshStandardMaterial color="#58462A" metalness={0.8} roughness={0.4} />
+      </instancedMesh>
+      <instancedMesh ref={ringRef} args={[chandRingGeo, undefined, chandCount]} frustumCulled={false}>
+        <meshStandardMaterial color={BRUSHED_BRASS_HEX} roughness={0.32} metalness={0.88} />
+      </instancedMesh>
+      <instancedMesh ref={taperRef} args={[taperGeo, undefined, chandCount * candlesPerChand]} frustumCulled={false}>
+        <meshStandardMaterial color="#F2E7CF" roughness={0.78} />
+      </instancedMesh>
+      <instancedMesh ref={flameRef} args={[flameGeo, undefined, chandCount * candlesPerChand]} frustumCulled={false}>
+        <meshBasicMaterial map={flameTex} transparent blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide} />
+      </instancedMesh>
     </CulledFloor>
   );
 };
 
-/** 7F · 普鲁斯特 · 花园 (Impressionist Monet garden + curved rose pergolas) */
+/** 7F · 普鲁斯特 · 花园 (Giverny Monet lily pond + sage arched footbridge + wisteria/rose pergolas + feathered cypresses & pollen motes) */
 export const Floor07ProustGarden: React.FC = () => {
   const pbr = useMemo(() => getProceduralPBRSuite(), []);
+  const rippleNormal = useMemo(() => createWaterRippleNormalTexture(), []);
+  const pondNormalScale = useMemo(() => new THREE.Vector2(0.35, 0.35), []);
+  const petalTex = useMemo(() => createPetalAlphaTexture(), []);
   const cypressMat = useMemo(() => createPainterlyFoliageMaterial('#25422D', '#5D8047'), []);
   const hedgeMat = useMemo(() => createPainterlyFoliageMaterial('#2E5537', '#6E9956'), []);
-  const blossomMat = useMemo(() => createPainterlyFoliageMaterial('#9B6B9B', '#F0C778'), []);
+  const blossomMat = useMemo(() => createPainterlyFoliageMaterial('#A876A4', '#F4D084'), []);
 
   const cypressCardsRef = useRef<THREE.InstancedMesh>(null);
   const hedgeCardsRef = useRef<THREE.InstancedMesh>(null);
   const blossomCardsRef = useRef<THREE.InstancedMesh>(null);
   const cypressCoresRef = useRef<THREE.InstancedMesh>(null);
+  const lilyPadsRef = useRef<THREE.InstancedMesh>(null);
+  const lilyBloomsRef = useRef<THREE.InstancedMesh>(null);
+  const petalsRef = useRef<THREE.InstancedMesh>(null);
 
-  const pavTransforms: PavilionTransform[] = useMemo(
-    () =>
-      [42, 145, 225, 315].map((deg) => {
+  const lilyCount = 56;
+  const bloomCount = 20;
+  const petalCount = 72;
+
+  const {
+    planterCurbGeo,
+    lilyPadGeo,
+    garlandTuftGeo,
+    roseClusterGeo,
+    petalGeo,
+    pavTransforms,
+  } = useMemo(() => {
+    // Classic notched Monet lily pad silhouette
+    const lp = new THREE.Shape();
+    lp.moveTo(0, 0);
+    lp.absarc(0, 0, 0.42, 0.22, Math.PI * 2 - 0.22, false);
+    lp.closePath();
+    const lpGeo = new THREE.ShapeGeometry(lp, 16);
+    lpGeo.rotateX(-Math.PI * 0.5);
+
+    return {
+      planterCurbGeo: buildCleanRingSlabGeometry(13.65, 13.98, 0.46, 0.04, 0, Math.PI * 2, 56, 0.14),
+      lilyPadGeo: lpGeo,
+      garlandTuftGeo: buildFoliageTuftGeo(7, 0.36),
+      roseClusterGeo: buildFoliageTuftGeo(5, 0.22),
+      petalGeo: new THREE.PlaneGeometry(0.16, 0.14),
+      pavTransforms: [42, 145, 225, 315].map((deg) => {
         const a = (deg * Math.PI) / 180;
-        return { position: [Math.cos(a) * 19.5, 0, Math.sin(a) * 19.5], rotation: [0, -a + Math.PI * 0.5, 0], scale: 1.15 };
-      }),
+        return {
+          position: [Math.cos(a) * 19.5, 0, Math.sin(a) * 19.5],
+          rotation: [0, -a + Math.PI * 0.5, 0],
+          scale: 1.15,
+        };
+      }) as PavilionTransform[],
+    };
+  }, []);
+
+  useDispose([
+    cypressMat,
+    hedgeMat,
+    blossomMat,
+    planterCurbGeo,
+    lilyPadGeo,
+    garlandTuftGeo,
+    roseClusterGeo,
+    petalGeo,
+  ]);
+
+  const petalSeeds = useMemo(
+    () =>
+      Array.from({ length: petalCount }, (_, i) => ({
+        a: 1.7 + (i * 2.39996) % (Math.PI * 1.6),
+        r: 9.8 + (i % 6) * 0.9,
+        y: 1.2 + (i * 0.29) % 5.6,
+        speed: 0.16 + (i % 4) * 0.05,
+        phase: i * 0.9,
+      })),
     []
   );
+  const dummy = useMemo(() => new THREE.Object3D(), []);
 
   useEffect(() => {
-    const dummy = new THREE.Object3D();
-    const trees = Array.from({ length: 16 }, (_, i) => {
-      const a = (i / 16) * Math.PI * 2 + 0.1;
-      const r = 15.6 + (i % 3) * 2.1;
-      return { x: Math.cos(a) * r, z: Math.sin(a) * r, h: 6.2 + (i % 4) * 1.1 };
+    const trees = Array.from({ length: 14 }, (_, i) => {
+      const a = (i / 14) * Math.PI * 2 + 0.12;
+      const r = 16.4 + (i % 3) * 2.2;
+      return { x: Math.cos(a) * r, z: Math.sin(a) * r, h: 6.4 + (i % 4) * 1.05 };
     });
     if (cypressCoresRef.current) {
       trees.forEach((tree, i) => {
-        dummy.position.set(tree.x, tree.h * 0.45, tree.z);
+        dummy.position.set(tree.x, tree.h * 0.42, tree.z);
         dummy.rotation.set(0, i * 0.4, 0);
-        dummy.scale.set(0.62, tree.h * 0.92, 0.62);
+        dummy.scale.set(0.55, tree.h * 0.88, 0.55);
         dummy.updateMatrix();
         cypressCoresRef.current!.setMatrixAt(i, dummy.matrix);
       });
@@ -306,14 +858,14 @@ export const Floor07ProustGarden: React.FC = () => {
     if (cypressCardsRef.current) {
       let idx = 0;
       for (const tree of trees) {
-        for (let c = 0; c < 20; c++) {
-          const frac = c / 20;
-          const rOff = (1 - frac * 0.78) * 0.66;
+        for (let c = 0; c < 18; c++) {
+          const frac = c / 18;
+          const rOff = (1 - frac * 0.72) * 0.82;
           const ang = c * 2.39996;
-          dummy.position.set(tree.x + Math.cos(ang) * rOff, 0.6 + frac * tree.h * 0.88, tree.z + Math.sin(ang) * rOff);
+          dummy.position.set(tree.x + Math.cos(ang) * rOff, 0.65 + frac * tree.h * 0.88, tree.z + Math.sin(ang) * rOff);
           dummy.rotation.set(Math.sin(c) * 0.25, ang, Math.cos(c) * 0.2);
-          const s = (1.1 - frac * 0.42) * 1.05;
-          dummy.scale.set(s * 0.76, s * 1.05, 1);
+          const s = (1.15 - frac * 0.42) * 1.08;
+          dummy.scale.set(s * 0.8, s * 1.08, 1);
           dummy.updateMatrix();
           cypressCardsRef.current.setMatrixAt(idx++, dummy.matrix);
         }
@@ -323,12 +875,12 @@ export const Floor07ProustGarden: React.FC = () => {
     }
     if (hedgeCardsRef.current) {
       let idx = 0;
-      for (let i = 0; i < 200; i++) {
-        const a = (i / 200) * Math.PI * 2;
-        const r = 13.5 + (i % 5) * 0.48;
-        dummy.position.set(Math.cos(a) * r, 0.28 + (i % 3) * 0.26, Math.sin(a) * r);
+      for (let i = 0; i < 160; i++) {
+        const a = (i / 160) * Math.PI * 2;
+        const r = 14.15 + (i % 4) * 0.52;
+        dummy.position.set(Math.cos(a) * r, 0.32 + (i % 3) * 0.28, Math.sin(a) * r);
         dummy.rotation.set(0.18 * Math.sin(i), -a + (i % 4) * 0.5, 0.14 * Math.cos(i));
-        dummy.scale.set(1.05, 0.86, 1);
+        dummy.scale.set(1.08, 0.88, 1);
         dummy.updateMatrix();
         hedgeCardsRef.current.setMatrixAt(idx++, dummy.matrix);
       }
@@ -337,32 +889,79 @@ export const Floor07ProustGarden: React.FC = () => {
     }
     if (blossomCardsRef.current) {
       let idx = 0;
-      for (let i = 0; i < 120; i++) {
-        const a = (i / 120) * Math.PI * 2 + 0.04;
-        const r = 13.55 + (i % 4) * 0.52;
-        dummy.position.set(Math.cos(a) * r, 0.45 + (i % 2) * 0.28, Math.sin(a) * r);
+      for (let i = 0; i < 110; i++) {
+        const a = (i / 110) * Math.PI * 2 + 0.04;
+        const r = 14.2 + (i % 4) * 0.52;
+        dummy.position.set(Math.cos(a) * r, 0.48 + (i % 2) * 0.3, Math.sin(a) * r);
         dummy.rotation.set(0.22, -a + i * 0.4, 0.14 * Math.sin(i));
-        dummy.scale.set(0.56, 0.52, 1);
+        dummy.scale.set(0.58, 0.54, 1);
         dummy.updateMatrix();
         blossomCardsRef.current.setMatrixAt(idx++, dummy.matrix);
       }
       blossomCardsRef.current.count = idx;
       blossomCardsRef.current.instanceMatrix.needsUpdate = true;
     }
-  }, []);
 
-  useFrame((state) => {
-    if (Math.abs(6 - pilgrimTelemetry.progressFloors) > 0.85) return;
+    // Monet lily pads floating on turquoise pond
+    if (lilyPadsRef.current) {
+      const cols = [new THREE.Color('#476F4E'), new THREE.Color('#5A845C'), new THREE.Color('#3F6248')];
+      for (let i = 0; i < lilyCount; i++) {
+        const a = (i * 2.39996) % (Math.PI * 2);
+        const r = 10.3 + (i % 7) * 0.42;
+        dummy.position.set(Math.cos(a) * r, -0.14, Math.sin(a) * r);
+        dummy.rotation.set(0, a + i * 1.1, 0);
+        dummy.scale.setScalar(0.75 + (i % 4) * 0.25);
+        dummy.updateMatrix();
+        lilyPadsRef.current.setMatrixAt(i, dummy.matrix);
+        lilyPadsRef.current.setColorAt(i, cols[i % cols.length]);
+      }
+      lilyPadsRef.current.instanceMatrix.needsUpdate = true;
+      if (lilyPadsRef.current.instanceColor) lilyPadsRef.current.instanceColor.needsUpdate = true;
+    }
+    if (lilyBloomsRef.current) {
+      const bCols = [new THREE.Color('#F8E8EE'), new THREE.Color('#F2B8C8'), new THREE.Color('#FFF4D6')];
+      for (let i = 0; i < bloomCount; i++) {
+        const a = (i * 2.39996 * 1.7) % (Math.PI * 2);
+        const r = 10.45 + (i % 5) * 0.55;
+        dummy.position.set(Math.cos(a) * r, -0.08, Math.sin(a) * r);
+        dummy.rotation.set(0, i * 0.8, 0);
+        dummy.scale.setScalar(0.8 + (i % 3) * 0.18);
+        dummy.updateMatrix();
+        lilyBloomsRef.current.setMatrixAt(i, dummy.matrix);
+        lilyBloomsRef.current.setColorAt(i, bCols[i % bCols.length]);
+      }
+      lilyBloomsRef.current.instanceMatrix.needsUpdate = true;
+      if (lilyBloomsRef.current.instanceColor) lilyBloomsRef.current.instanceColor.needsUpdate = true;
+    }
+  }, [dummy]);
+
+  useFrame((state, delta) => {
+    if (!isFloorNear(6, 0.85)) return;
     const t = state.clock.elapsedTime;
+    const dt = Math.min(delta, 0.05);
     cypressMat.uniforms.uTime.value = t;
     hedgeMat.uniforms.uTime.value = t;
     blossomMat.uniforms.uTime.value = t * 1.1;
+    rippleNormal.offset.x = (t * 0.025) % 1;
+    rippleNormal.offset.y = (t * 0.018) % 1;
+
+    if (petalsRef.current) {
+      for (let i = 0; i < petalCount; i++) {
+        const p = petalSeeds[i];
+        p.y -= p.speed * dt;
+        if (p.y < 0.1) p.y = 6.2;
+        const a = p.a + Math.sin(t * 0.45 + p.phase) * 0.08;
+        dummy.position.set(Math.cos(a) * p.r, p.y, Math.sin(a) * p.r);
+        dummy.rotation.set(t * 0.65 + p.phase, a, Math.sin(t * 0.9 + p.phase));
+        dummy.scale.setScalar(0.88 + (i % 3) * 0.16);
+        dummy.updateMatrix();
+        petalsRef.current.setMatrixAt(i, dummy.matrix);
+      }
+      petalsRef.current.instanceMatrix.needsUpdate = true;
+    }
   });
 
-  const planterCurbGeo = useMemo(
-    () => buildCleanRingSlabGeometry(13.05, 13.38, 0.46, 0.04, 0, Math.PI * 2, 56, 0.14),
-    []
-  );
+  const bridgeA = 2.44;
 
   return (
     <CulledFloor floorIdx={6}>
@@ -370,139 +969,348 @@ export const Floor07ProustGarden: React.FC = () => {
         <ringGeometry args={[8.5, 30, 56]} />
         <meshStandardMaterial map={pbr.travertineAlbedo} normalMap={pbr.travertineNormal} normalScale={SOFT_CURB_NORMAL_SCALE} color="#EAE1CE" roughness={0.94} />
       </mesh>
+      {/* Animated Monet water-lily pond with scrolling ripples */}
       <mesh position={[0, -0.18, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[10.2, 13.1, 56]} />
-        <meshStandardMaterial color="#4C7A8A" roughness={0.22} metalness={0.25} />
+        <ringGeometry args={[9.8, 13.7, 64]} />
+        <meshStandardMaterial
+          normalMap={rippleNormal}
+          normalScale={pondNormalScale}
+          color="#467C86"
+          roughness={0.2}
+          metalness={0.28}
+        />
       </mesh>
       <mesh geometry={planterCurbGeo} position={[0, 0.24, 0]} receiveShadow>
         <meshStandardMaterial map={pbr.travertineAlbedo} normalMap={pbr.travertineNormal} color="#E4DBCA" roughness={0.92} />
       </mesh>
-      {/* Curved wrought-iron rose pergola arches rising cleanly over the garden */}
-      {[1.5, 2.35, 3.25, 4.15, 5.1].map((a, idx) => (
-        <group key={`pergola-${idx}`} position={[Math.cos(a) * 14.0, 0.2, Math.sin(a) * 14.0]} rotation={[0, -a + Math.PI * 0.5, 0]}>
+
+      {/* Instanced floating lily pads & cream/blush lotus blossoms */}
+      <instancedMesh ref={lilyPadsRef} args={[lilyPadGeo, undefined, lilyCount]} frustumCulled={false}>
+        <meshStandardMaterial color="#FFFFFF" roughness={0.78} side={THREE.DoubleSide} />
+      </instancedMesh>
+      <instancedMesh ref={lilyBloomsRef} args={[roseClusterGeo, undefined, bloomCount]} frustumCulled={false}>
+        <meshStandardMaterial color="#FFFFFF" roughness={0.62} />
+      </instancedMesh>
+
+      {/* Iconic sage-green arched Giverny Japanese wooden footbridge lifted clearly above credenza */}
+      <group position={[Math.cos(bridgeA) * 13.0, 0.58, Math.sin(bridgeA) * 13.0]} rotation={[0, -bridgeA + Math.PI * 0.5, 0]}>
+        <mesh>
+          <torusGeometry args={[3.8, 0.26, 8, 28, Math.PI]} />
+          <meshStandardMaterial color="#587D6A" roughness={0.78} />
+        </mesh>
+        {[-0.68, 0.68].map((rz, ri) => (
+          <group key={ri} position={[0, 0, rz]}>
+            <mesh position={[0, 0.78, 0]}>
+              <torusGeometry args={[3.8, 0.072, 6, 28, Math.PI]} />
+              <meshStandardMaterial color="#678F79" roughness={0.72} />
+            </mesh>
+            {[0.3, 0.7, 1.1, 1.57, 2.04, 2.44, 2.84].map((ba, bi) => (
+              <mesh key={bi} position={[Math.cos(ba) * 3.8, Math.sin(ba) * 3.8 + 0.39, 0]}>
+                <cylinderGeometry args={[0.044, 0.048, 0.78, 6]} />
+                <meshStandardMaterial color="#5A806B" roughness={0.78} />
+              </mesh>
+            ))}
+          </group>
+        ))}
+      </group>
+
+      {/* Flanking wrought-iron rose & cascading wisteria pergolas (zero pink icosahedron lollipops!) */}
+      {[1.92, 2.26, 2.9, 3.28].map((a, idx) => (
+        <group key={`pergola-${idx}`} position={[Math.cos(a) * 14.3, 0.2, Math.sin(a) * 14.3]} rotation={[0, -a + Math.PI * 0.5, 0]}>
           <mesh position={[0, 3.6, 0]}>
-            <torusGeometry args={[2.1, 0.08, 8, 28, Math.PI]} />
-            <meshStandardMaterial color="#34463C" roughness={0.62} metalness={0.55} />
+            <torusGeometry args={[2.1, 0.075, 8, 28, Math.PI]} />
+            <meshStandardMaterial color="#364C40" roughness={0.62} metalness={0.52} />
           </mesh>
           <mesh position={[-2.1, 1.8, 0]}>
-            <cylinderGeometry args={[0.08, 0.09, 3.6, 8]} />
-            <meshStandardMaterial color="#34463C" roughness={0.62} metalness={0.55} />
+            <cylinderGeometry args={[0.075, 0.085, 3.6, 8]} />
+            <meshStandardMaterial color="#364C40" roughness={0.62} metalness={0.52} />
           </mesh>
           <mesh position={[2.1, 1.8, 0]}>
-            <cylinderGeometry args={[0.08, 0.09, 3.6, 8]} />
-            <meshStandardMaterial color="#34463C" roughness={0.62} metalness={0.55} />
+            <cylinderGeometry args={[0.075, 0.085, 3.6, 8]} />
+            <meshStandardMaterial color="#364C40" roughness={0.62} metalness={0.52} />
           </mesh>
-          <mesh position={[0, 5.7, 0]}>
-            <dodecahedronGeometry args={[0.52, 0]} />
-            <meshStandardMaterial color="#C8758E" roughness={0.86} />
-          </mesh>
+          {/* Draped green climbing foliage & soft clustered rose/wisteria garlands (zero hard cones!) */}
+          {[0.45, 1.05, 1.57, 2.09, 2.69].map((ga, gi) => (
+            <group key={gi} position={[Math.cos(ga) * 2.1, 3.6 + Math.sin(ga) * 2.1, 0]}>
+              <mesh geometry={garlandTuftGeo} scale={[0.92, 0.76, 0.74]}>
+                <meshStandardMaterial color="#3D6841" roughness={0.9} />
+              </mesh>
+              <mesh geometry={roseClusterGeo} position={[0, -0.06, 0.26]} scale={[0.85, 0.8, 0.72]}>
+                <meshStandardMaterial color={gi % 2 === 0 ? '#DF8EA8' : '#F6DAE2'} roughness={0.82} />
+              </mesh>
+              {/* Soft organic draped wisteria blossom cluster */}
+              <mesh geometry={roseClusterGeo} position={[0.08 * (gi - 2), -0.42, 0.16]} scale={[0.42, 0.85, 0.42]}>
+                <meshStandardMaterial color={gi % 2 === 0 ? '#9F80BB' : '#BA9DD0'} roughness={0.86} />
+              </mesh>
+            </group>
+          ))}
         </group>
       ))}
+
       <InstancedFormaPavilions transforms={pavTransforms} tintHex="#F2E4CC" hideStele />
-      <instancedMesh ref={cypressCoresRef} args={[undefined, undefined, 16]}>
-        <coneGeometry args={[1, 1, 10]} />
+      <instancedMesh ref={cypressCoresRef} args={[undefined, undefined, 14]} frustumCulled={false}>
+        <coneGeometry args={[0.75, 1, 9]} />
         <meshStandardMaterial color="#27462F" roughness={0.94} />
       </instancedMesh>
-      <instancedMesh ref={cypressCardsRef} args={[undefined, undefined, 16 * 20]}>
+      <instancedMesh ref={cypressCardsRef} args={[undefined, undefined, 14 * 18]} frustumCulled={false}>
         <planeGeometry args={[1, 1]} />
         <primitive object={cypressMat} attach="material" />
       </instancedMesh>
-      <instancedMesh ref={hedgeCardsRef} args={[undefined, undefined, 200]}>
+      <instancedMesh ref={hedgeCardsRef} args={[undefined, undefined, 160]} frustumCulled={false}>
         <planeGeometry args={[1, 1]} />
         <primitive object={hedgeMat} attach="material" />
       </instancedMesh>
-      <instancedMesh ref={blossomCardsRef} args={[undefined, undefined, 120]}>
+      <instancedMesh ref={blossomCardsRef} args={[undefined, undefined, 110]} frustumCulled={false}>
         <planeGeometry args={[1, 1]} />
         <primitive object={blossomMat} attach="material" />
+      </instancedMesh>
+      <instancedMesh ref={petalsRef} args={[petalGeo, undefined, petalCount]} frustumCulled={false}>
+        <meshBasicMaterial map={petalTex} color="#FBE2EA" transparent opacity={0.84} side={THREE.DoubleSide} depthWrite={false} />
       </instancedMesh>
     </CulledFloor>
   );
 };
 
-/** 8F · 雨果 · 暴风海岬 (Normandy cliff lighthouse with rotating beam + basalt sea stacks) */
+/** 8F · 雨果 · 暴风海岬 (Masonry Eddystone lighthouse, soft Fresnel beam, stormy wave swell, surf foam lace, rain streaks, keeper's cottage & moon halo) */
 export const Floor08HugoStorm: React.FC = () => {
   const pbr = useMemo(() => getProceduralPBRSuite(), []);
-  const moonBeamMat = useMemo(() => createVolumetricBeamMaterial('#B8D0F0', 0.095, 2.5), []);
-  const lightSweepMat = useMemo(() => createVolumetricBeamMaterial('#FFE4A0', 0.24, 1.8), []);
-  const sweepRef = useRef<THREE.Group>(null);
+  const foamTex = useMemo(() => createSeaFoamRingTexture(), []);
+  const glareTex = useMemo(() => createGlareNodeTexture(), []);
+  const moonHaloTex = useMemo(() => createSoftGlowTexture('#F0F6FF', '#7DA4D6'), []);
+  const moonBeamMat = useMemo(() => createVolumetricBeamMaterial('#B8D0F0', 0.085, 2.6), []);
+  const lightSweepMat = useMemo(() => createSoftLighthouseBeamMaterial('#FFE6A8', 0.28), []);
+  const oceanMat = useMemo(() => createStormOceanMaterial(), []);
+  const cloudMat = useMemo(() => buildFeatheredMistBandMaterial('#2B3A4E', 0.42), []);
 
-  useFrame((_, delta) => {
-    if (Math.abs(7 - pilgrimTelemetry.currentFloorIndex) > 1) return;
+  const sweepRef = useRef<THREE.Group>(null);
+  const rainRef = useRef<THREE.InstancedMesh>(null);
+  const glareRef = useRef<THREE.Mesh>(null);
+  const moonHaloRef = useRef<THREE.Mesh>(null);
+  const rainCount = 90;
+
+  const { towerGeo, stripeGeo, rainGeo, oceanGeo } = useMemo(() => {
+    // Graceful curved hyperbolic masonry profile (Cordouan / Eddystone lighthouse)
+    const tPts: THREE.Vector2[] = [];
+    const sPts: THREE.Vector2[] = [];
+    for (let i = 0; i <= 14; i++) {
+      const v = i / 14;
+      const r = 2.45 * Math.pow(1 - v * 0.42, 1.35) + 0.15;
+      const y = v * 7.6;
+      tPts.push(new THREE.Vector2(r, y));
+      if (v >= 0.42 && v <= 0.7) {
+        sPts.push(new THREE.Vector2(r + 0.045, y));
+      }
+    }
+    return {
+      towerGeo: new THREE.LatheGeometry(tPts, 28),
+      stripeGeo: new THREE.LatheGeometry(sPts, 28),
+      rainGeo: new THREE.CylinderGeometry(0.012, 0.012, 1.4, 3),
+      // Lean 32x32 storm swell grid (~3x fewer vertex shader calls than 56x56)
+      oceanGeo: new THREE.PlaneGeometry(148, 148, 32, 32),
+    };
+  }, []);
+
+  useDispose([moonBeamMat, lightSweepMat, oceanMat, cloudMat, towerGeo, stripeGeo, rainGeo, oceanGeo]);
+
+  const rainSeeds = useMemo(
+    () =>
+      Array.from({ length: rainCount }, (_, i) => ({
+        x: ((i * 37.3) % 44) - 22,
+        y: (i * 0.73) % 16,
+        z: ((i * 53.7) % 44) - 22,
+        speed: 14 + (i % 6) * 2.1,
+      })),
+    []
+  );
+  const dummy = useMemo(() => new THREE.Object3D(), []);
+
+  useFrame((state, delta) => {
+    if (!isFloorNear(7, 0.85)) return;
+    const t = state.clock.elapsedTime;
+    const dt = Math.min(delta, 0.05);
+    oceanMat.uniforms.uTime.value = t;
+    cloudMat.uniforms.uTime.value = t * 1.1;
+
     if (sweepRef.current) {
-      sweepRef.current.rotation.y += Math.min(delta, 0.05) * 0.42;
+      sweepRef.current.rotation.y += dt * 0.36;
+    }
+    if (glareRef.current) {
+      glareRef.current.lookAt(state.camera.position);
+    }
+    if (moonHaloRef.current) {
+      moonHaloRef.current.lookAt(state.camera.position);
+    }
+    if (rainRef.current) {
+      for (let i = 0; i < rainCount; i++) {
+        const r = rainSeeds[i];
+        r.y -= r.speed * dt;
+        if (r.y < -1.5) r.y = 14.5;
+        dummy.position.set(r.x, r.y, r.z);
+        dummy.rotation.set(0.14, 0, -0.22);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        rainRef.current.setMatrixAt(i, dummy.matrix);
+      }
+      rainRef.current.instanceMatrix.needsUpdate = true;
     }
   });
 
+  // Distant sea stacks kept well clear of BOTH the 2.64 rad Fresnel beam sweep and 3.55 rad stair stringer
   const stacks = useMemo(
     () =>
-      [0.4, 1.35, 1.72, 3.25, 4.75, 5.55].map((a, i) => ({
-        x: Math.cos(a) * (19.5 + (i % 3) * 3.8),
-        z: Math.sin(a) * (19.5 + (i % 3) * 3.8),
-        r: 2.0 + (i % 3) * 0.75,
-        h: 9.5 + (i % 4) * 3.0,
+      [0.45, 1.38, 1.98, 4.18, 4.86, 5.58].map((a, i) => ({
+        x: Math.cos(a) * (24.0 + (i % 3) * 4.2),
+        z: Math.sin(a) * (24.0 + (i % 3) * 4.2),
+        r: 1.95 + (i % 3) * 0.65,
+        h: 6.2 + (i % 3) * 1.4,
         rot: i * 0.65,
       })),
     []
   );
 
-  const lhA = 2.66;
+  const lhA = 2.64;
+  const lhX = Math.cos(lhA) * 21.5;
+  const lhZ = Math.sin(lhA) * 21.5;
+
   return (
     <CulledFloor floorIdx={7}>
-      <mesh position={[0, -1.6, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[8.5, 76, 64]} />
-        <meshStandardMaterial color="#182736" roughness={0.34} metalness={0.38} />
+      {/* Animated stormy ocean swell */}
+      <mesh geometry={oceanGeo} position={[0, -1.65, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <primitive object={oceanMat} attach="material" />
       </mesh>
-      {/* Hero Normandy Coastal Stone Lighthouse centered in open sea vista */}
-      <group position={[Math.cos(lhA) * 21.5, -1.2, Math.sin(lhA) * 21.5]}>
-        <mesh position={[0, 1.4, 0]}>
-          <cylinderGeometry args={[3.4, 4.4, 3.2, 12]} />
-          <meshStandardMaterial map={pbr.basaltAlbedo} normalMap={pbr.basaltNormal} color="#343D48" roughness={0.94} />
+      {/* Drifting storm cloud horizon veil */}
+      <mesh position={[0, 7.2, 0]}>
+        <cylinderGeometry args={[36, 36, 11.5, 48, 1, true]} />
+        <primitive object={cloudMat} attach="material" />
+      </mesh>
+
+      {/* Hero Masonry Normandy Coastal Lighthouse framed dead-center at 2.64 rad */}
+      <group position={[lhX, -1.25, lhZ]}>
+        {/* Stratified rocky headland crag + breaking surf foam lace */}
+        <mesh position={[0, 1.25, 0]}>
+          <cylinderGeometry args={[3.5, 5.1, 3.4, 12]} />
+          <meshStandardMaterial map={pbr.basaltAlbedo} normalMap={pbr.basaltNormal} normalScale={STONE_NORMAL_SCALE} color="#343D48" roughness={0.94} />
         </mesh>
-        <mesh position={[0, 5.4, 0]}>
-          <cylinderGeometry args={[1.45, 2.05, 6.2, 20]} />
-          <meshStandardMaterial map={pbr.plasterAlbedo} color="#E6E1D8" roughness={0.9} />
+        <mesh position={[0, -0.22, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[14.5, 14.5]} />
+          <meshBasicMaterial map={foamTex} color="#D8E6F4" transparent opacity={0.48} depthWrite={false} />
         </mesh>
-        <mesh position={[0, 6.2, 0]}>
-          <cylinderGeometry args={[1.66, 1.78, 1.8, 20]} />
-          <meshStandardMaterial color="#9E2B2B" roughness={0.78} />
+
+        {/* Weathered curved masonry shaft + crimson storm band */}
+        <mesh geometry={towerGeo} position={[0, 2.2, 0]}>
+          <meshStandardMaterial map={pbr.plasterAlbedo} normalMap={pbr.plasterNormal} color="#DDD6C8" roughness={0.92} />
         </mesh>
-        <mesh position={[0, 8.7, 0]}>
-          <cylinderGeometry args={[1.85, 1.5, 0.35, 20]} />
-          <meshStandardMaterial color="#25282C" metalness={0.7} roughness={0.4} />
+        <mesh geometry={stripeGeo} position={[0, 2.2, 0]}>
+          <meshStandardMaterial color="#8E2A2A" roughness={0.82} />
         </mesh>
-        <mesh position={[0, 9.55, 0]}>
-          <cylinderGeometry args={[1.05, 1.05, 1.4, 14]} />
-          <meshStandardMaterial color="#FFF0B8" emissive="#FFC968" emissiveIntensity={1.6} roughness={0.18} />
+
+        {/* Corbeled gallery cornice + wrought-iron railing */}
+        <mesh position={[0, 9.85, 0]}>
+          <cylinderGeometry args={[2.05, 1.52, 0.45, 22]} />
+          <meshStandardMaterial color="#252A30" metalness={0.68} roughness={0.44} />
         </mesh>
-        <mesh position={[0, 10.6, 0]}>
-          <coneGeometry args={[1.38, 1.1, 14]} />
-          <meshStandardMaterial color="#22252A" metalness={0.72} roughness={0.38} />
+        <mesh position={[0, 10.42, 0]} rotation={[Math.PI * 0.5, 0, 0]}>
+          <torusGeometry args={[1.92, 0.05, 6, 24]} />
+          <meshStandardMaterial color="#1E2228" metalness={0.78} roughness={0.42} />
         </mesh>
-        <group ref={sweepRef} position={[0, 9.55, 0]}>
-          <mesh position={[8.5, 0, 0]} rotation={[0, 0, Math.PI * 0.5]}>
-            <cylinderGeometry args={[0.6, 2.8, 17, 16, 1, true]} />
+        {[0, 1, 2, 3, 4, 5, 6, 7].map((ri) => {
+          const ra = (ri / 8) * Math.PI * 2;
+          return (
+            <mesh key={ri} position={[Math.cos(ra) * 1.92, 10.22, Math.sin(ra) * 1.92]}>
+              <cylinderGeometry args={[0.032, 0.032, 0.48, 5]} />
+              <meshStandardMaterial color="#1E2228" metalness={0.75} roughness={0.44} />
+            </mesh>
+          );
+        })}
+
+        {/* Glazed Fresnel lantern room + iron mullions + soft bright core flare */}
+        <mesh position={[0, 10.72, 0]}>
+          <cylinderGeometry args={[1.1, 1.1, 1.45, 16]} />
+          <meshStandardMaterial color="#FFF3C8" emissive="#FFD178" emissiveIntensity={1.65} roughness={0.14} />
+        </mesh>
+        {[0, 1, 2, 3, 4, 5].map((mi) => {
+          const ma = (mi / 6) * Math.PI * 2;
+          return (
+            <mesh key={mi} position={[Math.cos(ma) * 1.13, 10.72, Math.sin(ma) * 1.13]}>
+              <boxGeometry args={[0.08, 1.5, 0.08]} />
+              <meshStandardMaterial color="#1E2228" metalness={0.78} roughness={0.38} />
+            </mesh>
+          );
+        })}
+        <mesh ref={glareRef} position={[0, 10.72, 0]}>
+          <planeGeometry args={[5.2, 5.2]} />
+          <meshBasicMaterial map={glareTex} color="#FFE9B4" transparent opacity={0.68} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide} />
+        </mesh>
+
+        {/* Patinated copper cupola & lightning finial */}
+        <mesh position={[0, 11.88, 0]}>
+          <coneGeometry args={[1.42, 1.25, 16]} />
+          <meshStandardMaterial color="#2C3E3B" metalness={0.62} roughness={0.45} />
+        </mesh>
+        <mesh position={[0, 12.8, 0]}>
+          <cylinderGeometry args={[0.025, 0.04, 0.9, 6]} />
+          <meshStandardMaterial color="#3A4046" metalness={0.8} roughness={0.35} />
+        </mesh>
+
+        {/* Smooth soft-edged volumetric rotating Fresnel light sweep */}
+        <group ref={sweepRef} position={[0, 10.72, 0]}>
+          <mesh position={[10.5, 0, 0]} rotation={[0, 0, Math.PI * 0.5]}>
+            <cylinderGeometry args={[0.55, 3.8, 21, 20, 1, true]} />
             <primitive object={lightSweepMat} attach="material" />
           </mesh>
-          <mesh position={[-8.5, 0, 0]} rotation={[0, 0, -Math.PI * 0.5]}>
-            <cylinderGeometry args={[0.6, 2.8, 17, 16, 1, true]} />
+          <mesh position={[-10.5, 0, 0]} rotation={[0, 0, -Math.PI * 0.5]}>
+            <cylinderGeometry args={[0.55, 3.8, 21, 20, 1, true]} />
             <primitive object={lightSweepMat} attach="material" />
           </mesh>
         </group>
+
+        {/* Stone keeper's cottage silhouette with single warm amber window */}
+        <group position={[-3.2, 2.75, 1.2]} rotation={[0, 0.45, 0]}>
+          <mesh>
+            <boxGeometry args={[2.1, 1.35, 1.65]} />
+            <meshStandardMaterial color="#4B5058" roughness={0.94} />
+          </mesh>
+          <mesh position={[0, 1.02, 0]} rotation={[0, Math.PI * 0.25, 0]}>
+            <coneGeometry args={[1.65, 0.95, 4]} />
+            <meshStandardMaterial color="#252A30" roughness={0.9} />
+          </mesh>
+          <mesh position={[0.45, 0.1, 0.84]}>
+            <planeGeometry args={[0.38, 0.44]} />
+            <meshStandardMaterial color="#FFD892" emissive="#FFA842" emissiveIntensity={1.4} />
+          </mesh>
+        </group>
       </group>
+
+      {/* Distant basalt sea stacks ringed by pulsing surf foam */}
       {stacks.map((s, i) => (
-        <mesh key={i} position={[s.x, s.h * 0.35 - 2.0, s.z]} rotation={[0.04 * (i % 2 === 0 ? 1 : -1), s.rot, 0.06]}>
-          <cylinderGeometry args={[s.r * 0.42, s.r, s.h, 8]} />
-          <meshStandardMaterial map={pbr.basaltAlbedo} normalMap={pbr.basaltNormal} color="#353E4A" roughness={0.92} />
-        </mesh>
+        <group key={i} position={[s.x, -1.65, s.z]}>
+          <mesh position={[0, s.h * 0.35 - 0.35, 0]} rotation={[0.04 * (i % 2 === 0 ? 1 : -1), s.rot, 0.05]}>
+            <cylinderGeometry args={[s.r * 0.44, s.r, s.h, 9]} />
+            <meshStandardMaterial map={pbr.basaltAlbedo} normalMap={pbr.basaltNormal} color="#353E4A" roughness={0.92} />
+          </mesh>
+          <mesh position={[0, 0.12, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[s.r * 3.6, s.r * 3.6]} />
+            <meshBasicMaterial map={foamTex} color="#CBDCEB" transparent opacity={0.34} depthWrite={false} />
+          </mesh>
+        </group>
       ))}
-      <mesh position={[0, -0.6, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[12.5, 48, 56]} />
-        <meshBasicMaterial color="#9BB0C4" transparent opacity={0.22} depthWrite={false} side={THREE.DoubleSide} />
-      </mesh>
-      <mesh position={[-18, 22, 24]}>
-        <sphereGeometry args={[3.4, 28, 24]} />
-        <meshBasicMaterial color="#E6F0FC" fog={false} />
-      </mesh>
+
+      {/* Wind-driven diagonal storm rain streaks */}
+      <instancedMesh ref={rainRef} args={[rainGeo, undefined, rainCount]} frustumCulled={false}>
+        <meshBasicMaterial color="#B8D2E8" transparent opacity={0.28} depthWrite={false} />
+      </instancedMesh>
+
+      {/* Soft backlit storm moon + halo glow + faint moonlight shaft */}
+      <group position={[-18, 22, 24]}>
+        <mesh>
+          <sphereGeometry args={[3.1, 28, 24]} />
+          <meshBasicMaterial color="#EBF3FD" fog={false} />
+        </mesh>
+        <mesh ref={moonHaloRef} position={[0, 0, -0.5]}>
+          <planeGeometry args={[18, 18]} />
+          <meshBasicMaterial map={moonHaloTex} transparent opacity={0.55} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide} />
+        </mesh>
+      </group>
       <mesh position={[-9, 9, 12]} rotation={[0.35, -0.4, 0.48]}>
         <cylinderGeometry args={[2.2, 6.4, 24, 24, 1, true]} />
         <primitive object={moonBeamMat} attach="material" />
