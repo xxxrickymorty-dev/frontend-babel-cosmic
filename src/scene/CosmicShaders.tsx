@@ -1,12 +1,12 @@
 import React, { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import { evaluateBiomeBlend, FLOORS } from '../data/floors';
-import { cameraTelemetry } from '../store/useLibraryStore';
+import { evaluateWorldBlend, pilgrimTelemetry } from '../world/contracts';
+import { useWorldStore } from '../store/useWorldStore';
 
 /**
- * Large BackSide atmospheric sky dome centered on camera Y, interpolating a 3-stop
- * vertical sky gradient (uNadir / uHorizon / uZenith) cleanly across all 10 biomes.
+ * Large BackSide atmospheric sky dome centered on camera, interpolating a 3-stop
+ * vertical sky gradient (uNadir / uHorizon / uZenith) smoothly across all 20 literary realms.
  */
 export const AtmosphericSkyDome: React.FC = () => {
   const meshRef = useRef<THREE.Mesh>(null);
@@ -19,12 +19,13 @@ export const AtmosphericSkyDome: React.FC = () => {
   const cZenA = useMemo(() => new THREE.Color(), []);
   const cZenB = useMemo(() => new THREE.Color(), []);
 
-  const shaderArgs = useMemo(
-    () => ({
+  const shaderArgs = useMemo(() => {
+    const f0 = useWorldStore.getState().worldPack.floors[0].atmosphere;
+    return {
       uniforms: {
-        uNadir: { value: new THREE.Color(FLOORS[0].skyNadir) },
-        uHorizon: { value: new THREE.Color(FLOORS[0].skyHorizon) },
-        uZenith: { value: new THREE.Color(FLOORS[0].skyZenith) },
+        uNadir: { value: new THREE.Color(f0.skyNadir) },
+        uHorizon: { value: new THREE.Color(f0.skyHorizon) },
+        uZenith: { value: new THREE.Color(f0.skyZenith) },
       },
       vertexShader: /* glsl */ `
         varying vec3 vLocalDir;
@@ -51,29 +52,20 @@ export const AtmosphericSkyDome: React.FC = () => {
             u.y
           );
         }
-        float cirrusFbm(vec2 p) {
-          float v = 0.0;
-          v += 0.55 * skyNoise(p);
-          v += 0.30 * skyNoise(p * 2.15 + vec2(3.7, 1.9));
-          v += 0.15 * skyNoise(p * 4.4 - vec2(1.2, 4.3));
-          return v;
-        }
         void main() {
           float y = vLocalDir.y;
           vec3 col = y >= 0.0
-            ? mix(uHorizon, uZenith, pow(clamp(y, 0.0, 1.0), 0.34))
+            ? mix(uHorizon, uZenith, pow(clamp(y, 0.0, 1.0), 0.36))
             : mix(uHorizon, uNadir, pow(clamp(-y, 0.0, 1.0), 0.65));
-          // Subtle horizon atmospheric scattering band
-          float band = exp(-abs(y) * 7.0) * 0.03;
+          float band = exp(-abs(y) * 7.0) * 0.035;
           col += band * uHorizon;
-          // Wispy crisp high-altitude filament clouds strictly on bright daytime azure skies (skipped on 1F & nocturnal floors)
-          float daylightSky = smoothstep(0.15, 0.45, uZenith.b - uZenith.r * 0.85) * smoothstep(0.03, 0.25, y);
+          float daylightSky = smoothstep(0.15, 0.45, uZenith.b - uZenith.r * 0.7) * smoothstep(0.03, 0.25, y);
           if (daylightSky > 0.01) {
             vec2 warpUv = vLocalDir.xz / (max(y, 0.08) + 0.32);
             float wOff = (skyNoise(warpUv * 2.2) - 0.5) * 0.35;
             vec2 cloudUv = (warpUv + vec2(wOff, -wOff * 0.6)) * vec2(4.2, 11.5);
             float c = smoothstep(0.60, 0.88, (0.65 * skyNoise(cloudUv) + 0.35 * skyNoise(cloudUv * 2.15 + vec2(3.7, 1.9))));
-            col = mix(col, vec3(0.97, 0.96, 0.93), c * 0.15 * daylightSky);
+            col = mix(col, vec3(0.97, 0.96, 0.93), c * 0.16 * daylightSky);
           }
           gl_FragColor = vec4(col, 1.0);
         }
@@ -81,9 +73,8 @@ export const AtmosphericSkyDome: React.FC = () => {
       side: THREE.BackSide,
       depthWrite: false,
       fog: false,
-    }),
-    []
-  );
+    };
+  }, []);
 
   useFrame(({ camera }) => {
     if (meshRef.current) {
@@ -91,9 +82,10 @@ export const AtmosphericSkyDome: React.FC = () => {
     }
     const mat = matRef.current;
     if (!mat) return;
-    const { lowIdx, highIdx, alpha } = evaluateBiomeBlend(cameraTelemetry.altitudeY);
-    const fA = FLOORS[lowIdx];
-    const fB = FLOORS[highIdx];
+    const floors = useWorldStore.getState().worldPack.floors;
+    const { lowIdx, highIdx, alpha } = evaluateWorldBlend(pilgrimTelemetry.altitudeY);
+    const fA = floors[lowIdx].atmosphere;
+    const fB = floors[highIdx].atmosphere;
 
     cNadirA.set(fA.skyNadir);
     cNadirB.set(fB.skyNadir);
@@ -116,7 +108,7 @@ export const AtmosphericSkyDome: React.FC = () => {
   );
 };
 
-/** 1F Chromatic Dispersion Underwater Caustic Light Network (Delicate Multi-Scale Water Ripples) */
+/** 1F Chromatic Dispersion Underwater Caustic Light Network */
 export function createUnderwaterCausticsMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
@@ -156,17 +148,15 @@ export function createUnderwaterCausticsMaterial(): THREE.ShaderMaterial {
       }
 
       void main() {
-        // Subtle RGB chromatic dispersion offsets simulating water prism refraction
         float rC = causticPattern(vUv + vec2(0.0011, 0.0006), uTime);
         float gC = causticPattern(vUv, uTime);
         float bC = causticPattern(vUv - vec2(0.0011, 0.0006), uTime);
         vec3 dispersed = vec3(rC * 0.90, gC * 1.02, bC * 1.14) * uColor;
         float dist = length(vUv - 0.5) * 2.0;
         float radialFade = 1.0 - smoothstep(0.45, 0.96, dist);
-        // Attenuate caustics gently inside staircase cast-shadow zones without flat dark cutouts
         float stairShadow = 1.0 - 0.28 * exp(-pow((dist - 0.16) / 0.14, 2.0));
         float shimmer = 0.90 + 0.12 * sin(uTime * 1.45 + vUv.x * 24.0 - vUv.y * 18.0);
-        float alpha = ((rC + gC + bC) * 0.333) * radialFade * stairShadow * shimmer * 0.33;
+        float alpha = ((rC + gC + bC) * 0.333) * radialFade * stairShadow * shimmer * 0.34;
         gl_FragColor = vec4(dispersed, alpha);
       }
     `,
@@ -177,7 +167,7 @@ export function createUnderwaterCausticsMaterial(): THREE.ShaderMaterial {
   });
 }
 
-/** 1F Ocean Surface Canopy with Snell's Window Bright Center (FrontSide facing -Y into 1F) */
+/** 1F Ocean Surface Canopy with Snell's Window Bright Center */
 export function createOceanSurfaceMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
@@ -208,7 +198,7 @@ export function createOceanSurfaceMaterial(): THREE.ShaderMaterial {
         float midGlow = exp(-d * d * 3.8) * 0.16;
         float ring = exp(-pow((d - 0.18) * 11.5, 2.0)) * 0.12;
         vec3 col = mix(uDeep, uBright, clamp(snell + midGlow + ring + ripple * 0.03, 0.0, 1.0));
-        float alpha = (0.96 + snell * 0.03) * (1.0 - smoothstep(0.76, 1.0, d));
+        float alpha = (0.94 + snell * 0.03) * (1.0 - smoothstep(0.76, 1.0, d));
         gl_FragColor = vec4(col, alpha);
       }
     `,
@@ -218,7 +208,209 @@ export function createOceanSurfaceMaterial(): THREE.ShaderMaterial {
   });
 }
 
-/** 3F Soft Atmospheric Morning Mist Shelf (seated beneath High-Rise Skyline) */
+/** 3F Tang-Song Shanshui Translucent Ink-Wash Mountain Ridge Shader */
+export function createInkWashMountainMaterial(
+  inkHex: string,
+  mistHex: string,
+  opacity: number,
+  seed: number
+): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uInkColor: { value: new THREE.Color(inkHex) },
+      uMistColor: { value: new THREE.Color(mistHex) },
+      uOpacity: { value: opacity },
+      uSeed: { value: seed },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uInkColor;
+      uniform vec3 uMistColor;
+      uniform float uOpacity;
+      uniform float uSeed;
+      varying vec2 vUv;
+
+      float hash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+      }
+      float noise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+          mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+          u.y
+        );
+      }
+      void main() {
+        float x = vUv.x * 6.2831853 + uSeed;
+        float ridge = 0.42
+          + 0.24 * sin(x * 3.0 + uSeed)
+          + 0.14 * sin(x * 7.0 - uSeed * 1.7)
+          + 0.07 * sin(x * 13.0 + uSeed * 0.5)
+          + 0.05 * (noise(vec2(cos(x) * 4.0, sin(x) * 4.0)) - 0.5);
+        float distFromCrest = ridge - vUv.y;
+        if (distFromCrest < -0.02) discard;
+        float crestEdge = smoothstep(-0.02, 0.035, distFromCrest);
+        float darkCrest = exp(-max(0.0, distFromCrest) * 10.5);
+        float verticalMist = smoothstep(0.04, 0.55, vUv.y);
+        float dryBrush = 0.85 + 0.15 * noise(vec2(cos(x) * 16.0, vUv.y * 12.0));
+        vec3 col = mix(uMistColor, uInkColor, clamp(verticalMist * 0.65 + darkCrest * 0.55, 0.0, 1.0) * dryBrush);
+        float alpha = crestEdge * smoothstep(0.0, 0.26, vUv.y) * uOpacity;
+        gl_FragColor = vec4(col, alpha);
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+}
+
+/** 5F Edo Ukiyo-e Hokusai Woodblock Wave Crest Shader */
+export function createHokusaiWaveMaterial(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uIndigo: { value: new THREE.Color('#19385A') },
+      uPrussian: { value: new THREE.Color('#2E6082') },
+      uFoam: { value: new THREE.Color('#F3EAD8') },
+    },
+    vertexShader: /* glsl */ `
+      uniform float uTime;
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        vec3 p = position;
+        p.y += sin(uv.x * 12.566 + uTime * 0.65) * 0.08;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform vec3 uIndigo;
+      uniform vec3 uPrussian;
+      uniform vec3 uFoam;
+      varying vec2 vUv;
+
+      void main() {
+        float x = vUv.x * 6.2831853;
+        float crest = 0.62 + 0.18 * sin(x * 4.0 + uTime * 0.35) + 0.09 * cos(x * 9.0 - uTime * 0.25);
+        float d = crest - vUv.y;
+        if (d < 0.0) discard;
+        float bands = 0.5 + 0.5 * sin(d * 34.0 + sin(x * 5.0) * 1.4);
+        vec3 body = mix(uIndigo, uPrussian, smoothstep(0.0, 0.55, bands) * 0.72 + (1.0 - vUv.y) * 0.18);
+        float foamEdge = smoothstep(0.075, 0.0, d) + smoothstep(0.04, 0.0, abs(d - 0.13)) * 0.55;
+        vec3 col = mix(body, uFoam, clamp(foamEdge, 0.0, 1.0));
+        float alpha = smoothstep(0.0, 0.025, d) * smoothstep(0.0, 0.18, vUv.y);
+        gl_FragColor = vec4(col, alpha * 0.94);
+      }
+    `,
+    transparent: true,
+    side: THREE.DoubleSide,
+  });
+}
+
+/** 7F World-Space Painterly Brushstroke Foliage Card Material (zero shower-door effect!) */
+export function createPainterlyFoliageMaterial(
+  baseHex: string,
+  highlightHex: string
+): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uBaseColor: { value: new THREE.Color(baseHex) },
+      uHighlightColor: { value: new THREE.Color(highlightHex) },
+    },
+    vertexShader: /* glsl */ `
+      uniform float uTime;
+      varying vec2 vUv;
+      varying float vShade;
+      varying float vSeed;
+      void main() {
+        vUv = uv;
+        vec4 instPos = instanceMatrix * vec4(position, 1.0);
+        float seed = fract(sin(dot(instanceMatrix[3].xz, vec2(12.9898, 78.233))) * 43758.5453);
+        vSeed = seed;
+        float sway = sin(uTime * 1.35 + seed * 6.283 + instPos.y * 0.65) * 0.08 * uv.y;
+        instPos.x += sway;
+        instPos.z += sway * 0.45;
+        vShade = clamp(0.42 + 0.58 * (uv.y * 0.72 + seed * 0.28), 0.0, 1.0);
+        gl_Position = projectionMatrix * modelViewMatrix * instPos;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uBaseColor;
+      uniform vec3 uHighlightColor;
+      varying vec2 vUv;
+      varying float vShade;
+      varying float vSeed;
+      void main() {
+        vec2 p = (vUv - 0.5) * 2.0;
+        // Organic angled impasto brushstroke dab silhouette
+        float ang = (vSeed - 0.5) * 1.1;
+        mat2 rot = mat2(cos(ang), -sin(ang), sin(ang), cos(ang));
+        vec2 q = rot * p;
+        float dab = length(vec2(q.x * 1.15, q.y * 0.88));
+        float bristle = 0.08 * sin(q.x * 18.0 + vSeed * 12.0);
+        if (dab + bristle > 0.92) discard;
+        vec3 col = mix(uBaseColor, uHighlightColor, clamp(vShade + (q.y * 0.16), 0.0, 1.0));
+        // Subtle painterly edge darkening
+        col *= 0.88 + 0.12 * (1.0 - smoothstep(0.45, 0.92, dab));
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `,
+    side: THREE.DoubleSide,
+  });
+}
+
+/** 11F Golden Paper Butterfly Flutter Material */
+export function createPaperButterflyMaterial(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uColorA: { value: new THREE.Color('#F2B84B') },
+      uColorB: { value: new THREE.Color('#E37C41') },
+    },
+    vertexShader: /* glsl */ `
+      uniform float uTime;
+      varying vec2 vUv;
+      varying float vWing;
+      void main() {
+        vUv = uv;
+        float seed = fract(sin(dot(instanceMatrix[3].xyz, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+        vec3 p = position;
+        float flap = sin(uTime * 11.5 + seed * 18.0) * 0.85;
+        p.y += abs(p.x) * sin(flap) * 1.35;
+        vWing = abs(p.x);
+        gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(p, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uColorA;
+      uniform vec3 uColorB;
+      varying vec2 vUv;
+      varying float vWing;
+      void main() {
+        vec2 p = vUv - 0.5;
+        float wingDist = length(vec2(abs(p.x) - 0.22, p.y * 1.2));
+        if (wingDist > 0.28) discard;
+        vec3 col = mix(uColorB, uColorA, smoothstep(0.0, 0.35, vWing * 3.2));
+        gl_FragColor = vec4(col, 0.95);
+      }
+    `,
+    transparent: true,
+    side: THREE.DoubleSide,
+  });
+}
+
+/** Soft Atmospheric Mist Shelf */
 export function createMistDeckMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
@@ -249,7 +441,7 @@ export function createMistDeckMaterial(): THREE.ShaderMaterial {
   });
 }
 
-/** Fresnel + Vertical Attenuation Volumetric Light Shafts (1F & 10F) */
+/** Fresnel + Vertical Attenuation Volumetric Light Shafts */
 export function createVolumetricBeamMaterial(
   colorHex: string,
   opacity: number,
@@ -283,7 +475,6 @@ export function createVolumetricBeamMaterial(
       void main() {
         vec3 viewDir = normalize(vViewPos);
         float fresnel = pow(abs(dot(vNormalView, viewDir)), uFresnelPower);
-        // Strong dual-end fade guarantees zero horizontal hard-cutoff edge at top/bottom of shaft
         float verticalFade = smoothstep(0.06, 0.44, vUv.y) * (1.0 - smoothstep(0.46, 0.88, vUv.y));
         float alpha = fresnel * verticalFade * uOpacity;
         gl_FragColor = vec4(uColor, alpha);
@@ -296,88 +487,7 @@ export function createVolumetricBeamMaterial(
   });
 }
 
-/** 5F Flowing Multi-Octave Glacial Mint Aurora Curtain */
-export function createAuroraCurtainMaterial(): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
-    uniforms: {
-      uTime: { value: 0 },
-      uColorA: { value: new THREE.Color('#76D7C4') },
-      uColorB: { value: new THREE.Color('#5E9AD4') },
-    },
-    vertexShader: /* glsl */ `
-      uniform float uTime;
-      varying vec2 vUv;
-      void main() {
-        vUv = uv;
-        vec3 p = position;
-        p.x += sin(uv.x * 12.566 + uTime * 0.45) * 0.85;
-        p.z += cos(uv.x * 18.849 - uTime * 0.35) * 0.75;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
-      }
-    `,
-    fragmentShader: /* glsl */ `
-      uniform float uTime;
-      uniform vec3 uColorA;
-      uniform vec3 uColorB;
-      varying vec2 vUv;
-      void main() {
-        // Exact integer multiples of 2*PI around the cylinder -> 100% seamless 360 deg aurora (no vertical seam)
-        float theta = vUv.x * 6.2831853;
-        float curtain = 0.5 + 0.5 * sin(theta * 6.0 + uTime * 0.65) * cos(theta * 3.0 - uTime * 0.42);
-        float streaks = pow(0.5 + 0.5 * sin(theta * 15.0 + sin(theta * 4.0) * 1.1 + uTime * 0.25), 1.85);
-        float fineRays = pow(0.5 + 0.5 * sin(theta * 27.0 - uTime * 0.35), 2.2) * 0.45;
-        float lowerRim = smoothstep(0.0, 0.14, vUv.y) * (1.0 - smoothstep(0.16, 0.42, vUv.y)) * 0.42;
-        float vert = smoothstep(0.0, 0.22, vUv.y) * pow(1.0 - vUv.y, 1.45);
-        vec3 col = mix(uColorA, uColorB, smoothstep(0.12, 0.88, vUv.y));
-        float alpha = (vert * (0.42 * curtain + 0.42 * streaks + 0.16 * fineRays) + lowerRim * streaks) * 0.62;
-        gl_FragColor = vec4(col, alpha);
-      }
-    `,
-    transparent: true,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    blending: THREE.AdditiveBlending,
-  });
-}
-
-/** 5F Rayleigh Blue Fresnel Atmospheric Limb Glow around Earth */
-export function createEarthAtmosphereHaloMaterial(): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
-    uniforms: {
-      uColor: { value: new THREE.Color('#73B9F5') },
-    },
-    vertexShader: /* glsl */ `
-      varying vec3 vNormalView;
-      varying vec3 vViewPos;
-      void main() {
-        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-        vViewPos = -mvPos.xyz;
-        vNormalView = normalize(normalMatrix * normal);
-        gl_Position = projectionMatrix * mvPos;
-      }
-    `,
-    fragmentShader: /* glsl */ `
-      uniform vec3 uColor;
-      varying vec3 vNormalView;
-      varying vec3 vViewPos;
-      void main() {
-        vec3 v = normalize(vViewPos);
-        float ndv = max(0.0, dot(normalize(vNormalView), v));
-        float rim = pow(1.0 - ndv, 2.8);
-        // Smooth outer edge taper eliminates the razor-sharp blue horizon ring cut
-        float outerTaper = smoothstep(0.0, 0.32, ndv);
-        float glow = rim * outerTaper * 0.72;
-        gl_FragColor = vec4(uColor, glow);
-      }
-    `,
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    side: THREE.FrontSide,
-  });
-}
-
-/** 8F Custom Glowing Circular Stardust Particle Shader for Milky Way */
+/** Glowing Circular Stardust Particle Shader for Milky Way */
 export function createGalaxyPointsMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
@@ -410,7 +520,7 @@ export function createGalaxyPointsMaterial(): THREE.ShaderMaterial {
   });
 }
 
-/** 9F Optical Gravitational Lensing / Einstein Ring Shader (Pure Alabaster & Champagne) */
+/** Optical Gravitational Lensing / Einstein Ring Shader */
 export function createSingularityLensMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
@@ -433,8 +543,6 @@ export function createSingularityLensMaterial(): THREE.ShaderMaterial {
       void main() {
         vec2 p = (vUv - 0.5) * 2.0;
         float r = length(p);
-        // Razor-sharp Einstein ring at r = 0.34 + subtle wave ripples outward
-        // Smooth seamless Einstein lensing halo blended gracefully into deep space (no hard edge)
         float einstein = exp(-pow((r - 0.34) * 16.0, 2.0)) * 0.72;
         float radialDeflect = exp(-pow((r - 0.37) * 4.2, 2.0)) * 0.30;
         float innerGlow = exp(-pow((r - 0.32) * 9.5, 2.0)) * 0.30;
@@ -452,7 +560,7 @@ export function createSingularityLensMaterial(): THREE.ShaderMaterial {
   });
 }
 
-/** 7F Animated Solar Photosphere Shader (eliminates flat white blown-out sun disk) */
+/** Animated Solar Photosphere Shader */
 export function createSolarPhotosphereMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
@@ -520,7 +628,6 @@ export function createSolarPhotosphereMaterial(): THREE.ShaderMaterial {
         float cells = smoothstep(0.24, 0.82, g);
         vec3 col = mix(uLimb, uMid, pow(ndv, 0.62));
         col = mix(col, uCore, clamp(pow(ndv, 1.65) * 0.78 + cells * 0.42 * pow(ndv, 0.6), 0.0, 1.0));
-        // Deeper solar granulation & subtle sunspot darkening
         float spots = smoothstep(0.20, 0.48, granFbm(vObjPos * 3.8 - vec3(0.0, uTime * 0.02, 1.4)));
         col *= mix(0.62, 1.18, spots);
         gl_FragColor = vec4(col, 1.0);
@@ -530,7 +637,7 @@ export function createSolarPhotosphereMaterial(): THREE.ShaderMaterial {
   });
 }
 
-/** 7F Soft White-Gold Solar Corona Halo */
+/** Soft White-Gold Solar Corona Halo */
 export function createSolarCoronaMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
@@ -561,12 +668,15 @@ export function createSolarCoronaMaterial(): THREE.ShaderMaterial {
   });
 }
 
-/** 4F Soft Sunlit Subsurface Cumulus Cloud Shader (eliminates hard faceted polygon edges) */
-export function createCumulusCloudMaterial(): THREE.ShaderMaterial {
+/** Soft Sunlit Subsurface Cumulus Cloud Shader */
+export function createCumulusCloudMaterial(
+  sunHex = '#FFFDF7',
+  shadowHex = '#C4D6E7'
+): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
-      uSunColor: { value: new THREE.Color('#FFFDF7') },
-      uShadowColor: { value: new THREE.Color('#C4D6E7') },
+      uSunColor: { value: new THREE.Color(sunHex) },
+      uShadowColor: { value: new THREE.Color(shadowHex) },
       uSunDir: { value: new THREE.Vector3(0.45, 0.82, 0.35).normalize() },
     },
     vertexShader: /* glsl */ `
@@ -591,9 +701,8 @@ export function createCumulusCloudMaterial(): THREE.ShaderMaterial {
         float ndv = abs(dot(normalize(vNormalWorld), normalize(vViewDir)));
         float edgeFade = smoothstep(0.02, 0.70, ndv);
         vec3 col = mix(uShadowColor, uSunColor, smoothstep(0.12, 0.88, wrap * 0.58 + topBias * 0.42));
-        // Soft sunlit silver-lining scatter
         col += vec3(0.06, 0.055, 0.045) * pow(1.0 - ndv, 2.2) * wrap;
-        gl_FragColor = vec4(col, edgeFade * 0.72);
+        gl_FragColor = vec4(col, edgeFade * 0.78);
       }
     `,
     transparent: true,
@@ -601,7 +710,7 @@ export function createCumulusCloudMaterial(): THREE.ShaderMaterial {
   });
 }
 
-/** 8F Milky Way Dark Cosmic Dust Lanes (adds deep Interstellar contrast inside spiral arms) */
+/** Milky Way Dark Cosmic Dust Lanes */
 export function createGalacticDustLaneMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
@@ -646,7 +755,6 @@ export function createGalacticDustLaneMaterial(): THREE.ShaderMaterial {
         vec2 c = (vUv - 0.5) * 2.0;
         float r = length(c);
         float theta = atan(c.y, c.x);
-        // Distinct dark interstellar dust filaments carving crisp contrast against star arms
         float arm = cos(2.0 * (theta - r * 3.8 + 0.55));
         float f = fbm(c * 5.8);
         float lane = smoothstep(0.05, 0.82, arm * 0.5 + 0.5) * smoothstep(0.22, 0.72, f);
@@ -660,7 +768,7 @@ export function createGalacticDustLaneMaterial(): THREE.ShaderMaterial {
   });
 }
 
-/** 8F Milky Way Painterly Champagne-Gold Spiral Nebula Ribbon */
+/** Milky Way Painterly Champagne-Gold Spiral Nebula Ribbon */
 export function createMilkyWayNebulaMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {

@@ -1,0 +1,394 @@
+import React, { useMemo, useRef } from 'react';
+import * as THREE from 'three';
+import { useFrame } from '@react-three/fiber';
+import {
+  ART_STYLE_INDEX,
+  SPIRAL_CONFIG,
+  pilgrimTelemetry,
+  type FloorRealm,
+} from '../world/contracts';
+import { useWorldStore } from '../store/useWorldStore';
+import { acoustics } from '../audio/acoustics';
+import { getProceduralPBRSuite } from './pbrTextures';
+
+const FH = SPIRAL_CONFIG.floorHeight;
+const STAIR_R = SPIRAL_CONFIG.stairRadius;
+const TREAD_TOP_OFF = SPIRAL_CONFIG.treadTopOffset;
+
+const PORTAL_VEIL_VERT = /* glsl */ `
+  varying vec2 vUv;
+  varying vec3 vNormalView;
+  varying vec3 vViewPos;
+  void main() {
+    vUv = uv;
+    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+    vViewPos = -mvPos.xyz;
+    vNormalView = normalize(normalMatrix * normal);
+    gl_Position = projectionMatrix * mvPos;
+  }
+`;
+
+const PORTAL_VEIL_FRAG = /* glsl */ `
+  uniform float uTime;
+  uniform vec3 uColorA;
+  uniform vec3 uColorB;
+  uniform vec3 uAccent;
+  varying vec2 vUv;
+  varying vec3 vNormalView;
+  varying vec3 vViewPos;
+
+  float hash(vec2 p) {
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+  }
+
+  float noise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = hash(i);
+    float b = hash(i + vec2(1.0, 0.0));
+    float c = hash(i + vec2(0.0, 1.0));
+    float d = hash(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+  }
+
+  void main() {
+    vec2 centered = vUv * 2.0 - 1.0;
+    // Arch shape distance mask matching inner opening (width ~2.36m, springline lower, arch top)
+    float archMask = 1.0 - smoothstep(0.76, 1.0, abs(centered.x));
+    float bottomFade = smoothstep(0.0, 0.14, vUv.y);
+    float topFade = 1.0 - smoothstep(0.80, 1.0, vUv.y);
+
+    float flow = noise(vec2(vUv.x * 3.8 + sin(uTime * 0.45) * 0.35, vUv.y * 4.5 - uTime * 0.32));
+    float ripple = sin((vUv.y * 12.0 - uTime * 1.4) + flow * 3.2) * 0.5 + 0.5;
+    float radial = length(vec2(centered.x, (vUv.y - 0.52) * 1.15));
+    float fresnel = pow(1.0 - abs(dot(normalize(vNormalView), normalize(vViewPos))), 1.8);
+
+    vec3 col = mix(uColorA, uColorB, clamp(vUv.y * 0.85 + flow * 0.35, 0.0, 1.0));
+    col = mix(col, uAccent, smoothstep(0.62, 0.96, ripple * 0.65 + fresnel * 0.65) * 0.58);
+
+    float ring = smoothstep(0.09, 0.0, abs(radial - (0.68 + sin(uTime * 0.8) * 0.03)));
+    col += uAccent * ring * 0.42;
+
+    float alpha = archMask * bottomFade * topFade * (0.14 + 0.16 * flow + 0.22 * fresnel + 0.16 * ring);
+    gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.52));
+  }
+`;
+
+function buildArchGeometries() {
+  // Clear inner width: 2.36m (-1.18..+1.18), clear height: 3.60m above tread top (0.14 -> 3.74)
+  const innerHalfW = 1.18;
+  const springY = 2.56 + TREAD_TOP_OFF; // 2.70m
+  const outerHalfW = 1.54;
+  const archThickness = 0.42;
+
+  const shape = new THREE.Shape();
+  shape.moveTo(-outerHalfW, -0.35);
+  shape.lineTo(-innerHalfW, -0.35);
+  shape.lineTo(-innerHalfW, springY);
+  shape.absarc(0, springY, innerHalfW, Math.PI, 0, true);
+  shape.lineTo(innerHalfW, -0.35);
+  shape.lineTo(outerHalfW, -0.35);
+  shape.lineTo(outerHalfW, springY);
+  shape.absarc(0, springY, outerHalfW, 0, Math.PI, false);
+  shape.closePath();
+
+  const archBodyGeo = new THREE.ExtrudeGeometry(shape, {
+    depth: archThickness,
+    curveSegments: 28,
+    bevelEnabled: true,
+    bevelThickness: 0.03,
+    bevelSize: 0.025,
+    bevelSegments: 2,
+  });
+  archBodyGeo.translate(0, 0, -archThickness * 0.5);
+
+  // Inner brass archivolt trim rib
+  const trimShape = new THREE.Shape();
+  trimShape.moveTo(-innerHalfW - 0.05, -0.15);
+  trimShape.lineTo(-innerHalfW + 0.02, -0.15);
+  trimShape.lineTo(-innerHalfW + 0.02, springY);
+  trimShape.absarc(0, springY, innerHalfW - 0.02, Math.PI, 0, true);
+  trimShape.lineTo(innerHalfW - 0.02, -0.15);
+  trimShape.lineTo(innerHalfW + 0.05, -0.15);
+  trimShape.lineTo(innerHalfW + 0.05, springY);
+  trimShape.absarc(0, springY, innerHalfW + 0.05, 0, Math.PI, false);
+  trimShape.closePath();
+
+  const brassTrimGeo = new THREE.ExtrudeGeometry(trimShape, {
+    depth: archThickness + 0.07,
+    curveSegments: 28,
+    bevelEnabled: true,
+    bevelThickness: 0.012,
+    bevelSize: 0.01,
+    bevelSegments: 2,
+  });
+  brassTrimGeo.translate(0, 0, -(archThickness + 0.07) * 0.5);
+
+  // Outer sculpted portal rib for Act transition portals
+  const portalOuterShape = new THREE.Shape();
+  portalOuterShape.moveTo(-outerHalfW - 0.24, -0.35);
+  portalOuterShape.lineTo(-outerHalfW - 0.04, -0.35);
+  portalOuterShape.lineTo(-outerHalfW - 0.04, springY + 0.06);
+  portalOuterShape.absarc(0, springY + 0.06, outerHalfW + 0.04, Math.PI, 0, true);
+  portalOuterShape.lineTo(outerHalfW + 0.04, -0.35);
+  portalOuterShape.lineTo(outerHalfW + 0.24, -0.35);
+  portalOuterShape.lineTo(outerHalfW + 0.24, springY + 0.06);
+  portalOuterShape.absarc(0, springY + 0.06, outerHalfW + 0.24, 0, Math.PI, false);
+  portalOuterShape.closePath();
+
+  const portalOuterRibGeo = new THREE.ExtrudeGeometry(portalOuterShape, {
+    depth: archThickness + 0.18,
+    curveSegments: 32,
+    bevelEnabled: true,
+    bevelThickness: 0.025,
+    bevelSize: 0.02,
+    bevelSegments: 2,
+  });
+  portalOuterRibGeo.translate(0, 0, -(archThickness + 0.18) * 0.5);
+
+  // Exact curved arch-shaped portal veil plane filling the clear opening
+  const veilShape = new THREE.Shape();
+  veilShape.moveTo(-innerHalfW, TREAD_TOP_OFF);
+  veilShape.lineTo(-innerHalfW, springY);
+  veilShape.absarc(0, springY, innerHalfW, Math.PI, 0, true);
+  veilShape.lineTo(innerHalfW, TREAD_TOP_OFF);
+  veilShape.closePath();
+  const veilGeo = new THREE.ShapeGeometry(veilShape, 28);
+  // Normalize UVs strictly to [0..1]
+  veilGeo.computeBoundingBox();
+  const bb = veilGeo.boundingBox!;
+  const pos = veilGeo.attributes.position;
+  const uvs = new Float32Array(pos.count * 2);
+  const w = Math.max(0.01, bb.max.x - bb.min.x);
+  const h = Math.max(0.01, bb.max.y - bb.min.y);
+  for (let i = 0; i < pos.count; i++) {
+    uvs[i * 2] = (pos.getX(i) - bb.min.x) / w;
+    uvs[i * 2 + 1] = (pos.getY(i) - bb.min.y) / h;
+  }
+  veilGeo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+
+  return { archBodyGeo, brassTrimGeo, portalOuterRibGeo, veilGeo, springY, outerHalfW, innerHalfW };
+}
+
+interface SingleArchProps {
+  floor: FloorRealm;
+  geoms: ReturnType<typeof buildArchGeometries>;
+  pbr: ReturnType<typeof getProceduralPBRSuite>;
+  travNormalScale: THREE.Vector2;
+  brassNormalScale: THREE.Vector2;
+  groupRef: (el: THREE.Group | null) => void;
+}
+
+const SingleThresholdArch: React.FC<SingleArchProps> = React.memo(
+  ({ floor, geoms, pbr, travNormalScale, brassNormalScale, groupRef }) => {
+    const veilMatRef = useRef<THREE.ShaderMaterial>(null);
+
+    const veilMat = useMemo(() => {
+      if (!floor.hasActPortal) return null;
+      return new THREE.ShaderMaterial({
+        vertexShader: PORTAL_VEIL_VERT,
+        fragmentShader: PORTAL_VEIL_FRAG,
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        uniforms: {
+          uTime: { value: 0 },
+          uColorA: { value: new THREE.Color(floor.atmosphere.skyHorizon) },
+          uColorB: { value: new THREE.Color(floor.atmosphere.dirColor) },
+          uAccent: { value: new THREE.Color(floor.atmosphere.lanternColor) },
+        },
+      });
+    }, [floor]);
+
+    useFrame((state) => {
+      if (veilMatRef.current) {
+        veilMatRef.current.uniforms.uTime.value = state.clock.elapsedTime;
+      }
+    });
+
+    const isPortal = floor.hasActPortal;
+    const apexY = geoms.springY + geoms.outerHalfW;
+
+    return (
+      <group
+        ref={groupRef}
+        position={[STAIR_R, floor.index * FH, 0]}
+        visible={false}
+      >
+        {/* Main Honed-Travertine Arch */}
+        <mesh geometry={geoms.archBodyGeo} castShadow receiveShadow>
+          <meshStandardMaterial
+            map={pbr.travertineAlbedo}
+            normalMap={pbr.travertineNormal}
+            normalScale={travNormalScale}
+            roughnessMap={pbr.travertineRoughness}
+            color={isPortal ? '#EFE9DB' : '#E7E0D2'}
+            roughness={0.94}
+            metalness={0.0}
+          />
+        </mesh>
+
+        {/* Brushed-Brass Inner Archivolt Rib */}
+        <mesh geometry={geoms.brassTrimGeo} receiveShadow>
+          <meshStandardMaterial
+            color="#C6A96C"
+            normalMap={pbr.brassNormal}
+            normalScale={brassNormalScale}
+            roughnessMap={pbr.brassRoughness}
+            roughness={0.86}
+            metalness={0.85}
+          />
+        </mesh>
+
+        {/* Grounded Pier Plinth Collars (sit flush down onto stair stringer/landing) */}
+        {[-1, 1].map((side) => (
+          <mesh
+            key={`plinth-${side}`}
+            position={[side * (geoms.innerHalfW + 0.18), -0.06, 0]}
+            castShadow
+            receiveShadow
+          >
+            <boxGeometry args={[0.48, 0.56, 0.58]} />
+            <meshStandardMaterial
+              map={pbr.travertineAlbedo}
+              normalMap={pbr.travertineNormal}
+              normalScale={travNormalScale}
+              roughnessMap={pbr.travertineRoughness}
+              color="#DDD5C5"
+              roughness={0.96}
+            />
+          </mesh>
+        ))}
+
+        {/* Keystone & Brass Threshold Strip */}
+        <mesh position={[0, apexY - 0.16, 0]} castShadow>
+          <boxGeometry args={[0.38, 0.44, 0.54]} />
+          <meshStandardMaterial color="#C6A96C" roughness={0.34} metalness={0.84} />
+        </mesh>
+        <mesh position={[0, TREAD_TOP_OFF + 0.006, 0]} receiveShadow>
+          <boxGeometry args={[geoms.innerHalfW * 1.98, 0.014, 0.18]} />
+          <meshStandardMaterial
+            color="#D4AF63"
+            emissive={isPortal ? floor.atmosphere.lanternColor : '#000000'}
+            emissiveIntensity={isPortal ? 0.35 : 0.0}
+            roughness={0.38}
+            metalness={0.86}
+          />
+        </mesh>
+
+        {/* Ornate Double-Ribbed Act Transition Literary Portal */}
+        {isPortal && veilMat && (
+          <>
+            <mesh geometry={geoms.portalOuterRibGeo} castShadow receiveShadow>
+              <meshStandardMaterial
+                color="#B89652"
+                normalMap={pbr.brassNormal}
+                normalScale={brassNormalScale}
+                roughnessMap={pbr.brassRoughness}
+                roughness={0.42}
+                metalness={0.86}
+              />
+            </mesh>
+
+            {/* Twin Concentric Brushed-Brass Meridian Crest Rings */}
+            <group position={[0, apexY + 0.52, 0]}>
+              <mesh rotation={[0, 0, 0]}>
+                <torusGeometry args={[0.56, 0.036, 12, 40]} />
+                <meshStandardMaterial color="#D4AF63" roughness={0.28} metalness={0.88} />
+              </mesh>
+              <mesh rotation={[0, Math.PI * 0.32, 0.25]}>
+                <torusGeometry args={[0.42, 0.024, 10, 36]} />
+                <meshStandardMaterial color="#C6A96C" roughness={0.32} metalness={0.86} />
+              </mesh>
+              <mesh>
+                <sphereGeometry args={[0.11, 16, 12]} />
+                <meshStandardMaterial
+                  color="#FFF2CC"
+                  emissive={floor.atmosphere.lanternColor}
+                  emissiveIntensity={0.95}
+                  roughness={0.2}
+                />
+              </mesh>
+            </group>
+
+            {/* Luminous Painterly Portal Veil */}
+            <mesh geometry={geoms.veilGeo} renderOrder={4}>
+              <primitive object={veilMat} ref={veilMatRef} attach="material" />
+            </mesh>
+          </>
+        )}
+      </group>
+    );
+  }
+);
+SingleThresholdArch.displayName = 'SingleThresholdArch';
+
+export const ThresholdArches: React.FC = () => {
+  const worldPack = useWorldStore((s) => s.worldPack);
+  const pbr = useMemo(() => getProceduralPBRSuite(), []);
+  const geoms = useMemo(() => buildArchGeometries(), []);
+
+  const travNormalScale = useMemo(() => new THREE.Vector2(0.32, 0.32), []);
+  const brassNormalScale = useMemo(() => new THREE.Vector2(0.35, 0.35), []);
+
+  const archRefs = useRef<Array<THREE.Group | null>>([]);
+  const prevFloorRef = useRef<number | null>(null);
+
+  const boundaryFloors = useMemo(() => worldPack.floors.slice(1), [worldPack.floors]);
+
+  useFrame(() => {
+    const progress = pilgrimTelemetry.progressFloors;
+    const curFloor = Math.min(
+      SPIRAL_CONFIG.totalFloors - 1,
+      Math.max(0, Math.floor(progress + 0.001))
+    );
+
+    // Visibility window: show arches within ±2 floors of active floor
+    for (let i = 0; i < boundaryFloors.length; i++) {
+      const fIdx = boundaryFloors[i].index;
+      const grp = archRefs.current[i];
+      if (grp) {
+        grp.visible = Math.abs(fIdx - curFloor) <= 2;
+      }
+    }
+
+    // Detect integer floor boundary crossing to fire radial literary style wave + chime
+    if (prevFloorRef.current === null) {
+      prevFloorRef.current = curFloor;
+      return;
+    }
+
+    if (curFloor !== prevFloorRef.current) {
+      const prevIdx = prevFloorRef.current;
+      prevFloorRef.current = curFloor;
+      const prevFloor = worldPack.floors[prevIdx];
+      const nextFloor = worldPack.floors[curFloor];
+      if (prevFloor && nextFloor && Math.abs(curFloor - prevIdx) === 1) {
+        const fromStyle = ART_STYLE_INDEX[prevFloor.artStyle];
+        const toStyle = ART_STYLE_INDEX[nextFloor.artStyle];
+        pilgrimTelemetry.triggerStyleWave(fromStyle, toStyle, 0.5, 0.5);
+        acoustics.playArchChime();
+      }
+    }
+  });
+
+  return (
+    <group>
+      {boundaryFloors.map((floor, i) => (
+        <SingleThresholdArch
+          key={`threshold-arch-${floor.id}`}
+          floor={floor}
+          geoms={geoms}
+          pbr={pbr}
+          travNormalScale={travNormalScale}
+          brassNormalScale={brassNormalScale}
+          groupRef={(el) => {
+            archRefs.current[i] = el;
+          }}
+        />
+      ))}
+    </group>
+  );
+};

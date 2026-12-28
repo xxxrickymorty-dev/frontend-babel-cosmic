@@ -1,0 +1,530 @@
+import React, { useEffect, useRef } from 'react';
+import * as THREE from 'three';
+import { useFrame, useThree } from '@react-three/fiber';
+import { OrbitControls } from '@react-three/drei';
+import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
+import {
+  SPIRAL_CONFIG,
+  getStepSurfacePose,
+  pilgrimTelemetry,
+} from '../world/contracts';
+import { useWorldStore } from '../store/useWorldStore';
+
+const FH = SPIRAL_CONFIG.floorHeight;
+const STEPS_PER_FLOOR = SPIRAL_CONFIG.stepsPerFloor;
+const MAX_PROGRESS = SPIRAL_CONFIG.totalFloors - 1; // 19.0
+const SANCTUARY_Y = SPIRAL_CONFIG.sanctuaryY;
+
+interface PresetPose {
+  progressFloors: number;
+  floorIdx: number;
+  camPos: [number, number, number];
+  target: [number, number, number];
+}
+
+function buildFollowHeroPose(floorFloat: number): PresetPose {
+  const stepPose = getStepSurfacePose(floorFloat * STEPS_PER_FLOOR);
+  const a = stepPose.angleRad;
+  // Trailing 3.6m behind Pilgrim along the curved helix, slightly outside (r = 5.95m) in open gallery
+  const camA = a - 0.66;
+  const camR = 5.98;
+  const camY = stepPose.treadTopY + 1.85;
+  const lookA = a + 0.36;
+  const lookR = 5.15;
+  const lookY = stepPose.treadTopY + 1.55;
+  return {
+    progressFloors: floorFloat,
+    floorIdx: Math.min(MAX_PROGRESS, Math.floor(floorFloat)),
+    camPos: [Math.cos(camA) * camR, camY, Math.sin(camA) * camR],
+    target: [Math.cos(lookA) * lookR, lookY, Math.sin(lookA) * lookR],
+  };
+}
+
+function buildLowGroundingPose(floorFloat: number): PresetPose {
+  const stepPose = getStepSurfacePose(floorFloat * STEPS_PER_FLOOR);
+  const a = stepPose.angleRad;
+  const camA = a - 0.50;
+  const camR = 6.35;
+  return {
+    progressFloors: floorFloat,
+    floorIdx: Math.min(MAX_PROGRESS, Math.floor(floorFloat)),
+    camPos: [Math.cos(camA) * camR, stepPose.treadTopY + 0.58, Math.sin(camA) * camR],
+    target: [stepPose.x, stepPose.treadTopY + 0.85, stepPose.z],
+  };
+}
+
+function resolveCameraPreset(presetId: string | null): PresetPose | null {
+  switch (presetId) {
+    case '1f_hero':
+      return buildFollowHeroPose(0.22);
+    case '3f_hero':
+      return buildFollowHeroPose(2.22);
+    case '5f_hero':
+      return buildFollowHeroPose(4.22);
+    case '7f_hero':
+      return buildFollowHeroPose(6.22);
+    case '11f_hero':
+      return buildFollowHeroPose(10.22);
+    case '15f_hero':
+      return buildFollowHeroPose(14.22);
+    case '19f_hero':
+      return buildFollowHeroPose(18.22);
+    case '20f_hero': {
+      // Inside 20F Sanctuary dome framing Pilgrim (4.8, 199.64, 0) + central lectern + 64 coffers + oculus
+      return {
+        progressFloors: 19.0,
+        floorIdx: 19,
+        camPos: [7.65, SANCTUARY_Y + 2.35, 3.85],
+        target: [-1.1, SANCTUARY_Y + 2.35, -0.35],
+      };
+    }
+    case '7f_closeup': {
+      // Tight architectural portrait framing Pilgrim head-to-boots on 7F stair treads + brass lantern + oak bookcase
+      const p = getStepSurfacePose(6.22 * STEPS_PER_FLOOR);
+      const a = p.angleRad;
+      const camA = a + 0.44;
+      const camR = 5.95;
+      return {
+        progressFloors: 6.22,
+        floorIdx: 6,
+        camPos: [Math.cos(camA) * camR, p.treadTopY + 1.18, Math.sin(camA) * camR],
+        target: [p.x, p.treadTopY + 0.92, p.z],
+      };
+    }
+    case 'portal_arch': {
+      // Pilgrim poised right before the 4F->5F Act Portal Arch (floor 4, theta=0) looking straight through veil
+      const p = getStepSurfacePose(3.92 * STEPS_PER_FLOOR);
+      const camA = p.angleRad - 0.46;
+      const camR = 5.38;
+      return {
+        progressFloors: 3.92,
+        floorIdx: 3,
+        camPos: [Math.cos(camA) * camR, p.treadTopY + 1.85, Math.sin(camA) * camR],
+        target: [4.8, 4 * FH + 1.95, 0.4],
+      };
+    }
+    case '1f_low':
+      return buildLowGroundingPose(0.22);
+    case '7f_low':
+      return buildLowGroundingPose(6.22);
+    case '20f_low': {
+      return {
+        progressFloors: 19.0,
+        floorIdx: 19,
+        camPos: [7.85, SANCTUARY_Y + 0.72, 2.95],
+        target: [1.4, SANCTUARY_Y + 1.02, 0.0],
+      };
+    }
+    default:
+      return null;
+  }
+}
+
+export const PilgrimCameraRig: React.FC = () => {
+  const { camera, gl } = useThree();
+  const controlsRef = useRef<OrbitControlsImpl>(null);
+
+  const keysRef = useRef({ up: false, down: false });
+  const twoFingerYRef = useRef<number | null>(null);
+  const isLockedRef = useRef(false);
+  const lockedPoseRef = useRef<PresetPose | null>(null);
+  const isDraggingRef = useRef(false);
+  const dragStartRef = useRef<{ x: number; y: number } | null>(null);
+  const orbitOffsetRef = useRef({ yaw: 0, pitch: 0, distScale: 1.0 });
+  const desiredCamPosRef = useRef(new THREE.Vector3());
+  const desiredLookAtRef = useRef(new THREE.Vector3());
+  const smoothedLookAtRef = useRef(new THREE.Vector3());
+  const initializedRef = useRef(false);
+  const prevModeRef = useRef<'pilgrim' | 'free'>('pilgrim');
+
+  const cameraMode = useWorldStore((s) => s.cameraMode);
+
+  // Snap to ?cam= preset or default opening 1F Pilgrim shot on mount
+  useEffect(() => {
+    const camParam =
+      typeof window !== 'undefined'
+        ? new URLSearchParams(window.location.search).get('cam')
+        : null;
+    const preset = resolveCameraPreset(camParam);
+    const pose = preset ?? buildFollowHeroPose(0.18);
+
+    isLockedRef.current = preset !== null;
+    lockedPoseRef.current = preset;
+    orbitOffsetRef.current = { yaw: 0, pitch: 0, distScale: 1.0 };
+
+    pilgrimTelemetry.progressFloors = pose.progressFloors;
+    pilgrimTelemetry.targetProgressFloors = pose.progressFloors;
+    pilgrimTelemetry.altitudeY = pose.progressFloors * FH;
+    pilgrimTelemetry.currentFloorIndex = pose.floorIdx;
+    pilgrimTelemetry.walkSpeed = 0;
+    pilgrimTelemetry.emit();
+
+    camera.position.set(...pose.camPos);
+    smoothedLookAtRef.current.set(...pose.target);
+    camera.lookAt(smoothedLookAtRef.current);
+    initializedRef.current = true;
+
+    useWorldStore.getState().setCurrentFloorIndex(pose.floorIdx);
+  }, [camera]);
+
+  // Input listeners: wheel, W/S, arrows, pointer orbit offset in pilgrim mode, two-finger vertical drag
+  useEffect(() => {
+    const dom = gl.domElement;
+
+    const unlockCamera = () => {
+      if (isLockedRef.current) {
+        isLockedRef.current = false;
+        lockedPoseRef.current = null;
+      }
+    };
+
+    const handleWheel = (e: WheelEvent) => {
+      const store = useWorldStore.getState();
+      if (store.activeBookId !== null) return;
+      e.preventDefault();
+      unlockCamera();
+
+      if (store.autoClimb) {
+        store.toggleAutoClimb(false);
+      }
+
+      if (e.shiftKey || e.ctrlKey) {
+        orbitOffsetRef.current.distScale = THREE.MathUtils.clamp(
+          orbitOffsetRef.current.distScale + e.deltaY * 0.0018,
+          0.65,
+          1.95
+        );
+        return;
+      }
+
+      // Scroll down = climb UP the Tower of Babel; scroll up = descend gently
+      const deltaFloors = e.deltaY * 0.00085;
+      pilgrimTelemetry.targetProgressFloors = THREE.MathUtils.clamp(
+        pilgrimTelemetry.targetProgressFloors + deltaFloors,
+        0,
+        MAX_PROGRESS
+      );
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (e.key === 'ArrowUp' || e.key.toLowerCase() === 'w') {
+        unlockCamera();
+        keysRef.current.up = true;
+      } else if (e.key === 'ArrowDown' || e.key.toLowerCase() === 's') {
+        unlockCamera();
+        keysRef.current.down = true;
+      }
+    };
+
+    const handleKeyUp = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowUp' || e.key.toLowerCase() === 'w') {
+        keysRef.current.up = false;
+      } else if (e.key === 'ArrowDown' || e.key.toLowerCase() === 's') {
+        keysRef.current.down = false;
+      }
+    };
+
+    const handlePointerDown = (e: PointerEvent) => {
+      if (useWorldStore.getState().cameraMode !== 'pilgrim') return;
+      if (e.button !== 0) return;
+      isDraggingRef.current = true;
+      dragStartRef.current = { x: e.clientX, y: e.clientY };
+    };
+
+    const handlePointerMove = (e: PointerEvent) => {
+      if (!isDraggingRef.current || !dragStartRef.current) return;
+      if (useWorldStore.getState().cameraMode !== 'pilgrim') return;
+      const dx = e.clientX - dragStartRef.current.x;
+      const dy = e.clientY - dragStartRef.current.y;
+      if (Math.hypot(dx, dy) > 2) {
+        unlockCamera();
+      }
+      dragStartRef.current = { x: e.clientX, y: e.clientY };
+      orbitOffsetRef.current.yaw -= dx * 0.0055;
+      orbitOffsetRef.current.pitch = THREE.MathUtils.clamp(
+        orbitOffsetRef.current.pitch + dy * 0.0045,
+        -0.42,
+        0.55
+      );
+    };
+
+    const handlePointerUp = () => {
+      isDraggingRef.current = false;
+      dragStartRef.current = null;
+    };
+
+    const getTwoFingerAvgY = (touches: TouchList) =>
+      (touches[0].clientY + touches[1].clientY) * 0.5;
+
+    const handleTouchStart = (e: TouchEvent) => {
+      if (e.touches.length === 2) {
+        twoFingerYRef.current = getTwoFingerAvgY(e.touches);
+      } else {
+        twoFingerYRef.current = null;
+      }
+    };
+
+    const handleTouchMove = (e: TouchEvent) => {
+      if (e.touches.length !== 2) {
+        twoFingerYRef.current = null;
+        return;
+      }
+      const avgY = getTwoFingerAvgY(e.touches);
+      if (twoFingerYRef.current === null) {
+        twoFingerYRef.current = avgY;
+        return;
+      }
+      e.preventDefault();
+      const dragDeltaPx = twoFingerYRef.current - avgY;
+      twoFingerYRef.current = avgY;
+      if (Math.abs(dragDeltaPx) < 0.1) return;
+      unlockCamera();
+      if (useWorldStore.getState().autoClimb) {
+        useWorldStore.getState().toggleAutoClimb(false);
+      }
+      pilgrimTelemetry.targetProgressFloors = THREE.MathUtils.clamp(
+        pilgrimTelemetry.targetProgressFloors + dragDeltaPx * 0.0035,
+        0,
+        MAX_PROGRESS
+      );
+    };
+
+    const handleTouchEnd = (e: TouchEvent) => {
+      if (e.touches.length < 2) twoFingerYRef.current = null;
+    };
+
+    dom.addEventListener('wheel', handleWheel, { passive: false });
+    dom.addEventListener('pointerdown', handlePointerDown);
+    window.addEventListener('pointermove', handlePointerMove, { passive: true });
+    window.addEventListener('pointerup', handlePointerUp);
+    dom.addEventListener('touchstart', handleTouchStart, { passive: true });
+    dom.addEventListener('touchmove', handleTouchMove, { passive: false });
+    dom.addEventListener('touchend', handleTouchEnd, { passive: true });
+    dom.addEventListener('touchcancel', handleTouchEnd, { passive: true });
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+    return () => {
+      dom.removeEventListener('wheel', handleWheel);
+      dom.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', handlePointerUp);
+      dom.removeEventListener('touchstart', handleTouchStart);
+      dom.removeEventListener('touchmove', handleTouchMove);
+      dom.removeEventListener('touchend', handleTouchEnd);
+      dom.removeEventListener('touchcancel', handleTouchEnd);
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+    };
+  }, [gl]);
+
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.05);
+    const store = useWorldStore.getState();
+
+    // 1. Handle cameraJumpRequest from DirectorDebugPanel / UI
+    const jumpReq = store.cameraJumpRequest;
+    if (jumpReq) {
+      store.clearCameraJump();
+      if (jumpReq.presetId === 'unlock') {
+        isLockedRef.current = false;
+        lockedPoseRef.current = null;
+      } else {
+        const preset = resolveCameraPreset(jumpReq.presetId);
+        if (preset) {
+          isLockedRef.current = true;
+          lockedPoseRef.current = preset;
+          orbitOffsetRef.current = { yaw: 0, pitch: 0, distScale: 1.0 };
+          pilgrimTelemetry.progressFloors = preset.progressFloors;
+          pilgrimTelemetry.targetProgressFloors = preset.progressFloors;
+          pilgrimTelemetry.altitudeY = preset.progressFloors * FH;
+          pilgrimTelemetry.currentFloorIndex = preset.floorIdx;
+          pilgrimTelemetry.walkSpeed = 0;
+          pilgrimTelemetry.emit();
+          camera.position.set(...preset.camPos);
+          smoothedLookAtRef.current.set(...preset.target);
+          camera.lookAt(smoothedLookAtRef.current);
+          if (controlsRef.current) {
+            controlsRef.current.target.copy(smoothedLookAtRef.current);
+            controlsRef.current.update();
+          }
+          store.setCurrentFloorIndex(preset.floorIdx);
+        }
+      }
+    }
+
+    // 2. Consume external scrub / floor jump requests (e.g., AltitudeRuler)
+    if (pilgrimTelemetry.requestedProgressFloors !== null) {
+      const req = THREE.MathUtils.clamp(
+        pilgrimTelemetry.requestedProgressFloors,
+        0,
+        MAX_PROGRESS
+      );
+      pilgrimTelemetry.requestedProgressFloors = null;
+      isLockedRef.current = false;
+      lockedPoseRef.current = null;
+      if (store.autoClimb) store.toggleAutoClimb(false);
+      pilgrimTelemetry.targetProgressFloors = req;
+    }
+
+    // 3. Autonomous climb or keyboard climb
+    if (store.autoClimb && store.activeBookId === null) {
+      isLockedRef.current = false;
+      lockedPoseRef.current = null;
+      const climbRate = 0.085 * (store.pilgrimSpeed || 1);
+      if (pilgrimTelemetry.targetProgressFloors >= MAX_PROGRESS - 0.005) {
+        store.toggleAutoClimb(false);
+      } else {
+        pilgrimTelemetry.targetProgressFloors = THREE.MathUtils.clamp(
+          pilgrimTelemetry.targetProgressFloors + dt * climbRate,
+          0,
+          MAX_PROGRESS
+        );
+      }
+    } else if (store.activeBookId === null) {
+      const moveDir = (keysRef.current.up ? 1 : 0) - (keysRef.current.down ? 1 : 0);
+      if (moveDir !== 0) {
+        const keyRate = 0.16 * (store.pilgrimSpeed || 1);
+        pilgrimTelemetry.targetProgressFloors = THREE.MathUtils.clamp(
+          pilgrimTelemetry.targetProgressFloors + moveDir * dt * keyRate,
+          0,
+          MAX_PROGRESS
+        );
+      }
+    }
+
+    // 4. Interpolate progressFloors smoothly (faster snap-fly for far jumps > 1.5 floors)
+    const prevProg = pilgrimTelemetry.progressFloors;
+    const diff = pilgrimTelemetry.targetProgressFloors - prevProg;
+    let nextProg = prevProg;
+    if (!isLockedRef.current && Math.abs(diff) > 0.0001) {
+      const lerpSpeed = Math.abs(diff) > 1.5 ? 5.2 : 6.4;
+      nextProg = THREE.MathUtils.lerp(prevProg, pilgrimTelemetry.targetProgressFloors, Math.min(dt * lerpSpeed, 1));
+    } else if (lockedPoseRef.current) {
+      nextProg = lockedPoseRef.current.progressFloors;
+    }
+
+    const deltaProg = nextProg - prevProg;
+    const instantSpeed = dt > 1e-4 ? Math.abs(deltaProg) / dt : 0;
+    pilgrimTelemetry.progressFloors = nextProg;
+    pilgrimTelemetry.altitudeY = nextProg * FH;
+    pilgrimTelemetry.walkSpeed = THREE.MathUtils.lerp(
+      pilgrimTelemetry.walkSpeed,
+      Math.min(instantSpeed, 0.35),
+      Math.min(dt * 10, 1)
+    );
+    if (Math.abs(deltaProg) > 1e-5) {
+      pilgrimTelemetry.walkDirection = deltaProg >= 0 ? 1 : -1;
+    } else {
+      pilgrimTelemetry.walkDirection = 0;
+    }
+
+    const discreteFloor = lockedPoseRef.current && isLockedRef.current
+      ? lockedPoseRef.current.floorIdx
+      : THREE.MathUtils.clamp(Math.floor(nextProg + 0.02), 0, MAX_PROGRESS);
+
+    pilgrimTelemetry.currentFloorIndex = discreteFloor;
+    pilgrimTelemetry.emit();
+
+    if (store.currentFloorIndex !== discreteFloor) {
+      store.setCurrentFloorIndex(discreteFloor);
+    }
+
+    // 5. Camera positioning
+    if (isLockedRef.current && lockedPoseRef.current) {
+      const lp = lockedPoseRef.current;
+      camera.position.set(...lp.camPos);
+      smoothedLookAtRef.current.set(...lp.target);
+      camera.lookAt(smoothedLookAtRef.current);
+      if (controlsRef.current) {
+        controlsRef.current.target.copy(smoothedLookAtRef.current);
+      }
+      return;
+    }
+
+    if (store.cameraMode === 'free') {
+      // Classic wide orbital view around current floor center
+      if (controlsRef.current) {
+        const targetY = nextProg * FH + 1.8;
+        if (prevModeRef.current !== 'free') {
+          controlsRef.current.target.set(0, targetY, 0);
+          prevModeRef.current = 'free';
+        } else {
+          controlsRef.current.target.y = THREE.MathUtils.lerp(
+            controlsRef.current.target.y,
+            targetY,
+            Math.min(dt * 5, 1)
+          );
+        }
+        controlsRef.current.update();
+      }
+      return;
+    }
+    prevModeRef.current = 'pilgrim';
+
+    // Default 'pilgrim' trailing 3/4 low-angle follow camera
+    const p = getStepSurfacePose(nextProg * STEPS_PER_FLOOR);
+    const orbit = orbitOffsetRef.current;
+
+    if (nextProg >= 18.88) {
+      // Smoothly transition into grand 20F Sanctuary dome framing
+      const blend = THREE.MathUtils.smoothstep(nextProg, 18.88, 18.99);
+      const basePose = buildFollowHeroPose(nextProg);
+      const sancCam = new THREE.Vector3(7.65, SANCTUARY_Y + 2.35, 3.85);
+      const sancLook = new THREE.Vector3(-1.1, SANCTUARY_Y + 2.35, -0.35);
+      desiredCamPosRef.current
+        .set(...basePose.camPos)
+        .lerp(sancCam, blend);
+      desiredLookAtRef.current
+        .set(...basePose.target)
+        .lerp(sancLook, blend);
+    } else {
+      const distScale = orbit.distScale;
+      const baseAngle = p.angleRad - 0.66 * distScale + orbit.yaw;
+      const camR = 5.98 + (distScale - 1.0) * 1.4;
+      const camY = p.treadTopY + 1.85 + Math.sin(orbit.pitch) * 2.15;
+
+      const lookAngle = p.angleRad + 0.36;
+      desiredCamPosRef.current.set(
+        Math.cos(baseAngle) * camR,
+        camY,
+        Math.sin(baseAngle) * camR
+      );
+      desiredLookAtRef.current.set(
+        Math.cos(lookAngle) * 5.15,
+        p.treadTopY + 1.55,
+        Math.sin(lookAngle) * 5.15
+      );
+    }
+
+    if (!initializedRef.current) {
+      camera.position.copy(desiredCamPosRef.current);
+      smoothedLookAtRef.current.copy(desiredLookAtRef.current);
+      initializedRef.current = true;
+    } else {
+      const camLerp = Math.min(dt * 6.5, 1);
+      camera.position.lerp(desiredCamPosRef.current, camLerp);
+      smoothedLookAtRef.current.lerp(desiredLookAtRef.current, camLerp);
+    }
+    camera.lookAt(smoothedLookAtRef.current);
+  });
+
+  // Render OrbitControls exclusively in 'free' camera mode so zero interference with 'pilgrim' follow
+  if (cameraMode !== 'free') return null;
+
+  return (
+    <OrbitControls
+      ref={controlsRef}
+      makeDefault
+      enableDamping
+      dampingFactor={0.07}
+      enableZoom
+      enablePan={false}
+      minDistance={5.5}
+      maxDistance={30}
+      maxPolarAngle={Math.PI * 0.78}
+      minPolarAngle={Math.PI * 0.14}
+    />
+  );
+};

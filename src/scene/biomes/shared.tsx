@@ -1,25 +1,16 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { cameraTelemetry } from '../../store/useLibraryStore';
+import { SPIRAL_CONFIG, pilgrimTelemetry } from '../../world/contracts';
 import { FORMA_MODEL_PATHS, useEnhancedGLTF } from '../FormaAssets';
 import { getProceduralPBRSuite } from '../pbrTextures';
-import { VISUAL_TOKENS } from '../visualTokens';
 
-export const FH = VISUAL_TOKENS.spiral.floorHeight;
+export const FH = SPIRAL_CONFIG.floorHeight;
+export const BRUSHED_BRASS_HEX = '#C6A96C';
 export const STONE_NORMAL_SCALE = new THREE.Vector2(0.72, 0.72);
 export const SOFT_CURB_NORMAL_SCALE = new THREE.Vector2(0.48, 0.48);
 export const SAND_NORMAL_SCALE = new THREE.Vector2(0.42, 0.42);
 
-export type ExtendedPBRSuite = ReturnType<typeof getProceduralPBRSuite> & {
-  travertineNormal?: THREE.Texture;
-  travertineRoughness?: THREE.Texture;
-  basaltAlbedo?: THREE.Texture;
-  basaltNormal?: THREE.Texture;
-  basaltRoughness?: THREE.Texture;
-  plasterAlbedo?: THREE.Texture;
-  plasterNormal?: THREE.Texture;
-  plasterRoughness?: THREE.Texture;
-};
+export type ExtendedPBRSuite = ReturnType<typeof getProceduralPBRSuite>;
 
 export function smoothstep(edge0: number, edge1: number, x: number): number {
   const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
@@ -37,10 +28,11 @@ export function getSeabedHeight(x: number, z: number): number {
   const dunes =
     Math.sin(x * 0.34 + Math.cos(z * 0.22) * 1.45) * 0.34 +
     Math.cos(z * 0.42 - Math.sin(x * 0.31) * 1.15) * 0.24 +
-    Math.sin((x * 0.72 + z * 0.48)) * 0.14 +
-    Math.cos((x * 0.38 - z * 0.85)) * 0.08;
+    Math.sin(x * 0.72 + z * 0.48) * 0.14 +
+    Math.cos(x * 0.38 - z * 0.85) * 0.08;
   const bowl = smoothstep(22.0, 75.0, r) * 1.15;
-  const wallFlatMask = 1.0 - smoothstep(8.2, 9.0, r) * (1.0 - smoothstep(10.0, 11.2, r)) * 0.72;
+  const wallFlatMask =
+    1.0 - smoothstep(8.2, 9.0, r) * (1.0 - smoothstep(10.0, 11.2, r)) * 0.72;
   return -0.08 + basinMask * (terrace + dunes * wallFlatMask + bowl);
 }
 
@@ -55,8 +47,9 @@ export function buildSlopedRetainingWallGeo(
   endDeg: number,
   segs = 36
 ): THREE.BufferGeometry {
-  const endTurns = (VISUAL_TOKENS.spiral.totalFloors - 1) * VISUAL_TOKENS.spiral.turnsPerFloor * 0.952;
-  const endHeight = (VISUAL_TOKENS.spiral.totalFloors - 1) * FH * 0.952;
+  const endTurns =
+    (SPIRAL_CONFIG.totalFloors - 1) * SPIRAL_CONFIG.turnsPerFloor * 0.952;
+  const endHeight = (SPIRAL_CONFIG.totalFloors - 1) * FH * 0.952;
   const startRad = (startDeg * Math.PI) / 180;
   const endRad = (endDeg * Math.PI) / 180;
   const botY = -1.35;
@@ -70,7 +63,12 @@ export function buildSlopedRetainingWallGeo(
   for (let s = 0; s <= segs; s++) {
     const a = startRad + (s / segs) * (endRad - startRad);
     const rise = a > 0 ? (a / (Math.PI * 2 * endTurns)) * endHeight : 0;
-    rings.push({ cos: Math.cos(a), sin: Math.sin(a), topY: 0.14 + rise, u: (s / segs) * 4.5 });
+    rings.push({
+      cos: Math.cos(a),
+      sin: Math.sin(a),
+      topY: 0.14 + rise,
+      u: (s / segs) * 4.5,
+    });
   }
 
   const addQuadStrip = (
@@ -96,9 +94,21 @@ export function buildSlopedRetainingWallGeo(
     }
   };
 
-  addQuadStrip((r) => [r.cos * innerR, r.topY, r.sin * innerR], (r) => [r.cos * outerR, r.topY, r.sin * outerR], () => [0, 1, 0]);
-  addQuadStrip((r) => [r.cos * innerR, botY, r.sin * innerR], (r) => [r.cos * innerR, r.topY, r.sin * innerR], (r) => [-r.cos, 0, -r.sin]);
-  addQuadStrip((r) => [r.cos * outerR, r.topY, r.sin * outerR], (r) => [r.cos * outerR, botY, r.sin * outerR], (r) => [r.cos, 0, r.sin]);
+  addQuadStrip(
+    (r) => [r.cos * innerR, r.topY, r.sin * innerR],
+    (r) => [r.cos * outerR, r.topY, r.sin * outerR],
+    () => [0, 1, 0]
+  );
+  addQuadStrip(
+    (r) => [r.cos * innerR, botY, r.sin * innerR],
+    (r) => [r.cos * innerR, r.topY, r.sin * innerR],
+    (r) => [-r.cos, 0, -r.sin]
+  );
+  addQuadStrip(
+    (r) => [r.cos * outerR, r.topY, r.sin * outerR],
+    (r) => [r.cos * outerR, botY, r.sin * outerR],
+    (r) => [r.cos, 0, r.sin]
+  );
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
@@ -233,24 +243,140 @@ export function buildCleanRingSlabGeometry(
   return geo;
 }
 
-/** Curved travertine stairwell bulkhead wall enclosing descending 1F stair spine beneath 2F plaza */
-export function buildStairBulkheadGeo(
-  innerR = 5.56,
-  outerR = 5.74,
-  startDeg = -48,
-  endDeg = 10,
-  radialSegs = 22
+/**
+ * Builds a closed, sculpted helical travertine bookcase footing with an overhanging
+ * plinth cornice molding that hugs the 1F curve cleanly and eases into seabed sand.
+ */
+export function buildSculptedBookcaseFootingGeo(
+  innerR: number,
+  outerR: number,
+  startDeg: number,
+  endDeg: number,
+  segs = 48
 ): THREE.BufferGeometry {
-  return buildCleanRingSlabGeometry(
-    innerR,
-    outerR,
-    1.55,
-    0.025,
-    (startDeg * Math.PI) / 180,
-    (endDeg * Math.PI) / 180,
-    radialSegs,
-    0.14
-  );
+  const endTurns =
+    (SPIRAL_CONFIG.totalFloors - 1) * SPIRAL_CONFIG.turnsPerFloor * 0.895;
+  const endHeight = (SPIRAL_CONFIG.totalFloors - 1) * FH * 0.895;
+  const startRad = (startDeg * Math.PI) / 180;
+  const endRad = (endDeg * Math.PI) / 180;
+  const rampStartRad = (20 * Math.PI) / 180;
+  const botY = -1.28;
+
+  const rings: Array<{ cos: number; sin: number; topY: number; u: number }> = [];
+  for (let s = 0; s <= segs; s++) {
+    const a = startRad + (s / segs) * (endRad - startRad);
+    const rise = a > 0 ? (a / (Math.PI * 2 * endTurns)) * endHeight : 0;
+    const baseTop = Math.max(0.06, rise - 0.1);
+    const buryFrac = smoothstep(rampStartRad, endRad, a);
+    const topY = baseTop * (1 - buryFrac) + -0.36 * buryFrac;
+    rings.push({ cos: Math.cos(a), sin: Math.sin(a), topY, u: (s / segs) * 4.5 });
+  }
+
+  const getProfile = (topY: number): Array<[number, number]> => [
+    [innerR - 0.03, topY],
+    [outerR + 0.04, topY],
+    [outerR + 0.04, topY - 0.08],
+    [outerR, topY - 0.13],
+    [outerR, botY],
+    [innerR, botY],
+    [innerR, topY - 0.13],
+    [innerR - 0.03, topY - 0.08],
+  ];
+
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+  const pCount = 8;
+
+  for (let e = 0; e < pCount; e++) {
+    const nextE = (e + 1) % pCount;
+    const baseV = positions.length / 3;
+    for (let s = 0; s <= segs; s++) {
+      const r = rings[s];
+      const prof = getProfile(r.topY);
+      const [r0, y0] = prof[e];
+      const [r1, y1] = prof[nextE];
+      positions.push(r.cos * r0, y0, r.sin * r0, r.cos * r1, y1, r.sin * r1);
+      uvs.push(r.u, e / pCount, r.u, (e + 1) / pCount);
+    }
+    for (let s = 0; s < segs; s++) {
+      const a = baseV + s * 2;
+      indices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+    }
+  }
+
+  const addEndCap = (ring: (typeof rings)[0], flip: boolean) => {
+    const prof = getProfile(ring.topY);
+    const v0 = positions.length / 3;
+    for (const [pr, py] of prof) {
+      positions.push(ring.cos * pr, py, ring.sin * pr);
+      uvs.push(pr * 0.25, py * 0.25);
+    }
+    for (let i = 1; i < pCount - 1; i++) {
+      if (flip) indices.push(v0, v0 + i, v0 + i + 1);
+      else indices.push(v0, v0 + i + 1, v0 + i);
+    }
+  };
+  addEndCap(rings[0], true);
+  addEndCap(rings[rings.length - 1], false);
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/** Builds a tapered classical fluted travertine column shaft (unit height 0..1) */
+export function buildFlutedColumnShaftGeo(
+  baseR = 0.44,
+  topR = 0.35,
+  flutes = 16,
+  segY = 14
+): THREE.BufferGeometry {
+  const segRadial = flutes * 4;
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+
+  for (let iy = 0; iy <= segY; iy++) {
+    const v = iy / segY;
+    const entasis = Math.sin(v * Math.PI) * 0.016;
+    const baseRad = baseR + (topR - baseR) * v + entasis;
+    const fluteMask = Math.pow(Math.sin(Math.min(1, Math.max(0.02, v)) * Math.PI), 0.32);
+
+    for (let ir = 0; ir <= segRadial; ir++) {
+      const u = ir / segRadial;
+      const theta = u * Math.PI * 2;
+      const flutePhase = (u * flutes) % 1;
+      const concave =
+        flutePhase > 0.14 && flutePhase < 0.86
+          ? Math.sin(((flutePhase - 0.14) / 0.72) * Math.PI)
+          : 0;
+      const r = baseRad - concave * 0.024 * fluteMask;
+      positions.push(Math.cos(theta) * r, v, Math.sin(theta) * r);
+      uvs.push(u * 2.5, v * 4.0);
+    }
+  }
+
+  const stride = segRadial + 1;
+  for (let iy = 0; iy < segY; iy++) {
+    for (let ir = 0; ir < segRadial; ir++) {
+      const a = iy * stride + ir;
+      const b = a + 1;
+      const c = a + stride;
+      const d = c + 1;
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
 }
 
 /** Builds a low sloped wet-sand contact skirt around 1F reef boulders */
@@ -271,11 +397,8 @@ export function buildBoulderSkirtGeometry(radialSegs = 24): THREE.BufferGeometry
   return geo;
 }
 
-/**
- * Builds an organic multi-frond kelp cluster:
- * tapered ribbed curved TubeGeometry stalk + 4 curved 3-segment-wide tapered leaf blades + basal holdfast.
- */
-export function buildKelpClusterGeometry(): THREE.BufferGeometry {
+/** Builds an organic tapered & twisted 3D kelp cluster */
+export function buildTaperedKelpClusterGeo(): THREE.BufferGeometry {
   const positions: number[] = [];
   const normals: number[] = [];
   const uvs: number[] = [];
@@ -287,90 +410,67 @@ export function buildKelpClusterGeometry(): THREE.BufferGeometry {
     const pUv = part.attributes.uv;
     const pIdx = part.index;
     const offset = positions.length / 3;
-
     for (let i = 0; i < pPos.count; i++) {
       positions.push(pPos.getX(i), pPos.getY(i), pPos.getZ(i));
       normals.push(pNorm.getX(i), pNorm.getY(i), pNorm.getZ(i));
       uvs.push(pUv ? pUv.getX(i) : 0, pUv ? pUv.getY(i) : 0);
     }
     if (pIdx) {
-      for (let i = 0; i < pIdx.count; i++) {
-        indices.push(offset + pIdx.getX(i));
-      }
+      for (let i = 0; i < pIdx.count; i++) indices.push(offset + pIdx.getX(i));
     } else {
-      for (let i = 0; i < pPos.count; i++) {
-        indices.push(offset + i);
-      }
+      for (let i = 0; i < pPos.count; i++) indices.push(offset + i);
     }
     part.dispose();
   };
 
-  const holdfast = new THREE.SphereGeometry(0.052, 10, 6);
-  const hfPos = holdfast.attributes.position;
-  for (let i = 0; i < hfPos.count; i++) {
-    const x = hfPos.getX(i);
-    const y = hfPos.getY(i);
-    const z = hfPos.getZ(i);
-    const angle = Math.atan2(z, x);
-    const flute = 1.0 + 0.22 * Math.cos(angle * 5.0);
-    hfPos.setXYZ(i, x * flute * 1.15, y * 0.55 - 0.01, z * flute * 1.15);
-  }
+  const holdfast = new THREE.SphereGeometry(0.055, 8, 5);
+  holdfast.scale(1.2, 0.55, 1.2);
   holdfast.computeVertexNormals();
   appendPart(holdfast);
 
   const stalkCurve = new THREE.CatmullRomCurve3([
     new THREE.Vector3(0, -0.02, 0),
-    new THREE.Vector3(0.022, 0.28, 0.014),
-    new THREE.Vector3(-0.018, 0.64, -0.016),
-    new THREE.Vector3(0.012, 0.96, 0.01),
+    new THREE.Vector3(0.02, 0.28, 0.015),
+    new THREE.Vector3(-0.016, 0.62, -0.014),
+    new THREE.Vector3(0.01, 0.94, 0.01),
   ]);
-  const tubularSegs = 18;
-  const radialSegs = 7;
-  const stalk = new THREE.TubeGeometry(stalkCurve, tubularSegs, 1.0, radialSegs, false);
-  const stPos = stalk.attributes.position;
-  const ringStride = radialSegs + 1;
-  for (let s = 0; s <= tubularSegs; s++) {
-    const t = s / tubularSegs;
-    const center = stalkCurve.getPointAt(t);
-    const radius = 0.018 * (1 - t * 0.78) * (1 + 0.11 * Math.sin(t * 28.0));
-    for (let r = 0; r < ringStride; r++) {
-      const idx = s * ringStride + r;
-      const dx = stPos.getX(idx) - center.x;
-      const dy = stPos.getY(idx) - center.y;
-      const dz = stPos.getZ(idx) - center.z;
-      stPos.setXYZ(idx, center.x + dx * radius, center.y + dy * radius, center.z + dz * radius);
-    }
-  }
+  const stalk = new THREE.TubeGeometry(stalkCurve, 12, 0.013, 5, false);
   stalk.computeVertexNormals();
   appendPart(stalk);
 
   const bladeConfigs = [
-    { yaw: 0.2, attachY: 0.14, len: 0.54, splay: 0.14, phase: 0.0 },
-    { yaw: 1.82, attachY: 0.29, len: 0.64, splay: 0.17, phase: 1.4 },
-    { yaw: 3.45, attachY: 0.45, len: 0.56, splay: 0.15, phase: 2.7 },
-    { yaw: 5.05, attachY: 0.62, len: 0.44, splay: 0.12, phase: 4.1 },
+    { yaw: 0.1, attachY: 0.06, len: 0.86, splay: 0.22, phase: 0.0 },
+    { yaw: 1.12, attachY: 0.16, len: 0.94, splay: 0.24, phase: 0.9 },
+    { yaw: 2.25, attachY: 0.28, len: 0.88, splay: 0.21, phase: 1.8 },
+    { yaw: 3.38, attachY: 0.4, len: 0.82, splay: 0.2, phase: 2.7 },
+    { yaw: 4.52, attachY: 0.52, len: 0.72, splay: 0.18, phase: 3.6 },
+    { yaw: 5.56, attachY: 0.64, len: 0.58, splay: 0.15, phase: 4.5 },
   ];
 
   for (const cfg of bladeConfigs) {
-    const blade = new THREE.PlaneGeometry(0.135, 1, 3, 12);
+    const blade = new THREE.PlaneGeometry(0.24, 1.0, 2, 10);
     const pos = blade.attributes.position;
-    const attachPt = stalkCurve.getPointAt(Math.min(0.95, cfg.attachY));
+    const attachPt = stalkCurve.getPointAt(Math.min(0.92, cfg.attachY));
     const cosY = Math.cos(cfg.yaw);
     const sinY = Math.sin(cfg.yaw);
 
     for (let i = 0; i < pos.count; i++) {
       const lx = pos.getX(i);
-      const ly = pos.getY(i);
-      const t = ly + 0.5;
-      const widthEnv = Math.pow(Math.sin(t * Math.PI * 0.92 + 0.06), 0.72) * (1 - t * 0.35);
+      const v = pos.getY(i) + 0.5;
+      const widthEnv =
+        Math.sin(Math.pow(v, 0.52) * Math.PI * 0.92 + 0.08) *
+        Math.pow(Math.max(0, 1 - v), 0.72);
       const bx = lx * widthEnv;
-      const edgeNorm = Math.abs(lx) / 0.0675;
-      const cupZ = -edgeNorm * 0.014 + Math.sin(t * 16.0 + cfg.phase) * 0.008 * edgeNorm;
-      const outArc = cfg.splay * Math.sin(t * Math.PI * 0.72) + Math.sin(t * Math.PI * 1.9 + cfg.phase) * 0.025 * t;
-      const upY = t * cfg.len * (1.0 - 0.18 * t * t);
-      const twist = t * 0.45;
-      const tx = bx * Math.cos(twist) - cupZ * Math.sin(twist);
-      const tz = bx * Math.sin(twist) + cupZ * Math.cos(twist) + outArc;
+      const edgeNorm = Math.abs(lx) / 0.12;
+      const midribCup =
+        -edgeNorm * 0.015 + Math.sin(v * 14.0 + cfg.phase) * 0.012 * edgeNorm;
+      const outArch =
+        cfg.splay * Math.sin(v * Math.PI * 0.76) +
+        Math.sin(v * Math.PI * 2.2 + cfg.phase) * 0.036 * v;
+      const upY = v * cfg.len * (1.0 - 0.14 * v * v);
+      const twist = v * (1.15 + cfg.phase * 0.12);
+      const tx = bx * Math.cos(twist) - midribCup * Math.sin(twist);
+      const tz = bx * Math.sin(twist) + midribCup * Math.cos(twist) + outArch;
       const wx = attachPt.x + tx * cosY - tz * sinY;
       const wz = attachPt.z + tx * sinY + tz * cosY;
       pos.setXYZ(i, wx, attachPt.y + upY, wz);
@@ -414,14 +514,10 @@ export function buildChamferedObeliskShaftGeometry(
 
   for (let i = 0; i < 8; i++) {
     const next = (i + 1) % 8;
-    const bx0 = b[i][0];
-    const bz0 = b[i][1];
-    const bx1 = b[next][0];
-    const bz1 = b[next][1];
-    const tx0 = t[i][0];
-    const tz0 = t[i][1];
-    const tx1 = t[next][0];
-    const tz1 = t[next][1];
+    const [bx0, bz0] = b[i];
+    const [bx1, bz1] = b[next];
+    const [tx0, tz0] = t[i];
+    const [tx1, tz1] = t[next];
 
     positions.push(
       bx0, 0, bz0,
@@ -443,15 +539,19 @@ export function buildChamferedObeliskShaftGeometry(
   return geo;
 }
 
-export function isWithinActiveRange(floorIdx: number): boolean {
-  return (
-    Math.abs(floorIdx - cameraTelemetry.currentFloorIndex) <=
-    VISUAL_TOKENS.spiral.cullFloorRange
-  );
+export function isWithinActiveRange(floorIdx: number, range = 1): boolean {
+  return Math.abs(floorIdx - pilgrimTelemetry.currentFloorIndex) <= range;
 }
 
-/** Deterministic sculpted multi-crater lunar heightfield for 6F Lunar Observatory */
-const LUNAR_CRATERS: Array<{ x: number; z: number; r: number; depth: number; rim: number; peak: number }> = [
+/** Deterministic sculpted multi-crater lunar heightfield for 14F Verne Lunar Mare */
+const LUNAR_CRATERS: Array<{
+  x: number;
+  z: number;
+  r: number;
+  depth: number;
+  rim: number;
+  peak: number;
+}> = [
   { x: 9.0, z: 16.5, r: 6.2, depth: 1.05, rim: 0.78, peak: 0.32 },
   { x: -11.5, z: 22.0, r: 8.5, depth: 1.35, rim: 0.92, peak: 0.42 },
   { x: 22.0, z: 24.0, r: 7.4, depth: 1.15, rim: 0.85, peak: 0.25 },
@@ -466,7 +566,6 @@ const LUNAR_CRATERS: Array<{ x: number; z: number; r: number; depth: number; rim
 
 export function getLunarHeight(x: number, z: number): number {
   const dist = Math.hypot(x, z);
-  // Gently lower central void basin under the spiral staircase, rise subtly toward distant lunar horizon
   const bowl = smoothstep(8.0, 62.0, dist) * 2.8 - smoothstep(0.0, 10.0, dist) * 0.6;
   const micro =
     Math.sin(x * 0.17 + Math.cos(z * 0.13) * 1.6) * 0.35 +
@@ -497,7 +596,7 @@ let cachedCurtainWall: {
   emissiveMap: THREE.CanvasTexture;
 } | null = null;
 
-/** Cached high-resolution architectural glass curtain-wall + limestone spandrel PBR suite for 3F skyline */
+/** Cached high-resolution architectural glass curtain-wall + limestone spandrel PBR suite */
 export function getCurtainWallTextures() {
   if (cachedCurtainWall) return cachedCurtainWall;
   const w = 512;
@@ -511,10 +610,9 @@ export function getCurtainWallTextures() {
   const rCtx = rghCanvas.getContext('2d')!;
   const eCtx = emiCanvas.getContext('2d')!;
 
-  // Limestone / architectural concrete mullion frame base
   cCtx.fillStyle = '#D9D8D3';
   cCtx.fillRect(0, 0, w, h);
-  rCtx.fillStyle = '#D8D8D8'; // matte stone mullions ~0.85
+  rCtx.fillStyle = '#D8D8D8';
   rCtx.fillRect(0, 0, w, h);
   eCtx.fillStyle = '#000000';
   eCtx.fillRect(0, 0, w, h);
@@ -526,7 +624,6 @@ export function getCurtainWallTextures() {
 
   for (let ry = 0; ry < rows; ry++) {
     const isMech = ry === 0 || ry === rows - 1 || ry === 11;
-    // Recessed horizontal spandrel shadow band
     cCtx.fillStyle = isMech ? '#B6BCC4' : '#C8CCD1';
     cCtx.fillRect(0, ry * cellH, w, cellH * 0.24);
     for (let cx = 0; cx < cols; cx++) {
@@ -535,7 +632,6 @@ export function getCurtainWallTextures() {
       const gw = cellW - 10;
       const gh = cellH * 0.68;
       if (isMech) {
-        // Louvered mechanical floor vents
         cCtx.fillStyle = '#8C97A4';
         cCtx.fillRect(gx, gy, gw, gh);
         for (let lv = 0; lv < 4; lv++) {
@@ -565,23 +661,19 @@ export function getCurtainWallTextures() {
       cCtx.fillStyle = grad;
       cCtx.fillRect(gx, gy, gw, gh);
 
-      // Subtle interior floorplate blinds line
       if (frac < 0.45) {
         cCtx.fillStyle = 'rgba(232,226,214,0.34)';
-        cCtx.fillRect(gx, gy, gw, gh * (0.2 + (frac * 0.6)));
+        cCtx.fillRect(gx, gy, gw, gh * (0.2 + frac * 0.6));
       }
-      // Crisp dark mullion reveal along top/left window frame
       cCtx.fillStyle = 'rgba(42,54,68,0.45)';
       cCtx.fillRect(gx, gy, gw, 2);
       cCtx.fillRect(gx, gy, 2, gh);
 
-      // Glossy low roughness on glass panes (~0.14)
       rCtx.fillStyle = '#242424';
       rCtx.fillRect(gx, gy, gw, gh);
 
-      // Very restrained warm morning interior accent lights (never triggering bloom)
-      if (frac > 0.86) {
-        eCtx.fillStyle = 'rgba(255, 224, 178, 0.28)';
+      if (frac > 0.8) {
+        eCtx.fillStyle = 'rgba(255, 224, 178, 0.52)';
         eCtx.fillRect(gx + 2, gy + 2, gw - 4, gh - 4);
       }
     }
@@ -605,46 +697,6 @@ export function getCurtainWallTextures() {
   return cachedCurtainWall;
 }
 
-let cachedSolarTex: THREE.CanvasTexture | null = null;
-
-/** Cached warm convective solar photosphere granulation texture for 7F Orrery Sun */
-export function getSolarPhotosphereTexture(): THREE.CanvasTexture {
-  if (cachedSolarTex) return cachedSolarTex;
-  const size = 512;
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
-  const ctx = canvas.getContext('2d')!;
-  const grad = ctx.createRadialGradient(size * 0.45, size * 0.42, 10, size * 0.5, size * 0.5, size * 0.65);
-  grad.addColorStop(0, '#FFF1C9');
-  grad.addColorStop(0.55, '#F2BE68');
-  grad.addColorStop(1, '#CC7D2E');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, size, size);
-
-  for (let i = 0; i < 480; i++) {
-    const sx = (Math.sin(i * 12.9898) * 43758.5453) % 1;
-    const sy = (Math.sin(i * 78.233) * 43758.5453) % 1;
-    const x = Math.abs(sx) * size;
-    const y = Math.abs(sy) * size;
-    const r = 6 + (i % 7) * 4.5;
-    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    const bright = i % 3 !== 0;
-    g.addColorStop(0, bright ? 'rgba(255, 240, 192, 0.34)' : 'rgba(176, 86, 20, 0.28)');
-    g.addColorStop(1, 'rgba(242, 178, 72, 0)');
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.needsUpdate = true;
-  cachedSolarTex = tex;
-  return tex;
-}
-
 export interface PavilionTransform {
   position: [number, number, number];
   rotation?: [number, number, number];
@@ -652,8 +704,8 @@ export interface PavilionTransform {
 }
 
 /**
- * Renders all classical Forma travertine pavilions via a single set of InstancedMeshes
- * (1 draw call per GLB primitive across all placements) with castShadow disabled for 60 FPS.
+ * Renders classical Forma travertine pavilions via a single set of InstancedMeshes
+ * (1 draw call per GLB primitive across all placements).
  */
 export const InstancedFormaPavilions: React.FC<{
   transforms: PavilionTransform[];

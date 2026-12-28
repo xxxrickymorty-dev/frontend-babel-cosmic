@@ -1,122 +1,36 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Environment, Lightformer, Line, useProgress } from '@react-three/drei';
+import { Environment, Lightformer, useProgress } from '@react-three/drei';
 import {
   Bloom,
-  DepthOfField,
   EffectComposer,
-  GodRays,
   N8AO,
   ToneMapping,
   Vignette,
 } from '@react-three/postprocessing';
-import { BlendFunction, KernelSize, ToneMappingMode } from 'postprocessing';
-import type { GodRaysEffect } from 'postprocessing';
-import { acoustics } from '../audio/acoustics';
-import { AUDITORIUMS } from '../data/auditoriums';
-import { BAYS } from '../data/bays';
-import { BOOKS } from '../data/books';
+import { ToneMappingMode } from 'postprocessing';
 import {
-  evaluateBiomeBlend,
-  FLOORS,
-  getAuditoriumPosition,
-  getBookPlacement,
-  getFloorCameraPose,
-} from '../data/floors';
-import type { BookSchema } from '../data/types';
-import { useDirectorStore } from '../store/useDirectorStore';
-import { cameraTelemetry, useLibraryStore } from '../store/useLibraryStore';
-import { BiomePropsGroup } from './BiomeProps';
+  SPIRAL_CONFIG,
+  evaluateWorldBlend,
+  getHelixPosition,
+  pilgrimTelemetry,
+} from '../world/contracts';
+import { useWorldStore } from '../store/useWorldStore';
 import { AtmosphericSkyDome } from './CosmicShaders';
-import { CosmicSpecimenNode } from './CosmicSpecimen';
-import { FORMA_MODEL_PATHS, preloadUpperFormaModels, useEnhancedGLTF } from './FormaAssets';
+import { preloadUpperFormaModels } from './FormaAssets';
 import { getProceduralPBRSuite } from './pbrTextures';
-import { SpiralCameraRig } from './SpiralCameraRig';
-import { SpiralLibrarySpine } from './SpiralLibrarySpine';
-import { VISUAL_TOKENS } from './visualTokens';
+import { LiteraryStyleEffect } from './LiteraryStyleEffect';
+import { LiteraryBiomesGroup } from './biomes/LiteraryBiomes';
+import { ModularSpiralSpine } from './ModularSpiralSpine';
+import { ThresholdArches } from './ThresholdArch';
+import { LanternPilgrim } from './LanternPilgrim';
+import { PilgrimCameraRig } from './PilgrimCameraRig';
 
-const FH = VISUAL_TOKENS.spiral.floorHeight;
-const TOTAL_FLOORS = VISUAL_TOKENS.spiral.totalFloors;
-const SANCTUARY_Y = (TOTAL_FLOORS - 1) * FH;
-
-/**
- * Shared chamfered hardcover book geometry & recessed cream paper page block
- * so all 72 PullOutBookNodes share 2 geometries with zero per-node allocation.
- */
-function createBookGeometries(): {
-  coverGeo: THREE.ExtrudeGeometry;
-  pagesGeo: THREE.BoxGeometry;
-  bandGeo: THREE.BoxGeometry;
-} {
-  const w = 0.104;
-  const h = 0.51;
-  const hw = w * 0.5;
-  const hh = h * 0.5;
-  const shape = new THREE.Shape();
-  shape.moveTo(-hw, -hh);
-  shape.lineTo(hw, -hh);
-  shape.lineTo(hw, hh);
-  shape.lineTo(-hw, hh);
-  shape.closePath();
-
-  const coverGeo = new THREE.ExtrudeGeometry(shape, {
-    depth: 0.36,
-    bevelEnabled: true,
-    bevelThickness: 0.008,
-    bevelSize: 0.007,
-    bevelSegments: 2,
-    curveSegments: 2,
-  });
-  coverGeo.center();
-
-  // Recessed cream paper edge tucked neatly inside overhanging hardcover lips (never protruding front/back)
-  const pagesGeo = new THREE.BoxGeometry(0.082, 0.486, 0.335);
-  const bandGeo = new THREE.BoxGeometry(0.112, 0.018, 0.022);
-  return { coverGeo, pagesGeo, bandGeo };
-}
-
-const SHARED_BOOK_GEOS = createBookGeometries();
-
-function getGodRaysFloorScale(floorIdx: number): number {
-  if (floorIdx === 0) return 0.22; // Let 3D Tyndall sunbeams carry 1F abyssal rays without chalky screen bloom
-  if (floorIdx === 1 || floorIdx === 2) return 0.12; // 2F/3F bright daylight: muted
-  if (floorIdx === 3) return 0.52; // 4F clouds
-  if (floorIdx === 9) return 0.72; // 10F sanctuary oculus
-  return 0.85;
-}
-
-function getGodRaysWeight(floorIdx: number, baseWeight: number): number {
-  if (floorIdx === 1 || floorIdx === 2) return Math.min(baseWeight, 0.02);
-  return baseWeight * getGodRaysFloorScale(floorIdx);
-}
-
-function getGodRaysExposure(floorIdx: number, baseExposure: number): number {
-  if (floorIdx === 1 || floorIdx === 2) return Math.min(baseExposure, 0.05);
-  return baseExposure * getGodRaysFloorScale(floorIdx);
-}
-
-function getEnvFloorTarget(floorIdx: number): number {
-  // DESIGN.md §2.2: daylight tiers 0.65–0.90, deep sea / deep space tiers 0.25–0.45
-  if (floorIdx === 9) return 0.72; // 10F Heaven Sanctuary luminous alabaster dome with coffer relief
-  if (floorIdx === 1 || floorIdx === 2) return 0.78; // 2F/3F daylight travertine & skyline
-  if (floorIdx === 3) return 0.72; // 4F clouds
-  if (floorIdx === 0) return 0.16; // 1F deep abyssal seabed (minimal warm studio floor bounce)
-  if (floorIdx === 4) return 0.36; // 5F stratosphere
-  return 0.32; // 6F–9F lunar / deep space
-}
-
-function getHemiFloorScale(floorIdx: number): number {
-  // Lift overhead/ground sky bounce selectively on 10F dome interior & bright daylight tiers
-  if (floorIdx === 9) return 2.05; // keeps sanctuary alabaster bright while preserving coffered shadow depth
-  if (floorIdx === 1 || floorIdx === 2) return 1.50;
-  if (floorIdx === 3) return 1.60;
-  if (floorIdx === 0) return 0.88; // moody deep-sea teal bounce
-  return 0.95;
-}
+const SANCTUARY_Y = SPIRAL_CONFIG.sanctuaryY;
 
 /**
- * Continuous 10-Biome Atmosphere & Cinema Lighting Controller (zero React setState inside useFrame).
+ * Continuous 20-Realm Atmosphere & Lighting Controller (zero React setState inside useFrame).
  */
 const AltitudeAtmosphere: React.FC<{
   hemiRef: React.RefObject<THREE.HemisphereLight>;
@@ -125,22 +39,7 @@ const AltitudeAtmosphere: React.FC<{
   rimRef: React.RefObject<THREE.DirectionalLight>;
   starMatRef: React.RefObject<THREE.PointsMaterial>;
   dustMatRef: React.RefObject<THREE.PointsMaterial>;
-  sunMesh: THREE.Mesh | null;
-  sunMatRef: React.RefObject<THREE.MeshBasicMaterial>;
-  godRaysRef: React.RefObject<GodRaysEffect>;
-  brassOrbitsRef: React.RefObject<THREE.Group>;
-}> = ({
-  hemiRef,
-  dirRef,
-  dirTarget,
-  rimRef,
-  starMatRef,
-  dustMatRef,
-  sunMesh,
-  sunMatRef,
-  godRaysRef,
-  brassOrbitsRef,
-}) => {
+}> = ({ hemiRef, dirRef, dirTarget, rimRef, starMatRef, dustMatRef }) => {
   const cBgA = useMemo(() => new THREE.Color(), []);
   const cBgB = useMemo(() => new THREE.Color(), []);
   const cFogA = useMemo(() => new THREE.Color(), []);
@@ -153,14 +52,14 @@ const AltitudeAtmosphere: React.FC<{
   const cDirB = useMemo(() => new THREE.Color(), []);
   const cRimA = useMemo(() => new THREE.Color(), []);
   const cRimB = useMemo(() => new THREE.Color(), []);
-  const targetSunPos = useMemo(() => new THREE.Vector3(), []);
-  const targetSunColor = useMemo(() => new THREE.Color(), []);
 
-  useFrame(({ scene }, delta) => {
-    const { lowIdx, highIdx, alpha } = evaluateBiomeBlend(cameraTelemetry.altitudeY);
-    const fA = FLOORS[lowIdx];
-    const fB = FLOORS[highIdx];
-    const d = useDirectorStore.getState().settings;
+  useFrame(({ scene }) => {
+    const store = useWorldStore.getState();
+    const floors = store.worldPack.floors;
+    const { lowIdx, highIdx, alpha } = evaluateWorldBlend(pilgrimTelemetry.altitudeY);
+    const fA = floors[lowIdx].atmosphere;
+    const fB = floors[highIdx].atmosphere;
+    const d = store.debugSettings;
 
     if (scene.background instanceof THREE.Color) {
       cBgA.set(fA.bg);
@@ -172,16 +71,11 @@ const AltitudeAtmosphere: React.FC<{
       cFogA.set(fA.fog);
       cFogB.set(fB.fog);
       scene.fog.color.copy(cFogA).lerp(cFogB, alpha);
-      scene.fog.density =
-        THREE.MathUtils.lerp(fA.fogDensity, fB.fogDensity, alpha) * d.fogDensityScale;
+      scene.fog.density = THREE.MathUtils.lerp(fA.fogDensity, fB.fogDensity, alpha);
     }
 
-    // Dynamic HDRI environment modulation per daylight / nocturnal biome (DESIGN.md §2.2)
-    // Uses direct env target range (daylight 0.72–0.88, deep sea/space 0.32–0.42),
-    // gracefully scaled when user drags ?debug=1 away from default (0.44 or 0.78).
-    const envTarget = THREE.MathUtils.lerp(getEnvFloorTarget(lowIdx), getEnvFloorTarget(highIdx), alpha);
-    const baseline = Math.abs(d.envIntensity - 0.78) < 0.08 ? 0.78 : 0.44;
-    const envMultiplier = THREE.MathUtils.clamp(d.envIntensity / baseline, 0.25, 2.0);
+    const envTarget = THREE.MathUtils.lerp(fA.envIntensity, fB.envIntensity, alpha);
+    const envMultiplier = THREE.MathUtils.clamp(d.envIntensity / 0.78, 0.25, 2.0);
     scene.environmentIntensity = envTarget * envMultiplier;
 
     if (hemiRef.current) {
@@ -192,49 +86,33 @@ const AltitudeAtmosphere: React.FC<{
       cGndA.set(fA.hemiGround);
       cGndB.set(fB.hemiGround);
       hemiRef.current.groundColor.copy(cGndA).lerp(cGndB, alpha);
-      const hemiScale = THREE.MathUtils.lerp(getHemiFloorScale(lowIdx), getHemiFloorScale(highIdx), alpha);
-      hemiRef.current.intensity = d.hemiIntensity * hemiScale;
+
+      const isBrightA = fA.isLightBg ? 1.15 : 0.72;
+      const isBrightB = fB.isLightBg ? 1.15 : 0.72;
+      hemiRef.current.intensity = THREE.MathUtils.lerp(isBrightA, isBrightB, alpha);
     }
 
     if (dirRef.current) {
-      const idx = cameraTelemetry.currentFloorIndex;
-      const dirFloorScale = THREE.MathUtils.lerp(
-        lowIdx === 9 ? 0.55 : 1.0,
-        highIdx === 9 ? 0.55 : 1.0,
-        alpha
-      );
+      const idx = pilgrimTelemetry.currentFloorIndex;
       cDirA.set(fA.dirColor);
       cDirB.set(fB.dirColor);
       dirRef.current.color.copy(cDirA).lerp(cDirB, alpha);
-      dirRef.current.intensity =
-        THREE.MathUtils.lerp(fA.dirIntensity, fB.dirIntensity, alpha) *
-        d.dirIntensityScale *
-        dirFloorScale;
-      // Disable global directional shadow map on 10F so only the high-res 2048px oculus spotlight casts clean smooth shadows
-      dirRef.current.castShadow = idx !== 9;
+      dirRef.current.intensity = THREE.MathUtils.lerp(fA.dirIntensity, fB.dirIntensity, alpha);
+      // Let 20F Sanctuary oculus spotlight own shadows cleanly inside the dome
+      dirRef.current.castShadow = idx !== SPIRAL_CONFIG.totalFloors - 1;
 
-      const az = (d.dirAzimuthDeg * Math.PI) / 180;
-      const el = (d.dirElevationDeg * Math.PI) / 180;
-      const r = 26;
-      const rHoriz = Math.cos(el) * r;
-      const altY = cameraTelemetry.altitudeY;
-      // Snap shadow camera center to a 0.25m vertical step to prevent swimming shadows while following camera altitude
-      const shadowCenterY = Math.round(Math.max(0, altY - 1.2) * 4) * 0.25;
+      const altY = pilgrimTelemetry.altitudeY;
+      const shadowCenterY = Math.round(Math.max(0, altY - 0.8) * 4) * 0.25;
       dirTarget.position.set(0, shadowCenterY, 0);
       dirTarget.updateMatrixWorld();
-      dirRef.current.position.set(
-        dirTarget.position.x + Math.cos(az) * rHoriz,
-        dirTarget.position.y + Math.sin(el) * r,
-        dirTarget.position.z + Math.sin(az) * rHoriz
-      );
+      dirRef.current.position.set(16, shadowCenterY + 22, 14);
     }
 
     if (rimRef.current) {
       cRimA.set(fA.rimColor);
       cRimB.set(fB.rimColor);
       rimRef.current.color.copy(cRimA).lerp(cRimB, alpha);
-      rimRef.current.intensity =
-        THREE.MathUtils.lerp(fA.rimIntensity, fB.rimIntensity, alpha) * d.rimIntensityScale;
+      rimRef.current.intensity = THREE.MathUtils.lerp(fA.rimIntensity, fB.rimIntensity, alpha);
     }
 
     if (starMatRef.current) {
@@ -248,255 +126,12 @@ const AltitudeAtmosphere: React.FC<{
       dustMatRef.current.opacity = dOp;
       dustMatRef.current.visible = dOp > 0.01;
     }
-
-    // Hide astrolabe orbital wires on daylight floors (1F-4F) and 10F sanctuary
-    if (brassOrbitsRef.current) {
-      const idx = cameraTelemetry.currentFloorIndex;
-      brassOrbitsRef.current.visible = idx >= 4 && idx < 9;
-    }
-
-    if (godRaysRef.current) {
-      godRaysRef.current.godRaysMaterial.weight = THREE.MathUtils.lerp(
-        getGodRaysWeight(lowIdx, d.godRaysWeight),
-        getGodRaysWeight(highIdx, d.godRaysWeight),
-        alpha
-      );
-      godRaysRef.current.godRaysMaterial.exposure = THREE.MathUtils.lerp(
-        getGodRaysExposure(lowIdx, d.godRaysExposure),
-        getGodRaysExposure(highIdx, d.godRaysExposure),
-        alpha
-      );
-    }
-
-    // Altitude-tracking hero sun emitter for screen-space GodRays
-    if (sunMesh && sunMatRef.current) {
-      const idx = cameraTelemetry.currentFloorIndex;
-      const isDaylightMute = idx === 1 || idx === 2 || idx === 6; // Also hide duplicate white sphere on 7F orrery sun
-      sunMatRef.current.visible = !isDaylightMute;
-
-      let targetScale = 1.0;
-      if (idx === 0) {
-        targetSunPos.set(0, FH + 3.2, 0);
-        targetSunColor.set('#9EF3F8');
-        targetScale = 1.0;
-      } else if (isDaylightMute) {
-        targetSunPos.set(28, idx * FH + 24, -36);
-        targetSunColor.set('#FFF4D6');
-        targetScale = 0.85;
-      } else if (idx === 3) {
-        targetSunPos.set(20, idx * FH + 18, -30);
-        targetSunColor.set('#FFF4D6');
-        targetScale = 1.0;
-      } else if (idx <= 5) {
-        targetSunPos.set(14, idx * FH + 11.0, -32);
-        targetSunColor.set('#CFEAFF');
-        targetScale = 0.85;
-      } else if (idx === 6) {
-        targetSunPos.set(0, 6 * FH + 5.0, 0);
-        targetSunColor.set('#FFF3CE');
-        targetScale = 0.82;
-      } else if (idx <= 8) {
-        targetSunPos.set(0, idx * FH + 7.4, -15);
-        targetSunColor.set('#FFF4DC');
-        targetScale = 1.0;
-      } else {
-        targetSunPos.set(0, SANCTUARY_Y + 13.8, 0);
-        targetSunColor.set('#FFFDF7');
-        targetScale = 1.0;
-      }
-      const step = Math.min(delta * 5.0, 1);
-      sunMesh.position.lerp(targetSunPos, step);
-      const nextScale = THREE.MathUtils.lerp(sunMesh.scale.x, targetScale, step);
-      sunMesh.scale.setScalar(nextScale);
-      sunMatRef.current.color.lerp(targetSunColor, step);
-    }
   });
 
   return null;
 };
 
-/**
- * Forma CAD Celestial Observatory Balcony + Equatorial Brass Telescope
- */
-const FormaObservatoryPlatform: React.FC<{
-  position: [number, number, number];
-  passed: boolean;
-  onSelect: () => void;
-}> = ({ position, passed, onSelect }) => {
-  const model = useEnhancedGLTF(FORMA_MODEL_PATHS.observatory);
-
-  return (
-    <group
-      position={position}
-      onClick={(e) => {
-        e.stopPropagation();
-        onSelect();
-      }}
-      onPointerOver={(e) => {
-        e.stopPropagation();
-        document.body.style.cursor = 'pointer';
-      }}
-      onPointerOut={() => {
-        document.body.style.cursor = 'default';
-      }}
-    >
-      <primitive object={model} />
-      <mesh position={[0, 0.14, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <ringGeometry args={[1.9, 2.02, 48]} />
-        <meshBasicMaterial
-          color={
-            passed
-              ? VISUAL_TOKENS.colors.forestGreen
-              : VISUAL_TOKENS.colors.brushedBrass
-          }
-          side={THREE.DoubleSide}
-          transparent
-          opacity={0.92}
-        />
-      </mesh>
-    </group>
-  );
-};
-
-/**
- * Interactive Dictionary Book Node: chamfered cloth binding + crisp paper page block,
- * smooth pull-out lerp via ref in useFrame (distance-culled).
- */
-const PullOutBookNode: React.FC<{
-  book: BookSchema;
-  spineColor: string;
-}> = ({ book, spineColor }) => {
-  const placement = useMemo(() => getBookPlacement(book), [book]);
-  const pbr = useMemo(() => getProceduralPBRSuite(), []);
-  const groupRef = useRef<THREE.Group>(null);
-  const dotRef = useRef<THREE.Mesh>(null);
-  const matRef = useRef<THREE.MeshStandardMaterial>(null);
-  const lastHoverPosRef = useRef<{ x: number; y: number }>({ x: -999, y: -999 });
-
-  const baseColor = useMemo(() => new THREE.Color(spineColor), [spineColor]);
-  const hoverColor = useMemo(() => new THREE.Color('#FFFFFF'), []);
-
-  useFrame((_, delta) => {
-    const g = groupRef.current;
-    if (!g) return;
-    const curFloor = cameraTelemetry.currentFloorIndex;
-    const inRange =
-      curFloor === 0
-        ? placement.floorIdx === 0
-        : curFloor === 1
-        ? placement.floorIdx === 1
-        : curFloor >= 9
-        ? false
-        : placement.floorIdx >= curFloor && placement.floorIdx <= curFloor + 1;
-    g.visible = inRange;
-    if (!inRange) {
-      return;
-    }
-
-    const hoveredId = useLibraryStore.getState().hoveredBook?.id;
-    const isHovered = hoveredId === book.id;
-    const targetPull = isHovered ? VISUAL_TOKENS.spiral.bookPullDistance : 0;
-    const targetX = placement.x - Math.cos(placement.angleRad) * targetPull;
-    const targetZ = placement.z - Math.sin(placement.angleRad) * targetPull;
-    const step = Math.min(delta * 10, 1);
-
-    g.position.x = THREE.MathUtils.lerp(g.position.x, targetX, step);
-    g.position.z = THREE.MathUtils.lerp(g.position.z, targetZ, step);
-
-    if (dotRef.current) {
-      dotRef.current.visible = isHovered;
-    }
-    if (matRef.current) {
-      matRef.current.color.lerp(isHovered ? hoverColor : baseColor, step);
-    }
-  });
-
-  return (
-    <group
-      ref={groupRef}
-      position={[placement.x, placement.y, placement.z]}
-      rotation={[0, placement.rotY, 0]}
-      visible={Math.abs(placement.floorIdx - cameraTelemetry.currentFloorIndex) <= 1}
-      onPointerOver={(e) => {
-        e.stopPropagation();
-        document.body.style.cursor = 'pointer';
-        acoustics.playBookSlide();
-        lastHoverPosRef.current = { x: e.nativeEvent.clientX, y: e.nativeEvent.clientY };
-        useLibraryStore.getState().setHoveredBook({
-          id: book.id,
-          term: book.term,
-          primitive: book.primitive,
-          floor: book.floor,
-          x: e.nativeEvent.clientX,
-          y: e.nativeEvent.clientY,
-        });
-      }}
-      onPointerMove={(e) => {
-        e.stopPropagation();
-        const prev = lastHoverPosRef.current;
-        const cur = useLibraryStore.getState().hoveredBook;
-        if (
-          cur?.id === book.id &&
-          Math.hypot(e.nativeEvent.clientX - prev.x, e.nativeEvent.clientY - prev.y) < 8
-        ) {
-          return;
-        }
-        lastHoverPosRef.current = { x: e.nativeEvent.clientX, y: e.nativeEvent.clientY };
-        useLibraryStore.getState().setHoveredBook({
-          id: book.id,
-          term: book.term,
-          primitive: book.primitive,
-          floor: book.floor,
-          x: e.nativeEvent.clientX,
-          y: e.nativeEvent.clientY,
-        });
-      }}
-      onPointerOut={() => {
-        document.body.style.cursor = 'default';
-        useLibraryStore.getState().setHoveredBook(null);
-      }}
-      onClick={(e) => {
-        e.stopPropagation();
-        useLibraryStore.getState().openBookDrawer(book.id);
-      }}
-    >
-      {/* Chamfered matte cloth/linen hardcover book */}
-      <mesh geometry={SHARED_BOOK_GEOS.coverGeo} receiveShadow>
-        <meshStandardMaterial
-          ref={matRef}
-          color={spineColor}
-          roughnessMap={pbr.plasterRoughness}
-          roughness={1.0}
-          metalness={0.02}
-        />
-      </mesh>
-      {/* Recessed cream paper edge block */}
-      <mesh geometry={SHARED_BOOK_GEOS.pagesGeo} position={[0, 0, -0.018]} receiveShadow>
-        <meshStandardMaterial
-          color="#EFE8DA"
-          roughness={0.92}
-          metalness={0.0}
-        />
-      </mesh>
-      {/* Subtle brushed-brass spine headband */}
-      <mesh geometry={SHARED_BOOK_GEOS.bandGeo} position={[0, 0.125, 0.184]}>
-        <meshStandardMaterial
-          color={VISUAL_TOKENS.colors.brushedBrass}
-          roughness={0.32}
-          metalness={0.84}
-        />
-      </mesh>
-      <mesh ref={dotRef} position={[0, 0.2, 0.22]} visible={false}>
-        <sphereGeometry args={[0.032, 12, 12]} />
-        <meshBasicMaterial color={VISUAL_TOKENS.colors.draftingRed} />
-      </mesh>
-    </group>
-  );
-};
-
-/**
- * Far Stars & Warm Champagne Stardust with smooth Gaussian sprite (zero blocky pixels).
- */
+/** Far Stars & Warm Champagne Stardust across the 20F ascent */
 const CosmicStarfield: React.FC<{
   starMatRef: React.RefObject<THREE.PointsMaterial>;
   dustMatRef: React.RefObject<THREE.PointsMaterial>;
@@ -511,11 +146,11 @@ const CosmicStarfield: React.FC<{
       const theta = i * 2.39996;
       const phi = Math.acos(1 - (2 * (i + 0.5)) / sCount);
       sArr[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-      sArr[i * 3 + 1] = SANCTUARY_Y * 0.52 + r * Math.cos(phi) * 0.82;
+      sArr[i * 3 + 1] = SANCTUARY_Y * 0.5 + r * Math.cos(phi) * 1.1;
       sArr[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
     }
 
-    const dCount = 860;
+    const dCount = 1100;
     const dArr = new Float32Array(dCount * 3);
     for (let i = 0; i < dCount; i++) {
       const r = 3.5 + ((i * 31) % 110) * 0.2;
@@ -532,18 +167,13 @@ const CosmicStarfield: React.FC<{
     <>
       <points>
         <bufferGeometry>
-          <bufferAttribute
-            attach="attributes-position"
-            count={starPos.length / 3}
-            array={starPos}
-            itemSize={3}
-          />
+          <bufferAttribute attach="attributes-position" count={starPos.length / 3} array={starPos} itemSize={3} />
         </bufferGeometry>
         <pointsMaterial
           ref={starMatRef}
           map={pbr.softGlowSprite}
-          color={VISUAL_TOKENS.colors.starWhite}
-          size={0.55}
+          color="#F4F4F5"
+          size={0.58}
           transparent
           opacity={0}
           depthWrite={false}
@@ -552,17 +182,12 @@ const CosmicStarfield: React.FC<{
       </points>
       <points>
         <bufferGeometry>
-          <bufferAttribute
-            attach="attributes-position"
-            count={dustPos.length / 3}
-            array={dustPos}
-            itemSize={3}
-          />
+          <bufferAttribute attach="attributes-position" count={dustPos.length / 3} array={dustPos} itemSize={3} />
         </bufferGeometry>
         <pointsMaterial
           ref={dustMatRef}
           map={pbr.softGlowSprite}
-          color={VISUAL_TOKENS.colors.stardustChampagne}
+          color="#E8D5B5"
           size={0.34}
           transparent
           opacity={0.14}
@@ -574,7 +199,7 @@ const CosmicStarfield: React.FC<{
   );
 };
 
-const DirectorSceneBridge: React.FC<{
+const SceneSettingsBridge: React.FC<{
   cameraFov: number;
   wireframeMode: boolean;
   hasComposer: boolean;
@@ -623,30 +248,9 @@ const DirectorSceneBridge: React.FC<{
 
 const FallbackLightformerEnv: React.FC<{ intensity: number }> = ({ intensity }) => (
   <Environment resolution={128} environmentIntensity={intensity}>
-    <Lightformer
-      form="ring"
-      intensity={2.1}
-      color="#FFF8EB"
-      scale={[14, 14, 1]}
-      position={[0, 14, 0]}
-      rotation={[Math.PI / 2, 0, 0]}
-    />
-    <Lightformer
-      form="rect"
-      intensity={1.1}
-      color="#F5F4F0"
-      scale={[18, 8, 1]}
-      position={[14, 4, 10]}
-      target={[0, 0, 0]}
-    />
-    <Lightformer
-      form="rect"
-      intensity={0.85}
-      color="#DCE6F2"
-      scale={[16, 8, 1]}
-      position={[-14, -4, -10]}
-      target={[0, 0, 0]}
-    />
+    <Lightformer form="ring" intensity={2.1} color="#FFF8EB" scale={[14, 14, 1]} position={[0, 14, 0]} rotation={[Math.PI / 2, 0, 0]} />
+    <Lightformer form="rect" intensity={1.1} color="#F5F4F0" scale={[18, 8, 1]} position={[14, 4, 10]} target={[0, 0, 0]} />
+    <Lightformer form="rect" intensity={0.85} color="#DCE6F2" scale={[16, 8, 1]} position={[-14, -4, -10]} target={[0, 0, 0]} />
   </Environment>
 );
 
@@ -674,7 +278,7 @@ const UpperModelPreloader: React.FC = () => {
   }, []);
 
   useFrame(() => {
-    if (!triggeredRef.current && cameraTelemetry.currentFloorIndex >= 2) {
+    if (!triggeredRef.current && pilgrimTelemetry.currentFloorIndex >= 2) {
       triggeredRef.current = true;
       preloadUpperFormaModels();
     }
@@ -736,18 +340,8 @@ const SceneLoadingOverlay: React.FC = () => {
 };
 
 const CosmicLibrarySceneContent: React.FC = () => {
-  const d = useDirectorStore((s) => s.settings);
-  const calibrated = useLibraryStore((s) => s.calibrated);
-  const activeBayId = useLibraryStore((s) => s.activeBayId);
-  const audPassed = useLibraryStore((s) => s.audPassed);
-  const openBayModal = useLibraryStore((s) => s.openBayModal);
-  const openAudModal = useLibraryStore((s) => s.openAudModal);
-  const openCodexModal = useLibraryStore((s) => s.openCodexModal);
-
-  const calibratedBayIds = useMemo(
-    () => new Set(Object.keys(calibrated).filter((id) => calibrated[id])),
-    [calibrated]
-  );
+  const debug = useWorldStore((s) => s.debugSettings);
+  const initialAtmo = useWorldStore((s) => s.worldPack.floors[0].atmosphere);
 
   const hemiRef = useRef<THREE.HemisphereLight>(null);
   const dirRef = useRef<THREE.DirectionalLight>(null);
@@ -755,10 +349,6 @@ const CosmicLibrarySceneContent: React.FC = () => {
   const rimRef = useRef<THREE.DirectionalLight>(null);
   const starMatRef = useRef<THREE.PointsMaterial>(null);
   const dustMatRef = useRef<THREE.PointsMaterial>(null);
-  const sunMatRef = useRef<THREE.MeshBasicMaterial>(null);
-  const godRaysRef = useRef<GodRaysEffect>(null);
-  const brassOrbitsRef = useRef<THREE.Group>(null);
-  const [sunMesh, setSunMesh] = useState<THREE.Mesh | null>(null);
 
   useEffect(() => {
     if (dirRef.current) {
@@ -766,49 +356,16 @@ const CosmicLibrarySceneContent: React.FC = () => {
     }
   }, [dirTarget]);
 
-  const brassOrbitPoints = useMemo(() => {
-    const orbits: THREE.Vector3[][] = [];
-    for (let k = 0; k < 4; k++) {
-      const pts: THREE.Vector3[] = [];
-      const orbitR = 11.4 + k * 0.85;
-      const centerY = Math.min((1.2 + k * 1.85) * FH, 7.45 * FH);
-      const tiltX = (k - 1.5) * 0.24;
-      const tiltZ = (k % 2 === 0 ? 1 : -1) * 0.18;
-      const euler = new THREE.Euler(tiltX, k * 0.75, tiltZ);
-      for (let i = 0; i <= 96; i++) {
-        const a = (i / 96) * Math.PI * 2;
-        const v = new THREE.Vector3(Math.cos(a) * orbitR, 0, Math.sin(a) * orbitR)
-          .applyEuler(euler)
-          .add(new THREE.Vector3(0, centerY, 0));
-        pts.push(v);
-      }
-      orbits.push(pts);
-    }
-    return orbits;
-  }, []);
-
   const hasComposer =
-    !d.wireframeMode && (d.n8aoEnabled || d.godRaysEnabled || d.dofEnabled || d.bloomEnabled);
+    !debug.wireframeMode &&
+    (debug.n8aoEnabled || debug.styleEnabled || debug.bloomEnabled);
 
   return (
     <>
-      <color attach="background" args={[FLOORS[0].bg]} />
-      <fogExp2 attach="fog" args={[FLOORS[0].fog, FLOORS[0].fogDensity]} />
+      <color attach="background" args={[initialAtmo.bg]} />
+      <fogExp2 attach="fog" args={[initialAtmo.fog, initialAtmo.fogDensity]} />
 
       <AtmosphericSkyDome />
-
-      {/* Dedicated Hero Sun Emitter for Screen-Space GodRays */}
-      <mesh ref={setSunMesh} position={[0, FH + 3.2, 0]}>
-        <sphereGeometry args={[0.95, 24, 24]} />
-        <meshBasicMaterial
-          ref={sunMatRef}
-          color="#9EF3F8"
-          fog={false}
-          toneMapped={false}
-          transparent
-          depthWrite={false}
-        />
-      </mesh>
 
       <AltitudeAtmosphere
         hemiRef={hemiRef}
@@ -817,34 +374,30 @@ const CosmicLibrarySceneContent: React.FC = () => {
         rimRef={rimRef}
         starMatRef={starMatRef}
         dustMatRef={dustMatRef}
-        sunMesh={sunMesh}
-        sunMatRef={sunMatRef}
-        godRaysRef={godRaysRef}
-        brassOrbitsRef={brassOrbitsRef}
       />
 
-      <DirectorSceneBridge
-        cameraFov={d.cameraFov}
-        wireframeMode={d.wireframeMode}
+      <SceneSettingsBridge
+        cameraFov={debug.cameraFov}
+        wireframeMode={debug.wireframeMode}
         hasComposer={hasComposer}
       />
 
-      <Suspense fallback={<FallbackLightformerEnv intensity={d.envIntensity} />}>
-        <Environment files="/hdri/studio_skylight.hdr" environmentIntensity={d.envIntensity} />
+      <Suspense fallback={<FallbackLightformerEnv intensity={debug.envIntensity} />}>
+        <Environment files="/hdri/studio_skylight.hdr" environmentIntensity={debug.envIntensity} />
       </Suspense>
 
       <hemisphereLight
         ref={hemiRef}
-        args={[FLOORS[0].hemiSky, FLOORS[0].hemiGround, 0.58]}
+        args={[initialAtmo.hemiSky, initialAtmo.hemiGround, 0.72]}
       />
       <primitive object={dirTarget} />
       <directionalLight
         ref={dirRef}
         target={dirTarget}
         castShadow
-        position={[10, 22, 10]}
-        intensity={FLOORS[0].dirIntensity}
-        color={FLOORS[0].dirColor}
+        position={[16, 22, 14]}
+        intensity={initialAtmo.dirIntensity}
+        color={initialAtmo.dirColor}
         shadow-mapSize={[2048, 2048]}
         shadow-radius={2.8}
         shadow-bias={-0.00025}
@@ -859,136 +412,64 @@ const CosmicLibrarySceneContent: React.FC = () => {
       <directionalLight
         ref={rimRef}
         position={[-16, 18, -14]}
-        intensity={FLOORS[0].rimIntensity}
-        color={FLOORS[0].rimColor}
+        intensity={initialAtmo.rimIntensity}
+        color={initialAtmo.rimColor}
       />
 
       <CosmicStarfield starMatRef={starMatRef} dustMatRef={dustMatRef} />
 
-      {/* Cinema-Grade 10-Biome Environments + Forma 10F Heaven Sanctuary */}
-      <BiomePropsGroup
-        sanctuaryY={SANCTUARY_Y}
-        calibratedBayIds={calibratedBayIds}
-        onOpenSanctuary={openCodexModal}
-      />
+      {/* 20 Distance-Culled Exterior Literary Worlds + Borges Babel Sanctuary Dome */}
+      <LiteraryBiomesGroup />
 
-      {/* Monumental Unified Oak Bookcase + Ivory Staircase + Brass Handrail + Curved Printed Pages */}
-      <SpiralLibrarySpine />
+      {/* 4-Floor Sliding-Window Modular Helical Library Spine */}
+      <ModularSpiralSpine />
 
-      {/* Brushed-Brass Astrolabe Orbital Trajectories (5F-9F nocturnal floors only) */}
-      <group ref={brassOrbitsRef} visible={false}>
-        {brassOrbitPoints.map((pts, i) => (
-          <Line
-            key={`orbit-${i}`}
-            points={pts}
-            color={VISUAL_TOKENS.colors.brushedBrass}
-            lineWidth={1.25}
-            transparent
-            opacity={VISUAL_TOKENS.linework.brassOrbitOpacity}
-          />
-        ))}
-      </group>
+      {/* Sculptural Floor Boundaries & 4 Ornate Act Transition Portals */}
+      <ThresholdArches />
 
-      {/* 27 Forma CAD Armillary Specimens (1F..9F) */}
-      {BAYS.map((bay) => (
-        <CosmicSpecimenNode
-          key={bay.id}
-          bay={bay}
-          isCalibrated={calibratedBayIds.has(bay.id)}
-          isSelected={activeBayId === bay.id}
-          onSelect={() => openBayModal(bay.id)}
-        />
-      ))}
+      {/* 1.72m Articulated Cloaked Lantern Pilgrim with Foot-on-Tread IK */}
+      <LanternPilgrim />
 
-      {/* 72 Interactive Pull-Out Dictionary Books */}
-      {BOOKS.map((book) => {
-        const boundColors = ['#7D5B3E', '#4C6255', '#3F4E5F', '#6B3438', '#C8BCA8', '#8B6A4A'];
-        const spineColor = boundColors[parseInt(book.index, 10) % boundColors.length];
-        return <PullOutBookNode key={book.id} book={book} spineColor={spineColor} />;
-      })}
-
-      {/* 9 Forma CAD Celestial Observatory Balconies (-125 deg) */}
-      {AUDITORIUMS.map((aud) => {
-        const pos = getAuditoriumPosition(aud.floor, aud.angleDeg);
-        const passed = Boolean(audPassed[aud.floor]);
-        return (
-          <FormaObservatoryPlatform
-            key={aud.id}
-            position={pos}
-            passed={passed}
-            onSelect={() => openAudModal(aud.floor)}
-          />
-        );
-      })}
-
-      <SpiralCameraRig />
+      <PilgrimCameraRig />
       <UpperModelPreloader />
 
-      {/* Active Postprocessing Pipeline: N8AO + Bloom + Vignette + ACES Filmic ToneMapping by default
-          (GodRays & DepthOfField remain opt-in via Director debug settings) */}
-      {sunMesh && hasComposer && (() => {
+      {hasComposer && (() => {
         const postPasses: React.ReactElement[] = [];
-        if (d.n8aoEnabled) {
+        if (debug.n8aoEnabled) {
           postPasses.push(
             <N8AO
               key="n8ao"
               halfRes
-              aoRadius={Math.min(1.0, Math.max(0.75, d.n8aoRadius))}
+              aoRadius={0.85}
               distanceFalloff={0.85}
-              intensity={Math.min(1.5, Math.max(1.2, d.n8aoIntensity))}
+              intensity={1.35}
               quality="performance"
               color="#101218"
             />
           );
         }
-        if (d.godRaysEnabled) {
-          postPasses.push(
-            <GodRays
-              ref={godRaysRef}
-              key="godrays"
-              sun={sunMesh}
-              blendFunction={BlendFunction.SCREEN}
-              samples={12}
-              density={0.92}
-              decay={0.91}
-              weight={d.godRaysWeight}
-              exposure={d.godRaysExposure}
-              clampMax={0.92}
-              kernelSize={KernelSize.SMALL}
-              blur
-            />
-          );
+        if (debug.styleEnabled) {
+          postPasses.push(<LiteraryStyleEffect key="literary-style" />);
         }
-        if (d.dofEnabled) {
-          postPasses.push(
-            <DepthOfField
-              key="dof"
-              worldFocusDistance={d.dofFocusDistance}
-              worldFocusRange={d.dofFocusRange}
-              bokehScale={d.dofBokehScale}
-              height={360}
-            />
-          );
-        }
-        if (d.bloomEnabled) {
+        if (debug.bloomEnabled) {
           postPasses.push(
             <Bloom
               key="bloom"
-              luminanceThreshold={Math.max(1.65, d.bloomThreshold)}
+              luminanceThreshold={1.65}
               mipmapBlur
-              intensity={Math.min(0.24, d.bloomIntensity)}
+              intensity={0.22}
               radius={0.62}
             />
           );
         }
         postPasses.push(
-          <Vignette key="vignette" eskil={false} offset={0.28} darkness={d.vignetteDarkness} />,
+          <Vignette key="vignette" eskil={false} offset={0.3} darkness={0.28} />,
           <ToneMapping key="tonemapping" mode={ToneMappingMode.ACES_FILMIC} />
         );
 
         return (
           <EffectComposer
-            key={`${d.n8aoEnabled}-${d.godRaysEnabled}-${d.dofEnabled}-${d.bloomEnabled}`}
+            key={`${debug.n8aoEnabled}-${debug.styleEnabled}-${debug.bloomEnabled}`}
             multisampling={0}
           >
             {postPasses}
@@ -1000,7 +481,10 @@ const CosmicLibrarySceneContent: React.FC = () => {
 };
 
 export const CosmicLibraryCanvas: React.FC = () => {
-  const initialPose = useMemo(() => getFloorCameraPose(0), []);
+  const initialCamPos = useMemo(
+    () => getHelixPosition(0.08, SPIRAL_CONFIG.stairRadius + 2.4, 2.2),
+    []
+  );
   const isCleanMode = useMemo(
     () =>
       typeof window !== 'undefined' &&
@@ -1046,7 +530,7 @@ export const CosmicLibraryCanvas: React.FC = () => {
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: 1.0,
         }}
-        camera={{ fov: 46, near: 0.1, far: 460, position: initialPose.camPos }}
+        camera={{ fov: 46, near: 0.1, far: 460, position: initialCamPos }}
         onCreated={handleCreated}
       >
         <Suspense fallback={null}>

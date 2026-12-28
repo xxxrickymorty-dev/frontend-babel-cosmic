@@ -1,4 +1,5 @@
 // Zero-asset Web Audio API tactile acoustic synthesizer
+import type { ArtStyleId } from '../world/contracts';
 
 class AcousticSynthesizer {
   private ctx: AudioContext | null = null;
@@ -210,6 +211,117 @@ class AcousticSynthesizer {
     g.connect(c.destination);
     src.start(now);
     src.stop(now + 0.4);
+  }
+
+  /** Subtle realm-tuned footstep cue triggered when the Pilgrim plants a boot on a tread. */
+  playFootstep(style: ArtStyleId): void {
+    const c = this.ensure();
+    if (!c || !this.noiseBuf) return;
+    const now = c.currentTime;
+    const jitter = 0.92 + Math.random() * 0.16;
+
+    let freq = 620;
+    let q = 2.0;
+    let gainPeak = 0.032;
+    let dur = 0.065;
+    let thudFreq = 115;
+
+    switch (style) {
+      case 'ink_blueprint':
+      case 'ukiyoe':
+        // Warm hollow timber/stone tap
+        freq = 780;
+        q = 2.8;
+        gainPeak = 0.034;
+        dur = 0.055;
+        thudFreq = 155;
+        break;
+      case 'impressionist':
+      case 'pure_sanctuary':
+        // Soft resonant honed travertine step
+        freq = 540;
+        q = 1.6;
+        gainPeak = 0.026;
+        dur = 0.085;
+        thudFreq = 105;
+        break;
+      case 'bauhaus_halftone':
+      case 'cubist_prism':
+        // Crisp architectural slate/brass click
+        freq = 1180;
+        q = 3.2;
+        gainPeak = 0.028;
+        dur = 0.048;
+        thudFreq = 180;
+        break;
+      case 'cinematic_pbr':
+        // Deep grounded leather-on-stone step
+        freq = 440;
+        q = 1.4;
+        gainPeak = 0.038;
+        dur = 0.08;
+        thudFreq = 88;
+        break;
+    }
+
+    const src = c.createBufferSource();
+    src.buffer = this.noiseBuf;
+    const bp = c.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(freq * jitter, now);
+    bp.Q.setValueAtTime(q, now);
+    const ng = c.createGain();
+    ng.gain.setValueAtTime(0.001, now);
+    ng.gain.linearRampToValueAtTime(gainPeak, now + 0.008);
+    ng.gain.exponentialRampToValueAtTime(0.0006, now + dur);
+    src.connect(bp);
+    bp.connect(ng);
+    ng.connect(c.destination);
+    src.start(now);
+    src.stop(now + dur + 0.01);
+
+    const osc = c.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(thudFreq * jitter, now);
+    osc.frequency.exponentialRampToValueAtTime(thudFreq * 0.55, now + 0.055);
+    const og = c.createGain();
+    og.gain.setValueAtTime(gainPeak * 0.72, now);
+    og.gain.exponentialRampToValueAtTime(0.0006, now + 0.06);
+    osc.connect(og);
+    og.connect(c.destination);
+    osc.start(now);
+    osc.stop(now + 0.068);
+  }
+
+  /** Airy brushed-brass harmonic chime when crossing a ThresholdArch floor boundary. */
+  playArchChime(): void {
+    const c = this.ensure();
+    if (!c) return;
+    const now = c.currentTime;
+    const partials = [
+      { freq: 392.0, gain: 0.048, dur: 1.05, type: 'sine' as OscillatorType },
+      { freq: 587.33, gain: 0.036, dur: 0.92, type: 'sine' as OscillatorType },
+      { freq: 783.99, gain: 0.022, dur: 0.78, type: 'triangle' as OscillatorType },
+      { freq: 1174.66, gain: 0.012, dur: 0.52, type: 'sine' as OscillatorType },
+    ];
+    partials.forEach((p, idx) => {
+      const t = now + idx * 0.038;
+      const osc = c.createOscillator();
+      osc.type = p.type;
+      osc.frequency.setValueAtTime(p.freq, t);
+      const lp = c.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(2200, t);
+      const g = c.createGain();
+      g.gain.setValueAtTime(0.0008, t);
+      g.gain.linearRampToValueAtTime(p.gain, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0005, t + p.dur);
+      osc.connect(lp);
+      lp.connect(g);
+      g.connect(c.destination);
+      osc.start(t);
+      osc.stop(t + p.dur + 0.04);
+    });
   }
 }
 
