@@ -907,11 +907,12 @@ export const Floor11MarquezMacondo: React.FC = () => {
   const airshipRef = useRef<THREE.Group>(null);
   const propRef = useRef<THREE.Group>(null);
   const iceRef = useRef<THREE.Group>(null);
+  const pollenRef = useRef<THREE.Points>(null);
 
   const cloudCount = 120;
   const butterflyCount = 180;
 
-  const { envelopeGeo, pitchedRoofGeo, riggingGeo } = useMemo(() => {
+  const { envelopeGeo, pitchedRoofGeo, riggingGeo, pollenGeo } = useMemo(() => {
     // Classic rounded Zeppelin dirigible profile (never rocket-sharp!)
     const pts: THREE.Vector2[] = [];
     for (let i = 0; i <= 26; i++) {
@@ -937,10 +938,22 @@ export const Floor11MarquezMacondo: React.FC = () => {
     const rig = new THREE.BufferGeometry();
     rig.setAttribute('position', new THREE.BufferAttribute(linesPos, 3));
 
-    return { envelopeGeo: env, pitchedRoofGeo: roof, riggingGeo: rig };
+    const pCount = 60;
+    const pPos = new Float32Array(pCount * 3);
+    for (let i = 0; i < pCount; i++) {
+      const a = 2.0 + ((i * 37) % 100) * 0.013;
+      const r = 10.5 + ((i * 19) % 100) * 0.095;
+      pPos[i * 3] = Math.cos(a) * r;
+      pPos[i * 3 + 1] = 3.2 + ((i * 23) % 100) * 0.068;
+      pPos[i * 3 + 2] = Math.sin(a) * r;
+    }
+    const pGeo = new THREE.BufferGeometry();
+    pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+
+    return { envelopeGeo: env, pitchedRoofGeo: roof, riggingGeo: rig, pollenGeo: pGeo };
   }, []);
 
-  useDispose([cloudMat, butterflyMat, envelopeGeo, pitchedRoofGeo, riggingGeo]);
+  useDispose([cloudMat, butterflyMat, envelopeGeo, pitchedRoofGeo, riggingGeo, pollenGeo]);
 
   // Keep clouds gently soft & submerged beneath the elevated village mesa
   const cloudSeeds = useMemo(
@@ -1052,6 +1065,10 @@ export const Floor11MarquezMacondo: React.FC = () => {
     if (iceRef.current) {
       iceRef.current.position.y = 6.05 + Math.sin(t * 0.72) * 0.18;
       iceRef.current.rotation.y += dt * 0.24;
+    }
+    if (pollenRef.current) {
+      pollenRef.current.position.y = Math.sin(t * 0.38) * 0.28;
+      pollenRef.current.rotation.y = Math.sin(t * 0.12) * 0.02;
     }
   });
 
@@ -1240,6 +1257,9 @@ export const Floor11MarquezMacondo: React.FC = () => {
         <planeGeometry args={[1, 0.65, 2, 1]} />
         <primitive object={butterflyMat} attach="material" />
       </instancedMesh>
+      <points ref={pollenRef} geometry={pollenGeo} frustumCulled={false}>
+        <pointsMaterial map={lanternGlowTex} color="#FFE4A4" size={0.24} transparent opacity={0.58} depthWrite={false} blending={THREE.AdditiveBlending} sizeAttenuation />
+      </points>
     </CulledFloor>
   );
 };

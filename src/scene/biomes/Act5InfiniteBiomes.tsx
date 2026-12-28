@@ -27,8 +27,24 @@ export const Floor17KafkaCastle: React.FC = () => {
   const lampGlowTex = useMemo(() => createSoftGlowTexture('#FFF0C8', '#FFA038'), []);
   const treadRef = useRef<THREE.InstancedMesh>(null);
   const mistRef = useRef<THREE.Group>(null);
+  const ashRef = useRef<THREE.Points>(null);
 
-  useDispose([mistBandMat]);
+  const ashGeo = useMemo(() => {
+    const count = 64;
+    const arr = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      const a = 2.0 + ((i * 31) % 100) * 0.015;
+      const r = 11.5 + ((i * 23) % 100) * 0.095;
+      arr[i * 3] = Math.cos(a) * r;
+      arr[i * 3 + 1] = 1.6 + ((i * 43) % 100) * 0.095;
+      arr[i * 3 + 2] = Math.sin(a) * r;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+    return g;
+  }, []);
+
+  useDispose([mistBandMat, ashGeo]);
 
   const castleSpecs = useMemo(
     () => [
@@ -78,6 +94,16 @@ export const Floor17KafkaCastle: React.FC = () => {
     mistBandMat.uniforms.uTime.value = state.clock.elapsedTime;
     if (mistRef.current) {
       mistRef.current.rotation.y += Math.min(delta, 0.05) * 0.012;
+    }
+    if (ashRef.current) {
+      const attr = ashRef.current.geometry.attributes.position as THREE.BufferAttribute;
+      const arr = attr.array as Float32Array;
+      const dt = Math.min(delta, 0.05);
+      for (let i = 0; i < 64; i++) {
+        arr[i * 3 + 1] -= (0.18 + (i % 4) * 0.06) * dt;
+        if (arr[i * 3 + 1] < 0.8) arr[i * 3 + 1] = 10.6;
+      }
+      attr.needsUpdate = true;
     }
   });
 
@@ -178,6 +204,9 @@ export const Floor17KafkaCastle: React.FC = () => {
           </sprite>
         ))}
       </group>
+      <points ref={ashRef} geometry={ashGeo} frustumCulled={false}>
+        <pointsMaterial map={lampGlowTex} color="#DCE2EE" size={0.22} transparent opacity={0.44} depthWrite={false} sizeAttenuation />
+      </points>
     </CulledFloor>
   );
 };
@@ -427,8 +456,33 @@ export const Floor20BorgesSanctuary: React.FC = () => {
   const plasterNormalScale = useMemo(() => new THREE.Vector2(0.18, 0.18), []);
   const coneMatOuter = useMemo(() => createVolumetricBeamMaterial('#FFF9EC', 0.085, 2.5), []);
   const coneMatInner = useMemo(() => createVolumetricBeamMaterial('#FFFFFF', 0.115, 2.2), []);
+  const moteGlowTex = useMemo(() => createSoftGlowTexture('#FFFBF0', '#FFE8C2'), []);
+  const moteRef = useRef<THREE.Points>(null);
   const spotTarget = useMemo(() => new THREE.Object3D(), []);
   const slopeAngle = useMemo(() => Math.atan2(0.15, 0.33), []);
+  const moteGeo = useMemo(() => {
+    const count = 52;
+    const arr = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      const a = (i * 2.39996) % (Math.PI * 2);
+      const r = 0.25 + ((i * 19) % 100) * 0.022;
+      arr[i * 3] = 0.35 + Math.cos(a) * r;
+      arr[i * 3 + 1] = 1.6 + ((i * 37) % 100) * 0.072;
+      arr[i * 3 + 2] = 0.25 + Math.sin(a) * r;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+    return g;
+  }, []);
+
+  useFrame((state) => {
+    if (!isFloorNear(19, 1.2)) return;
+    if (moteRef.current) {
+      const t = state.clock.elapsedTime;
+      moteRef.current.position.y = Math.sin(t * 0.32) * 0.22;
+      moteRef.current.rotation.y = t * 0.02;
+    }
+  });
 
   const instArchRef = useRef<THREE.InstancedMesh>(null);
   const instMullionRef = useRef<THREE.InstancedMesh>(null);
@@ -605,6 +659,7 @@ export const Floor20BorgesSanctuary: React.FC = () => {
     openPagesGeo,
     instCodexCoverGeo,
     instCodexPagesGeo,
+    moteGeo,
   ]);
 
   useEffect(() => {
@@ -759,6 +814,9 @@ export const Floor20BorgesSanctuary: React.FC = () => {
           <primitive object={coneMatInner} attach="material" />
         </mesh>
       </group>
+      <points ref={moteRef} geometry={moteGeo} frustumCulled={false}>
+        <pointsMaterial map={moteGlowTex} color="#FFF8E8" size={0.14} transparent opacity={0.46} depthWrite={false} blending={THREE.AdditiveBlending} sizeAttenuation />
+      </points>
       <instancedMesh ref={instCodexCoverRef} args={[instCodexCoverGeo, undefined, 27]} frustumCulled={false}>
         <meshStandardMaterial roughness={0.88} />
       </instancedMesh>

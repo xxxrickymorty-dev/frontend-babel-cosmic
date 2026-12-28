@@ -1101,6 +1101,36 @@ export const Floor03LiBaiMountains: React.FC = () => {
     };
   }, []);
 
+  const pinesRef = useRef<THREE.InstancedMesh>(null);
+  const cranesRef = useRef<THREE.InstancedMesh>(null);
+  const sprayPtsRef = useRef<THREE.Points>(null);
+  const pineCount = 22;
+  const craneCount = 12;
+
+  const { sprayGeo, sprayMat } = useMemo(() => {
+    const n = 42;
+    const pos = new Float32Array(n * 3);
+    const pavX = Math.cos(2.56) * 16.4;
+    const pavZ = Math.sin(2.56) * 16.4;
+    for (let i = 0; i < n; i++) {
+      pos[i * 3] = pavX + ((i * 1.73) % 4.6) - 2.3;
+      pos[i * 3 + 1] = 0.2 + ((i * 0.41) % 4.2);
+      pos[i * 3 + 2] = pavZ + ((i * 2.19) % 4.6) - 2.3;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const m = new THREE.PointsMaterial({
+      map: mistBandTex,
+      color: '#F4F0E6',
+      size: 1.9,
+      transparent: true,
+      opacity: 0.34,
+      depthWrite: false,
+      sizeAttenuation: true,
+    });
+    return { sprayGeo: g, sprayMat: m };
+  }, [mistBandTex]);
+
   useDispose([
     ...mountainMats,
     ...scrollTextures,
@@ -1110,12 +1140,9 @@ export const Floor03LiBaiMountains: React.FC = () => {
     lowerEaveGeo,
     upperEaveGeo,
     craneGeo,
+    sprayGeo,
+    sprayMat,
   ]);
-
-  const pinesRef = useRef<THREE.InstancedMesh>(null);
-  const cranesRef = useRef<THREE.InstancedMesh>(null);
-  const pineCount = 22;
-  const craneCount = 12;
 
   const craneSeeds = useMemo(
     () => [
@@ -1163,6 +1190,10 @@ export const Floor03LiBaiMountains: React.FC = () => {
     waterfallMat.uniforms.uTime.value = t;
     mistMats[0].uniforms.uTime.value = t;
     mistMats[1].uniforms.uTime.value = t * 0.8;
+    if (sprayPtsRef.current) {
+      sprayPtsRef.current.position.y = Math.sin(t * 0.7) * 0.32;
+      sprayPtsRef.current.rotation.y = Math.sin(t * 0.35) * 0.025;
+    }
 
     if (cranesRef.current) {
       for (let i = 0; i < craneCount; i++) {
@@ -1294,6 +1325,8 @@ export const Floor03LiBaiMountains: React.FC = () => {
       <instancedMesh ref={cranesRef} args={[craneGeo, undefined, craneCount]} frustumCulled={false}>
         <meshStandardMaterial color="#F8F4EC" roughness={0.75} side={THREE.DoubleSide} />
       </instancedMesh>
+      {/* Delicate single-draw-call waterfall spray shimmer drifting off 观瀑亭 */}
+      <points ref={sprayPtsRef} geometry={sprayGeo} material={sprayMat} frustumCulled={false} />
       {bannerAngles.map((a, idx) => (
         <group key={`scroll-banner-${idx}`} position={[Math.cos(a) * 14.4, 2.25 + (idx % 2) * 0.65, Math.sin(a) * 14.4]} rotation={[0, -a + Math.PI * 0.5, 0]}>
           {/* Grounded dark ink crag pillar & scroll frame bracket (no floating scrolls in white air!) */}
@@ -1341,10 +1374,36 @@ export const Floor04DanteParadiso: React.FC = () => {
   const taperRef = useRef<THREE.InstancedMesh>(null);
   const flameRef = useRef<THREE.InstancedMesh>(null);
   const starsRef = useRef<THREE.InstancedMesh>(null);
+  const incenseRef = useRef<THREE.Points>(null);
 
   const archCount = 12;
   const candlesPerChand = 6;
   const starCount = 27;
+
+  const { incenseGeo, incenseMat } = useMemo(() => {
+    const n = 54;
+    const pos = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      const a = 1.0 + (i * 2.39996) % (Math.PI * 1.8);
+      const r = 9.2 + (i % 7) * 0.95;
+      pos[i * 3] = Math.cos(a) * r;
+      pos[i * 3 + 1] = 1.2 + ((i * 0.67) % 6.8);
+      pos[i * 3 + 2] = Math.sin(a) * r;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const m = new THREE.PointsMaterial({
+      map: starTex,
+      color: '#FFE0A0',
+      size: 0.34,
+      transparent: true,
+      opacity: 0.52,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      sizeAttenuation: true,
+    });
+    return { incenseGeo: g, incenseMat: m };
+  }, [starTex]);
 
   const {
     gothicArchGeo,
@@ -1423,6 +1482,8 @@ export const Floor04DanteParadiso: React.FC = () => {
     taperGeo,
     flameGeo,
     starGeo,
+    incenseGeo,
+    incenseMat,
   ]);
 
   const starSeeds = useMemo(
@@ -1552,6 +1613,10 @@ export const Floor04DanteParadiso: React.FC = () => {
       }
       starsRef.current.instanceMatrix.needsUpdate = true;
     }
+    if (incenseRef.current) {
+      incenseRef.current.rotation.y = t * 0.018;
+      incenseRef.current.position.y = Math.sin(t * 0.42) * 0.28;
+    }
   });
 
   return (
@@ -1640,6 +1705,8 @@ export const Floor04DanteParadiso: React.FC = () => {
           <primitive object={amberShaftMat} attach="material" />
         </mesh>
       ))}
+      {/* Single-draw-call golden incense motes drifting through amber stained-glass shafts */}
+      <points ref={incenseRef} geometry={incenseGeo} material={incenseMat} frustumCulled={false} />
     </CulledFloor>
   );
 };

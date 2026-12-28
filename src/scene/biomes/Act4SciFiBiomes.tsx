@@ -33,6 +33,7 @@ export const Floor13LittlePrinceB612: React.FC = () => {
   const ringsRef = useRef<THREE.Group>(null);
   const b612Ref = useRef<THREE.Group>(null);
   const companionRef = useRef<THREE.Group>(null);
+  const dustRef = useRef<THREE.Points>(null);
 
   const petalGeo = useMemo(() => {
     const g = new THREE.SphereGeometry(0.18, 12, 10, 0, Math.PI * 0.92, 0.18, Math.PI * 0.65);
@@ -48,8 +49,22 @@ export const Floor13LittlePrinceB612: React.FC = () => {
     ]);
     return new THREE.TubeGeometry(curve, 18, 0.055, 6, false);
   }, []);
+  const dustGeo = useMemo(() => {
+    const count = 56;
+    const arr = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      const a = 2.1 + ((i * 29) % 100) * 0.011;
+      const r = 11.4 + ((i * 17) % 100) * 0.075;
+      arr[i * 3] = Math.cos(a) * r;
+      arr[i * 3 + 1] = 3.8 + ((i * 41) % 100) * 0.068;
+      arr[i * 3 + 2] = Math.sin(a) * r;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+    return g;
+  }, []);
 
-  useDispose([petalGeo, scarfGeo]);
+  useDispose([petalGeo, scarfGeo, dustGeo]);
 
   useFrame((state, delta) => {
     if (!isFloorNear(12, 0.85)) return;
@@ -58,6 +73,10 @@ export const Floor13LittlePrinceB612: React.FC = () => {
     if (ringsRef.current) ringsRef.current.rotation.y += dt * 0.025;
     if (b612Ref.current) b612Ref.current.rotation.y = Math.sin(t * 0.18) * 0.14 + 0.35;
     if (companionRef.current) companionRef.current.position.y = Math.sin(t * 0.55) * 0.14;
+    if (dustRef.current) {
+      dustRef.current.position.y = Math.sin(t * 0.45) * 0.18;
+      dustRef.current.rotation.y = Math.sin(t * 0.15) * 0.015;
+    }
   });
 
   // Hero B-612 dead-center in open sky vista above credenza (2.64 rad + lamplighter companion 2.26 rad)
@@ -241,6 +260,9 @@ export const Floor13LittlePrinceB612: React.FC = () => {
           <primitive object={obsClone} />
         </group>
       </group>
+      <points ref={dustRef} geometry={dustGeo} frustumCulled={false}>
+        <pointsMaterial map={starTex} color="#FFE9B2" size={0.32} transparent opacity={0.68} depthWrite={false} blending={THREE.AdditiveBlending} sizeAttenuation />
+      </points>
     </CulledFloor>
   );
 };

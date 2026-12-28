@@ -212,7 +212,10 @@ export const Floor05BashoUkiyoe: React.FC = () => {
 
     if (riverLanternsRef.current) {
       riverLanternsRef.current.children.forEach((child, idx) => {
-        child.position.y = -2.28 + Math.sin(t * 1.4 + idx * 1.3) * 0.08;
+        child.position.y = -2.28 + Math.sin(t * 1.4 + idx * 1.3) * 0.09;
+        child.rotation.z = Math.sin(t * 1.05 + idx * 1.9) * 0.06;
+        const glow = 0.92 + Math.sin(t * 4.8 + idx * 2.1) * 0.14;
+        child.scale.setScalar(glow);
       });
     }
   });
