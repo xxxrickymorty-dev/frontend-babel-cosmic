@@ -1,0 +1,85 @@
+{
+  "url": "http://localhost:4173",
+  "desktop": {
+    "cleanModeOverlayCount": 0,
+    "climbChanged": true,
+    "camToggleFound": false,
+    "camToggleOk": false,
+    "rulerJumps": {
+      "1F": {
+        "clicked": true,
+        "headerContainsFloor": true,
+        "headerText": "BABEL · 20F | 1F · 荷马深海 | 水墨蓝图 | 跟随旅人 | 自动攀登 | 音效 ON"
+      },
+      "5F": {
+        "clicked": true,
+        "headerContainsFloor": true,
+        "headerText": "BABEL · 20F | 5F · 江户浮世绘 | 浮世绘木版 | 跟随旅人 | 自动攀登 | 音效 ON"
+      },
+      "11F": {
+        "clicked": true,
+        "headerContainsFloor": true,
+        "headerText": "BABEL · 20F | 11F · 拉美魔幻云城 | 现代主义网点 | 跟随旅人 | 自动攀登 | 音效 ON"
+      },
+      "20F": {
+        "clicked": true,
+        "headerContainsFloor": true,
+        "headerText": "BABEL · 20F | 19F · 引力奇点 | 立体棱镜 | 跟随旅人 | 自动攀登 | 音效 ON"
+      }
+    },
+    "drawerOpenedByCanvasClick": false,
+    "drawerClosedByEsc": false,
+    "drawerClosedByBackdrop": false,
+    "debugPanelVisibleInDebug": true,
+    "forbiddenCurriculum": [],
+    "forbiddenPet": [],
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedUrls": []
+  },
+  "mobile": {
+    "scrubberVisible": true,
+    "scrubberChangedFloor": true,
+    "headerBefore": "BABEL · 20F | 1F · 荷马深海 | 跟随旅人 | 自动攀登 | 音效 ON",
+    "headerAfter": "BABEL · 20F | 11F · 拉美魔幻云城 | 跟随旅人 | 自动攀登 | 音效 ON",
+    "overlap": {
+      "headerOverflow": false,
+      "headerRect": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 105.5,
+        "top": 0,
+        "right": 390,
+        "bottom": 105.5,
+        "left": 0
+      },
+      "scrubberRect": {
+        "x": 344,
+        "y": 304.5,
+        "width": 36,
+        "height": 235,
+        "top": 304.5,
+        "right": 380,
+        "bottom": 539.5,
+        "left": 344
+      },
+      "footerRect": {
+        "x": 12,
+        "y": 766,
+        "width": 330,
+        "height": 66,
+        "top": 766,
+        "right": 342,
+        "bottom": 832,
+        "left": 12
+      },
+      "scrubberOverlapsHeader": false,
+      "scrubberOverlapsFooter": false
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedUrls": []
+  },
+  "passed": false
+}
