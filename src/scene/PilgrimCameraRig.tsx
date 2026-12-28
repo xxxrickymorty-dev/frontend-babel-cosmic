@@ -71,25 +71,25 @@ function resolveCameraPreset(presetId: string | null): PresetPose | null {
     case '19f_hero':
       return buildFollowHeroPose(18.22);
     case '20f_hero': {
-      // Strictly inside 20F Sanctuary inner ring (r=5.22m, zero brass rail obstruction!) framing Pilgrim (left 1/3) + lectern (right 1/3) + 64 coffers + windows
+      // Strictly inside 20F Sanctuary inner ring framing Pilgrim (-30 deg), glowing lantern cleanly silhouetted in profile (-26 deg), and central lectern (+22 deg) under 64 coffers!
       return {
         progressFloors: 19.0,
         floorIdx: 19,
-        camPos: [1.65, SANCTUARY_Y + 1.92, -4.95],
-        target: [2.05, SANCTUARY_Y + 2.12, 0.0],
+        camPos: [3.35, SANCTUARY_Y + 2.02, -4.75],
+        target: [2.25, SANCTUARY_Y + 2.08, 0.0],
       };
     }
     case '7f_closeup': {
-      // Generously framed unobstructed portrait down clear stair centerline: full Pilgrim head-to-boots planted on treads + glowing lantern + oak books
+      // Downhill along exact open stair centerline (cam is 1.03m ABOVE local tread, strictly inside [4.08..5.52] rail corridor -> ZERO riser/baluster occlusion!)
       const p = getStepSurfacePose(6.22 * STEPS_PER_FLOOR);
       const a = p.angleRad;
-      const camA = a + 0.72;
+      const camA = a - 0.62;
       const camR = 4.92;
       return {
         progressFloors: 6.22,
         floorIdx: 6,
-        camPos: [Math.cos(camA) * camR, p.treadTopY + 1.18, Math.sin(camA) * camR],
-        target: [p.x, p.treadTopY + 0.82, p.z],
+        camPos: [Math.cos(camA) * camR, p.treadTopY + 0.86, Math.sin(camA) * camR],
+        target: [p.x, p.treadTopY + 0.86, p.z],
       };
     }
     case 'portal_arch': {
@@ -482,8 +482,8 @@ export const PilgrimCameraRig: React.FC = () => {
       // Smoothly transition into grand 20F Sanctuary dome framing
       const blend = THREE.MathUtils.smoothstep(nextProg, 18.88, 18.99);
       const basePose = buildFollowHeroPose(nextProg);
-      const sancCam = new THREE.Vector3(1.65, SANCTUARY_Y + 1.92, -4.95);
-      const sancLook = new THREE.Vector3(2.05, SANCTUARY_Y + 2.12, 0.0);
+      const sancCam = new THREE.Vector3(3.35, SANCTUARY_Y + 2.02, -4.75);
+      const sancLook = new THREE.Vector3(2.25, SANCTUARY_Y + 2.08, 0.0);
       desiredCamPosRef.current
         .set(...basePose.camPos)
         .lerp(sancCam, blend);
