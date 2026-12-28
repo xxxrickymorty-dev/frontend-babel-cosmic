@@ -55,32 +55,22 @@ function buildLowGroundingPose(floorFloat: number): PresetPose {
 }
 
 function resolveCameraPreset(presetId: string | null): PresetPose | null {
+  if (!presetId) return null;
+  if (presetId === '20f_hero') {
+    // Strictly inside 20F Sanctuary inner ring framing Pilgrim (-30 deg), glowing lantern cleanly silhouetted in profile (-26 deg), and central lectern (+22 deg) under 64 coffers!
+    return {
+      progressFloors: 19.0,
+      floorIdx: 19,
+      camPos: [3.35, SANCTUARY_Y + 2.02, -4.75],
+      target: [2.25, SANCTUARY_Y + 2.08, 0.0],
+    };
+  }
+  const heroMatch = /^(\d{1,2})f_hero$/.exec(presetId);
+  if (heroMatch) {
+    const n = Number(heroMatch[1]);
+    if (n >= 1 && n <= 19) return buildFollowHeroPose(n - 1 + 0.22);
+  }
   switch (presetId) {
-    case '1f_hero':
-      return buildFollowHeroPose(0.22);
-    case '3f_hero':
-      return buildFollowHeroPose(2.22);
-    case '5f_hero':
-      return buildFollowHeroPose(4.22);
-    case '7f_hero':
-      return buildFollowHeroPose(6.22);
-    case '11f_hero':
-      return buildFollowHeroPose(10.22);
-    case '12f_hero':
-      return buildFollowHeroPose(11.22);
-    case '15f_hero':
-      return buildFollowHeroPose(14.22);
-    case '19f_hero':
-      return buildFollowHeroPose(18.22);
-    case '20f_hero': {
-      // Strictly inside 20F Sanctuary inner ring framing Pilgrim (-30 deg), glowing lantern cleanly silhouetted in profile (-26 deg), and central lectern (+22 deg) under 64 coffers!
-      return {
-        progressFloors: 19.0,
-        floorIdx: 19,
-        camPos: [3.35, SANCTUARY_Y + 2.02, -4.75],
-        target: [2.25, SANCTUARY_Y + 2.08, 0.0],
-      };
-    }
     case '7f_closeup': {
       // Downhill along exact open stair centerline (cam is 1.03m ABOVE local tread, strictly inside [4.08..5.52] rail corridor -> ZERO riser/baluster occlusion!)
       const p = getStepSurfacePose(6.22 * STEPS_PER_FLOOR);

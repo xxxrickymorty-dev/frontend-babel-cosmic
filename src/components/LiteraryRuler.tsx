@@ -11,7 +11,6 @@ interface ActGroup {
 const SHORT_ACT_LABELS = ['I', 'II', 'III', 'IV', 'V'] as const;
 
 function getRulerLabel(floor: FloorRealm): string {
-  if (floor.index === 19) return '博尔赫斯穹顶';
   return floor.title;
 }
 
@@ -79,7 +78,7 @@ export const LiteraryRuler: React.FC = () => {
       {/* Desktop right-edge 20F architectural altitude ruler */}
       <aside
         aria-label="二十层文学标尺"
-        className={`hidden md:flex fixed right-4 top-1/2 -translate-y-1/2 z-20 w-[172px] max-h-[calc(100vh-148px)] flex-col rounded-2xl backdrop-blur-md py-3 px-2.5 select-none tabular-nums transition-colors duration-300 ${panelSurfaceCls}`}
+        className={`hidden md:flex fixed right-4 top-1/2 -translate-y-1/2 z-20 w-[198px] max-h-[calc(100vh-148px)] flex-col rounded-2xl backdrop-blur-md py-3 px-2.5 select-none tabular-nums transition-colors duration-300 ${panelSurfaceCls}`}
       >
         <div className="relative flex-1 flex flex-col justify-between min-h-[420px]">
           {/* Vertical datum track + 60fps Drafting-Red needle */}

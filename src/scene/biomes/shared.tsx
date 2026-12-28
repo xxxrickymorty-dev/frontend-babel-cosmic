@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { SPIRAL_CONFIG, pilgrimTelemetry } from '../../world/contracts';
 import { FORMA_MODEL_PATHS, useEnhancedGLTF } from '../FormaAssets';
@@ -788,3 +789,235 @@ export const FormaOrbitalSatellite = React.forwardRef<THREE.Group>((_, ref) => {
   );
 });
 FormaOrbitalSatellite.displayName = 'FormaOrbitalSatellite';
+
+/** Helper wrapper that strictly distance-culls each floor's exterior world so adjacent towers/slabs never bleed */
+export const CulledFloor: React.FC<{
+  floorIdx: number;
+  maxDist?: number;
+  minFloorFloat?: number;
+  children: React.ReactNode;
+}> = ({ floorIdx, maxDist = 0.72, minFloorFloat, children }) => {
+  const ref = useRef<THREE.Group>(null);
+  const checkVisible = () => {
+    const pf = pilgrimTelemetry.progressFloors;
+    if (minFloorFloat !== undefined) return pf >= minFloorFloat;
+    return Math.abs(floorIdx - pf) <= maxDist;
+  };
+  useFrame(() => {
+    if (ref.current) {
+      ref.current.visible = checkVisible();
+    }
+  });
+  return (
+    <group ref={ref} position={[0, floorIdx * FH, 0]} visible={checkVisible()}>
+      {children}
+    </group>
+  );
+};
+
+let cachedStainedGlass: THREE.CanvasTexture | null = null;
+/** Procedural Gothic stained-glass lancet & rose tracery texture (ruby, sapphire, gold, lead cames) */
+export function createStainedGlassTexture(): THREE.CanvasTexture {
+  if (cachedStainedGlass) return cachedStainedGlass;
+  const w = 256;
+  const h = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#0F1626';
+  ctx.fillRect(0, 0, w, h);
+
+  // Outer rich jewel mosaic grid
+  const palette = ['#8C1D2A', '#1B3F8B', '#D49A2A', '#6B2158', '#1F5F6B', '#C95A28', '#E6BA4C'];
+  const rows = 14;
+  const cols = 6;
+  const cw = w / cols;
+  const ch = h / rows;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const idx = (r * 7 + c * 11 + Math.abs(c - 2.5) * 3) | 0;
+      ctx.fillStyle = palette[idx % palette.length];
+      ctx.fillRect(c * cw + 3, r * ch + 3, cw - 6, ch - 6);
+      // Inner diamond jewel lead facet
+      ctx.fillStyle = palette[(idx + 2) % palette.length];
+      ctx.beginPath();
+      ctx.moveTo(c * cw + cw * 0.5, r * ch + 5);
+      ctx.lineTo(c * cw + cw - 5, r * ch + ch * 0.5);
+      ctx.lineTo(c * cw + cw * 0.5, r * ch + ch - 5);
+      ctx.lineTo(c * cw + 5, r * ch + ch * 0.5);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  // Twin lower lancet arches
+  for (const cx of [w * 0.3, w * 0.7]) {
+    ctx.strokeStyle = '#101014';
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(cx - 42, h);
+    ctx.lineTo(cx - 42, 220);
+    ctx.quadraticCurveTo(cx - 38, 175, cx, 155);
+    ctx.quadraticCurveTo(cx + 38, 175, cx + 42, 220);
+    ctx.lineTo(cx + 42, h);
+    ctx.stroke();
+  }
+
+  // Upper rose window medallion
+  const ry = 108;
+  const rr = 66;
+  ctx.fillStyle = '#0D0E12';
+  ctx.beginPath();
+  ctx.arc(w * 0.5, ry, rr + 6, 0, Math.PI * 2);
+  ctx.fill();
+
+  const petals = 12;
+  for (let i = 0; i < petals; i++) {
+    const a0 = (i / petals) * Math.PI * 2;
+    const a1 = ((i + 0.84) / petals) * Math.PI * 2;
+    ctx.fillStyle = i % 3 === 0 ? '#E8B63E' : i % 3 === 1 ? '#B82834' : '#2458B5';
+    ctx.beginPath();
+    ctx.moveTo(w * 0.5, ry);
+    ctx.arc(w * 0.5, ry, rr, a0, a1);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.fillStyle = '#FFE394';
+  ctx.beginPath();
+  ctx.arc(w * 0.5, ry, 19, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#121216';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  // Heavy central stone mullion bar
+  ctx.fillStyle = '#101014';
+  ctx.fillRect(w * 0.5 - 5, 172, 10, h - 172);
+  ctx.fillRect(0, 326, w, 9);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  cachedStainedGlass = tex;
+  return tex;
+}
+
+let cachedClockFace: THREE.CanvasTexture | null = null;
+/** Procedural glowing Victorian Big-Ben / Westminster clock face texture */
+export function createClockFaceTexture(): THREE.CanvasTexture {
+  if (cachedClockFace) return cachedClockFace;
+  const s = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = s;
+  canvas.height = s;
+  const ctx = canvas.getContext('2d')!;
+  const c = s * 0.5;
+
+  // Warm backlit opal dial
+  const grad = ctx.createRadialGradient(c, c, 20, c, c, 236);
+  grad.addColorStop(0, '#FFF1C9');
+  grad.addColorStop(0.7, '#F2C978');
+  grad.addColorStop(1, '#B88438');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, s, s);
+
+  // Outer brass bezel rings
+  ctx.strokeStyle = '#1F1B18';
+  ctx.lineWidth = 18;
+  ctx.beginPath();
+  ctx.arc(c, c, 230, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.arc(c, c, 196, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.arc(c, c, 134, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Roman numerals
+  const numerals = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+  ctx.fillStyle = '#161311';
+  ctx.font = 'bold 34px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2 - Math.PI * 0.5;
+    ctx.fillText(numerals[i], c + Math.cos(a) * 165, c + Math.sin(a) * 165);
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(c + Math.cos(a) * 198, c + Math.sin(a) * 198);
+    ctx.lineTo(c + Math.cos(a) * 222, c + Math.sin(a) * 222);
+    ctx.stroke();
+  }
+
+  // Minute ticks
+  for (let i = 0; i < 60; i++) {
+    if (i % 5 === 0) continue;
+    const a = (i / 60) * Math.PI * 2 - Math.PI * 0.5;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(c + Math.cos(a) * 204, c + Math.sin(a) * 204);
+    ctx.lineTo(c + Math.cos(a) * 218, c + Math.sin(a) * 218);
+    ctx.stroke();
+  }
+
+  // Ornate gothic clock hands (10:10 iconic pose)
+  ctx.strokeStyle = '#12100E';
+  ctx.lineCap = 'round';
+  ctx.lineWidth = 14;
+  ctx.beginPath();
+  ctx.moveTo(c, c);
+  ctx.lineTo(c - 72, c - 64);
+  ctx.stroke();
+
+  ctx.lineWidth = 9;
+  ctx.beginPath();
+  ctx.moveTo(c, c);
+  ctx.lineTo(c + 124, c - 86);
+  ctx.stroke();
+
+  ctx.fillStyle = '#181411';
+  ctx.beginPath();
+  ctx.arc(c, c, 18, 0, Math.PI * 2);
+  ctx.fill();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  cachedClockFace = tex;
+  return tex;
+}
+
+const glowTexCache = new Map<string, THREE.CanvasTexture>();
+/** Soft radial falloff glow texture for cinematic astronomical suns (zero hard bullseye edges) */
+export function createSoftGlowTexture(innerHex: string, midHex: string): THREE.CanvasTexture {
+  const key = `${innerHex}_${midHex}`;
+  const hit = glowTexCache.get(key);
+  if (hit) return hit;
+
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  const half = size / 2;
+  const grad = ctx.createRadialGradient(half, half, 0, half, half, half);
+  grad.addColorStop(0.0, innerHex);
+  grad.addColorStop(0.18, innerHex);
+  grad.addColorStop(0.38, midHex);
+  grad.addColorStop(0.68, `${midHex}38`);
+  grad.addColorStop(1.0, `${midHex}00`);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  glowTexCache.set(key, tex);
+  return tex;
+}
+
