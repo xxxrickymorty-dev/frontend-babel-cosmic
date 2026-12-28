@@ -93,12 +93,12 @@ export const Floor17KafkaCastle: React.FC = () => {
             <mesh position={[0, c.h * 0.5, 0]}>
               <boxGeometry args={[c.w, c.h, c.w]} />
               <meshStandardMaterial
-                map={pbr.travertineAlbedo}
-                normalMap={pbr.travertineNormal}
-                color="#788096"
-                emissive="#252E42"
+                map={pbr.basaltAlbedo}
+                normalMap={pbr.basaltNormal}
+                color="#8A94A8"
+                emissive="#283248"
                 emissiveIntensity={0.48}
-                roughness={0.88}
+                roughness={0.9}
               />
             </mesh>
             {/* Corbeled stone parapet battlement ledge */}
@@ -191,8 +191,21 @@ export const Floor18CamusLighthouse: React.FC = () => {
   const rippleNormal = useMemo(() => createWaterRippleNormalTexture(), []);
   const beamRef = useRef<THREE.Group>(null);
   const rippleScale = useMemo(() => new THREE.Vector2(0.45, 0.45), []);
+  const cragGeo = useMemo(() => {
+    const g = new THREE.IcosahedronGeometry(1.12, 2);
+    const pos = g.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const y = pos.getY(i);
+      const z = pos.getZ(i);
+      const n = 1.0 + 0.18 * Math.sin(x * 3.8 + y * 2.4) * Math.cos(z * 3.3 - x * 1.9) + 0.08 * Math.sin(y * 6.2 + z * 5.1);
+      pos.setXYZ(i, x * n * 1.12, y * n * 0.88, z * n * 0.96);
+    }
+    g.computeVertexNormals();
+    return g;
+  }, []);
 
-  useDispose([noonBeamMat]);
+  useDispose([noonBeamMat, cragGeo]);
 
   useFrame((state, delta) => {
     if (!isFloorNear(17, 0.85)) return;
@@ -290,15 +303,14 @@ export const Floor18CamusLighthouse: React.FC = () => {
         </group>
       </group>
 
-      {/* Sisyphus stepped cliff ridge + weathered boulder lifted clearly above credenza */}
-      <group position={[Math.cos(rockA) * 15.6, 0.2, Math.sin(rockA) * 15.6]} rotation={[0, -rockA + Math.PI * 0.5, 0]}>
-        <mesh position={[0, 1.8, 0]} rotation={[0, 0, -0.38]}>
-          <boxGeometry args={[7.4, 3.2, 3.2]} />
-          <meshStandardMaterial map={pbr.travertineAlbedo} normalMap={pbr.travertineNormal} color="#C9BEA8" roughness={0.94} />
+      {/* Sisyphus craggy cliff ridge + displaced boulder shifted cleanly left clear of rail */}
+      <group position={[Math.cos(rockA) * 16.4, 1.55, Math.sin(rockA) * 16.4]} rotation={[0, -rockA + Math.PI * 0.5, 0]}>
+        <mesh position={[0, 1.65, 0]} rotation={[0, 0, -0.36]}>
+          <boxGeometry args={[7.8, 3.0, 3.0]} />
+          <meshStandardMaterial map={pbr.basaltAlbedo} normalMap={pbr.basaltNormal} color="#9C988E" roughness={0.94} />
         </mesh>
-        <mesh position={[1.15, 4.15, 0]}>
-          <dodecahedronGeometry args={[1.18, 1]} />
-          <meshStandardMaterial map={pbr.travertineAlbedo} color="#8F8476" roughness={0.92} />
+        <mesh geometry={cragGeo} position={[1.05, 3.95, 0]} rotation={[0.25, 0.6, -0.15]}>
+          <meshStandardMaterial map={pbr.basaltAlbedo} normalMap={pbr.basaltNormal} color="#7A7872" roughness={0.95} />
         </mesh>
       </group>
     </CulledFloor>
@@ -343,10 +355,10 @@ export const Floor19CalvinoCosmicomics: React.FC = () => {
       </group>
 
       {/* 3 crystal miniature moons + Calvino silver ladder-to-the-moon + Invisible Cities lantern spires */}
-      <group ref={moonsRef} position={[0, 4.2, 0]}>
+      <group ref={moonsRef} position={[0, 4.8, 0]}>
         {[
-          { a: 2.24, r: 14.8, y: 1.5, s: 1.25 },
-          { a: 2.66, r: 13.8, y: 0.35, s: 1.55 },
+          { a: 2.24, r: 14.8, y: 2.0, s: 1.25 },
+          { a: 2.66, r: 13.8, y: 1.75, s: 1.48 },
           { a: 3.55, r: 15.2, y: -0.9, s: 1.15 },
         ].map((m, i) => (
           <group key={i} position={[Math.cos(m.a) * m.r, m.y, Math.sin(m.a) * m.r]}>
@@ -373,18 +385,18 @@ export const Floor19CalvinoCosmicomics: React.FC = () => {
           </group>
         ))}
 
-        {/* Poetic silver ladder-to-the-moon leaning gracefully up toward the central hero moon */}
-        <group position={[Math.cos(ladderA) * 13.8, -1.65, Math.sin(ladderA) * 13.8]} rotation={[0.08, -ladderA + Math.PI * 0.5, 0.14]}>
-          {[-0.24, 0.24].map((lx) => (
+        {/* Poetic silver ladder-to-the-moon lifted prominently above oak credenza rail */}
+        <group position={[Math.cos(ladderA) * 13.6, -0.35, Math.sin(ladderA) * 13.6]} rotation={[0.08, -ladderA + Math.PI * 0.5, 0.14]}>
+          {[-0.26, 0.26].map((lx) => (
             <mesh key={`rail-${lx}`} position={[lx, 1.35, 0]}>
-              <cylinderGeometry args={[0.024, 0.028, 3.6, 8]} />
-              <meshStandardMaterial color="#E8EEF8" emissive="#9EC4FF" emissiveIntensity={0.45} metalness={0.88} roughness={0.22} />
+              <cylinderGeometry args={[0.028, 0.032, 4.1, 8]} />
+              <meshStandardMaterial color="#F0F5FF" emissive="#A6CCFF" emissiveIntensity={0.62} metalness={0.86} roughness={0.2} />
             </mesh>
           ))}
-          {Array.from({ length: 9 }, (_, ri) => (
-            <mesh key={`rung-${ri}`} position={[0, -0.15 + ri * 0.38, 0]} rotation={[0, 0, Math.PI * 0.5]}>
-              <cylinderGeometry args={[0.018, 0.018, 0.5, 6]} />
-              <meshStandardMaterial color="#F2F6FF" emissive="#A8CEFF" emissiveIntensity={0.42} metalness={0.88} roughness={0.24} />
+          {Array.from({ length: 11 }, (_, ri) => (
+            <mesh key={`rung-${ri}`} position={[0, -0.45 + ri * 0.36, 0]} rotation={[0, 0, Math.PI * 0.5]}>
+              <cylinderGeometry args={[0.02, 0.02, 0.54, 6]} />
+              <meshStandardMaterial color="#F6F9FF" emissive="#B4D6FF" emissiveIntensity={0.56} metalness={0.86} roughness={0.22} />
             </mesh>
           ))}
         </group>

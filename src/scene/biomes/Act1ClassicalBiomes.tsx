@@ -814,7 +814,7 @@ export const Floor02SophoclesTheater: React.FC = () => {
       {maskCols.map((mc) => (
         <group
           key={`mask-${mc.idx}`}
-          position={[Math.cos(mc.a) * mc.r, 5.45, Math.sin(mc.a) * mc.r]}
+          position={[Math.cos(mc.a) * mc.r, 5.82, Math.sin(mc.a) * mc.r]}
           rotation={[0, -mc.a + Math.PI * 0.5, 0]}
         >
           <mesh position={[0, 0, 0.42]}>
@@ -1221,7 +1221,7 @@ export const Floor03LiBaiMountains: React.FC = () => {
       ))}
 
       <instancedMesh ref={pinesRef} args={[pineGeo, undefined, pineCount]} frustumCulled={false}>
-        <meshStandardMaterial color="#31424E" roughness={0.94} />
+        <meshStandardMaterial color="#4A5D6A" roughness={0.96} />
       </instancedMesh>
       <instancedMesh ref={cranesRef} args={[craneGeo, undefined, craneCount]} frustumCulled={false}>
         <meshStandardMaterial color="#F8F4EC" roughness={0.75} side={THREE.DoubleSide} />

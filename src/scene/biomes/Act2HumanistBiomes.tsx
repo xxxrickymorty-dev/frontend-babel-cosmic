@@ -999,20 +999,20 @@ export const Floor07ProustGarden: React.FC = () => {
       </instancedMesh>
 
       {/* Iconic sage-green arched Giverny Japanese wooden footbridge lifted clearly above credenza */}
-      <group position={[Math.cos(bridgeA) * 13.0, 0.58, Math.sin(bridgeA) * 13.0]} rotation={[0, -bridgeA + Math.PI * 0.5, 0]}>
+      <group position={[Math.cos(bridgeA) * 13.4, 1.18, Math.sin(bridgeA) * 13.4]} rotation={[0, -bridgeA + Math.PI * 0.5, 0]}>
         <mesh>
-          <torusGeometry args={[3.8, 0.26, 8, 28, Math.PI]} />
+          <torusGeometry args={[4.0, 0.27, 8, 28, Math.PI]} />
           <meshStandardMaterial color="#587D6A" roughness={0.78} />
         </mesh>
         {[-0.68, 0.68].map((rz, ri) => (
           <group key={ri} position={[0, 0, rz]}>
-            <mesh position={[0, 0.78, 0]}>
-              <torusGeometry args={[3.8, 0.072, 6, 28, Math.PI]} />
+            <mesh position={[0, 0.82, 0]}>
+              <torusGeometry args={[4.0, 0.075, 6, 28, Math.PI]} />
               <meshStandardMaterial color="#678F79" roughness={0.72} />
             </mesh>
             {[0.3, 0.7, 1.1, 1.57, 2.04, 2.44, 2.84].map((ba, bi) => (
-              <mesh key={bi} position={[Math.cos(ba) * 3.8, Math.sin(ba) * 3.8 + 0.39, 0]}>
-                <cylinderGeometry args={[0.044, 0.048, 0.78, 6]} />
+              <mesh key={bi} position={[Math.cos(ba) * 4.0, Math.sin(ba) * 4.0 + 0.41, 0]}>
+                <cylinderGeometry args={[0.044, 0.048, 0.82, 6]} />
                 <meshStandardMaterial color="#5A806B" roughness={0.78} />
               </mesh>
             ))}
@@ -1036,23 +1036,23 @@ export const Floor07ProustGarden: React.FC = () => {
             <meshStandardMaterial color="#364C40" roughness={0.62} metalness={0.52} />
           </mesh>
           {/* Airy feathered alpha-blended climbing rose & pastel wisteria sprigs (zero grape-blob spheres!) */}
-          {[0.42, 0.98, 1.57, 2.16, 2.72].map((ga, gi) => (
+          {[0.38, 0.85, 1.32, 1.82, 2.3, 2.76].map((ga, gi) => (
             <group key={gi} position={[Math.cos(ga) * 2.1, 3.6 + Math.sin(ga) * 2.1, 0]}>
-              <mesh geometry={garlandTuftGeo} scale={[0.72, 0.54, 0.54]}>
-                <meshStandardMaterial color="#426D45" roughness={0.9} />
+              <mesh geometry={garlandTuftGeo} scale={[0.78, 0.56, 0.58]}>
+                <meshStandardMaterial color="#447247" roughness={0.9} />
               </mesh>
-              {[-0.22, 0, 0.22].map((ox, oi) => (
+              {[-0.26, -0.05, 0.16, 0.32].map((ox, oi) => (
                 <mesh
                   key={oi}
-                  position={[ox, -0.18 - oi * 0.14, 0.24]}
-                  rotation={[0.12 * oi, (oi - 1) * 0.36, 0.18 * (gi - 2)]}
+                  position={[ox, -0.14 - (oi % 2) * 0.22, oi % 2 === 0 ? 0.28 : -0.18]}
+                  rotation={[0.14 * oi, (oi - 1.5) * 0.38, 0.18 * (gi - 2.5)]}
                 >
-                  <planeGeometry args={[0.52, 0.62]} />
+                  <planeGeometry args={[0.62, 0.72]} />
                   <meshBasicMaterial
                     map={petalTex}
-                    color={oi === 1 ? '#F7DAE4' : gi % 2 === 0 ? '#CEB7E4' : '#E8B6C8'}
+                    color={oi === 1 ? '#F9DCE6' : oi === 2 ? '#FFF0F4' : gi % 2 === 0 ? '#CEB7E4' : '#EAB8CA'}
                     transparent
-                    opacity={0.78}
+                    opacity={0.82}
                     side={THREE.DoubleSide}
                     depthWrite={false}
                   />
