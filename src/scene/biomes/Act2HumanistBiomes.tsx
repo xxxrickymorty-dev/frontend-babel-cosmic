@@ -674,7 +674,7 @@ export const Floor06ShakespeareGlobe: React.FC = () => {
         <meshStandardMaterial map={plasterTex} normalMap={pbr.plasterNormal} color="#E6D6BC" roughness={0.94} />
       </instancedMesh>
       <instancedMesh ref={backingRef} args={[backingGeo, undefined, totalBays]} frustumCulled={false}>
-        <meshStandardMaterial color="#4E2F1D" emissive="#8E5324" emissiveIntensity={0.72} roughness={0.92} />
+        <meshStandardMaterial color="#58341E" emissive="#A45E26" emissiveIntensity={0.86} roughness={0.9} />
       </instancedMesh>
       <instancedMesh ref={hBeamRef} args={[hBeamGeo, undefined, totalBays * 2]} frustumCulled={false}>
         <meshStandardMaterial map={pbr.oakAlbedo} color="#4A301D" roughness={0.86} />
@@ -726,12 +726,16 @@ export const Floor06ShakespeareGlobe: React.FC = () => {
           <meshStandardMaterial map={pbr.oakAlbedo} normalMap={pbr.plasterNormal} color="#786147" roughness={0.94} />
         </mesh>
         <mesh position={[0, 9.2, 0]}>
-          <cylinderGeometry args={[0.04, 0.05, 1.8, 6]} />
+          <cylinderGeometry args={[0.04, 0.05, 1.9, 6]} />
           <meshStandardMaterial color="#3B2A1E" roughness={0.8} />
         </mesh>
-        <mesh ref={pennantRef} position={[0.72, 9.75, 0]}>
-          <planeGeometry args={[1.45, 0.55]} />
-          <meshStandardMaterial color="#9E1E2B" roughness={0.82} side={THREE.DoubleSide} />
+        <mesh position={[0, 10.18, 0]}>
+          <sphereGeometry args={[0.09, 8, 6]} />
+          <meshStandardMaterial color={BRUSHED_BRASS_HEX} metalness={0.9} roughness={0.28} />
+        </mesh>
+        <mesh ref={pennantRef} position={[0.82, 9.75, 0]}>
+          <planeGeometry args={[1.65, 0.62]} />
+          <meshStandardMaterial color="#A82030" emissive="#2B080D" emissiveIntensity={0.28} roughness={0.8} side={THREE.DoubleSide} />
         </mesh>
       </group>
 
@@ -786,7 +790,7 @@ export const Floor07ProustGarden: React.FC = () => {
 
   const lilyCount = 56;
   const bloomCount = 20;
-  const petalCount = 72;
+  const petalCount = 48;
 
   const {
     planterCurbGeo,
@@ -805,7 +809,7 @@ export const Floor07ProustGarden: React.FC = () => {
     lpGeo.rotateX(-Math.PI * 0.5);
 
     return {
-      planterCurbGeo: buildCleanRingSlabGeometry(13.65, 13.98, 0.46, 0.04, 0, Math.PI * 2, 56, 0.14),
+      planterCurbGeo: buildCleanRingSlabGeometry(13.65, 13.98, 0.46, 0.04, 0, Math.PI * 2, 44, 0.14),
       lilyPadGeo: lpGeo,
       garlandTuftGeo: buildFoliageTuftGeo(7, 0.36),
       roseClusterGeo: buildFoliageTuftGeo(5, 0.22),
@@ -864,14 +868,14 @@ export const Floor07ProustGarden: React.FC = () => {
     if (cypressCardsRef.current) {
       let idx = 0;
       for (const tree of trees) {
-        for (let c = 0; c < 18; c++) {
-          const frac = c / 18;
+        for (let c = 0; c < 14; c++) {
+          const frac = c / 14;
           const rOff = (1 - frac * 0.72) * 0.82;
           const ang = c * 2.39996;
           dummy.position.set(tree.x + Math.cos(ang) * rOff, 0.65 + frac * tree.h * 0.88, tree.z + Math.sin(ang) * rOff);
           dummy.rotation.set(Math.sin(c) * 0.25, ang, Math.cos(c) * 0.2);
-          const s = (1.15 - frac * 0.42) * 1.08;
-          dummy.scale.set(s * 0.8, s * 1.08, 1);
+          const s = (1.15 - frac * 0.42) * 1.12;
+          dummy.scale.set(s * 0.82, s * 1.12, 1);
           dummy.updateMatrix();
           cypressCardsRef.current.setMatrixAt(idx++, dummy.matrix);
         }
@@ -881,12 +885,12 @@ export const Floor07ProustGarden: React.FC = () => {
     }
     if (hedgeCardsRef.current) {
       let idx = 0;
-      for (let i = 0; i < 160; i++) {
-        const a = (i / 160) * Math.PI * 2;
+      for (let i = 0; i < 120; i++) {
+        const a = (i / 120) * Math.PI * 2;
         const r = 14.15 + (i % 4) * 0.52;
         dummy.position.set(Math.cos(a) * r, 0.32 + (i % 3) * 0.28, Math.sin(a) * r);
         dummy.rotation.set(0.18 * Math.sin(i), -a + (i % 4) * 0.5, 0.14 * Math.cos(i));
-        dummy.scale.set(1.08, 0.88, 1);
+        dummy.scale.set(1.18, 0.96, 1);
         dummy.updateMatrix();
         hedgeCardsRef.current.setMatrixAt(idx++, dummy.matrix);
       }
@@ -895,12 +899,12 @@ export const Floor07ProustGarden: React.FC = () => {
     }
     if (blossomCardsRef.current) {
       let idx = 0;
-      for (let i = 0; i < 110; i++) {
-        const a = (i / 110) * Math.PI * 2 + 0.04;
+      for (let i = 0; i < 84; i++) {
+        const a = (i / 84) * Math.PI * 2 + 0.04;
         const r = 14.2 + (i % 4) * 0.52;
         dummy.position.set(Math.cos(a) * r, 0.48 + (i % 2) * 0.3, Math.sin(a) * r);
         dummy.rotation.set(0.22, -a + i * 0.4, 0.14 * Math.sin(i));
-        dummy.scale.set(0.58, 0.54, 1);
+        dummy.scale.set(0.64, 0.58, 1);
         dummy.updateMatrix();
         blossomCardsRef.current.setMatrixAt(idx++, dummy.matrix);
       }
@@ -977,7 +981,7 @@ export const Floor07ProustGarden: React.FC = () => {
       </mesh>
       {/* Animated Monet water-lily pond with scrolling ripples */}
       <mesh position={[0, -0.18, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[9.8, 13.7, 64]} />
+        <ringGeometry args={[9.8, 13.7, 48]} />
         <meshStandardMaterial
           normalMap={rippleNormal}
           normalScale={pondNormalScale}
@@ -1068,15 +1072,15 @@ export const Floor07ProustGarden: React.FC = () => {
         <coneGeometry args={[0.75, 1, 9]} />
         <meshStandardMaterial color="#27462F" roughness={0.94} />
       </instancedMesh>
-      <instancedMesh ref={cypressCardsRef} args={[undefined, undefined, 14 * 18]} frustumCulled={false}>
+      <instancedMesh ref={cypressCardsRef} args={[undefined, undefined, 14 * 14]} frustumCulled={false}>
         <planeGeometry args={[1, 1]} />
         <primitive object={cypressMat} attach="material" />
       </instancedMesh>
-      <instancedMesh ref={hedgeCardsRef} args={[undefined, undefined, 160]} frustumCulled={false}>
+      <instancedMesh ref={hedgeCardsRef} args={[undefined, undefined, 120]} frustumCulled={false}>
         <planeGeometry args={[1, 1]} />
         <primitive object={hedgeMat} attach="material" />
       </instancedMesh>
-      <instancedMesh ref={blossomCardsRef} args={[undefined, undefined, 110]} frustumCulled={false}>
+      <instancedMesh ref={blossomCardsRef} args={[undefined, undefined, 84]} frustumCulled={false}>
         <planeGeometry args={[1, 1]} />
         <primitive object={blossomMat} attach="material" />
       </instancedMesh>
@@ -1103,14 +1107,14 @@ export const Floor08HugoStorm: React.FC = () => {
   const glareRef = useRef<THREE.Mesh>(null);
   const moonHaloRef = useRef<THREE.Mesh>(null);
   const surfRingRef = useRef<THREE.Mesh>(null);
-  const rainCount = 90;
+  const rainCount = 64;
 
   const { towerGeo, stripeGeo, rainGeo, oceanGeo } = useMemo(() => {
     // Graceful curved hyperbolic masonry profile (Cordouan / Eddystone lighthouse)
     const tPts: THREE.Vector2[] = [];
     const sPts: THREE.Vector2[] = [];
-    for (let i = 0; i <= 14; i++) {
-      const v = i / 14;
+    for (let i = 0; i <= 12; i++) {
+      const v = i / 12;
       const r = 2.45 * Math.pow(1 - v * 0.42, 1.35) + 0.15;
       const y = v * 7.6;
       tPts.push(new THREE.Vector2(r, y));
@@ -1119,11 +1123,11 @@ export const Floor08HugoStorm: React.FC = () => {
       }
     }
     return {
-      towerGeo: new THREE.LatheGeometry(tPts, 28),
-      stripeGeo: new THREE.LatheGeometry(sPts, 28),
+      towerGeo: new THREE.LatheGeometry(tPts, 20),
+      stripeGeo: new THREE.LatheGeometry(sPts, 20),
       rainGeo: new THREE.CylinderGeometry(0.012, 0.012, 1.4, 3),
-      // Lean 32x32 storm swell grid (~3x fewer vertex shader calls than 56x56)
-      oceanGeo: new THREE.PlaneGeometry(148, 148, 32, 32),
+      // Lean 26x26 storm swell grid (same wave craft, lower vertex load)
+      oceanGeo: new THREE.PlaneGeometry(148, 148, 26, 26),
     };
   }, []);
 
@@ -1202,7 +1206,7 @@ export const Floor08HugoStorm: React.FC = () => {
       </mesh>
       {/* Drifting storm cloud horizon veil */}
       <mesh position={[0, 7.2, 0]}>
-        <cylinderGeometry args={[36, 36, 11.5, 48, 1, true]} />
+        <cylinderGeometry args={[36, 36, 11.5, 28, 1, true]} />
         <primitive object={cloudMat} attach="material" />
       </mesh>
 
@@ -1281,17 +1285,22 @@ export const Floor08HugoStorm: React.FC = () => {
         {/* Smooth soft-edged volumetric rotating Fresnel light sweep */}
         <group ref={sweepRef} position={[0, 10.72, 0]}>
           <mesh position={[10.5, 0, 0]} rotation={[0, 0, Math.PI * 0.5]}>
-            <cylinderGeometry args={[0.55, 3.8, 21, 20, 1, true]} />
+            <cylinderGeometry args={[0.55, 3.8, 21, 14, 1, true]} />
             <primitive object={lightSweepMat} attach="material" />
           </mesh>
           <mesh position={[-10.5, 0, 0]} rotation={[0, 0, -Math.PI * 0.5]}>
-            <cylinderGeometry args={[0.55, 3.8, 21, 20, 1, true]} />
+            <cylinderGeometry args={[0.55, 3.8, 21, 14, 1, true]} />
             <primitive object={lightSweepMat} attach="material" />
           </mesh>
         </group>
 
-        {/* Stone keeper's cottage with pitched slate roof, stone chimney & warm lit dormer */}
-        <group position={[-3.25, 2.75, 1.25]} rotation={[0, 0.45, 0]}>
+        {/* Stone keeper's cottage elevated onto proud Normandy cliff shoulder clear of oak credenza */}
+        <group position={[-3.8, 6.2, 2.0]} rotation={[0, 0.45, 0]}>
+          {/* Tall basalt cliff shoulder grounding cottage into foaming storm sea */}
+          <mesh position={[0, -3.2, 0]}>
+            <cylinderGeometry args={[2.0, 3.25, 5.4, 9]} />
+            <meshStandardMaterial map={pbr.basaltAlbedo} normalMap={pbr.basaltNormal} color="#424B56" roughness={0.95} />
+          </mesh>
           <mesh>
             <boxGeometry args={[2.2, 1.4, 1.72]} />
             <meshStandardMaterial map={pbr.travertineAlbedo} normalMap={pbr.travertineNormal} color="#68707B" roughness={0.92} />

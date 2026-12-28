@@ -419,7 +419,7 @@ function buildFloorModuleAssets(): FloorModuleAssets {
     new THREE.Vector2(0.029, 0.96),
     new THREE.Vector2(0.0, 0.96),
   ];
-  const balusterGeo = new THREE.LatheGeometry(balPts, 14);
+  const balusterGeo = new THREE.LatheGeometry(balPts, 10);
 
   // Chamfered vertical oak divider (2-tier credenza height)
   const divShape = new THREE.Shape();
@@ -444,7 +444,7 @@ function buildFloorModuleAssets(): FloorModuleAssets {
   }
   divUv.needsUpdate = true;
 
-  // Curved brushed-brass corbel shelf bracket (scaled for credenza depth)
+  // Curved brushed-brass corbel shelf bracket with inner scroll strut & filigree rivet (all non-indexed for safe merge)
   const brkShape = new THREE.Shape();
   brkShape.moveTo(0.0, 0.0);
   brkShape.lineTo(0.14, 0.0);
@@ -454,7 +454,7 @@ function buildFloorModuleAssets(): FloorModuleAssets {
   brkShape.lineTo(0.02, -0.14);
   brkShape.lineTo(0.0, -0.14);
   brkShape.closePath();
-  const bracketGeo = new THREE.ExtrudeGeometry(brkShape, {
+  const brkBodyRaw = new THREE.ExtrudeGeometry(brkShape, {
     depth: 0.056,
     curveSegments: 12,
     bevelEnabled: true,
@@ -462,8 +462,38 @@ function buildFloorModuleAssets(): FloorModuleAssets {
     bevelSize: 0.004,
     bevelSegments: 2,
   });
-  bracketGeo.translate(0, 0, -0.028);
-  bracketGeo.rotateY(-Math.PI / 2);
+  brkBodyRaw.translate(0, 0, -0.028);
+  brkBodyRaw.rotateY(-Math.PI / 2);
+  const brkStrutRaw = new THREE.BoxGeometry(0.014, 0.012, 0.118);
+  brkStrutRaw.rotateX(Math.PI * 0.25);
+  brkStrutRaw.translate(0, -0.052, -0.052);
+  const brkRivetRaw = new THREE.CylinderGeometry(0.012, 0.012, 0.072, 10);
+  brkRivetRaw.rotateZ(Math.PI * 0.5);
+  brkRivetRaw.translate(0, -0.044, -0.044);
+
+  const normalizeForMerge = (g: THREE.BufferGeometry): THREE.BufferGeometry => {
+    const out = g.index ? g.toNonIndexed() : g.clone();
+    if (!out.getAttribute('normal')) out.computeVertexNormals();
+    // Drop UVs if mismatched; brass bracket uses solid satin normal/roughness maps cleanly via matching uv
+    if (!out.getAttribute('uv')) {
+      const count = out.getAttribute('position').count;
+      out.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(count * 2), 2));
+    }
+    return out;
+  };
+  const brkBody = normalizeForMerge(brkBodyRaw);
+  const brkStrut = normalizeForMerge(brkStrutRaw);
+  const brkRivet = normalizeForMerge(brkRivetRaw);
+  brkBodyRaw.dispose();
+  brkStrutRaw.dispose();
+  brkRivetRaw.dispose();
+
+  const bracketGeo = mergeGeometries([brkBody, brkStrut, brkRivet], false) ?? brkBody;
+  if (bracketGeo !== brkBody) {
+    brkBody.dispose();
+  }
+  brkStrut.dispose();
+  brkRivet.dispose();
 
   // Outer brass pilaster strap bracket
   const strapShape = new THREE.Shape();
@@ -523,13 +553,24 @@ function buildFloorModuleAssets(): FloorModuleAssets {
   const bookPageGeo = new THREE.BoxGeometry(0.056, 0.345, 0.255);
   bookPageGeo.translate(0, 0, 0.012);
 
-  const bTop = new THREE.BoxGeometry(0.030, 0.005, 0.009);
-  bTop.translate(0, 0.115, -0.164);
-  const bMid = new THREE.BoxGeometry(0.032, 0.010, 0.009);
-  bMid.translate(0, 0.018, -0.165);
-  const bBot = new THREE.BoxGeometry(0.030, 0.005, 0.009);
-  bBot.translate(0, -0.108, -0.164);
-  const bookBandGeo = mergeGeometries([bTop, bMid, bBot]) ?? bTop;
+  const bTop = new THREE.BoxGeometry(0.032, 0.005, 0.008);
+  bTop.translate(0, 0.125, -0.160);
+  const bUpper = new THREE.BoxGeometry(0.028, 0.004, 0.007);
+  bUpper.translate(0, 0.072, -0.160);
+  const bMid = new THREE.BoxGeometry(0.034, 0.026, 0.009);
+  bMid.translate(0, 0.014, -0.161);
+  const bLower = new THREE.BoxGeometry(0.028, 0.004, 0.007);
+  bLower.translate(0, -0.056, -0.160);
+  const bBot = new THREE.BoxGeometry(0.032, 0.005, 0.008);
+  bBot.translate(0, -0.118, -0.160);
+  const bookBandGeo = mergeGeometries([bTop, bUpper, bMid, bLower, bBot]) ?? bTop;
+  if (bookBandGeo !== bTop) {
+    bTop.dispose();
+    bUpper.dispose();
+    bMid.dispose();
+    bLower.dispose();
+    bBot.dispose();
+  }
 
   // Slightly larger hero interactive literary folio book
   const interactiveBookGeo = bookGeo.clone();
@@ -618,17 +659,19 @@ function buildFloorModuleAssets(): FloorModuleAssets {
     outerStrapMats.push(toMat(cosA * strapR, baseY + 0.68, sinA * strapR, -angle));
   }
 
-  // Curated cloth/linen book spine palette (2 rows per floor)
+  // Curated archival cloth/linen/leather book spine palette (2 rows per floor)
   const palette = [
-    new THREE.Color('#F0EDE5'),
-    new THREE.Color('#E3DAC8'),
-    new THREE.Color('#CBBFA8'),
-    new THREE.Color('#78828A'),
-    new THREE.Color('#5E7364'),
-    new THREE.Color('#6B3438'),
-    new THREE.Color('#8B6A4A'),
-    new THREE.Color('#3C4B5C'),
-    new THREE.Color('#9A6B52'),
+    new THREE.Color('#EFEAE0'),
+    new THREE.Color('#DFD4BE'),
+    new THREE.Color('#C7B89E'),
+    new THREE.Color('#6F7B85'),
+    new THREE.Color('#354C3D'),
+    new THREE.Color('#5A2729'),
+    new THREE.Color('#8A5E3B'),
+    new THREE.Color('#263B52'),
+    new THREE.Color('#A0703C'),
+    new THREE.Color('#6A3B3D'),
+    new THREE.Color('#4B5A68'),
   ];
   const shelfTops = [0.152, 0.752];
   const baseBookHeight = 0.38;
@@ -653,22 +696,28 @@ function buildFloorModuleAssets(): FloorModuleAssets {
       let cursorOffset = 0.16;
 
       for (let k = 0; k < runCount; k++) {
-        const tScale = 0.60 + (((bay * 17 + k * 13 + row * 11) % 9) * 0.072);
+        const tScale = 0.56 + (((bay * 17 + k * 13 + row * 11) % 9) * 0.078);
         const actualThick = baseBookThick * tScale;
-        const hScale = 0.74 + (((bay * 19 + k * 23 + row * 5) % 10) * 0.052);
-        const dScale = 0.85 + (((bay * 11 + k * 7 + row * 3) % 5) * 0.055);
+        const hScale = 0.68 + (((bay * 19 + k * 23 + row * 5) % 10) * 0.054);
+        const dScale = 0.80 + (((bay * 11 + k * 7 + row * 3) % 6) * 0.062);
         const prelimCenter = cursorOffset + actualThick * 0.5;
         if (prelimCenter > avgBayArc - 0.18) break;
 
-        const isLastLean = k === runCount - 1 && (bay + row) % 3 === 1 && prelimCenter < avgBayArc - 0.30;
-        const lean = isLastLean ? (startFromRight ? 0.11 : -0.11) : 0;
-        const centerArc = prelimCenter + (isLastLean ? 0.032 : 0);
+        const isLastLean = k === runCount - 1 && (bay + row) % 2 === 1 && prelimCenter < avgBayArc - 0.28;
+        const isFirstLean = k === 0 && (bay * 3 + row) % 4 === 2;
+        const leanMag = 0.085 + (((bay + k) % 3) * 0.025);
+        const lean = isLastLean
+          ? (startFromRight ? leanMag : -leanMag)
+          : isFirstLean
+            ? (startFromRight ? -leanMag * 0.72 : leanMag * 0.72)
+            : 0;
+        const centerArc = prelimCenter + (isLastLean ? 0.032 : isFirstLean ? -0.012 : 0);
         const fracInBay = startFromRight ? 1 - centerArc / avgBayArc : centerArc / avgBayArc;
         const t = bayT0 + (bayT1 - bayT0) * fracInBay;
         const angle = t * Math.PI * 2;
         const baseY = t * FH;
         const y = baseY + shelfTop + baseBookHeight * hScale * 0.5 - 0.004;
-        const r = RIBBON_R - 0.10 + (((bay + k) % 4) - 1.5) * 0.018;
+        const r = RIBBON_R - 0.10 + (((bay + k) % 5) - 2.0) * 0.016;
 
         const mat = toMat(
           Math.cos(angle) * r,
@@ -682,7 +731,7 @@ function buildFloorModuleAssets(): FloorModuleAssets {
         );
         bookMats.push(mat);
         bookColors.push(palette[(bay * 3 + k * 5 + row * 2) % palette.length]);
-        if ((bay + k + row) % 5 < 3) {
+        if ((bay + k + row) % 5 < 4) {
           bookBandMats.push(mat);
         }
         cursorOffset += actualThick + 0.006;
@@ -838,10 +887,10 @@ const StaticFloorModule: React.FC<FloorSlotProps> = React.memo(
             normalMap={pbr.oakNormal}
             normalScale={oakNormalScale}
             roughnessMap={pbr.oakRoughness}
-            color="#DAC2A2"
-            roughness={0.82}
+            color="#E0C8A8"
+            roughness={0.74}
             metalness={0.03}
-            envMapIntensity={0.66}
+            envMapIntensity={0.82}
           />
         </mesh>
         <mesh geometry={assets.stoneKickGeo} receiveShadow>
@@ -941,13 +990,13 @@ const StaticFloorModule: React.FC<FloorSlotProps> = React.memo(
         </instancedMesh>
         <instancedMesh ref={nosingsRef} args={[assets.nosingGeo, undefined, assets.treadMats.length]} frustumCulled={false} receiveShadow>
           <meshStandardMaterial
-            color="#C2A164"
+            color="#D4B472"
             normalMap={pbr.brassNormal}
             normalScale={brassNormalScale}
             roughnessMap={pbr.brassRoughness}
-            roughness={0.78}
-            metalness={0.86}
-            envMapIntensity={1.08}
+            roughness={0.62}
+            metalness={0.88}
+            envMapIntensity={1.18}
           />
         </instancedMesh>
         <instancedMesh ref={balustersRef} args={[assets.balusterGeo, undefined, assets.balusterMats.length]} frustumCulled={false} receiveShadow>

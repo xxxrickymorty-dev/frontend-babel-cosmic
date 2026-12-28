@@ -401,7 +401,7 @@ const CosmicLibrarySceneContent: React.FC = () => {
         intensity={initialAtmo.dirIntensity}
         color={initialAtmo.dirColor}
         shadow-mapSize={[1024, 1024]}
-        shadow-radius={2.4}
+        shadow-radius={2.0}
         shadow-bias={-0.0003}
         shadow-normalBias={0.02}
         shadow-camera-left={-11.5}
@@ -442,8 +442,8 @@ const CosmicLibrarySceneContent: React.FC = () => {
             <N8AO
               key="n8ao"
               halfRes
-              aoSamples={8}
-              denoiseSamples={4}
+              aoSamples={6}
+              denoiseSamples={3}
               aoRadius={0.85}
               distanceFalloff={0.85}
               intensity={1.35}
@@ -527,7 +527,7 @@ export const CosmicLibraryCanvas: React.FC = () => {
     <div className="fixed inset-0 z-0">
       <Canvas
         shadows="soft"
-        dpr={[1, 1.25]}
+        dpr={[1, 1.1]}
         gl={{
           antialias: false,
           powerPreference: 'high-performance',

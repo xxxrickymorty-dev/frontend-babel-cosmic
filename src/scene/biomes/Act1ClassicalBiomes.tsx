@@ -45,7 +45,7 @@ export const Floor01HomerSea: React.FC = () => {
   const calmSandNormalScale = useMemo(() => new THREE.Vector2(0.55, 0.55), []);
   const causticsMat = useMemo(() => createUnderwaterCausticsMaterial(), []);
   const oceanSurfaceMat = useMemo(() => createOceanSurfaceMaterial(), []);
-  const beamMat = useMemo(() => createVolumetricBeamMaterial('#B8F6FA', 0.1, 2.7), []);
+  const beamMat = useMemo(() => createVolumetricBeamMaterial('#B8F6FA', 0.13, 2.6), []);
 
   const bubblesRef = useRef<THREE.InstancedMesh>(null);
   const rocksRef = useRef<THREE.InstancedMesh>(null);
@@ -413,10 +413,10 @@ export const Floor01HomerSea: React.FC = () => {
             <meshStandardMaterial color="#3A2B1F" roughness={0.94} />
           </mesh>
         ))}
-        {/* Gilded bronze naval ram (rostrum) */}
+        {/* Gilded bronze naval ram (rostrum) catching Aegean light */}
         <mesh position={[0, 0.85, -3.55]} rotation={[-0.36, 0, 0]}>
           <coneGeometry args={[0.42, 2.45, 8]} />
-          <meshStandardMaterial color="#C6A054" roughness={0.42} metalness={0.78} />
+          <meshStandardMaterial color="#E0BC68" emissive="#4A3410" emissiveIntensity={0.22} roughness={0.32} metalness={0.88} />
         </mesh>
         {/* Painted apotropaic bow eyes (ophthalmoli) */}
         {[-0.64, 0.64].map((ex, i) => (
@@ -445,7 +445,7 @@ export const Floor01HomerSea: React.FC = () => {
               rotation={[0.08, side * 0.22, side * 1.18]}
             >
               <cylinderGeometry args={[0.028, 0.042, 2.9, 6]} />
-              <meshStandardMaterial color="#5B4634" roughness={0.9} />
+              <meshStandardMaterial color="#7A5B3E" roughness={0.78} metalness={0.14} />
             </mesh>
           ))
         )}
@@ -1040,13 +1040,13 @@ export const Floor03LiBaiMountains: React.FC = () => {
       new THREE.Vector3(0.22, 1.85, -0.08),
       new THREE.Vector3(-0.18, 2.75, 0.06),
     ]);
-    parts.push(new THREE.TubeGeometry(trunkCurve, 12, 0.11, 7, false).toNonIndexed());
+    parts.push(new THREE.TubeGeometry(trunkCurve, 8, 0.11, 6, false).toNonIndexed());
     const limbA = new THREE.CatmullRomCurve3([
       new THREE.Vector3(0.05, 1.45, 0),
       new THREE.Vector3(0.68, 1.72, 0.18),
       new THREE.Vector3(1.18, 1.85, 0.12),
     ]);
-    parts.push(new THREE.TubeGeometry(limbA, 8, 0.055, 6, false).toNonIndexed());
+    parts.push(new THREE.TubeGeometry(limbA, 6, 0.055, 5, false).toNonIndexed());
 
     // Softer layered painterly pine-needle tufts (no flat dark oval discs)
     const padConfigs = [
@@ -1118,14 +1118,21 @@ export const Floor03LiBaiMountains: React.FC = () => {
   const craneCount = 12;
 
   const craneSeeds = useMemo(
-    () =>
-      Array.from({ length: craneCount }, (_, i) => ({
-        angle0: 2.0 + i * 0.24,
-        r: 16.5 + (i % 4) * 2.1,
-        y: 6.4 + (i % 4) * 1.15,
+    () => [
+      // 4 hero cranes gliding continuously inside the 2.35–2.75 rad misted mountain vista
+      { angle0: 2.38, r: 17.5, y: 7.4, speed: 0.22, phase: 0.2, hero: true },
+      { angle0: 2.52, r: 18.6, y: 8.1, speed: 0.19, phase: 1.8, hero: true },
+      { angle0: 2.68, r: 17.8, y: 6.95, speed: 0.24, phase: 3.1, hero: true },
+      { angle0: 2.44, r: 19.8, y: 7.85, speed: 0.18, phase: 4.5, hero: true },
+      ...Array.from({ length: craneCount - 4 }, (_, i) => ({
+        angle0: 1.85 + i * 0.48,
+        r: 16.8 + (i % 4) * 2.1,
+        y: 6.6 + (i % 3) * 1.1,
         speed: 0.085 + (i % 3) * 0.014,
         phase: i * 1.1,
+        hero: false,
       })),
+    ],
     []
   );
   const dummy = useMemo(() => new THREE.Object3D(), []);
@@ -1160,12 +1167,12 @@ export const Floor03LiBaiMountains: React.FC = () => {
     if (cranesRef.current) {
       for (let i = 0; i < craneCount; i++) {
         const c = craneSeeds[i];
-        const a = c.angle0 + t * c.speed;
-        const bob = Math.sin(t * 1.6 + c.phase) * 0.22;
-        const bank = Math.sin(t * 2.6 + c.phase) * 0.16;
+        const a = c.hero ? c.angle0 + Math.sin(t * c.speed + c.phase) * 0.14 : c.angle0 + t * c.speed;
+        const bob = Math.sin(t * 1.5 + c.phase) * 0.22;
+        const bank = Math.sin(t * 2.4 + c.phase) * 0.14;
         dummy.position.set(Math.cos(a) * c.r, c.y + bob, Math.sin(a) * c.r);
-        dummy.rotation.set(0, -a + Math.PI, bank);
-        dummy.scale.setScalar(0.95 + (i % 3) * 0.18);
+        dummy.rotation.set(0, -a + (c.hero ? Math.PI * 0.5 : Math.PI), bank);
+        dummy.scale.setScalar(c.hero ? 1.18 : 0.95 + (i % 3) * 0.18);
         dummy.updateMatrix();
         cranesRef.current.setMatrixAt(i, dummy.matrix);
       }
@@ -1180,17 +1187,17 @@ export const Floor03LiBaiMountains: React.FC = () => {
     <CulledFloor floorIdx={2}>
       {[17.0, 22.8, 31.0, 42.0, 54.0].map((r, i) => (
         <mesh key={`ink-ridge-${i}`} position={[0, 1.4 + i * 1.55, 0]}>
-          <cylinderGeometry args={[r, r, 17.5 + i * 3.8, 84, 1, true]} />
+          <cylinderGeometry args={[r, r, 17.5 + i * 3.8, 44, 1, true]} />
           <primitive object={mountainMats[i]} attach="material" />
         </mesh>
       ))}
       {/* Soft feathered Shanshui drifting cloud-mist cylinders (no hard ringGeometry seams!) */}
       <mesh position={[0, 0.35, 0]}>
-        <cylinderGeometry args={[14.2, 14.2, 4.6, 48, 1, true]} />
+        <cylinderGeometry args={[14.2, 14.2, 4.6, 28, 1, true]} />
         <primitive object={mistMats[0]} attach="material" />
       </mesh>
       <mesh position={[0, 2.2, 0]}>
-        <cylinderGeometry args={[20.5, 20.5, 6.2, 48, 1, true]} />
+        <cylinderGeometry args={[20.5, 20.5, 6.2, 28, 1, true]} />
         <primitive object={mistMats[1]} attach="material" />
       </mesh>
 

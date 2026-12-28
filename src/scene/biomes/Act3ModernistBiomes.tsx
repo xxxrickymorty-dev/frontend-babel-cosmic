@@ -510,32 +510,32 @@ export const Floor10TolstoyWinter: React.FC = () => {
   const trainRef = useRef<THREE.Group>(null);
   const steamRefs = useRef<Array<THREE.Sprite | null>>([]);
 
-  const snowCount = 260;
-  const pineCount = 34;
+  const snowCount = 180;
+  const pineCount = 30;
   const spanCount = 12;
 
-  // Softer multi-tuft boreal spruce geometry + gentle irregular snow boughs (no sharp flat cone frisbees!)
+  // Softer multi-tuft boreal spruce geometry + gentle irregular snow boughs (lean segs for 50+ fps!)
   const { spruceGeo, spruceSnowGeo, snowGeo } = useMemo(() => {
     const folParts: THREE.BufferGeometry[] = [
-      new THREE.CylinderGeometry(0.14, 0.22, 1.35, 7).translate(0, 0.65, 0),
+      new THREE.CylinderGeometry(0.14, 0.22, 1.35, 6).translate(0, 0.65, 0),
     ];
     const capParts: THREE.BufferGeometry[] = [];
     const tiers = [
-      { y: 1.45, r: 1.18, h: 1.15, lobes: 5, ox: 0.48 },
-      { y: 2.35, r: 0.96, h: 1.0, lobes: 5, ox: 0.36 },
-      { y: 3.18, r: 0.74, h: 0.92, lobes: 4, ox: 0.24 },
+      { y: 1.45, r: 1.18, h: 1.15, lobes: 4, ox: 0.48 },
+      { y: 2.35, r: 0.96, h: 1.0, lobes: 4, ox: 0.36 },
+      { y: 3.18, r: 0.74, h: 0.92, lobes: 3, ox: 0.24 },
       { y: 3.92, r: 0.46, h: 0.85, lobes: 1, ox: 0 },
     ];
     for (const tr of tiers) {
-      folParts.push(new THREE.SphereGeometry(tr.r * 0.72, 8, 6).scale(1.12, tr.h * 0.62, 1.12).translate(0, tr.y, 0));
+      folParts.push(new THREE.SphereGeometry(tr.r * 0.72, 6, 4).scale(1.12, tr.h * 0.62, 1.12).translate(0, tr.y, 0));
       for (let k = 0; k < tr.lobes; k++) {
         const ka = (k / tr.lobes) * Math.PI * 2 + tr.y;
         const px = Math.cos(ka) * tr.ox;
         const pz = Math.sin(ka) * tr.ox;
-        folParts.push(new THREE.SphereGeometry(tr.r * 0.48, 7, 5).scale(1.2, 0.62, 1.05).translate(px, tr.y - 0.14, pz));
-        capParts.push(new THREE.SphereGeometry(tr.r * 0.38, 7, 5).scale(1.18, 0.34, 1.04).translate(px, tr.y + 0.16, pz));
+        folParts.push(new THREE.SphereGeometry(tr.r * 0.48, 5, 4).scale(1.2, 0.62, 1.05).translate(px, tr.y - 0.14, pz));
+        capParts.push(new THREE.SphereGeometry(tr.r * 0.38, 5, 4).scale(1.18, 0.34, 1.04).translate(px, tr.y + 0.16, pz));
       }
-      capParts.push(new THREE.SphereGeometry(tr.r * 0.46, 7, 5).scale(1.06, 0.36, 1.06).translate(0, tr.y + 0.34, 0));
+      capParts.push(new THREE.SphereGeometry(tr.r * 0.46, 5, 4).scale(1.06, 0.36, 1.06).translate(0, tr.y + 0.34, 0));
     }
     const fol = mergeSimpleGeos(folParts);
     const cap = mergeSimpleGeos(capParts);
@@ -694,7 +694,7 @@ export const Floor10TolstoyWinter: React.FC = () => {
         <meshStandardMaterial color="#8A98AB" emissive="#1C2430" emissiveIntensity={0.22} roughness={0.86} />
       </instancedMesh>
       <instancedMesh ref={archRef} args={[undefined, undefined, spanCount]} frustumCulled={false}>
-        <torusGeometry args={[3.9, 0.44, 8, 22, Math.PI]} />
+        <torusGeometry args={[3.9, 0.44, 6, 14, Math.PI]} />
         <meshStandardMaterial color="#7B899C" emissive="#1A222E" emissiveIntensity={0.22} roughness={0.9} />
       </instancedMesh>
       <instancedMesh ref={parapetRef} args={[undefined, undefined, spanCount]} frustumCulled={false}>
@@ -709,7 +709,7 @@ export const Floor10TolstoyWinter: React.FC = () => {
       {/* Continuous steel rails ring resting flush on viaduct */}
       {[18.72, 19.68].map((rr) => (
         <mesh key={rr} position={[0, 4.86, 0]} rotation={[Math.PI * 0.5, 0, 0]}>
-          <torusGeometry args={[rr, 0.045, 6, 96]} />
+          <torusGeometry args={[rr, 0.045, 5, 64]} />
           <meshStandardMaterial color="#3A4048" metalness={0.85} roughness={0.36} />
         </mesh>
       ))}
@@ -887,7 +887,7 @@ export const Floor10TolstoyWinter: React.FC = () => {
 
       {/* Soft round falling snowflakes (zero polka dots!) */}
       <points ref={snowRef} geometry={snowGeo} frustumCulled={false}>
-        <pointsMaterial map={snowDotTex} color="#FFFFFF" size={0.18} transparent opacity={0.85} depthWrite={false} sizeAttenuation />
+        <pointsMaterial map={snowDotTex} color="#FFFFFF" size={0.21} transparent opacity={0.85} depthWrite={false} sizeAttenuation />
       </points>
     </CulledFloor>
   );

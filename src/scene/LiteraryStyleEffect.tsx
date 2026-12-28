@@ -49,16 +49,21 @@ vec3 litToLinear(vec3 srgbC) {
   return pow(clamp(srgbC, vec3(0.0), vec3(1.0)), vec3(2.2));
 }
 
+float litEdgeLuma(vec2 uv) {
+  vec3 c = clamp(texture2D(inputBuffer, uv).rgb, vec3(0.0), vec3(1.0));
+  return dot(sqrt(c), vec3(0.2126, 0.7152, 0.0722));
+}
+
 float litSobelEdge(vec2 uv) {
   vec2 tx = texelSize * 1.15;
-  float tl = litLuma(litToPerceptual(texture2D(inputBuffer, uv + tx * vec2(-1.0,  1.0)).rgb));
-  float t  = litLuma(litToPerceptual(texture2D(inputBuffer, uv + tx * vec2( 0.0,  1.0)).rgb));
-  float tr = litLuma(litToPerceptual(texture2D(inputBuffer, uv + tx * vec2( 1.0,  1.0)).rgb));
-  float l  = litLuma(litToPerceptual(texture2D(inputBuffer, uv + tx * vec2(-1.0,  0.0)).rgb));
-  float r  = litLuma(litToPerceptual(texture2D(inputBuffer, uv + tx * vec2( 1.0,  0.0)).rgb));
-  float bl = litLuma(litToPerceptual(texture2D(inputBuffer, uv + tx * vec2(-1.0, -1.0)).rgb));
-  float b  = litLuma(litToPerceptual(texture2D(inputBuffer, uv + tx * vec2( 0.0, -1.0)).rgb));
-  float br = litLuma(litToPerceptual(texture2D(inputBuffer, uv + tx * vec2( 1.0, -1.0)).rgb));
+  float tl = litEdgeLuma(uv + tx * vec2(-1.0,  1.0));
+  float t  = litEdgeLuma(uv + tx * vec2( 0.0,  1.0));
+  float tr = litEdgeLuma(uv + tx * vec2( 1.0,  1.0));
+  float l  = litEdgeLuma(uv + tx * vec2(-1.0,  0.0));
+  float r  = litEdgeLuma(uv + tx * vec2( 1.0,  0.0));
+  float bl = litEdgeLuma(uv + tx * vec2(-1.0, -1.0));
+  float b  = litEdgeLuma(uv + tx * vec2( 0.0, -1.0));
+  float br = litEdgeLuma(uv + tx * vec2( 1.0, -1.0));
   float gx = -tl - 2.0 * l - bl + tr + 2.0 * r + br;
   float gy = -tl - 2.0 * t - tr + bl + 2.0 * b + br;
   return clamp(sqrt(gx * gx + gy * gy), 0.0, 1.0);

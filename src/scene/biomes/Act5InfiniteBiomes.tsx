@@ -222,7 +222,7 @@ export const Floor18CamusLighthouse: React.FC = () => {
     <CulledFloor floorIdx={17}>
       {/* Rippled shimmering deep-cobalt Mediterranean sea */}
       <mesh position={[0, -2.2, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[8.5, 80, 64]} />
+        <ringGeometry args={[8.5, 76, 40]} />
         <meshStandardMaterial
           color="#134886"
           normalMap={rippleNormal}
@@ -238,10 +238,10 @@ export const Floor18CamusLighthouse: React.FC = () => {
       </mesh>
       {/* Soft warm Mediterranean Noon Sun (zero harsh flat white disc!) */}
       <group position={[Math.cos(2.54) * 44, 15.8, Math.sin(2.54) * 44]}>
-        <sprite scale={[18, 18, 1]}>
+        <sprite scale={[14.5, 14.5, 1]}>
           <spriteMaterial map={sunGlow} transparent blending={THREE.AdditiveBlending} depthWrite={false} fog={false} opacity={0.86} />
         </sprite>
-        <sprite scale={[6.8, 6.8, 1]}>
+        <sprite scale={[6.2, 6.2, 1]}>
           <spriteMaterial map={sunGlow} color="#FFFFFF" transparent blending={THREE.AdditiveBlending} depthWrite={false} fog={false} />
         </sprite>
       </group>
@@ -250,7 +250,7 @@ export const Floor18CamusLighthouse: React.FC = () => {
       <group position={[Math.cos(lhA) * 19.2, -1.6, Math.sin(lhA) * 19.2]}>
         {/* Surf foam lace ring around rocky reef base */}
         <mesh position={[0, -0.52, 0]} rotation={[-Math.PI * 0.5, 0, 0]}>
-          <planeGeometry args={[12.8, 12.8]} />
+          <planeGeometry args={[10.6, 10.6]} />
           <meshBasicMaterial map={foamTex} transparent opacity={0.68} depthWrite={false} />
         </mesh>
         <mesh position={[0, 1.8, 0]}>
@@ -495,11 +495,11 @@ export const Floor20BorgesSanctuary: React.FC = () => {
     archOuter.holes.push(archHole);
     const aSurroundGeo = new THREE.ExtrudeGeometry(archOuter, {
       depth: 0.22,
-      curveSegments: 28,
+      curveSegments: 18,
       bevelEnabled: true,
       bevelThickness: 0.02,
       bevelSize: 0.02,
-      bevelSegments: 2,
+      bevelSegments: 1,
     });
     aSurroundGeo.translate(0, 0, -0.11);
 
@@ -544,7 +544,7 @@ export const Floor20BorgesSanctuary: React.FC = () => {
       bevelEnabled: true,
       bevelThickness: 0.014,
       bevelSize: 0.016,
-      bevelSegments: 2,
+      bevelSegments: 1,
     });
     outerRim.translate(0, 0, -0.028);
 
@@ -583,8 +583,8 @@ export const Floor20BorgesSanctuary: React.FC = () => {
     return {
       archSurroundGeo: aSurroundGeo,
       windowMullionGeo: wMullionGeo,
-      extEntablatureGeo: buildCleanRingSlabGeometry(10.85, 11.75, 0.42, 0.04, 0, Math.PI * 2, 64, 0.14),
-      extVerandaGeo: buildCleanRingSlabGeometry(10.45, 12.15, 0.38, 0.03, 0, Math.PI * 2, 64, 0.12),
+      extEntablatureGeo: buildCleanRingSlabGeometry(10.85, 11.75, 0.42, 0.04, 0, Math.PI * 2, 40, 0.14),
+      extVerandaGeo: buildCleanRingSlabGeometry(10.45, 12.15, 0.38, 0.03, 0, Math.PI * 2, 40, 0.12),
       cofferFrameGeo: cFrameGeo,
       coverWingGeo: new THREE.BoxGeometry(0.284, 0.014, 0.208),
       openPagesGeo: new THREE.BoxGeometry(0.252, 0.028, 0.36),
@@ -707,7 +707,7 @@ export const Floor20BorgesSanctuary: React.FC = () => {
       <primitive object={domeModel} />
 
       <mesh position={[0, 3.2, 0]}>
-        <cylinderGeometry args={[12.5, 12.5, 6.2, 48, 1, true]} />
+        <cylinderGeometry args={[12.5, 12.5, 6.2, 32, 1, true]} />
         <shaderMaterial args={[windowSkyShaderArgs]} />
       </mesh>
 
@@ -751,11 +751,11 @@ export const Floor20BorgesSanctuary: React.FC = () => {
       </instancedMesh>
       <group position={[0.45, 5.4, 0.35]} rotation={[0.12, 0, -0.14]}>
         <mesh>
-          <cylinderGeometry args={[2.1, 3.3, 8.4, 36, 1, true]} />
+          <cylinderGeometry args={[2.1, 3.3, 8.4, 24, 1, true]} />
           <primitive object={coneMatOuter} attach="material" />
         </mesh>
         <mesh>
-          <cylinderGeometry args={[1.1, 1.95, 8.4, 28, 1, true]} />
+          <cylinderGeometry args={[1.1, 1.95, 8.4, 18, 1, true]} />
           <primitive object={coneMatInner} attach="material" />
         </mesh>
       </group>

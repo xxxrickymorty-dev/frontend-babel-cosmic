@@ -1,0 +1,142 @@
+{
+  "round": "r09",
+  "url": "http://localhost:4173",
+  "shots": {
+    "1f_hero": {
+      "path": "design\\rounds\\r09\\1f_hero.png",
+      "url": "http://localhost:4173/?clean=1&cam=1f_hero",
+      "camId": "1f_hero",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 43.2,
+      "consoleErrors": [
+        "THREE.BufferGeometryUtils: .mergeGeometries() failed with geometry at index 1. All geometries must have compatible attributes; make sure index attribute exists among all geometries, or in none of them.",
+        "THREE.BufferGeometryUtils: .mergeGeometries() failed with geometry at index 1. All geometries must have compatible attributes; make sure index attribute exists among all geometries, or in none of them."
+      ],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-28T05:53:38Z"
+    },
+    "3f_hero": {
+      "path": "design\\rounds\\r09\\3f_hero.png",
+      "url": "http://localhost:4173/?clean=1&cam=3f_hero",
+      "camId": "3f_hero",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 42.4,
+      "consoleErrors": [
+        "THREE.BufferGeometryUtils: .mergeGeometries() failed with geometry at index 1. All geometries must have compatible attributes; make sure index attribute exists among all geometries, or in none of them.",
+        "THREE.BufferGeometryUtils: .mergeGeometries() failed with geometry at index 1. All geometries must have compatible attributes; make sure index attribute exists among all geometries, or in none of them."
+      ],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-28T05:53:51Z"
+    },
+    "6f_hero": {
+      "path": "design\\rounds\\r09\\6f_hero.png",
+      "url": "http://localhost:4173/?clean=1&cam=6f_hero",
+      "camId": "6f_hero",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 45.3,
+      "consoleErrors": [
+        "THREE.BufferGeometryUtils: .mergeGeometries() failed with geometry at index 1. All geometries must have compatible attributes; make sure index attribute exists among all geometries, or in none of them.",
+        "THREE.BufferGeometryUtils: .mergeGeometries() failed with geometry at index 1. All geometries must have compatible attributes; make sure index attribute exists among all geometries, or in none of them."
+      ],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-28T05:54:00Z"
+    },
+    "8f_hero": {
+      "path": "design\\rounds\\r09\\8f_hero.png",
+      "url": "http://localhost:4173/?clean=1&cam=8f_hero",
+      "camId": "8f_hero",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 41.3,
+      "consoleErrors": [
+        "THREE.BufferGeometryUtils: .mergeGeometries() failed with geometry at index 1. All geometries must have compatible attributes; make sure index attribute exists among all geometries, or in none of them.",
+        "THREE.BufferGeometryUtils: .mergeGeometries() failed with geometry at index 1. All geometries must have compatible attributes; make sure index attribute exists among all geometries, or in none of them."
+      ],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-28T05:54:08Z"
+    },
+    "7f_closeup": {
+      "path": "design\\rounds\\r09\\7f_closeup.png",
+      "url": "http://localhost:4173/?clean=1&cam=7f_closeup",
+      "camId": "7f_closeup",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 43.1,
+      "consoleErrors": [
+        "THREE.BufferGeometryUtils: .mergeGeometries() failed with geometry at index 1. All geometries must have compatible attributes; make sure index attribute exists among all geometries, or in none of them.",
+        "THREE.BufferGeometryUtils: .mergeGeometries() failed with geometry at index 1. All geometries must have compatible attributes; make sure index attribute exists among all geometries, or in none of them."
+      ],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-28T05:54:21Z"
+    },
+    "1f_low": {
+      "path": "design\\rounds\\r09\\1f_low.png",
+      "url": "http://localhost:4173/?clean=1&cam=1f_low",
+      "camId": "1f_low",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 43.7,
+      "consoleErrors": [
+        "THREE.BufferGeometryUtils: .mergeGeometries() failed with geometry at index 1. All geometries must have compatible attributes; make sure index attribute exists among all geometries, or in none of them.",
+        "THREE.BufferGeometryUtils: .mergeGeometries() failed with geometry at index 1. All geometries must have compatible attributes; make sure index attribute exists among all geometries, or in none of them."
+      ],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-28T05:54:27Z"
+    },
+    "7f_low": {
+      "path": "design\\rounds\\r09\\7f_low.png",
+      "url": "http://localhost:4173/?clean=1&cam=7f_low",
+      "camId": "7f_low",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 40.7,
+      "consoleErrors": [
+        "THREE.BufferGeometryUtils: .mergeGeometries() failed with geometry at index 1. All geometries must have compatible attributes; make sure index attribute exists among all geometries, or in none of them.",
+        "THREE.BufferGeometryUtils: .mergeGeometries() failed with geometry at index 1. All geometries must have compatible attributes; make sure index attribute exists among all geometries, or in none of them."
+      ],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-28T05:54:33Z"
+    },
+    "20f_low": {
+      "path": "design\\rounds\\r09\\20f_low.png",
+      "url": "http://localhost:4173/?clean=1&cam=20f_low",
+      "camId": "20f_low",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 46.4,
+      "consoleErrors": [
+        "THREE.BufferGeometryUtils: .mergeGeometries() failed with geometry at index 1. All geometries must have compatible attributes; make sure index attribute exists among all geometries, or in none of them.",
+        "THREE.BufferGeometryUtils: .mergeGeometries() failed with geometry at index 1. All geometries must have compatible attributes; make sure index attribute exists among all geometries, or in none of them."
+      ],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-28T05:54:43Z"
+    }
+  }
+}
