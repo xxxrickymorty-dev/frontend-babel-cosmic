@@ -1367,20 +1367,20 @@ export const ModularSpiralSpine: React.FC = () => {
   }, [assets, coveMat]);
 
   const slotRefs = useRef<Array<THREE.Group | null>>([null, null, null, null]);
-  const lastWindowStartRef = useRef<number>(-999);
+  const lastRangeRef = useRef<string>('');
   const baseCapRef = useRef<THREE.Group>(null);
   const topCapRef = useRef<THREE.Group>(null);
   const lastHoverRef = useRef<{ id: string; x: number; y: number } | null>(null);
 
   // Discrete floor index strictly for mounting interactive pull-out books (never updated per frame!)
   const [discreteFloor, setDiscreteFloor] = useState(() =>
-    Math.min(SPIRAL_CONFIG.totalFloors - 1, Math.max(0, Math.floor(pilgrimTelemetry.progressFloors)))
+    Math.min(SPIRAL_CONFIG.totalFloors - 1, Math.max(0, pilgrimTelemetry.currentFloorIndex))
   );
 
   useEffect(() => {
     let lastIdx = discreteFloor;
-    const unsub = pilgrimTelemetry.subscribe((progressFloors) => {
-      const nextIdx = Math.min(SPIRAL_CONFIG.totalFloors - 1, Math.max(0, Math.floor(progressFloors)));
+    const unsub = pilgrimTelemetry.subscribe((_progressFloors, _altitudeY, floorIdx) => {
+      const nextIdx = Math.min(SPIRAL_CONFIG.totalFloors - 1, Math.max(0, floorIdx));
       if (nextIdx !== lastIdx) {
         lastIdx = nextIdx;
         setDiscreteFloor(nextIdx);
@@ -1389,13 +1389,13 @@ export const ModularSpiralSpine: React.FC = () => {
     return unsub;
   }, []);
 
-  // Apply O(1) modular sliding window [max(0, cur-1) .. min(18, cur+2)]
+  // Strictly isolate spiral staircase to the active floor (plus adjacent transition floor only near boundaries)
   // Inside the closed 20F Sanctuary Pantheon dome (>= 18.95), hide the helix so zero rail/oak protrudes into the sacred marble rotunda.
   useFrame((_, delta) => {
     const insideSanctuary = pilgrimTelemetry.progressFloors >= 18.95;
     const curFloor = Math.min(
       SPIRAL_CONFIG.totalFloors - 1,
-      Math.max(0, Math.floor(pilgrimTelemetry.progressFloors + 0.001))
+      Math.max(0, pilgrimTelemetry.currentFloorIndex)
     );
     const activeFloor = worldPack.floors[curFloor];
     if (activeFloor) {
@@ -1409,7 +1409,6 @@ export const ModularSpiralSpine: React.FC = () => {
         Math.min(dt * 4.0, 1)
       );
     }
-    const startFloor = Math.max(0, Math.min(MAX_HELIX_FLOOR - (WINDOW_SIZE - 1), curFloor - 1));
 
     if (insideSanctuary) {
       for (let i = 0; i < WINDOW_SIZE; i++) {
@@ -1418,44 +1417,49 @@ export const ModularSpiralSpine: React.FC = () => {
       }
       if (baseCapRef.current) baseCapRef.current.visible = false;
       if (topCapRef.current) topCapRef.current.visible = true;
-      lastWindowStartRef.current = -999;
+      lastRangeRef.current = '';
       return;
     }
 
-    if (lastWindowStartRef.current !== startFloor) {
-      lastWindowStartRef.current = startFloor;
-      for (let i = 0; i < WINDOW_SIZE; i++) {
-        const floorIdx = startFloor + i;
-        const slotIdx = floorIdx % WINDOW_SIZE;
+    const local = pilgrimTelemetry.progressFloors - curFloor;
+    const minHelix = local < 0.35 ? Math.max(0, curFloor - 1) : curFloor;
+    const maxHelix =
+      local > 0.65 ? Math.min(MAX_HELIX_FLOOR, curFloor + 1) : Math.min(MAX_HELIX_FLOOR, curFloor);
+    const rangeKey = `${minHelix}:${maxHelix}`;
+
+    if (lastRangeRef.current !== rangeKey) {
+      lastRangeRef.current = rangeKey;
+      for (let slotIdx = 0; slotIdx < WINDOW_SIZE; slotIdx++) {
         const grp = slotRefs.current[slotIdx];
         if (!grp) continue;
-        grp.visible = floorIdx >= 0 && floorIdx <= MAX_HELIX_FLOOR;
-        grp.position.y = floorIdx * FH;
+        let assignedFloor = -1;
+        for (let f = minHelix; f <= maxHelix; f++) {
+          if (f % WINDOW_SIZE === slotIdx) {
+            assignedFloor = f;
+            break;
+          }
+        }
+        if (assignedFloor >= 0 && assignedFloor <= MAX_HELIX_FLOOR) {
+          grp.visible = true;
+          grp.position.y = assignedFloor * FH;
+        } else {
+          grp.visible = false;
+        }
       }
     }
 
     if (baseCapRef.current) {
-      baseCapRef.current.visible = startFloor === 0;
+      baseCapRef.current.visible = minHelix === 0;
     }
     if (topCapRef.current) {
-      topCapRef.current.visible = startFloor + WINDOW_SIZE - 1 >= MAX_HELIX_FLOOR;
+      topCapRef.current.visible = maxHelix >= MAX_HELIX_FLOOR && local > 0.65;
     }
   });
 
-  // Collect interactive literary books inside active nearby window
+  // Collect interactive literary books strictly on the active floor
   const visibleBooks = useMemo(() => {
-    const start = Math.max(0, discreteFloor - 1);
-    const end = Math.min(MAX_HELIX_FLOOR, discreteFloor + 1);
-    const list: LiteraryBook[] = [];
-    for (let f = start; f <= end; f++) {
-      const floor = worldPack.floors[f];
-      if (floor && floor.books) {
-        for (const b of floor.books) {
-          list.push(b);
-        }
-      }
-    }
-    return list;
+    const floor = worldPack.floors[discreteFloor];
+    return floor && discreteFloor <= MAX_HELIX_FLOOR ? floor.books : [];
   }, [worldPack, discreteFloor]);
 
   const handleHoverMove = useMemo(() => {

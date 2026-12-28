@@ -70,6 +70,11 @@ function resolveCameraPreset(presetId: string | null): PresetPose | null {
     const n = Number(heroMatch[1]);
     if (n >= 1 && n <= 19) return buildFollowHeroPose(n - 1 + 0.22);
   }
+  const midMatch = /^(\d{1,2})f_mid$/.exec(presetId);
+  if (midMatch) {
+    const n = Number(midMatch[1]);
+    if (n >= 1 && n <= 19) return buildFollowHeroPose(n - 1 + 0.55);
+  }
   switch (presetId) {
     case '7f_closeup': {
       // Downhill along exact open stair centerline (cam is 1.03m ABOVE local tread, strictly inside [4.08..5.52] rail corridor -> ZERO riser/baluster occlusion!)

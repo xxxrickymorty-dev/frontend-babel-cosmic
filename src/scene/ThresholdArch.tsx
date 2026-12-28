@@ -555,18 +555,17 @@ export const ThresholdArches: React.FC = () => {
   const boundaryFloors = useMemo(() => worldPack.floors.slice(1, 19), [worldPack.floors]);
 
   useFrame(() => {
-    const progress = pilgrimTelemetry.progressFloors;
     const curFloor = Math.min(
       SPIRAL_CONFIG.totalFloors - 1,
-      Math.max(0, Math.floor(progress + 0.001))
+      Math.max(0, pilgrimTelemetry.currentFloorIndex)
     );
 
-    // Visibility window: show arches within ±2 floors of active floor
+    // Strictly isolate arches to current floor's entrance (behind) and exit (ahead)
     for (let i = 0; i < boundaryFloors.length; i++) {
       const fIdx = boundaryFloors[i].index;
       const grp = archRefs.current[i];
       if (grp) {
-        grp.visible = Math.abs(fIdx - curFloor) <= 2;
+        grp.visible = fIdx === curFloor || fIdx === curFloor + 1;
       }
     }
 

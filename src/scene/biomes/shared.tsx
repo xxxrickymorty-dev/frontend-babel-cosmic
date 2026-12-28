@@ -540,8 +540,15 @@ export function buildChamferedObeliskShaftGeometry(
   return geo;
 }
 
-export function isWithinActiveRange(floorIdx: number, range = 1): boolean {
-  return Math.abs(floorIdx - pilgrimTelemetry.currentFloorIndex) <= range;
+export function getActiveFloorIndex(): number {
+  return Math.max(
+    0,
+    Math.min(SPIRAL_CONFIG.totalFloors - 1, pilgrimTelemetry.currentFloorIndex)
+  );
+}
+
+export function isWithinActiveRange(floorIdx: number, _range = 1): boolean {
+  return floorIdx === getActiveFloorIndex();
 }
 
 /** Deterministic sculpted multi-crater lunar heightfield for 14F Verne Lunar Mare */
@@ -790,19 +797,15 @@ export const FormaOrbitalSatellite = React.forwardRef<THREE.Group>((_, ref) => {
 });
 FormaOrbitalSatellite.displayName = 'FormaOrbitalSatellite';
 
-/** Helper wrapper that strictly distance-culls each floor's exterior world so adjacent towers/slabs never bleed */
+/** Helper wrapper that strictly isolates each floor's exterior world so neighboring floors never bleed in */
 export const CulledFloor: React.FC<{
   floorIdx: number;
   maxDist?: number;
   minFloorFloat?: number;
   children: React.ReactNode;
-}> = ({ floorIdx, maxDist = 0.72, minFloorFloat, children }) => {
+}> = ({ floorIdx, children }) => {
   const ref = useRef<THREE.Group>(null);
-  const checkVisible = () => {
-    const pf = pilgrimTelemetry.progressFloors;
-    if (minFloorFloat !== undefined) return pf >= minFloorFloat;
-    return Math.abs(floorIdx - pf) <= maxDist;
-  };
+  const checkVisible = () => floorIdx === getActiveFloorIndex();
   useFrame(() => {
     if (ref.current) {
       ref.current.visible = checkVisible();
@@ -1040,11 +1043,11 @@ export function useDispose(
 }
 
 /**
- * Consistent `useFrame` floor-proximity guard aligned with `<CulledFloor maxDist={0.72}>`.
- * Prevents invisible off-floor animations from wasting CPU/GPU work.
+ * Strict single-floor `useFrame` guard aligned with `<CulledFloor>`.
+ * Prevents the 19 hidden floors from running animations or wasting CPU/GPU work.
  */
-export function isFloorNear(floorIdx: number, pad = 0.85): boolean {
-  return Math.abs(floorIdx - pilgrimTelemetry.progressFloors) <= pad;
+export function isFloorNear(floorIdx: number, _pad = 0.85): boolean {
+  return floorIdx === getActiveFloorIndex();
 }
 
 let cachedWaterRippleNormal: THREE.CanvasTexture | null = null;
