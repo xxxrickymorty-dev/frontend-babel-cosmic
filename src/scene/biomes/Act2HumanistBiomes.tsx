@@ -2,9 +2,10 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { getProceduralPBRSuite } from '../pbrTextures';
+import { InstancedNatureGLB, NATURE_MODEL_PATHS, type NatureInstanceTransform } from '../NatureAssets';
+import { ParallaxHorizonBand } from '../ParallaxBackdrop';
 import {
   createHokusaiWaveMaterial,
-  createPainterlyFoliageMaterial,
   createVolumetricBeamMaterial,
 } from '../CosmicShaders';
 import {
@@ -16,7 +17,6 @@ import {
   STONE_NORMAL_SCALE,
   buildCleanRingSlabGeometry,
   buildFeatheredMistBandMaterial,
-  buildFoliageTuftGeo,
   createGlareNodeTexture,
   createLanternFlameTexture,
   createPetalAlphaTexture,
@@ -381,6 +381,28 @@ export const Floor05BashoUkiyoe: React.FC = () => {
   const toriiAngles = [2.42, 4.18, 5.42];
   const riverLanternAngles = [2.22, 2.34, 2.52, 2.64, 2.78, 2.94, 3.12, 3.28];
 
+  const { sakuraTransforms, edoPineTransforms, edoRockTransforms } = useMemo(() => {
+    const sakuras: NatureInstanceTransform[] = [1.82, 2.12, 3.04, 4.46, 5.12, 5.74].map((a, i) => ({
+      position: [Math.cos(a) * (17.2 + (i % 2) * 2.4), -2.45, Math.sin(a) * (17.2 + (i % 2) * 2.4)],
+      height: 5.8 + (i % 3) * 0.72,
+      scaleXZ: 1.05,
+      rotationY: a + i * 0.8,
+    }));
+    const pines: NatureInstanceTransform[] = [1.56, 2.02, 3.16, 4.68, 5.26, 5.95].map((a, i) => ({
+      position: [Math.cos(a) * (19.6 + (i % 2) * 2.2), -2.45, Math.sin(a) * (19.6 + (i % 2) * 2.2)],
+      height: 6.2 + (i % 3) * 0.85,
+      scaleXZ: 0.96,
+      rotationY: -a + i * 0.6,
+    }));
+    const rocks: NatureInstanceTransform[] = [1.72, 2.24, 2.96, 4.12, 4.92, 5.56].map((a, i) => ({
+      position: [Math.cos(a) * (15.8 + (i % 3) * 1.4), -2.65, Math.sin(a) * (15.8 + (i % 3) * 1.4)],
+      height: 2.1 + (i % 3) * 0.6,
+      scaleXZ: 1.35,
+      rotationY: i * 1.1,
+    }));
+    return { sakuraTransforms: sakuras, edoPineTransforms: pines, edoRockTransforms: rocks };
+  }, []);
+
   return (
     <CulledFloor floorIdx={4}>
       {/* Low wave bands + feathered blue sea-mist crest veil (zero straight edge under right stair) */}
@@ -404,6 +426,18 @@ export const Floor05BashoUkiyoe: React.FC = () => {
         <meshBasicMaterial map={foamTex} color="#EAF2FA" transparent opacity={0.28} depthWrite={false} />
       </mesh>
 
+      {/* 2.5D Hokusai woodblock pine-ridge & striped-cloud parallax horizon (CMA 1930.189 CC0) */}
+      <ParallaxHorizonBand
+        textureUrl="/textures/backdrops/backdrop_5f_fuji.webp"
+        floorIdx={4}
+        radius={44}
+        height={18}
+        yOffset={3.6}
+        opacity={0.72}
+        repeatX={2}
+        parallaxY={0.7}
+        parallaxRot={0.03}
+      />
       {/* Iconic snow-capped Mt. Fuji w/ Hokusai indigo gully striations + soft mid-slope cloud collar */}
       <group position={[Math.cos(2.68) * 52, -4.4, Math.sin(2.68) * 52]} scale={[1.05, 0.86, 1.05]}>
         <mesh geometry={fujiSlopeGeo}>
@@ -526,6 +560,22 @@ export const Floor05BashoUkiyoe: React.FC = () => {
           </mesh>
         </group>
       ))}
+
+      <InstancedNatureGLB
+        url={NATURE_MODEL_PATHS.commonTree1}
+        transforms={sakuraTransforms}
+        materialOverride={{ foliageColor: '#F3BCCB', trunkColor: '#3D2C26', roughness: 0.9 }}
+      />
+      <InstancedNatureGLB
+        url={NATURE_MODEL_PATHS.pineTree1}
+        transforms={edoPineTransforms}
+        materialOverride={{ foliageColor: '#26443F', trunkColor: '#3A2E26', roughness: 0.92 }}
+      />
+      <InstancedNatureGLB
+        url={NATURE_MODEL_PATHS.rock1}
+        transforms={edoRockTransforms}
+        materialOverride={{ tintAll: '#314252', roughness: 0.92 }}
+      />
 
       <instancedMesh ref={sakuraRef} args={[petalGeo, undefined, petalCount]} frustumCulled={false}>
         <meshBasicMaterial
@@ -942,20 +992,13 @@ export const Floor06ShakespeareGlobe: React.FC = () => {
   );
 };
 
-/** 7F · 普鲁斯特 · 花园 (Giverny Monet lily pond + sage arched footbridge + wisteria/rose pergolas + feathered cypresses & pollen motes) */
+/** 7F · 普鲁斯特 · 花园 (Giverny Monet lily pond + sage arched footbridge + CC0 weeping willows, shrubs & flowers + 2.5D Monet parallax horizon) */
 export const Floor07ProustGarden: React.FC = () => {
   const pbr = useMemo(() => getProceduralPBRSuite(), []);
   const rippleNormal = useMemo(() => createWaterRippleNormalTexture(), []);
   const pondNormalScale = useMemo(() => new THREE.Vector2(0.35, 0.35), []);
   const petalTex = useMemo(() => createPetalAlphaTexture(), []);
-  const cypressMat = useMemo(() => createPainterlyFoliageMaterial('#25422D', '#5D8047'), []);
-  const hedgeMat = useMemo(() => createPainterlyFoliageMaterial('#2E5537', '#6E9956'), []);
-  const blossomMat = useMemo(() => createPainterlyFoliageMaterial('#A876A4', '#F4D084'), []);
 
-  const cypressCardsRef = useRef<THREE.InstancedMesh>(null);
-  const hedgeCardsRef = useRef<THREE.InstancedMesh>(null);
-  const blossomCardsRef = useRef<THREE.InstancedMesh>(null);
-  const cypressCoresRef = useRef<THREE.InstancedMesh>(null);
   const lilyPadsRef = useRef<THREE.InstancedMesh>(null);
   const lilyBloomsRef = useRef<THREE.InstancedMesh>(null);
   const petalsRef = useRef<THREE.InstancedMesh>(null);
@@ -967,10 +1010,14 @@ export const Floor07ProustGarden: React.FC = () => {
   const {
     planterCurbGeo,
     lilyPadGeo,
-    garlandTuftGeo,
     lotusGeo,
     petalGeo,
     pavTransforms,
+    willow1Transforms,
+    willow2Transforms,
+    bgTreeTransforms,
+    bushTransforms,
+    flowerTransforms,
   } = useMemo(() => {
     // Classic notched Monet lily pad silhouette
     const lp = new THREE.Shape();
@@ -980,10 +1027,56 @@ export const Floor07ProustGarden: React.FC = () => {
     const lpGeo = new THREE.ShapeGeometry(lp, 16);
     lpGeo.rotateX(-Math.PI * 0.5);
 
+    // 6 sweeping Giverny weeping willows (Willow_1) + 5 alternating (Willow_2) pulled back to reveal bridge & Monet horizon
+    const w1: NatureInstanceTransform[] = [1.66, 2.08, 2.94, 3.74, 4.78, 5.62].map((a, i) => ({
+      position: [Math.cos(a) * (18.0 + (i % 2) * 1.4), -0.25, Math.sin(a) * (18.0 + (i % 2) * 1.4)],
+      height: 5.8 + (i % 3) * 0.65,
+      scaleXZ: 0.96,
+      rotationY: -a + i * 0.9,
+    }));
+    const w2: NatureInstanceTransform[] = [1.92, 3.24, 4.22, 5.18, 6.02].map((a, i) => ({
+      position: [Math.cos(a) * (18.6 + (i % 2) * 1.2), -0.25, Math.sin(a) * (18.6 + (i % 2) * 1.2)],
+      height: 5.4 + (i % 3) * 0.58,
+      scaleXZ: 0.94,
+      rotationY: a + i * 1.1,
+    }));
+    // 7 lush background Impressionist canopy trees framing the outer pond
+    const bgs: NatureInstanceTransform[] = Array.from({ length: 7 }, (_, i) => {
+      const a = (i / 7) * Math.PI * 2 + 0.35;
+      const r = 22.4 + (i % 3) * 1.65;
+      return {
+        position: [Math.cos(a) * r, -0.25, Math.sin(a) * r],
+        height: 6.4 + (i % 3) * 0.85,
+        scaleXZ: 0.98,
+        rotationY: i * 1.35,
+      };
+    });
+    // 22 sculpted shrubs lining the outer travertine planter curb
+    const bushes: NatureInstanceTransform[] = Array.from({ length: 22 }, (_, i) => {
+      const a = (i / 22) * Math.PI * 2 + 0.05;
+      const r = 14.35 + (i % 3) * 0.45;
+      return {
+        position: [Math.cos(a) * r, -0.18, Math.sin(a) * r],
+        height: 1.02 + (i % 3) * 0.24,
+        scaleXZ: 1.2,
+        rotationY: -a + i * 0.7,
+      };
+    });
+    // 28 Monet pastel lavender/rose flower clusters tucked along the curb
+    const flowers: NatureInstanceTransform[] = Array.from({ length: 28 }, (_, i) => {
+      const a = (i / 28) * Math.PI * 2 + 0.11;
+      const r = 14.12 + (i % 3) * 0.32;
+      return {
+        position: [Math.cos(a) * r, -0.16, Math.sin(a) * r],
+        height: 0.56 + (i % 3) * 0.14,
+        scaleXZ: 1.15,
+        rotationY: i * 0.85,
+      };
+    });
+
     return {
       planterCurbGeo: buildCleanRingSlabGeometry(13.65, 13.98, 0.46, 0.04, 0, Math.PI * 2, 44, 0.14),
       lilyPadGeo: lpGeo,
-      garlandTuftGeo: buildFoliageTuftGeo(7, 0.36),
       lotusGeo: buildLotusBlossomGeo(),
       petalGeo: new THREE.PlaneGeometry(0.16, 0.14),
       pavTransforms: [42, 145, 225, 315].map((deg) => {
@@ -994,16 +1087,17 @@ export const Floor07ProustGarden: React.FC = () => {
           scale: 1.15,
         };
       }) as PavilionTransform[],
+      willow1Transforms: w1,
+      willow2Transforms: w2,
+      bgTreeTransforms: bgs,
+      bushTransforms: bushes,
+      flowerTransforms: flowers,
     };
   }, []);
 
   useDispose([
-    cypressMat,
-    hedgeMat,
-    blossomMat,
     planterCurbGeo,
     lilyPadGeo,
-    garlandTuftGeo,
     lotusGeo,
     petalGeo,
   ]);
@@ -1022,68 +1116,6 @@ export const Floor07ProustGarden: React.FC = () => {
   const dummy = useMemo(() => new THREE.Object3D(), []);
 
   useEffect(() => {
-    const trees = Array.from({ length: 14 }, (_, i) => {
-      const a = (i / 14) * Math.PI * 2 + 0.12;
-      const r = 16.4 + (i % 3) * 2.2;
-      return { x: Math.cos(a) * r, z: Math.sin(a) * r, h: 6.4 + (i % 4) * 1.05 };
-    });
-    if (cypressCoresRef.current) {
-      trees.forEach((tree, i) => {
-        dummy.position.set(tree.x, tree.h * 0.42, tree.z);
-        dummy.rotation.set(0, i * 0.4, 0);
-        dummy.scale.set(0.55, tree.h * 0.88, 0.55);
-        dummy.updateMatrix();
-        cypressCoresRef.current!.setMatrixAt(i, dummy.matrix);
-      });
-      cypressCoresRef.current.instanceMatrix.needsUpdate = true;
-    }
-    if (cypressCardsRef.current) {
-      let idx = 0;
-      for (const tree of trees) {
-        for (let c = 0; c < 14; c++) {
-          const frac = c / 14;
-          const rOff = (1 - frac * 0.72) * 0.82;
-          const ang = c * 2.39996;
-          dummy.position.set(tree.x + Math.cos(ang) * rOff, 0.65 + frac * tree.h * 0.88, tree.z + Math.sin(ang) * rOff);
-          dummy.rotation.set(Math.sin(c) * 0.25, ang, Math.cos(c) * 0.2);
-          const s = (1.15 - frac * 0.42) * 1.12;
-          dummy.scale.set(s * 0.82, s * 1.12, 1);
-          dummy.updateMatrix();
-          cypressCardsRef.current.setMatrixAt(idx++, dummy.matrix);
-        }
-      }
-      cypressCardsRef.current.count = idx;
-      cypressCardsRef.current.instanceMatrix.needsUpdate = true;
-    }
-    if (hedgeCardsRef.current) {
-      let idx = 0;
-      for (let i = 0; i < 120; i++) {
-        const a = (i / 120) * Math.PI * 2;
-        const r = 14.15 + (i % 4) * 0.52;
-        dummy.position.set(Math.cos(a) * r, 0.32 + (i % 3) * 0.28, Math.sin(a) * r);
-        dummy.rotation.set(0.18 * Math.sin(i), -a + (i % 4) * 0.5, 0.14 * Math.cos(i));
-        dummy.scale.set(1.18, 0.96, 1);
-        dummy.updateMatrix();
-        hedgeCardsRef.current.setMatrixAt(idx++, dummy.matrix);
-      }
-      hedgeCardsRef.current.count = idx;
-      hedgeCardsRef.current.instanceMatrix.needsUpdate = true;
-    }
-    if (blossomCardsRef.current) {
-      let idx = 0;
-      for (let i = 0; i < 84; i++) {
-        const a = (i / 84) * Math.PI * 2 + 0.04;
-        const r = 14.2 + (i % 4) * 0.52;
-        dummy.position.set(Math.cos(a) * r, 0.48 + (i % 2) * 0.3, Math.sin(a) * r);
-        dummy.rotation.set(0.22, -a + i * 0.4, 0.14 * Math.sin(i));
-        dummy.scale.set(0.64, 0.58, 1);
-        dummy.updateMatrix();
-        blossomCardsRef.current.setMatrixAt(idx++, dummy.matrix);
-      }
-      blossomCardsRef.current.count = idx;
-      blossomCardsRef.current.instanceMatrix.needsUpdate = true;
-    }
-
     // Monet lily pads floating on turquoise pond
     if (lilyPadsRef.current) {
       const cols = [new THREE.Color('#476F4E'), new THREE.Color('#5A845C'), new THREE.Color('#3F6248')];
@@ -1121,9 +1153,6 @@ export const Floor07ProustGarden: React.FC = () => {
     if (!isFloorNear(6, 0.85)) return;
     const t = state.clock.elapsedTime;
     const dt = Math.min(delta, 0.05);
-    cypressMat.uniforms.uTime.value = t;
-    hedgeMat.uniforms.uTime.value = t;
-    blossomMat.uniforms.uTime.value = t * 1.1;
     rippleNormal.offset.x = (t * 0.025) % 1;
     rippleNormal.offset.y = (t * 0.018) % 1;
 
@@ -1147,6 +1176,30 @@ export const Floor07ProustGarden: React.FC = () => {
 
   return (
     <CulledFloor floorIdx={6}>
+      {/* Two-layer 2.5D CC0 Monet Giverny parallax garden horizon (Water Lilies, CMA 1960.81) */}
+      <ParallaxHorizonBand
+        textureUrl="/textures/backdrops/backdrop_7f_giverny.webp"
+        floorIdx={6}
+        radius={34}
+        height={16}
+        yOffset={5.4}
+        opacity={0.78}
+        repeatX={2}
+        parallaxY={0.85}
+        parallaxRot={0.035}
+      />
+      <ParallaxHorizonBand
+        textureUrl="/textures/backdrops/backdrop_7f_giverny.webp"
+        floorIdx={6}
+        radius={50}
+        height={22}
+        yOffset={7.6}
+        opacity={0.48}
+        tintHex="#E8EEF5"
+        repeatX={2}
+        parallaxY={0.45}
+        parallaxRot={-0.02}
+      />
       <mesh position={[0, -0.25, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <ringGeometry args={[8.5, 30, 56]} />
         <meshStandardMaterial map={pbr.travertineAlbedo} normalMap={pbr.travertineNormal} normalScale={SOFT_CURB_NORMAL_SCALE} color="#EAE1CE" roughness={0.94} />
@@ -1211,26 +1264,18 @@ export const Floor07ProustGarden: React.FC = () => {
             <cylinderGeometry args={[0.075, 0.085, 3.6, 8]} />
             <meshStandardMaterial color="#364C40" roughness={0.62} metalness={0.52} />
           </mesh>
-          {/* Airy feathered alpha-blended climbing rose & pastel wisteria sprigs (zero grape-blob spheres!) */}
-          {[0.38, 0.85, 1.32, 1.82, 2.3, 2.76].map((ga, gi) => (
+          {/* Delicate soft wisteria/rose blossom buds along slim wrought-iron arch */}
+          {[0.38, 0.82, 1.26, 1.72, 2.18, 2.66].map((ga, gi) => (
             <group key={gi} position={[Math.cos(ga) * 2.1, 3.6 + Math.sin(ga) * 2.1, 0]}>
-              <mesh geometry={garlandTuftGeo} scale={[0.58, 0.42, 0.44]}>
-                <meshStandardMaterial color="#4D7850" roughness={0.92} />
-              </mesh>
-              {[-0.26, -0.05, 0.16, 0.32].map((ox, oi) => (
+              {[-0.18, 0.0, 0.18].map((ox, oi) => (
                 <mesh
                   key={oi}
-                  position={[ox, -0.14 - (oi % 2) * 0.22, oi % 2 === 0 ? 0.28 : -0.18]}
-                  rotation={[0.14 * oi, (oi - 1.5) * 0.38, 0.18 * (gi - 2.5)]}
+                  position={[ox, -0.08 - (oi % 2) * 0.12, oi === 1 ? 0.16 : -0.1]}
                 >
-                  <planeGeometry args={[0.62, 0.72]} />
-                  <meshBasicMaterial
-                    map={petalTex}
-                    color={oi === 1 ? '#F9DCE6' : oi === 2 ? '#FFF0F4' : gi % 2 === 0 ? '#CEB7E4' : '#EAB8CA'}
-                    transparent
-                    opacity={0.82}
-                    side={THREE.DoubleSide}
-                    depthWrite={false}
+                  <sphereGeometry args={[0.11 + (oi % 2) * 0.03, 8, 6]} />
+                  <meshStandardMaterial
+                    color={oi === 1 ? '#F2D5DF' : gi % 2 === 0 ? '#B79FD6' : '#E2A6BA'}
+                    roughness={0.88}
                   />
                 </mesh>
               ))}
@@ -1240,22 +1285,31 @@ export const Floor07ProustGarden: React.FC = () => {
       ))}
 
       <InstancedFormaPavilions transforms={pavTransforms} tintHex="#F2E4CC" hideStele />
-      <instancedMesh ref={cypressCoresRef} args={[undefined, undefined, 14]} frustumCulled={false}>
-        <coneGeometry args={[0.75, 1, 9]} />
-        <meshStandardMaterial color="#27462F" roughness={0.94} />
-      </instancedMesh>
-      <instancedMesh ref={cypressCardsRef} args={[undefined, undefined, 14 * 14]} frustumCulled={false}>
-        <planeGeometry args={[1, 1]} />
-        <primitive object={cypressMat} attach="material" />
-      </instancedMesh>
-      <instancedMesh ref={hedgeCardsRef} args={[undefined, undefined, 120]} frustumCulled={false}>
-        <planeGeometry args={[1, 1]} />
-        <primitive object={hedgeMat} attach="material" />
-      </instancedMesh>
-      <instancedMesh ref={blossomCardsRef} args={[undefined, undefined, 84]} frustumCulled={false}>
-        <planeGeometry args={[1, 1]} />
-        <primitive object={blossomMat} attach="material" />
-      </instancedMesh>
+      <InstancedNatureGLB
+        url={NATURE_MODEL_PATHS.willow1}
+        transforms={willow1Transforms}
+        materialOverride={{ foliageColor: '#567D52', trunkColor: '#5A4838', roughness: 0.9 }}
+      />
+      <InstancedNatureGLB
+        url={NATURE_MODEL_PATHS.willow2}
+        transforms={willow2Transforms}
+        materialOverride={{ foliageColor: '#6A8F5E', trunkColor: '#5A4838', roughness: 0.9 }}
+      />
+      <InstancedNatureGLB
+        url={NATURE_MODEL_PATHS.commonTree1}
+        transforms={bgTreeTransforms}
+        materialOverride={{ foliageColor: '#4E7A4B', trunkColor: '#584636', roughness: 0.91 }}
+      />
+      <InstancedNatureGLB
+        url={NATURE_MODEL_PATHS.bush1}
+        transforms={bushTransforms}
+        materialOverride={{ foliageColor: '#4A754A', roughness: 0.92 }}
+      />
+      <InstancedNatureGLB
+        url={NATURE_MODEL_PATHS.flowers}
+        transforms={flowerTransforms}
+        materialOverride={{ roughness: 0.88 }}
+      />
       <instancedMesh ref={petalsRef} args={[petalGeo, undefined, petalCount]} frustumCulled={false}>
         <meshBasicMaterial map={petalTex} color="#FBE2EA" transparent opacity={0.84} side={THREE.DoubleSide} depthWrite={false} />
       </instancedMesh>
@@ -1353,18 +1407,29 @@ export const Floor08HugoStorm: React.FC = () => {
     }
   });
 
-  // Distant sea stacks kept well clear of BOTH the 2.64 rad Fresnel beam sweep and 3.55 rad stair stringer
-  const stacks = useMemo(
-    () =>
-      [0.45, 1.38, 1.98, 4.18, 4.86, 5.58].map((a, i) => ({
-        x: Math.cos(a) * (24.0 + (i % 3) * 4.2),
-        z: Math.sin(a) * (24.0 + (i % 3) * 4.2),
-        r: 1.95 + (i % 3) * 0.65,
-        h: 6.2 + (i % 3) * 1.4,
-        rot: i * 0.65,
-      })),
-    []
-  );
+  // Distant sculpted basalt sea stacks kept well clear of BOTH the 2.64 rad Fresnel beam sweep and 3.55 rad stair stringer
+  const { stacks, stackRocks1, stackRocks4 } = useMemo(() => {
+    const list = [0.45, 1.38, 1.98, 4.18, 4.86, 5.58].map((a, i) => ({
+      x: Math.cos(a) * (24.0 + (i % 3) * 4.2),
+      z: Math.sin(a) * (24.0 + (i % 3) * 4.2),
+      r: 1.95 + (i % 3) * 0.65,
+      h: 6.2 + (i % 3) * 1.4,
+      rot: i * 0.65,
+    }));
+    const r1: NatureInstanceTransform[] = [];
+    const r4: NatureInstanceTransform[] = [];
+    list.forEach((s, i) => {
+      const tf: NatureInstanceTransform = {
+        position: [s.x, -2.05, s.z],
+        height: s.h,
+        scaleXZ: 0.72 + (i % 2) * 0.16,
+        rotationY: s.rot,
+      };
+      if (i % 2 === 0) r1.push(tf);
+      else r4.push(tf);
+    });
+    return { stacks: list, stackRocks1: r1, stackRocks4: r4 };
+  }, []);
 
   const lhA = 2.64;
   const lhX = Math.cos(lhA) * 21.5;
@@ -1521,18 +1586,22 @@ export const Floor08HugoStorm: React.FC = () => {
         </mesh>
       </group>
 
-      {/* Distant basalt sea stacks ringed by pulsing surf foam */}
+      {/* Sculpted wet basalt coastal sea stacks ringed by pulsing surf foam */}
+      <InstancedNatureGLB
+        url={NATURE_MODEL_PATHS.rock1}
+        transforms={stackRocks1}
+        materialOverride={{ tintAll: '#2F3946', roughness: 0.88 }}
+      />
+      <InstancedNatureGLB
+        url={NATURE_MODEL_PATHS.rock4}
+        transforms={stackRocks4}
+        materialOverride={{ tintAll: '#2F3946', roughness: 0.88 }}
+      />
       {stacks.map((s, i) => (
-        <group key={i} position={[s.x, -1.65, s.z]}>
-          <mesh position={[0, s.h * 0.35 - 0.35, 0]} rotation={[0.04 * (i % 2 === 0 ? 1 : -1), s.rot, 0.05]}>
-            <cylinderGeometry args={[s.r * 0.44, s.r, s.h, 9]} />
-            <meshStandardMaterial map={pbr.basaltAlbedo} normalMap={pbr.basaltNormal} color="#353E4A" roughness={0.92} />
-          </mesh>
-          <mesh position={[0, 0.12, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-            <planeGeometry args={[s.r * 3.6, s.r * 3.6]} />
-            <meshBasicMaterial map={foamTex} color="#CBDCEB" transparent opacity={0.34} depthWrite={false} />
-          </mesh>
-        </group>
+        <mesh key={i} position={[s.x, -1.53, s.z]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[s.r * 3.6, s.r * 3.6]} />
+          <meshBasicMaterial map={foamTex} color="#CBDCEB" transparent opacity={0.34} depthWrite={false} />
+        </mesh>
       ))}
 
       {/* Wind-driven diagonal storm rain streaks */}

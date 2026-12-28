@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { getProceduralPBRSuite } from '../pbrTextures';
+import { InstancedNatureGLB, NATURE_MODEL_PATHS, type NatureInstanceTransform } from '../NatureAssets';
+import { ParallaxHorizonBand } from '../ParallaxBackdrop';
 import {
   createCumulusCloudMaterial,
   createPaperButterflyMaterial,
@@ -17,36 +19,6 @@ import {
   isFloorNear,
   useDispose,
 } from './shared';
-
-/** Helper to merge simple non-indexed transformed geometries cleanly (disposes inputs) */
-function mergeSimpleGeos(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
-  let totalVerts = 0;
-  const nonIdx = parts.map((raw) => {
-    const g = raw.index ? raw.toNonIndexed() : raw;
-    totalVerts += g.attributes.position.count;
-    return g;
-  });
-  const positions = new Float32Array(totalVerts * 3);
-  const normals = new Float32Array(totalVerts * 3);
-  const uvs = new Float32Array(totalVerts * 2);
-  let offset = 0;
-  for (const g of nonIdx) {
-    if (!g.attributes.normal) g.computeVertexNormals();
-    const p = g.attributes.position.array as Float32Array;
-    const n = g.attributes.normal.array as Float32Array;
-    const u = g.attributes.uv ? (g.attributes.uv.array as Float32Array) : null;
-    positions.set(p, offset * 3);
-    normals.set(n, offset * 3);
-    if (u) uvs.set(u, offset * 2);
-    offset += g.attributes.position.count;
-    g.dispose();
-  }
-  const merged = new THREE.BufferGeometry();
-  merged.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  merged.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
-  merged.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
-  return merged;
-}
 
 let cachedVicBrick: { map: THREE.CanvasTexture; emissiveMap: THREE.CanvasTexture } | null = null;
 /** Procedural soot-aged Victorian London brick facade with arched sash windows & gaslight */
@@ -503,8 +475,6 @@ export const Floor10TolstoyWinter: React.FC = () => {
   const beamMat = useMemo(() => createVolumetricBeamMaterial('#FFE8B0', 0.11, 2.2), []);
 
   const snowRef = useRef<THREE.Points>(null);
-  const pineFolRef = useRef<THREE.InstancedMesh>(null);
-  const pineSnowRef = useRef<THREE.InstancedMesh>(null);
   const pierRef = useRef<THREE.InstancedMesh>(null);
   const deckRef = useRef<THREE.InstancedMesh>(null);
   const archRef = useRef<THREE.InstancedMesh>(null);
@@ -514,34 +484,9 @@ export const Floor10TolstoyWinter: React.FC = () => {
   const steamRefs = useRef<Array<THREE.Sprite | null>>([]);
 
   const snowCount = 180;
-  const pineCount = 30;
   const spanCount = 12;
 
-  // Softer multi-tuft boreal spruce geometry + gentle irregular snow boughs (lean segs for 50+ fps!)
-  const { spruceGeo, spruceSnowGeo, snowGeo } = useMemo(() => {
-    const folParts: THREE.BufferGeometry[] = [
-      new THREE.CylinderGeometry(0.14, 0.22, 1.35, 6).translate(0, 0.65, 0),
-    ];
-    const capParts: THREE.BufferGeometry[] = [];
-    const tiers = [
-      { y: 1.45, r: 1.18, h: 1.15, lobes: 4, ox: 0.48 },
-      { y: 2.35, r: 0.96, h: 1.0, lobes: 4, ox: 0.36 },
-      { y: 3.18, r: 0.74, h: 0.92, lobes: 3, ox: 0.24 },
-      { y: 3.92, r: 0.46, h: 0.85, lobes: 1, ox: 0 },
-    ];
-    for (const tr of tiers) {
-      folParts.push(new THREE.SphereGeometry(tr.r * 0.72, 6, 4).scale(1.12, tr.h * 0.62, 1.12).translate(0, tr.y, 0));
-      for (let k = 0; k < tr.lobes; k++) {
-        const ka = (k / tr.lobes) * Math.PI * 2 + tr.y;
-        const px = Math.cos(ka) * tr.ox;
-        const pz = Math.sin(ka) * tr.ox;
-        folParts.push(new THREE.SphereGeometry(tr.r * 0.48, 5, 4).scale(1.2, 0.62, 1.05).translate(px, tr.y - 0.14, pz));
-        capParts.push(new THREE.SphereGeometry(tr.r * 0.38, 5, 4).scale(1.18, 0.34, 1.04).translate(px, tr.y + 0.16, pz));
-      }
-      capParts.push(new THREE.SphereGeometry(tr.r * 0.46, 5, 4).scale(1.06, 0.36, 1.06).translate(0, tr.y + 0.34, 0));
-    }
-    const fol = mergeSimpleGeos(folParts);
-    const cap = mergeSimpleGeos(capParts);
+  const { snowGeo, snowSpruceTransforms, birchTransforms, snowRockTransforms } = useMemo(() => {
     const pos = new Float32Array(snowCount * 3);
     for (let i = 0; i < snowCount; i++) {
       const a = (i * 2.39996) % (Math.PI * 2);
@@ -552,10 +497,47 @@ export const Floor10TolstoyWinter: React.FC = () => {
     }
     const sGeo = new THREE.BufferGeometry();
     sGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    return { spruceGeo: fol, spruceSnowGeo: cap, snowGeo: sGeo };
+
+    // Strictly clear of r = 19.2 stone viaduct ring (inner r=12.2–14.2, outer r=23.6–31.0)
+    const spruces: NatureInstanceTransform[] = Array.from({ length: 18 }, (_, i) => {
+      const a = (i / 18) * Math.PI * 2 + 0.08;
+      const isInner = i < 7;
+      const r = isInner ? 12.4 + (i % 3) * 0.85 : 23.8 + (i % 4) * 2.1;
+      const h = isInner ? 4.4 + (i % 3) * 0.85 : 6.4 + (i % 4) * 1.1;
+      return {
+        position: [Math.cos(a) * r, -1.4, Math.sin(a) * r],
+        height: h,
+        scaleXZ: 0.96,
+        rotationY: a * 1.7,
+      };
+    });
+    const birches: NatureInstanceTransform[] = Array.from({ length: 12 }, (_, i) => {
+      const a = (i / 12) * Math.PI * 2 + 0.22;
+      const isInner = i < 5;
+      const r = isInner ? 12.8 + (i % 2) * 1.1 : 24.4 + (i % 3) * 2.4;
+      const h = isInner ? 4.8 + (i % 2) * 0.9 : 6.8 + (i % 3) * 0.95;
+      return {
+        position: [Math.cos(a) * r, -1.4, Math.sin(a) * r],
+        height: h,
+        scaleXZ: 0.92,
+        rotationY: -a + i * 0.65,
+      };
+    });
+    const rocks: NatureInstanceTransform[] = Array.from({ length: 8 }, (_, i) => {
+      const a = (i / 8) * Math.PI * 2 + 0.4;
+      const r = i % 2 === 0 ? 13.0 : 25.0;
+      return {
+        position: [Math.cos(a) * r, -1.48, Math.sin(a) * r],
+        height: 1.2 + (i % 3) * 0.42,
+        scaleXZ: 1.25,
+        rotationY: i * 0.9,
+      };
+    });
+
+    return { snowGeo: sGeo, snowSpruceTransforms: spruces, birchTransforms: birches, snowRockTransforms: rocks };
   }, []);
 
-  useDispose([spruceGeo, spruceSnowGeo, snowGeo, beamMat]);
+  useDispose([snowGeo, beamMat]);
 
   const snowSpeeds = useMemo(
     () => Array.from({ length: snowCount }, (_, i) => 0.45 + (i % 5) * 0.14),
@@ -564,24 +546,6 @@ export const Floor10TolstoyWinter: React.FC = () => {
 
   useEffect(() => {
     const dummy = new THREE.Object3D();
-
-    // Multi-tiered snow-laden pines placed STRICTLY clear of viaduct ring (r = 19.2)!
-    if (pineFolRef.current && pineSnowRef.current) {
-      for (let i = 0; i < pineCount; i++) {
-        const a = (i / pineCount) * Math.PI * 2 + (i % 2) * 0.08;
-        const isInner = i < 12;
-        const r = isInner ? 12.4 + (i % 3) * 0.95 : i < 24 ? 23.8 + (i % 3) * 2.2 : 28.5 + (i % 3) * 2.4;
-        const s = isInner ? 0.68 + (i % 3) * 0.16 : i < 24 ? 0.98 + (i % 4) * 0.2 : 1.18 + (i % 3) * 0.26;
-        dummy.position.set(Math.cos(a) * r, -1.4, Math.sin(a) * r);
-        dummy.rotation.set(0, a * 1.7, 0);
-        dummy.scale.set(s, s * 1.15, s);
-        dummy.updateMatrix();
-        pineFolRef.current.setMatrixAt(i, dummy.matrix);
-        pineSnowRef.current.setMatrixAt(i, dummy.matrix);
-      }
-      pineFolRef.current.instanceMatrix.needsUpdate = true;
-      pineSnowRef.current.instanceMatrix.needsUpdate = true;
-    }
 
     // Instanced arched stone railway viaduct (r = 19.2, rail deck top at y = 4.86)
     if (pierRef.current && deckRef.current && archRef.current && parapetRef.current && lampRef.current) {
@@ -887,12 +851,34 @@ export const Floor10TolstoyWinter: React.FC = () => {
       </group>
 
       {/* Multi-tiered snow-laden boreal spruce forest clear of viaduct */}
-      <instancedMesh ref={pineFolRef} args={[spruceGeo, undefined, pineCount]} frustumCulled={false}>
-        <meshStandardMaterial color="#1F3438" roughness={0.92} />
-      </instancedMesh>
-      <instancedMesh ref={pineSnowRef} args={[spruceSnowGeo, undefined, pineCount]} frustumCulled={false}>
-        <meshStandardMaterial color="#E6EFF8" roughness={0.94} />
-      </instancedMesh>
+      {/* 2.5D twilight winter forest horizon (Rockwell Kent Maine Coast, CMA 1922.1132 CC0) */}
+      <ParallaxHorizonBand
+        textureUrl="/textures/backdrops/backdrop_10f_winter.webp"
+        floorIdx={9}
+        radius={44}
+        height={22}
+        yOffset={8.4}
+        opacity={0.82}
+        tintHex="#8AA7CC"
+        repeatX={2}
+        parallaxY={0.75}
+        parallaxRot={0.03}
+      />
+      <InstancedNatureGLB
+        url={NATURE_MODEL_PATHS.pineTreeSnow1}
+        transforms={snowSpruceTransforms}
+        materialOverride={{ foliageColor: '#213B3D', snowColor: '#DCE8F5', trunkColor: '#4A392E', roughness: 0.92 }}
+      />
+      <InstancedNatureGLB
+        url={NATURE_MODEL_PATHS.birchTreeSnow1}
+        transforms={birchTransforms}
+        materialOverride={{ foliageColor: '#3A534E', snowColor: '#E2ECF6', roughness: 0.92 }}
+      />
+      <InstancedNatureGLB
+        url={NATURE_MODEL_PATHS.rockSnow1}
+        transforms={snowRockTransforms}
+        materialOverride={{ snowColor: '#DCE8F5', roughness: 0.94 }}
+      />
 
       {/* Soft round falling snowflakes (zero polka dots!) */}
       <points ref={snowRef} geometry={snowGeo} frustumCulled={false}>
@@ -1085,6 +1071,22 @@ export const Floor11MarquezMacondo: React.FC = () => {
   const iceA = 2.20;
   const belfryA = 2.66;
 
+  const { palmTransforms, macondoBushTransforms } = useMemo(() => {
+    const palms: NatureInstanceTransform[] = [1.82, 2.08, 2.98, 3.26, 4.45, 5.18, 5.75].map((a, i) => ({
+      position: [Math.cos(a) * (17.2 + (i % 3) * 1.4), 0.2, Math.sin(a) * (17.2 + (i % 3) * 1.4)],
+      height: 5.7 + (i % 3) * 0.72,
+      scaleXZ: 0.96,
+      rotationY: a + i * 0.85,
+    }));
+    const bushes: NatureInstanceTransform[] = [2.46, 2.58, 2.74, 2.86, 2.92, 4.2, 5.0, 5.6].map((a, i) => ({
+      position: [Math.cos(a) * (17.8 + (i % 2) * 0.8), i < 5 ? 4.3 : 1.0, Math.sin(a) * (17.8 + (i % 2) * 0.8)],
+      height: 1.05 + (i % 3) * 0.22,
+      scaleXZ: 1.15,
+      rotationY: i * 1.2,
+    }));
+    return { palmTransforms: palms, macondoBushTransforms: bushes };
+  }, []);
+
   return (
     <CulledFloor floorIdx={10}>
       {/* Soft low-contrast cloud floor + feathered sunset mist sprites (zero hard oval outlines!) */}
@@ -1266,6 +1268,16 @@ export const Floor11MarquezMacondo: React.FC = () => {
         </mesh>
       </group>
 
+      <InstancedNatureGLB
+        url={NATURE_MODEL_PATHS.palmTree1}
+        transforms={palmTransforms}
+        materialOverride={{ foliageColor: '#4E7A48', trunkColor: '#6C4F38', roughness: 0.9 }}
+      />
+      <InstancedNatureGLB
+        url={NATURE_MODEL_PATHS.bush1}
+        transforms={macondoBushTransforms}
+        materialOverride={{ foliageColor: '#567B42', roughness: 0.92 }}
+      />
       <instancedMesh ref={butterfliesRef} args={[undefined, undefined, butterflyCount]} frustumCulled={false}>
         <planeGeometry args={[1, 0.65, 2, 1]} />
         <primitive object={butterflyMat} attach="material" />

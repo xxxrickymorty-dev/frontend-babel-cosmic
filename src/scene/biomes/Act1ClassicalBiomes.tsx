@@ -4,8 +4,9 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { useFrame } from '@react-three/fiber';
 import { SPIRAL_CONFIG } from '../../world/contracts';
 import { getProceduralPBRSuite } from '../pbrTextures';
+import { InstancedNatureGLB, NATURE_MODEL_PATHS, type NatureInstanceTransform } from '../NatureAssets';
+import { ParallaxHorizonBand } from '../ParallaxBackdrop';
 import {
-  createInkWashMountainMaterial,
   createOceanSurfaceMaterial,
   createUnderwaterCausticsMaterial,
   createVolumetricBeamMaterial,
@@ -24,7 +25,6 @@ import {
   buildCleanRingSlabGeometry,
   buildFeatheredMistBandMaterial,
   buildFlutedColumnShaftGeo,
-  buildFoliageTuftGeo,
   buildPitchedEaveRoofGeo,
   buildSculptedBookcaseFootingGeo,
   buildTaperedKelpClusterGeo,
@@ -636,7 +636,6 @@ export const Floor02SophoclesTheater: React.FC = () => {
   const capRef = useRef<THREE.InstancedMesh>(null);
   const plinthRef = useRef<THREE.InstancedMesh>(null);
   const urnRef = useRef<THREE.InstancedMesh>(null);
-  const foliageRef = useRef<THREE.InstancedMesh>(null);
   const obPlinthRef = useRef<THREE.InstancedMesh>(null);
   const obShaftRef = useRef<THREE.InstancedMesh>(null);
   const obTipRef = useRef<THREE.InstancedMesh>(null);
@@ -653,7 +652,6 @@ export const Floor02SophoclesTheater: React.FC = () => {
     capGeo,
     plinthGeo,
     urnGeo,
-    oliveTuftGeo,
     maskFaceGeo,
     pavilionTransforms,
     maskCols,
@@ -722,7 +720,6 @@ export const Floor02SophoclesTheater: React.FC = () => {
       capGeo: new THREE.BoxGeometry(1.08, 0.28, 1.08),
       plinthGeo: new THREE.BoxGeometry(1.06, 0.36, 1.06),
       urnGeo: uGeo,
-      oliveTuftGeo: buildFoliageTuftGeo(8, 0.42),
       maskFaceGeo: mfGeo,
       pavilionTransforms: pTransforms,
       maskCols: mCols,
@@ -742,9 +739,24 @@ export const Floor02SophoclesTheater: React.FC = () => {
     capGeo,
     plinthGeo,
     urnGeo,
-    oliveTuftGeo,
     maskFaceGeo,
   ]);
+
+  const oliveTransforms = useMemo<NatureInstanceTransform[]>(
+    () =>
+      maskCols.map((mc, i) => {
+        const x = Math.cos(mc.a) * mc.r;
+        const z = Math.sin(mc.a) * mc.r;
+        const rotY = -mc.a + Math.PI * 0.5;
+        return {
+          position: [x + Math.cos(rotY) * 1.15, 2.48, z - Math.sin(rotY) * 1.15] as [number, number, number],
+          height: 1.05,
+          scaleXZ: 1.08,
+          rotationY: i * 0.9,
+        };
+      }),
+    [maskCols]
+  );
 
   const dummy = useMemo(() => new THREE.Object3D(), []);
 
@@ -785,19 +797,11 @@ export const Floor02SophoclesTheater: React.FC = () => {
         dummy.updateMatrix();
         urnRef.current.setMatrixAt(i, dummy.matrix);
       }
-      if (foliageRef.current) {
-        dummy.position.set(ux, 2.86, uz);
-        dummy.rotation.set(0, i * 0.9, 0.08);
-        dummy.scale.set(1.12, 1.05, 1.02);
-        dummy.updateMatrix();
-        foliageRef.current.setMatrixAt(i, dummy.matrix);
-      }
     });
     if (plinthRef.current) plinthRef.current.instanceMatrix.needsUpdate = true;
     if (colRef.current) colRef.current.instanceMatrix.needsUpdate = true;
     if (capRef.current) capRef.current.instanceMatrix.needsUpdate = true;
     if (urnRef.current) urnRef.current.instanceMatrix.needsUpdate = true;
-    if (foliageRef.current) foliageRef.current.instanceMatrix.needsUpdate = true;
 
     obelisks.forEach((ob, i) => {
       if (obPlinthRef.current) {
@@ -881,9 +885,11 @@ export const Floor02SophoclesTheater: React.FC = () => {
       <instancedMesh ref={urnRef} args={[urnGeo, undefined, maskCols.length]} receiveShadow frustumCulled={false}>
         <meshStandardMaterial color="#B87654" roughness={0.86} />
       </instancedMesh>
-      <instancedMesh ref={foliageRef} args={[oliveTuftGeo, undefined, maskCols.length]} receiveShadow frustumCulled={false}>
-        <meshStandardMaterial color="#4D6F48" roughness={0.9} />
-      </instancedMesh>
+      <InstancedNatureGLB
+        url={NATURE_MODEL_PATHS.bush2}
+        transforms={oliveTransforms}
+        materialOverride={{ tintAll: '#6B7E60', roughness: 0.92 }}
+      />
 
       {/* Sculpted classical Hellenic gilded tragic/comic mask medallions on standing skene frieze */}
       {[
@@ -1019,18 +1025,8 @@ const CALLIGRAPHY_SCROLL_SPECS = [
   { url: '/textures/calligraphy_scroll_2.webp', aspect: 332 / 1024 },
 ] as const;
 
-/** 3F · 李白 · 蜀道云山 (Tall ink-wash peaks, upturned-eave cliff pavilion, animated waterfall, plank road, cranes & feathered mist) */
+/** 3F · 李白 · 蜀道云山 (2.5D CC0 Shanshui parallax peaks, CC0 pines & rock crags, cliff pavilion, animated waterfall, cranes & feathered mist) */
 export const Floor03LiBaiMountains: React.FC = () => {
-  const mountainMats = useMemo(
-    () => [
-      createInkWashMountainMaterial('#243442', '#EFE9DD', 0.94, 0.3),
-      createInkWashMountainMaterial('#384C5C', '#F2ECE2', 0.86, 1.8),
-      createInkWashMountainMaterial('#526776', '#F4EFE6', 0.74, 3.1),
-      createInkWashMountainMaterial('#748694', '#F6F2EA', 0.58, 4.5),
-      createInkWashMountainMaterial('#90A0AD', '#F7F3EC', 0.38, 6.2),
-    ],
-    []
-  );
   const scrollTextures = useMemo(() => {
     const loader = new THREE.TextureLoader();
     return CALLIGRAPHY_SCROLL_SPECS.map(({ url }) => {
@@ -1054,40 +1050,7 @@ export const Floor03LiBaiMountains: React.FC = () => {
     []
   );
 
-  const { pineGeo, lowerEaveGeo, upperEaveGeo, craneGeo } = useMemo(() => {
-    const parts: THREE.BufferGeometry[] = [];
-    const trunkCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, -0.4, 0),
-      new THREE.Vector3(-0.26, 0.85, 0.12),
-      new THREE.Vector3(0.22, 1.85, -0.08),
-      new THREE.Vector3(-0.18, 2.75, 0.06),
-    ]);
-    parts.push(new THREE.TubeGeometry(trunkCurve, 8, 0.11, 6, false).toNonIndexed());
-    const limbA = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0.05, 1.45, 0),
-      new THREE.Vector3(0.68, 1.72, 0.18),
-      new THREE.Vector3(1.18, 1.85, 0.12),
-    ]);
-    parts.push(new THREE.TubeGeometry(limbA, 6, 0.055, 5, false).toNonIndexed());
-
-    // Softer layered painterly pine-needle tufts (no flat dark oval discs)
-    const padConfigs = [
-      { pos: [1.12, 2.08, 0.12], sx: 1.18, sy: 0.58, sz: 0.92 },
-      { pos: [-0.22, 3.04, 0.06], sx: 1.38, sy: 0.64, sz: 1.02 },
-      { pos: [0.42, 2.74, -0.08], sx: 0.95, sy: 0.52, sz: 0.72 },
-      { pos: [-0.52, 2.34, 0.25], sx: 0.88, sy: 0.48, sz: 0.66 },
-    ];
-    for (const p of padConfigs) {
-      const tuft = buildFoliageTuftGeo(8, 0.52);
-      tuft.scale(p.sx, p.sy, p.sz);
-      tuft.translate(p.pos[0], p.pos[1], p.pos[2]);
-      parts.push(tuft.toNonIndexed());
-      tuft.dispose();
-    }
-    const mergedPine = mergeGeometries(parts)!;
-    // Dispose all temporary intermediate geometries cleanly
-    for (const p of parts) p.dispose();
-
+  const { lowerEaveGeo, upperEaveGeo, craneGeo } = useMemo(() => {
     // Stylized gliding ink crane silhouette with swept wings, slender neck & trailing legs
     const cParts: THREE.BufferGeometry[] = [];
     const body = new THREE.ConeGeometry(0.11, 0.78, 6);
@@ -1116,18 +1079,47 @@ export const Floor03LiBaiMountains: React.FC = () => {
     for (const p of cParts) p.dispose();
 
     return {
-      pineGeo: mergedPine,
       lowerEaveGeo: buildPitchedEaveRoofGeo(3.35, 1.45, 6, 7, 0.38),
       upperEaveGeo: buildPitchedEaveRoofGeo(2.2, 1.25, 6, 6, 0.3),
       craneGeo: mergedCrane,
     };
   }, []);
 
-  const pinesRef = useRef<THREE.InstancedMesh>(null);
   const cranesRef = useRef<THREE.InstancedMesh>(null);
   const sprayPtsRef = useRef<THREE.Points>(null);
-  const pineCount = 22;
   const craneCount = 12;
+
+  const { pineTransformsA, pineTransformsB, scrollRockTransforms } = useMemo(() => {
+    const aList: NatureInstanceTransform[] = [];
+    const bList: NatureInstanceTransform[] = [];
+    const total = 22;
+    for (let i = 0; i < total; i++) {
+      const a = (i / total) * Math.PI * 2 + 0.12;
+      // Wide clearance around 3.55 rad lower-right under-stair peek
+      const dStair = Math.abs(Math.atan2(Math.sin(a - 3.55), Math.cos(a - 3.55)));
+      if (dStair < 0.62) continue;
+      // Keep dead-center pavilion vista (2.56 rad) unobstructed
+      const dPav = Math.abs(Math.atan2(Math.sin(a - 2.56), Math.cos(a - 2.56)));
+      if (dPav < 0.18) continue;
+      const r = 15.6 + (i % 3) * 2.4;
+      const item: NatureInstanceTransform = {
+        position: [Math.cos(a) * r, -0.5 + (i % 3) * 0.65, Math.sin(a) * r],
+        height: 4.3 + (i % 4) * 0.68,
+        scaleXZ: 0.95 + (i % 3) * 0.08,
+        rotationY: -a + (i % 4) * 0.55,
+      };
+      if (i % 2 === 0 && aList.length < 10) aList.push(item);
+      else if (bList.length < 10) bList.push(item);
+    }
+    const angles = [1.68, 2.16, 2.98, 4.35, 5.38];
+    const rocks: NatureInstanceTransform[] = angles.map((a, idx) => ({
+      position: [Math.cos(a) * 14.88, -2.55 + (idx % 2) * 0.45, Math.sin(a) * 14.88],
+      height: 2.65,
+      scaleXZ: 0.72,
+      rotationY: -a + idx * 0.7,
+    }));
+    return { pineTransformsA: aList, pineTransformsB: bList, scrollRockTransforms: rocks };
+  }, []);
 
   const { sprayGeo, sprayMat } = useMemo(() => {
     const n = 42;
@@ -1154,11 +1146,9 @@ export const Floor03LiBaiMountains: React.FC = () => {
   }, [mistBandTex]);
 
   useDispose([
-    ...mountainMats,
     ...scrollTextures,
     waterfallMat,
     ...mistMats,
-    pineGeo,
     lowerEaveGeo,
     upperEaveGeo,
     craneGeo,
@@ -1185,26 +1175,6 @@ export const Floor03LiBaiMountains: React.FC = () => {
     []
   );
   const dummy = useMemo(() => new THREE.Object3D(), []);
-
-  useEffect(() => {
-    if (!pinesRef.current) return;
-    let count = 0;
-    for (let i = 0; i < pineCount; i++) {
-      const a = (i / pineCount) * Math.PI * 2 + 0.12;
-      // Wide clearance around 3.55 rad lower-right under-stair peek (kills hanging dark branches!)
-      const dStair = Math.abs(Math.atan2(Math.sin(a - 3.55), Math.cos(a - 3.55)));
-      if (dStair < 0.62) continue;
-      const r = 15.6 + (i % 3) * 2.4;
-      dummy.position.set(Math.cos(a) * r, -0.2 + (i % 3) * 0.85, Math.sin(a) * r);
-      dummy.rotation.set(0, -a + (i % 4) * 0.45, (i % 2 === 0 ? 1 : -1) * 0.05);
-      const s = 0.86 + (i % 4) * 0.2;
-      dummy.scale.set(s, s * 0.96, s);
-      dummy.updateMatrix();
-      pinesRef.current.setMatrixAt(count++, dummy.matrix);
-    }
-    pinesRef.current.count = count;
-    pinesRef.current.instanceMatrix.needsUpdate = true;
-  }, [dummy]);
 
   useFrame((state) => {
     if (!isFloorNear(2, 0.85)) return;
@@ -1239,13 +1209,31 @@ export const Floor03LiBaiMountains: React.FC = () => {
 
   return (
     <CulledFloor floorIdx={2}>
-      {[17.0, 22.8, 31.0, 42.0, 54.0].map((r, i) => (
-        <mesh key={`ink-ridge-${i}`} position={[0, 1.4 + i * 1.55, 0]}>
-          <cylinderGeometry args={[r, r, 17.5 + i * 3.8, 44, 1, true]} />
-          <primitive object={mountainMats[i]} attach="material" />
-        </mesh>
-      ))}
-      {/* Soft feathered Shanshui drifting cloud-mist cylinders (no hard ringGeometry seams!) */}
+      {/* Two-layer 2.5D CC0 Shanshui parallax peaks (Mountains of the Immortals, CMA 1997.95) */}
+      <ParallaxHorizonBand
+        textureUrl="/textures/backdrops/backdrop_3f_shanshui.webp"
+        floorIdx={2}
+        radius={31}
+        height={21}
+        yOffset={2.8}
+        opacity={0.68}
+        repeatX={2}
+        parallaxY={0.95}
+        parallaxRot={0.04}
+      />
+      <ParallaxHorizonBand
+        textureUrl="/textures/backdrops/backdrop_3f_shanshui.webp"
+        floorIdx={2}
+        radius={48}
+        height={28}
+        yOffset={6.2}
+        opacity={0.44}
+        tintHex="#DCE4EA"
+        repeatX={2}
+        parallaxY={0.55}
+        parallaxRot={-0.025}
+      />
+      {/* Soft feathered Shanshui drifting cloud-mist cylinders drifting between painted peaks */}
       <mesh position={[0, 0.35, 0]}>
         <cylinderGeometry args={[14.2, 14.2, 4.6, 28, 1, true]} />
         <primitive object={mistMats[0]} attach="material" />
@@ -1351,9 +1339,21 @@ export const Floor03LiBaiMountains: React.FC = () => {
         </group>
       ))}
 
-      <instancedMesh ref={pinesRef} args={[pineGeo, undefined, pineCount]} frustumCulled={false}>
-        <meshStandardMaterial color="#4A5D6A" roughness={0.96} />
-      </instancedMesh>
+      <InstancedNatureGLB
+        url={NATURE_MODEL_PATHS.pineTree1}
+        transforms={pineTransformsA}
+        materialOverride={{ foliageColor: '#2E4350', trunkColor: '#3B342E', roughness: 0.94 }}
+      />
+      <InstancedNatureGLB
+        url={NATURE_MODEL_PATHS.pineTree2}
+        transforms={pineTransformsB}
+        materialOverride={{ foliageColor: '#3A505E', trunkColor: '#3B342E', roughness: 0.94 }}
+      />
+      <InstancedNatureGLB
+        url={NATURE_MODEL_PATHS.rock4}
+        transforms={scrollRockTransforms}
+        materialOverride={{ tintAll: '#394854', roughness: 0.95 }}
+      />
       <instancedMesh ref={cranesRef} args={[craneGeo, undefined, craneCount]} frustumCulled={false}>
         <meshStandardMaterial color="#F8F4EC" roughness={0.75} side={THREE.DoubleSide} />
       </instancedMesh>
@@ -1365,11 +1365,6 @@ export const Floor03LiBaiMountains: React.FC = () => {
         const scrollW = scrollH * CALLIGRAPHY_SCROLL_SPECS[specIdx].aspect;
         return (
           <group key={`scroll-banner-${idx}`} position={[Math.cos(a) * 14.4, 2.25 + (idx % 2) * 0.65, Math.sin(a) * 14.4]} rotation={[0, -a + Math.PI * 0.5, 0]}>
-            {/* Grounded dark ink crag pillar & scroll frame bracket (no floating scrolls in white air!) */}
-            <mesh position={[0, -4.2, -0.18]}>
-              <cylinderGeometry args={[0.72, 1.35, 4.4, 8]} />
-              <meshStandardMaterial color="#384752" roughness={0.95} />
-            </mesh>
             <mesh position={[0, scrollH / 2 + 0.18, -0.14]}>
               <boxGeometry args={[scrollW + 0.48, 0.12, 0.22]} />
               <meshStandardMaterial color="#4A382B" roughness={0.86} />
