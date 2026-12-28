@@ -797,19 +797,19 @@ export const Floor16LiuCixinThreeBody: React.FC = () => {
   // Precision strong-interaction teardrop geometry (`水滴`)
   const dropletGeo = useMemo(() => {
     const pts: THREE.Vector2[] = [];
-    for (let i = 0; i <= 28; i++) {
-      const t = i / 28; // 0 = rounded nose, 1 = tapered tail tip
+    for (let i = 0; i <= 22; i++) {
+      const t = i / 22; // 0 = rounded nose, 1 = tapered tail tip
       const y = (t - 0.35) * 2.6;
       const r = Math.sin(t * Math.PI) * Math.pow(1 - t, 0.58) * 0.72;
       pts.push(new THREE.Vector2(Math.max(0.001, r), y));
     }
-    const g = new THREE.LatheGeometry(pts, 36);
+    const g = new THREE.LatheGeometry(pts, 28);
     g.rotateX(Math.PI * 0.5);
     return g;
   }, []);
 
   const { positions, colors, sizes } = useMemo(() => {
-    const count = 9000;
+    const count = 6800;
     const pos = new Float32Array(count * 3);
     const col = new Float32Array(count * 3);
     const sz = new Float32Array(count);
@@ -831,7 +831,7 @@ export const Floor16LiuCixinThreeBody: React.FC = () => {
       col[i * 3] = tmp.r;
       col[i * 3 + 1] = tmp.g;
       col[i * 3 + 2] = tmp.b;
-      sz[i] = 0.26 + (i % 7) * 0.08;
+      sz[i] = 0.31 + (i % 7) * 0.09;
     }
     return { positions: pos, colors: col, sizes: sz };
   }, []);
@@ -873,34 +873,34 @@ export const Floor16LiuCixinThreeBody: React.FC = () => {
           <primitive object={galaxyMat} attach="material" />
         </points>
         <mesh position={[0, -0.06, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[58, 58]} />
+          <planeGeometry args={[50, 50]} />
           <primitive object={nebulaMat} attach="material" />
         </mesh>
         <mesh position={[0, 0.08, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[56, 56]} />
+          <planeGeometry args={[48, 48]} />
           <primitive object={dustLaneMat} attach="material" />
         </mesh>
       </group>
 
       {/* THREE SUNS (三日凌空): Soft feathered core sprites (zero stark flat disc edges!) */}
       <group position={[Math.cos(2.18) * 28, 8.2, Math.sin(2.18) * 28]}>
-        <sprite scale={[14.0, 14.0, 1]}>
+        <sprite scale={[12.6, 12.6, 1]}>
           <spriteMaterial map={amberGlow} transparent blending={THREE.AdditiveBlending} depthWrite={false} fog={false} opacity={0.92} />
         </sprite>
-        <sprite scale={[5.2, 5.2, 1]}>
+        <sprite scale={[5.0, 5.0, 1]}>
           <spriteMaterial map={amberGlow} color="#FFF8DE" transparent blending={THREE.AdditiveBlending} depthWrite={false} fog={false} />
         </sprite>
       </group>
       <group position={[Math.cos(2.74) * 32, 10.6, Math.sin(2.74) * 32]}>
-        <sprite scale={[10.8, 10.8, 1]}>
+        <sprite scale={[9.8, 9.8, 1]}>
           <spriteMaterial map={cyanGlow} transparent blending={THREE.AdditiveBlending} depthWrite={false} fog={false} opacity={0.9} />
         </sprite>
-        <sprite scale={[3.4, 3.4, 1]}>
+        <sprite scale={[3.3, 3.3, 1]}>
           <spriteMaterial map={cyanGlow} color="#F4FBFF" transparent blending={THREE.AdditiveBlending} depthWrite={false} fog={false} />
         </sprite>
       </group>
       <group position={[Math.cos(3.04) * 30, 7.6, Math.sin(3.04) * 30]}>
-        <sprite scale={[12.2, 12.2, 1]}>
+        <sprite scale={[11.0, 11.0, 1]}>
           <spriteMaterial map={crimsonGlow} transparent blending={THREE.AdditiveBlending} depthWrite={false} fog={false} opacity={0.88} />
         </sprite>
         <sprite scale={[4.0, 4.0, 1]}>

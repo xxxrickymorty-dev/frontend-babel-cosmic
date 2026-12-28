@@ -1293,53 +1293,60 @@ export const Floor08HugoStorm: React.FC = () => {
             <primitive object={lightSweepMat} attach="material" />
           </mesh>
         </group>
+      </group>
 
-        {/* Stone keeper's cottage elevated onto proud Normandy cliff shoulder clear of oak credenza */}
-        <group position={[-3.8, 6.2, 2.0]} rotation={[0, 0.45, 0]}>
-          {/* Tall basalt cliff shoulder grounding cottage into foaming storm sea */}
-          <mesh position={[0, -3.2, 0]}>
-            <cylinderGeometry args={[2.0, 3.25, 5.4, 9]} />
-            <meshStandardMaterial map={pbr.basaltAlbedo} normalMap={pbr.basaltNormal} color="#424B56" roughness={0.95} />
-          </mesh>
+      {/* Stone keeper's cottage on coastal basalt crag at world 2.36 rad, r=18.2m (facing camera inside hero vista) */}
+      <group
+        position={[Math.cos(2.36) * 18.2, 4.95, Math.sin(2.36) * 18.2]}
+        rotation={[0, -2.36 - Math.PI * 0.5, 0]}
+      >
+        {/* Tall stratified basalt crag grounding cottage cleanly into storm sea */}
+        <mesh position={[0, -3.7, 0]}>
+          <cylinderGeometry args={[2.1, 3.55, 6.4, 10]} />
+          <meshStandardMaterial map={pbr.basaltAlbedo} normalMap={pbr.basaltNormal} normalScale={STONE_NORMAL_SCALE} color="#3D4652" roughness={0.95} />
+        </mesh>
+        <mesh position={[0, -6.45, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[11.0, 11.0]} />
+          <meshBasicMaterial map={foamTex} color="#DCEAF8" transparent opacity={0.44} depthWrite={false} />
+        </mesh>
+        <mesh>
+          <boxGeometry args={[2.4, 1.55, 1.85]} />
+          <meshStandardMaterial map={pbr.travertineAlbedo} normalMap={pbr.travertineNormal} color="#767F8B" roughness={0.92} />
+        </mesh>
+        {/* Pitched slate roof with overhanging gable eaves */}
+        <mesh position={[0, 1.18, 0]} rotation={[0, Math.PI * 0.25, 0]}>
+          <coneGeometry args={[1.95, 1.15, 4]} />
+          <meshStandardMaterial color="#27303A" roughness={0.88} />
+        </mesh>
+        {/* Stone chimney stack */}
+        <mesh position={[-0.7, 1.58, -0.25]}>
+          <boxGeometry args={[0.38, 0.85, 0.38]} />
+          <meshStandardMaterial color="#525B68" roughness={0.94} />
+        </mesh>
+        {/* Warm lit gable dormer window facing Pilgrim */}
+        <group position={[0.28, 1.04, 0.62]}>
           <mesh>
-            <boxGeometry args={[2.2, 1.4, 1.72]} />
-            <meshStandardMaterial map={pbr.travertineAlbedo} normalMap={pbr.travertineNormal} color="#68707B" roughness={0.92} />
+            <boxGeometry args={[0.6, 0.52, 0.58]} />
+            <meshStandardMaterial color="#626B78" roughness={0.92} />
           </mesh>
-          {/* Pitched slate roof with overhanging gable eaves */}
-          <mesh position={[0, 1.08, 0]} rotation={[0, Math.PI * 0.25, 0]}>
-            <coneGeometry args={[1.82, 1.05, 4]} />
-            <meshStandardMaterial color="#27303A" roughness={0.88} />
+          <mesh position={[0, 0.36, 0]} rotation={[0, Math.PI * 0.25, 0]}>
+            <coneGeometry args={[0.52, 0.35, 4]} />
+            <meshStandardMaterial color="#242C36" roughness={0.88} />
           </mesh>
-          {/* Stone chimney stack */}
-          <mesh position={[-0.65, 1.45, -0.25]}>
-            <boxGeometry args={[0.36, 0.78, 0.36]} />
-            <meshStandardMaterial color="#4A525E" roughness={0.94} />
-          </mesh>
-          {/* Warm lit gable dormer window peeking above eaves */}
-          <group position={[0.28, 0.96, 0.56]}>
-            <mesh>
-              <boxGeometry args={[0.56, 0.48, 0.54]} />
-              <meshStandardMaterial color="#58606B" roughness={0.92} />
-            </mesh>
-            <mesh position={[0, 0.34, 0]} rotation={[0, Math.PI * 0.25, 0]}>
-              <coneGeometry args={[0.48, 0.32, 4]} />
-              <meshStandardMaterial color="#242C36" roughness={0.88} />
-            </mesh>
-            <mesh position={[0, 0.0, 0.28]}>
-              <planeGeometry args={[0.3, 0.32]} />
-              <meshStandardMaterial color="#FFE4A8" emissive="#FFA842" emissiveIntensity={1.65} />
-            </mesh>
-          </group>
-          {/* Lower cottage window */}
-          <mesh position={[0.48, 0.08, 0.87]}>
-            <planeGeometry args={[0.4, 0.46]} />
-            <meshStandardMaterial color="#FFE09C" emissive="#FFA842" emissiveIntensity={1.5} />
-          </mesh>
-          <mesh position={[-0.48, -0.18, 0.87]}>
-            <planeGeometry args={[0.34, 0.58]} />
-            <meshStandardMaterial color="#3A281E" roughness={0.92} />
+          <mesh position={[0, 0.0, 0.3]}>
+            <planeGeometry args={[0.34, 0.36]} />
+            <meshStandardMaterial color="#FFE8AE" emissive="#FFA842" emissiveIntensity={1.8} />
           </mesh>
         </group>
+        {/* Lower cottage glowing window & timber door */}
+        <mesh position={[0.52, 0.08, 0.94]}>
+          <planeGeometry args={[0.44, 0.5]} />
+          <meshStandardMaterial color="#FFE4A4" emissive="#FFA842" emissiveIntensity={1.65} />
+        </mesh>
+        <mesh position={[-0.5, -0.22, 0.94]}>
+          <planeGeometry args={[0.36, 0.62]} />
+          <meshStandardMaterial color="#3A281E" roughness={0.92} />
+        </mesh>
       </group>
 
       {/* Distant basalt sea stacks ringed by pulsing surf foam */}

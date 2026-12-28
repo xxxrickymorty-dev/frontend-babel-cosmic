@@ -57,9 +57,9 @@ export const AtmosphericSkyDome: React.FC = () => {
           vec3 col = y >= 0.0
             ? mix(uHorizon, uZenith, pow(clamp(y, 0.0, 1.0), 0.36))
             : mix(uHorizon, uNadir, pow(clamp(-y, 0.0, 1.0), 0.65));
-          float band = exp(-abs(y) * 7.0) * 0.035;
-          col += band * uHorizon;
+          float band = exp(-abs(y) * 5.2) * 0.055;
           float lumSky = dot(uHorizon, vec3(0.299, 0.587, 0.114));
+          col += band * mix(uHorizon, uHorizon * 1.16 + vec3(0.02, 0.015, 0.01), smoothstep(0.18, 0.65, lumSky));
           float daylightSky = smoothstep(0.14, 0.44, uZenith.b - uZenith.r * 0.7) * smoothstep(0.03, 0.25, y);
           float warmDuskSky = smoothstep(0.16, 0.58, lumSky) * smoothstep(0.06, 0.45, uHorizon.r - uHorizon.b) * smoothstep(0.02, 0.28, y);
           float cloudVis = max(daylightSky, warmDuskSky * 0.75);
