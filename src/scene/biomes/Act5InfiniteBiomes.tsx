@@ -93,12 +93,12 @@ export const Floor17KafkaCastle: React.FC = () => {
             <mesh position={[0, c.h * 0.5, 0]}>
               <boxGeometry args={[c.w, c.h, c.w]} />
               <meshStandardMaterial
-                map={pbr.basaltAlbedo}
+                map={pbr.lunarAlbedo}
                 normalMap={pbr.basaltNormal}
-                color="#8A94A8"
-                emissive="#283248"
-                emissiveIntensity={0.48}
-                roughness={0.9}
+                color="#A6B0C6"
+                emissive="#323E56"
+                emissiveIntensity={0.42}
+                roughness={0.88}
               />
             </mesh>
             {/* Corbeled stone parapet battlement ledge */}
@@ -303,14 +303,14 @@ export const Floor18CamusLighthouse: React.FC = () => {
         </group>
       </group>
 
-      {/* Sisyphus craggy cliff ridge + displaced boulder shifted cleanly left clear of rail */}
+      {/* Sisyphus sunlit Mediterranean limestone cliff & craggy boulder */}
       <group position={[Math.cos(rockA) * 16.4, 1.55, Math.sin(rockA) * 16.4]} rotation={[0, -rockA + Math.PI * 0.5, 0]}>
         <mesh position={[0, 1.65, 0]} rotation={[0, 0, -0.36]}>
           <boxGeometry args={[7.8, 3.0, 3.0]} />
-          <meshStandardMaterial map={pbr.basaltAlbedo} normalMap={pbr.basaltNormal} color="#9C988E" roughness={0.94} />
+          <meshStandardMaterial map={pbr.lunarAlbedo} normalMap={pbr.basaltNormal} color="#CFC2A8" emissive="#3A3228" emissiveIntensity={0.18} roughness={0.9} />
         </mesh>
         <mesh geometry={cragGeo} position={[1.05, 3.95, 0]} rotation={[0.25, 0.6, -0.15]}>
-          <meshStandardMaterial map={pbr.basaltAlbedo} normalMap={pbr.basaltNormal} color="#7A7872" roughness={0.95} />
+          <meshStandardMaterial map={pbr.lunarAlbedo} normalMap={pbr.basaltNormal} color="#D8CCB2" emissive="#3D3428" emissiveIntensity={0.22} roughness={0.88} />
         </mesh>
       </group>
     </CulledFloor>
@@ -336,7 +336,6 @@ export const Floor19CalvinoCosmicomics: React.FC = () => {
     }
   });
 
-  const ladderA = 2.66;
   return (
     <CulledFloor floorIdx={18}>
       <group position={[-4.2, 4.8, -5.8]} scale={0.72}>
@@ -385,18 +384,18 @@ export const Floor19CalvinoCosmicomics: React.FC = () => {
           </group>
         ))}
 
-        {/* Poetic silver ladder-to-the-moon lifted prominently above oak credenza rail */}
-        <group position={[Math.cos(ladderA) * 13.6, -0.35, Math.sin(ladderA) * 13.6]} rotation={[0.08, -ladderA + Math.PI * 0.5, 0.14]}>
-          {[-0.26, 0.26].map((lx) => (
-            <mesh key={`rail-${lx}`} position={[lx, 1.35, 0]}>
-              <cylinderGeometry args={[0.028, 0.032, 4.1, 8]} />
-              <meshStandardMaterial color="#F0F5FF" emissive="#A6CCFF" emissiveIntensity={0.62} metalness={0.86} roughness={0.2} />
+        {/* Poetic silver ladder-to-the-moon lifted prominently into vista above oak credenza rail */}
+        <group position={[Math.cos(2.58) * 13.4, 0.45, Math.sin(2.58) * 13.4]} rotation={[0.08, -2.58 + Math.PI * 0.5, 0.24]}>
+          {[-0.28, 0.28].map((lx) => (
+            <mesh key={`rail-${lx}`} position={[lx, 1.25, 0]}>
+              <cylinderGeometry args={[0.032, 0.036, 4.2, 8]} />
+              <meshStandardMaterial color="#F4F8FF" emissive="#B4D4FF" emissiveIntensity={0.78} metalness={0.84} roughness={0.18} />
             </mesh>
           ))}
           {Array.from({ length: 11 }, (_, ri) => (
-            <mesh key={`rung-${ri}`} position={[0, -0.45 + ri * 0.36, 0]} rotation={[0, 0, Math.PI * 0.5]}>
-              <cylinderGeometry args={[0.02, 0.02, 0.54, 6]} />
-              <meshStandardMaterial color="#F6F9FF" emissive="#B4D6FF" emissiveIntensity={0.56} metalness={0.86} roughness={0.22} />
+            <mesh key={`rung-${ri}`} position={[0, -0.5 + ri * 0.36, 0]} rotation={[0, 0, Math.PI * 0.5]}>
+              <cylinderGeometry args={[0.024, 0.024, 0.58, 6]} />
+              <meshStandardMaterial color="#FFFFFF" emissive="#C4DEFF" emissiveIntensity={0.72} metalness={0.84} roughness={0.2} />
             </mesh>
           ))}
         </group>

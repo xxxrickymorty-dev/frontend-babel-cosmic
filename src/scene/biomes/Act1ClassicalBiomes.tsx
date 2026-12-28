@@ -810,30 +810,33 @@ export const Floor02SophoclesTheater: React.FC = () => {
         <meshStandardMaterial color="#4D6F48" roughness={0.9} />
       </instancedMesh>
 
-      {/* Sculpted gilded tragic/comic mask medallions lifted cleanly above credenza */}
-      {maskCols.map((mc) => (
+      {/* Sculpted gilded tragic/comic mask medallions mounted on the standing skene frieze (2.36 / 2.68 rad) */}
+      {[
+        { a: 2.36, tragic: true },
+        { a: 2.68, tragic: false },
+      ].map((m, mi) => (
         <group
-          key={`mask-${mc.idx}`}
-          position={[Math.cos(mc.a) * mc.r, 5.82, Math.sin(mc.a) * mc.r]}
-          rotation={[0, -mc.a + Math.PI * 0.5, 0]}
+          key={`frieze-mask-${mi}`}
+          position={[Math.cos(m.a) * 15.42, 6.72, Math.sin(m.a) * 15.42]}
+          rotation={[0, -m.a - Math.PI * 0.5, 0]}
+          scale={1.38}
         >
-          <mesh position={[0, 0, 0.42]}>
-            <torusGeometry args={[0.42, 0.048, 8, 24]} />
+          <mesh position={[0, 0, 0.14]}>
+            <torusGeometry args={[0.42, 0.052, 8, 24]} />
             <meshStandardMaterial color={BRUSHED_BRASS_HEX} roughness={0.28} metalness={0.88} />
           </mesh>
-          <mesh geometry={maskFaceGeo} position={[0, 0, 0.36]}>
-            <meshStandardMaterial color="#D8B86E" roughness={0.3} metalness={0.84} />
+          <mesh geometry={maskFaceGeo} position={[0, 0, 0.06]}>
+            <meshStandardMaterial color="#DFC072" emissive="#423212" emissiveIntensity={0.28} roughness={0.28} metalness={0.84} />
           </mesh>
-          {/* Hollow eye sockets & dramatic tragic/comic mouth */}
           {[-0.12, 0.12].map((ex, ei) => (
-            <mesh key={ei} position={[ex, 0.09, 0.49]}>
-              <circleGeometry args={[0.055, 10]} />
-              <meshStandardMaterial color="#241C14" roughness={0.9} />
+            <mesh key={ei} position={[ex, 0.09, 0.21]}>
+              <circleGeometry args={[0.058, 10]} />
+              <meshStandardMaterial color="#1F1710" roughness={0.92} />
             </mesh>
           ))}
-          <mesh position={[0, -0.14, 0.48]} rotation={[0, 0, mc.idx % 2 === 0 ? 0 : Math.PI]}>
-            <torusGeometry args={[0.09, 0.028, 6, 12, Math.PI]} />
-            <meshStandardMaterial color="#241C14" roughness={0.9} />
+          <mesh position={[0, -0.14, 0.2]} rotation={[0, 0, m.tragic ? 0 : Math.PI]}>
+            <torusGeometry args={[0.095, 0.03, 6, 12, Math.PI]} />
+            <meshStandardMaterial color="#1F1710" roughness={0.92} />
           </mesh>
         </group>
       ))}
