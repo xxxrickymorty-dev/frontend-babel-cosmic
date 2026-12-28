@@ -181,6 +181,9 @@ export interface FloorRealm {
   subtitle: string;
   region: string;
   epigraph: string;
+  originalQuote?: string;
+  originalCitation?: string;
+  originalLang?: string;
   artStyle: ArtStyleId;
   styleParams: StyleParams;
   atmosphere: FloorAtmosphere;

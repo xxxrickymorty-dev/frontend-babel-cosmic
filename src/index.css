@@ -97,10 +97,66 @@ body,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .motion-safe-guard {
+  .motion-safe-guard,
+  .editorial-char-drop,
+  .editorial-cite-fade {
     animation: none !important;
     transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
   }
+}
+
+/* Frameless Top-Left Editorial Quote Typography (pure local font stacks) */
+.editorial-quote-latin {
+  font-family: "Palatino Linotype", "Book Antiqua", "Baskerville", "Bodoni MT", "Garamond", Georgia, serif;
+  font-style: italic;
+  font-feature-settings: "liga" 1, "kern" 1;
+}
+
+.editorial-quote-cjk {
+  font-family: "STFangsong", "FangSong", "STZhongsong", "Songti SC", "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif CJK SC", "SimSun", serif;
+  font-style: normal;
+  letter-spacing: 0.1em;
+}
+
+@keyframes editorialCharDrop {
+  0% {
+    opacity: 0;
+    transform: translateY(-18px) rotate(-2.5deg);
+    filter: blur(4px);
+  }
+  65% {
+    opacity: 1;
+    filter: blur(0px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) rotate(0deg);
+    filter: blur(0px);
+  }
+}
+
+.editorial-char-drop {
+  display: inline-block;
+  will-change: transform, opacity;
+  animation: editorialCharDrop 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes editorialCiteFade {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 0.82;
+    transform: translateY(0);
+  }
+}
+
+.editorial-cite-fade {
+  animation: editorialCiteFade 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .custom-scroll::-webkit-scrollbar {

@@ -1,0 +1,40 @@
+{
+  "round": "v2_editorial_quote_v2",
+  "url": "http://localhost:4173",
+  "shots": {
+    "1f_hero": {
+      "path": "design\\rounds\\v2_editorial_quote\\1f_hero.png",
+      "url": "http://localhost:4173/?clean=1&cam=1f_hero",
+      "camId": "1f_hero",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 60.4,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-28T11:47:22Z"
+    }
+  },
+  "hudCheck": {
+    "path": "design\\rounds\\v2_editorial_quote\\hud_default.png",
+    "hudVisibleInDefault": true,
+    "debugPanelVisibleInDefault": false,
+    "debugPanelVisibleInDebug": true,
+    "cleanModeOverlayCount": 0,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedUrls": []
+  },
+  "mobileCheck": {
+    "path": "design\\rounds\\v2_editorial_quote\\mobile_390x844.png",
+    "width": 390,
+    "height": 844,
+    "scrubberVisible": true,
+    "headerOverflow": false,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedUrls": []
+  }
+}

@@ -227,23 +227,78 @@ export const LiteraryHUD: React.FC = () => {
         </div>
       )}
 
-      {/* Bottom-center restrained epigraph strip */}
-      <footer className="pointer-events-none fixed bottom-3 md:bottom-4 left-3 right-14 md:left-1/2 md:right-auto md:-translate-x-1/2 z-20 flex justify-center md:max-w-[min(640px,calc(100vw-25rem))] tabular-nums">
-        <div
-          className={`rounded-2xl backdrop-blur-md px-4 py-2 text-center border-l-[3px] border-[#DC2626] transition-colors duration-300 ${surfaceCls}`}
-        >
-          <div className="flex items-center justify-center gap-2 text-[10px] font-semibold tracking-[0.08em] uppercase mb-0.5">
-            <span className={floorIdAccentCls}>
-              {floor.actTitle}
-            </span>
-            <span className={mutedTextCls}>·</span>
-            <span className={mutedTextCls}>{floor.region}</span>
-          </div>
-          <p className="text-[12px] md:text-[13px] font-medium leading-snug line-clamp-2 md:line-clamp-1">
-            {floor.epigraph}
-          </p>
-        </div>
-      </footer>
+      {/* Frameless top-left kinetic original-language literary inscription */}
+      {(() => {
+        const quoteText = floor.originalQuote ?? floor.epigraph;
+        const isCJK = floor.originalLang === 'zh' || floor.originalLang === 'ja';
+        const tokens = quoteText.split(/(\s+)/);
+        const totalChars = Math.max(1, Array.from(quoteText.replace(/\s+/g, '')).length);
+        const maxCascadeMs = 1550;
+        const rawStepMs = isCJK ? 62 : 24;
+        const stepMs = Math.min(rawStepMs, maxCascadeMs / totalChars);
+        let charIdx = 0;
+
+        const inkCls = isLight
+          ? 'text-[#1C1917] [text-shadow:0_1px_14px_rgba(255,253,247,0.92),0_0_24px_rgba(255,253,247,0.78)]'
+          : 'text-[#FAF6EE] [text-shadow:0_2px_18px_rgba(0,0,0,0.72),0_1px_4px_rgba(0,0,0,0.85)]';
+        const hairlineCls = isLight ? 'bg-[#991B1B]/70' : 'bg-[#D6B97C]/80';
+        const citeCls = isLight ? 'text-[#292524]' : 'text-[#F5EFE0]';
+        const citeDelayMs = Math.round(totalChars * stepMs + 160);
+
+        return (
+          <section
+            key={floor.id}
+            aria-label="文学原文"
+            lang={floor.originalLang}
+            className="pointer-events-none fixed top-[116px] sm:top-[68px] md:top-[74px] left-4 md:left-6 z-20 max-w-[min(340px,calc(100vw-32px))] md:max-w-[min(460px,40vw)]"
+          >
+            <div className={`w-7 h-px mb-2.5 md:mb-3 ${hairlineCls}`} aria-hidden="true" />
+            <blockquote
+              className={`m-0 ${inkCls} ${
+                isCJK
+                  ? 'editorial-quote-cjk text-[19px] md:text-[26px] leading-[1.52]'
+                  : 'editorial-quote-latin text-[17px] md:text-[23px] leading-[1.36] tracking-[0.01em]'
+              }`}
+            >
+              {tokens.map((tok, ti) => {
+                if (/^\s+$/.test(tok)) {
+                  return <React.Fragment key={`sp-${ti}`}>{tok}</React.Fragment>;
+                }
+                const chars = Array.from(tok);
+                return (
+                  <span key={`w-${ti}`} className="inline-block whitespace-nowrap">
+                    {chars.map((ch, ci) => {
+                      const delay = Math.round(charIdx * stepMs);
+                      charIdx += 1;
+                      return (
+                        <span
+                          key={`c-${ti}-${ci}`}
+                          className="editorial-char-drop"
+                          style={{ animationDelay: `${delay}ms` }}
+                        >
+                          {ch}
+                        </span>
+                      );
+                    })}
+                  </span>
+                );
+              })}
+            </blockquote>
+            {floor.originalCitation && (
+              <p
+                className={`editorial-cite-fade mt-2 md:mt-2.5 text-[11px] md:text-[12px] tracking-[0.14em] ${citeCls} ${
+                  isLight
+                    ? '[text-shadow:0_1px_10px_rgba(255,253,247,0.92)]'
+                    : '[text-shadow:0_1px_12px_rgba(0,0,0,0.85)]'
+                }`}
+                style={{ animationDelay: `${citeDelayMs}ms` }}
+              >
+                — {floor.originalCitation}
+              </p>
+            )}
+          </section>
+        );
+      })()}
 
       {/* Floating hovered-book tooltip */}
       {hoveredBook && (

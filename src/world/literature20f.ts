@@ -33,6 +33,9 @@ export const LITERATURE_20F_PACK: WorldPack = {
       subtitle: 'Homer · Odyssey & Iliad',
       region: '古希腊 · 约公元前8世纪',
       epigraph: '葡萄紫的海面起伏不息，每一道浪纹都记诵着归乡者的名字。',
+      originalQuote: 'Ἄνδρα μοι ἔννεπε, Μοῦσα, πολύτροπον, ὃς μάλα πολλὰ πλάγχθη.',
+      originalCitation: 'Ὅμηρος · Ὀδύσσεια',
+      originalLang: 'grc',
       artStyle: 'ink_blueprint',
       styleParams: { intensity: 0.92, outlineStrength: 0.82, painterlyRadius: 1.0, saturation: 0.94, warmShadowShift: 0.25, paperGrain: 0.55, halftoneScale: 1.0, prismStrength: 0.0 },
       atmosphere: {
@@ -59,6 +62,9 @@ export const LITERATURE_20F_PACK: WorldPack = {
       subtitle: 'Sophocles · Oedipus & Antigone',
       region: '古希腊 · 公元前5世纪',
       epigraph: '石阶围绕着空旷的舞台，凡人在命运的光束下辨认自己的倒影。',
+      originalQuote: 'Πολλὰ τὰ δεινὰ κοὐδὲν ἀνθρώπου δεινότερον πέλει.',
+      originalCitation: 'Σοφοκλῆς · Ἀντιγόνη',
+      originalLang: 'grc',
       artStyle: 'ink_blueprint',
       styleParams: { intensity: 0.9, outlineStrength: 0.78, painterlyRadius: 0.8, saturation: 0.95, warmShadowShift: 0.2, paperGrain: 0.48, halftoneScale: 1.0, prismStrength: 0.0 },
       atmosphere: {
@@ -85,6 +91,9 @@ export const LITERATURE_20F_PACK: WorldPack = {
       subtitle: 'Li Bai · Tang Poetry & Mist',
       region: '中国唐代 · 8世纪',
       epigraph: '笔落惊风雨，飞瀑垂入万壑云烟，天地皆成一卷未干的长卷。',
+      originalQuote: '飞流直下三千尺，疑是银河落九天。',
+      originalCitation: '李白 · 望庐山瀑布',
+      originalLang: 'zh',
       artStyle: 'ink_blueprint',
       styleParams: { intensity: 0.94, outlineStrength: 0.85, painterlyRadius: 1.1, saturation: 0.88, warmShadowShift: 0.18, paperGrain: 0.65, halftoneScale: 1.0, prismStrength: 0.0 },
       atmosphere: {
@@ -111,6 +120,9 @@ export const LITERATURE_20F_PACK: WorldPack = {
       subtitle: 'Dante · Divine Comedy',
       region: '佛罗伦萨 · 14世纪',
       epigraph: '彩绘长窗漏下琥珀烛辉，九重金色天球在歌咏与星辉中缓缓旋转。',
+      originalQuote: 'L’amor che move il sole e l’altre stelle.',
+      originalCitation: 'Dante Alighieri · Paradiso',
+      originalLang: 'it',
       artStyle: 'ink_blueprint',
       styleParams: { intensity: 0.88, outlineStrength: 0.68, painterlyRadius: 0.9, saturation: 1.06, warmShadowShift: 0.35, paperGrain: 0.45, halftoneScale: 1.0, prismStrength: 0.0 },
       atmosphere: {
@@ -139,6 +151,9 @@ export const LITERATURE_20F_PACK: WorldPack = {
       subtitle: 'Basho · Narrow Road & Haiku',
       region: '日本江户 · 17世纪',
       epigraph: '朱红鸟居立于黛青浪涛，五七五音节之间落下一瓣樱雪。',
+      originalQuote: '古池や 蛙飛びこむ 水の音',
+      originalCitation: '松尾芭蕉 · 俳句',
+      originalLang: 'ja',
       artStyle: 'ukiyoe',
       styleParams: { intensity: 0.94, outlineStrength: 0.78, painterlyRadius: 0.8, saturation: 1.12, warmShadowShift: 0.25, paperGrain: 0.58, halftoneScale: 1.0, prismStrength: 0.0 },
       atmosphere: {
@@ -165,6 +180,9 @@ export const LITERATURE_20F_PACK: WorldPack = {
       subtitle: 'Shakespeare · The Globe',
       region: '英国伦敦 · 16世纪',
       epigraph: '世界是一座木构剧场，烛灯在绯红帷幕下映照着所有的悲喜独白。',
+      originalQuote: 'We are such stuff as dreams are made on.',
+      originalCitation: 'William Shakespeare · The Tempest',
+      originalLang: 'en',
       artStyle: 'impressionist',
       styleParams: { intensity: 0.85, outlineStrength: 0.25, painterlyRadius: 2.2, saturation: 1.08, warmShadowShift: 0.55, paperGrain: 0.35, halftoneScale: 1.0, prismStrength: 0.0 },
       atmosphere: {
@@ -191,6 +209,9 @@ export const LITERATURE_20F_PACK: WorldPack = {
       subtitle: 'Proust · Swann’s Way',
       region: '法国贡布雷 · 20世纪初',
       epigraph: '午后阳光穿过玫瑰花架，一盏茶香便把逝去的时光重新铺展眼前。',
+      originalQuote: 'Les vrais paradis sont les paradis qu’on a perdus.',
+      originalCitation: 'Marcel Proust · Le Temps retrouvé',
+      originalLang: 'fr',
       artStyle: 'impressionist',
       styleParams: { intensity: 0.9, outlineStrength: 0.2, painterlyRadius: 2.6, saturation: 1.15, warmShadowShift: 0.65, paperGrain: 0.42, halftoneScale: 1.0, prismStrength: 0.0 },
       atmosphere: {
@@ -217,6 +238,9 @@ export const LITERATURE_20F_PACK: WorldPack = {
       subtitle: 'Hugo · Les Misérables & Sea',
       region: '法国诺曼底 · 19世纪',
       epigraph: '黑云翻涌于玄武岩峭壁之上，灯塔旋转的金光刺穿每一个风暴长夜。',
+      originalQuote: 'Il y a un spectacle plus grand que la mer, c’est le ciel.',
+      originalCitation: 'Victor Hugo · Les Misérables',
+      originalLang: 'fr',
       artStyle: 'impressionist',
       styleParams: { intensity: 0.88, outlineStrength: 0.28, painterlyRadius: 2.3, saturation: 1.02, warmShadowShift: 0.45, paperGrain: 0.4, halftoneScale: 1.0, prismStrength: 0.0 },
       atmosphere: {
@@ -245,6 +269,9 @@ export const LITERATURE_20F_PACK: WorldPack = {
       subtitle: 'Dickens · London Fog & Bells',
       region: '英国伦敦 · 19世纪',
       epigraph: '琥珀表盘在浓雾深处敲响整点，铁桥与煤气灯串起整座城市的记忆。',
+      originalQuote: 'It was the best of times, it was the worst of times.',
+      originalCitation: 'Charles Dickens · A Tale of Two Cities',
+      originalLang: 'en',
       artStyle: 'bauhaus_halftone',
       styleParams: { intensity: 0.85, outlineStrength: 0.35, painterlyRadius: 0.6, saturation: 1.0, warmShadowShift: 0.3, paperGrain: 0.35, halftoneScale: 1.1, prismStrength: 0.0 },
       atmosphere: {
@@ -271,6 +298,9 @@ export const LITERATURE_20F_PACK: WorldPack = {
       subtitle: 'Tolstoy · Snow & Viaduct',
       region: '俄国 · 19世纪',
       epigraph: '汽笛穿过漫天大雪与白桦林，车窗暖光丈量着辽阔心灵的尺度。',
+      originalQuote: 'Все счастливые семьи похожи друг на друга, каждая несчастливая семья несчастлива по-своему.',
+      originalCitation: 'Лев Толстой · Анна Каренина',
+      originalLang: 'ru',
       artStyle: 'bauhaus_halftone',
       styleParams: { intensity: 0.84, outlineStrength: 0.3, painterlyRadius: 0.5, saturation: 0.96, warmShadowShift: 0.35, paperGrain: 0.32, halftoneScale: 1.05, prismStrength: 0.0 },
       atmosphere: {
@@ -297,6 +327,9 @@ export const LITERATURE_20F_PACK: WorldPack = {
       subtitle: 'Márquez · Macondo & Butterflies',
       region: '哥伦比亚 · 20世纪',
       epigraph: '黄蝴蝶与晶莹冰块飘浮在赤道云城，百年记忆如梦境般彼此折叠。',
+      originalQuote: 'El mundo era tan reciente, que muchas cosas carecían de nombre.',
+      originalCitation: 'Gabriel García Márquez · Cien años de soledad',
+      originalLang: 'es',
       artStyle: 'bauhaus_halftone',
       styleParams: { intensity: 0.88, outlineStrength: 0.28, painterlyRadius: 0.6, saturation: 1.16, warmShadowShift: 0.4, paperGrain: 0.35, halftoneScale: 1.0, prismStrength: 0.0 },
       atmosphere: {
@@ -323,6 +356,9 @@ export const LITERATURE_20F_PACK: WorldPack = {
       subtitle: 'Fitzgerald · The Great Gatsby',
       region: '美国纽约 · 1925',
       epigraph: '对岸码头的绿光在潮汐间明灭，镀金塔楼与探照灯切开二十世纪的夜空。',
+      originalQuote: 'So we beat on, boats against the current, borne back ceaselessly into the past.',
+      originalCitation: 'F. Scott Fitzgerald · The Great Gatsby',
+      originalLang: 'en',
       artStyle: 'bauhaus_halftone',
       styleParams: { intensity: 0.86, outlineStrength: 0.3, painterlyRadius: 0.5, saturation: 1.12, warmShadowShift: 0.32, paperGrain: 0.28, halftoneScale: 1.05, prismStrength: 0.0 },
       atmosphere: {
@@ -351,6 +387,9 @@ export const LITERATURE_20F_PACK: WorldPack = {
       subtitle: 'Saint-Exupéry · B-612',
       region: '法国 · 1943',
       epigraph: '玻璃罩下那朵骄傲的玫瑰与三座小火山，在浩瀚星海里彼此驯养。',
+      originalQuote: 'On ne voit bien qu’avec le cœur. L’essentiel est invisible pour les yeux.',
+      originalCitation: 'Antoine de Saint-Exupéry · Le Petit Prince',
+      originalLang: 'fr',
       artStyle: 'cinematic_pbr',
       styleParams: { intensity: 0.0, outlineStrength: 0.0, painterlyRadius: 0.0, saturation: 1.04, warmShadowShift: 0.0, paperGrain: 0.0, halftoneScale: 1.0, prismStrength: 0.0 },
       atmosphere: {
@@ -377,6 +416,9 @@ export const LITERATURE_20F_PACK: WorldPack = {
       subtitle: 'Jules Verne · From Earth to Moon',
       region: '法国南特 · 1865',
       epigraph: '黄铜炮弹静卧于静海环形山脊，地出蓝球悬挂在无垠的墨黑天幕。',
+      originalQuote: 'Tout ce qu’un homme est capable d’imaginer, d’autres hommes seront capables de le réaliser.',
+      originalCitation: 'Jules Verne · De la Terre à la Lune',
+      originalLang: 'fr',
       artStyle: 'cinematic_pbr',
       styleParams: { intensity: 0.0, outlineStrength: 0.0, painterlyRadius: 0.0, saturation: 1.0, warmShadowShift: 0.0, paperGrain: 0.0, halftoneScale: 1.0, prismStrength: 0.0 },
       atmosphere: {
@@ -403,6 +445,9 @@ export const LITERATURE_20F_PACK: WorldPack = {
       subtitle: 'Asimov · Foundation & Prime Radiant',
       region: '美国 · 1951',
       epigraph: '心理史学的金色光仪在土星环旁缓缓运转，以数学微光守护万年文明火种。',
+      originalQuote: 'Violence is the last refuge of the incompetent.',
+      originalCitation: 'Isaac Asimov · Foundation',
+      originalLang: 'en',
       artStyle: 'cinematic_pbr',
       styleParams: { intensity: 0.0, outlineStrength: 0.0, painterlyRadius: 0.0, saturation: 1.05, warmShadowShift: 0.0, paperGrain: 0.0, halftoneScale: 1.0, prismStrength: 0.0 },
       atmosphere: {
@@ -429,6 +474,9 @@ export const LITERATURE_20F_PACK: WorldPack = {
       subtitle: 'Liu Cixin · Three-Body & Droplet',
       region: '中国 · 2008',
       epigraph: '三日凌空，一滴绝对光滑的镜面水滴划破星海，智子在维度之上展开沉默的秩序。',
+      originalQuote: '给岁月以文明，而不是给文明以岁月。',
+      originalCitation: '刘慈欣 · 三体',
+      originalLang: 'zh',
       artStyle: 'cinematic_pbr',
       styleParams: { intensity: 0.0, outlineStrength: 0.0, painterlyRadius: 0.0, saturation: 1.08, warmShadowShift: 0.0, paperGrain: 0.0, halftoneScale: 1.0, prismStrength: 0.0 },
       atmosphere: {
@@ -457,6 +505,9 @@ export const LITERATURE_20F_PACK: WorldPack = {
       subtitle: 'Kafka · The Castle & Stairs',
       region: '布拉格 · 20世纪',
       epigraph: '倒悬石阶与尖顶高塔在棱镜折光中层层错位，抵达本身化作永恒的谜题。',
+      originalQuote: 'Es war spät abends, als K. ankam. Das Dorf lag in tiefem Schnee.',
+      originalCitation: 'Franz Kafka · Das Schloss',
+      originalLang: 'de',
       artStyle: 'cubist_prism',
       styleParams: { intensity: 0.76, outlineStrength: 0.28, painterlyRadius: 0.0, saturation: 0.98, warmShadowShift: 0.14, paperGrain: 0.2, halftoneScale: 1.0, prismStrength: 0.42 },
       atmosphere: {
@@ -483,6 +534,9 @@ export const LITERATURE_20F_PACK: WorldPack = {
       subtitle: 'Camus · Noon Sea & Sisyphus',
       region: '地中海 · 1942',
       epigraph: '正午的烈日毫无保留地照亮钴蓝海面与白色灯塔，推石之人正面向光明微笑。',
+      originalQuote: 'Il faut imaginer Sisyphe heureux.',
+      originalCitation: 'Albert Camus · Le Mythe de Sisyphe',
+      originalLang: 'fr',
       artStyle: 'cubist_prism',
       styleParams: { intensity: 0.68, outlineStrength: 0.2, painterlyRadius: 0.0, saturation: 1.1, warmShadowShift: 0.1, paperGrain: 0.16, halftoneScale: 1.0, prismStrength: 0.34 },
       atmosphere: {
@@ -509,6 +563,9 @@ export const LITERATURE_20F_PACK: WorldPack = {
       subtitle: 'Calvino · Cosmicomics & Cities',
       region: '意大利 · 20世纪',
       epigraph: '晶莹微月与光带桥梁环绕着静谧奇点，每一座看不见的城市都悬于记忆之间。',
+      originalQuote: 'Le città, come i sogni, sono costruite di desideri e di paure.',
+      originalCitation: 'Italo Calvino · Le città invisibili',
+      originalLang: 'it',
       artStyle: 'cubist_prism',
       styleParams: { intensity: 0.78, outlineStrength: 0.22, painterlyRadius: 0.0, saturation: 1.08, warmShadowShift: 0.1, paperGrain: 0.15, halftoneScale: 1.0, prismStrength: 0.45 },
       atmosphere: {
@@ -535,6 +592,9 @@ export const LITERATURE_20F_PACK: WorldPack = {
       subtitle: 'Borges · Library of Babel',
       region: '阿根廷布宜诺斯艾利斯 · 1941',
       epigraph: '宇宙（别人管它叫图书馆）由无限延伸的回廊构成，所有的灯盏都朝向穹顶白光。',
+      originalQuote: 'El universo (que otros llaman la Biblioteca) se compone de un número indefinido de galerías.',
+      originalCitation: 'Jorge Luis Borges · La biblioteca de Babel',
+      originalLang: 'es',
       artStyle: 'pure_sanctuary',
       styleParams: { intensity: 0.94, outlineStrength: 0.0, painterlyRadius: 0.0, saturation: 0.97, warmShadowShift: 0.0, paperGrain: 0.08, halftoneScale: 1.0, prismStrength: 0.0 },
       atmosphere: {
