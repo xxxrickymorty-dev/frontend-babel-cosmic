@@ -118,12 +118,168 @@ function createStormOceanMaterial(): THREE.ShaderMaterial {
   });
 }
 
+/** Procedural Hokusai woodblock Mt. Fuji snow-cap texture with indigo gully striations */
+function createFujiSnowTexture(): THREE.CanvasTexture {
+  const w = 512;
+  const h = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+
+  const g = ctx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, '#FBF6EC');
+  g.addColorStop(0.55, '#EFE7D8');
+  g.addColorStop(1, '#314D6D');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, w, h);
+
+  // Hand-brushed indigo snow-ridge gullies sweeping downward
+  for (let i = 0; i < 36; i++) {
+    const x = (i / 36) * w;
+    const len = 72 + ((i * 37) % 108);
+    ctx.strokeStyle = i % 2 === 0 ? 'rgba(42, 68, 98, 0.58)' : 'rgba(66, 94, 126, 0.36)';
+    ctx.lineWidth = 4 + (i % 3) * 3.5;
+    ctx.beginPath();
+    ctx.moveTo(x, h);
+    ctx.quadraticCurveTo(x + (i % 2 === 0 ? 8 : -8), h - len * 0.5, x + ((i * 5) % 12) - 6, h - len);
+    ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/** Procedural warm Elizabethan Globe interior wainscoting + candlelit casement bay texture */
+function createGlobeGalleryInteriorTexture(): THREE.CanvasTexture {
+  const w = 256;
+  const h = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+
+  // Dark carved warm timber background
+  ctx.fillStyle = '#331D11';
+  ctx.fillRect(0, 0, w, h);
+
+  // Soft radial candlelight pools inside twin recessed gallery arches
+  for (const cx of [w * 0.27, w * 0.73]) {
+    const pool = ctx.createRadialGradient(cx, h * 0.48, 8, cx, h * 0.48, 72);
+    pool.addColorStop(0, '#FFD48F');
+    pool.addColorStop(0.35, '#C47734');
+    pool.addColorStop(0.75, '#5E3219');
+    pool.addColorStop(1, 'rgba(44, 24, 14, 0)');
+    ctx.fillStyle = pool;
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  // Vertical carved oak wainscoting paneling & lower balustrade shadow
+  ctx.strokeStyle = 'rgba(28, 15, 8, 0.52)';
+  ctx.lineWidth = 4;
+  for (let x = 0; x <= w; x += 24) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, h);
+    ctx.stroke();
+  }
+  // Subtle diamond leaded casement shadow lattice in upper bays
+  ctx.strokeStyle = 'rgba(34, 18, 10, 0.35)';
+  ctx.lineWidth = 2;
+  for (let y = 32; y < 140; y += 22) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(w, y);
+    ctx.stroke();
+  }
+  // Recessed shadow vignette at bottom sill & top arch soffit
+  const bot = ctx.createLinearGradient(0, h * 0.68, 0, h);
+  bot.addColorStop(0, 'rgba(20, 10, 6, 0)');
+  bot.addColorStop(1, 'rgba(18, 9, 5, 0.72)');
+  ctx.fillStyle = bot;
+  ctx.fillRect(0, h * 0.68, w, h * 0.32);
+
+  const top = ctx.createLinearGradient(0, 0, 0, h * 0.24);
+  top.addColorStop(0, 'rgba(18, 9, 5, 0.65)');
+  top.addColorStop(1, 'rgba(18, 9, 5, 0)');
+  ctx.fillStyle = top;
+  ctx.fillRect(0, 0, w, h * 0.24);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/** Builds a sculpted fanned multi-petal Monet lotus blossom (replaces chunky sphere-cluster) */
+function buildLotusBlossomGeo(): THREE.BufferGeometry {
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+
+  const appendPart = (geo: THREE.BufferGeometry) => {
+    const g = geo.index ? geo.toNonIndexed() : geo;
+    const p = g.attributes.position;
+    const n = g.attributes.normal;
+    const uv = g.attributes.uv;
+    const base = positions.length / 3;
+    for (let i = 0; i < p.count; i++) {
+      positions.push(p.getX(i), p.getY(i), p.getZ(i));
+      normals.push(n.getX(i), n.getY(i), n.getZ(i));
+      uvs.push(uv ? uv.getX(i) : 0, uv ? uv.getY(i) : 0);
+      indices.push(base + i);
+    }
+    if (g !== geo) g.dispose();
+    geo.dispose();
+  };
+
+  // Outer ring: 8 wide gracefully cupped petals splayed outward
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const pet = new THREE.SphereGeometry(0.14, 7, 5);
+    pet.scale(0.68, 0.22, 1.45);
+    pet.rotateX(-0.36);
+    pet.translate(0, 0.04, 0.16);
+    pet.rotateY(a);
+    pet.computeVertexNormals();
+    appendPart(pet);
+  }
+  // Inner ring: 6 raised cupped petals forming delicate blossom chalice
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + 0.26;
+    const pet = new THREE.SphereGeometry(0.11, 7, 5);
+    pet.scale(0.62, 0.24, 1.25);
+    pet.rotateX(-0.82);
+    pet.translate(0, 0.08, 0.09);
+    pet.rotateY(a);
+    pet.computeVertexNormals();
+    appendPart(pet);
+  }
+  // Center golden stamen cushion
+  const core = new THREE.SphereGeometry(0.065, 7, 5);
+  core.scale(1, 0.6, 1);
+  core.translate(0, 0.075, 0);
+  core.computeVertexNormals();
+  appendPart(core);
+
+  const merged = new THREE.BufferGeometry();
+  merged.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  merged.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  merged.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  merged.setIndex(indices);
+  return merged;
+}
+
 /** 5F · 松尾芭蕉 · 浮世道 (Mt. Fuji in vista, curved-kasagi Torii, drum bridge, river lanterns, non-clipping wave bands & notched sakura) */
 export const Floor05BashoUkiyoe: React.FC = () => {
   const waveMat = useMemo(() => createHokusaiWaveMaterial(), []);
   const petalTex = useMemo(() => createPetalAlphaTexture(), []);
   const flameTex = useMemo(() => createLanternFlameTexture(), []);
   const foamTex = useMemo(() => createSeaFoamRingTexture(), []);
+  const fujiSnowTex = useMemo(() => createFujiSnowTexture(), []);
   const cloudBandMat = useMemo(() => buildFeatheredMistBandMaterial('#F4ECE0', 0.48), []);
   const waveCrestMistMat = useMemo(() => buildFeatheredMistBandMaterial('#2B5580', 0.34), []);
 
@@ -172,7 +328,7 @@ export const Floor05BashoUkiyoe: React.FC = () => {
     };
   }, []);
 
-  useDispose([waveMat, cloudBandMat, waveCrestMistMat, fujiSlopeGeo, fujiCapGeo, kasagiGeo, petalGeo]);
+  useDispose([waveMat, cloudBandMat, waveCrestMistMat, fujiSnowTex, fujiSlopeGeo, fujiCapGeo, kasagiGeo, petalGeo]);
 
   const petalSeeds = useMemo(
     () =>
@@ -248,15 +404,20 @@ export const Floor05BashoUkiyoe: React.FC = () => {
         <meshBasicMaterial map={foamTex} color="#EAF2FA" transparent opacity={0.28} depthWrite={false} />
       </mesh>
 
-      {/* Iconic snow-capped Mt. Fuji pulled slightly back/lower so full summit sits cleanly inside top frame */}
+      {/* Iconic snow-capped Mt. Fuji w/ Hokusai indigo gully striations + soft mid-slope cloud collar */}
       <group position={[Math.cos(2.68) * 52, -4.4, Math.sin(2.68) * 52]} scale={[1.05, 0.86, 1.05]}>
         <mesh geometry={fujiSlopeGeo}>
           <meshStandardMaterial color="#2C4563" roughness={0.95} metalness={0.0} />
         </mesh>
         <mesh geometry={fujiCapGeo}>
-          <meshStandardMaterial color="#F7F0E4" roughness={0.94} metalness={0.0} />
+          <meshStandardMaterial map={fujiSnowTex} color="#FAF4E8" roughness={0.94} metalness={0.0} />
         </mesh>
       </group>
+      {/* Delicate floating cloud collar wrapping Mt. Fuji mid-slope */}
+      <mesh position={[0, 7.6, 0]}>
+        <cylinderGeometry args={[48.0, 48.0, 4.4, 36, 1, true]} />
+        <primitive object={cloudBandMat} attach="material" />
+      </mesh>
 
       {/* Soft feathered Ukiyo-e cloud band floating across Mt. Fuji base */}
       <mesh position={[0, 3.2, 0]}>
@@ -384,6 +545,7 @@ export const Floor05BashoUkiyoe: React.FC = () => {
 export const Floor06ShakespeareGlobe: React.FC = () => {
   const pbr = useMemo(() => getProceduralPBRSuite(), []);
   const plasterTex = useMemo(() => createTudorTimberPlasterTexture(), []);
+  const galleryTex = useMemo(() => createGlobeGalleryInteriorTexture(), []);
   const flameTex = useMemo(() => createLanternFlameTexture(), []);
   const starTex = useMemo(() => createGlareNodeTexture(), []);
 
@@ -489,6 +651,7 @@ export const Floor06ShakespeareGlobe: React.FC = () => {
   }, []);
 
   useDispose([
+    galleryTex,
     colonnadeWallGeo,
     backingGeo,
     hBeamGeo,
@@ -677,7 +840,13 @@ export const Floor06ShakespeareGlobe: React.FC = () => {
         <meshStandardMaterial map={plasterTex} normalMap={pbr.plasterNormal} color="#E6D6BC" roughness={0.94} />
       </instancedMesh>
       <instancedMesh ref={backingRef} args={[backingGeo, undefined, totalBays]} frustumCulled={false}>
-        <meshStandardMaterial color="#58341E" emissive="#A45E26" emissiveIntensity={0.86} roughness={0.9} />
+        <meshStandardMaterial
+          map={galleryTex}
+          emissiveMap={galleryTex}
+          emissive="#FFB86C"
+          emissiveIntensity={0.85}
+          roughness={0.9}
+        />
       </instancedMesh>
       <instancedMesh ref={hBeamRef} args={[hBeamGeo, undefined, totalBays * 2]} frustumCulled={false}>
         <meshStandardMaterial map={pbr.oakAlbedo} color="#4A301D" roughness={0.86} />
@@ -799,7 +968,7 @@ export const Floor07ProustGarden: React.FC = () => {
     planterCurbGeo,
     lilyPadGeo,
     garlandTuftGeo,
-    roseClusterGeo,
+    lotusGeo,
     petalGeo,
     pavTransforms,
   } = useMemo(() => {
@@ -815,7 +984,7 @@ export const Floor07ProustGarden: React.FC = () => {
       planterCurbGeo: buildCleanRingSlabGeometry(13.65, 13.98, 0.46, 0.04, 0, Math.PI * 2, 44, 0.14),
       lilyPadGeo: lpGeo,
       garlandTuftGeo: buildFoliageTuftGeo(7, 0.36),
-      roseClusterGeo: buildFoliageTuftGeo(5, 0.22),
+      lotusGeo: buildLotusBlossomGeo(),
       petalGeo: new THREE.PlaneGeometry(0.16, 0.14),
       pavTransforms: [42, 145, 225, 315].map((deg) => {
         const a = (deg * Math.PI) / 180;
@@ -835,7 +1004,7 @@ export const Floor07ProustGarden: React.FC = () => {
     planterCurbGeo,
     lilyPadGeo,
     garlandTuftGeo,
-    roseClusterGeo,
+    lotusGeo,
     petalGeo,
   ]);
 
@@ -1001,8 +1170,8 @@ export const Floor07ProustGarden: React.FC = () => {
       <instancedMesh ref={lilyPadsRef} args={[lilyPadGeo, undefined, lilyCount]} frustumCulled={false}>
         <meshStandardMaterial color="#FFFFFF" roughness={0.78} side={THREE.DoubleSide} />
       </instancedMesh>
-      <instancedMesh ref={lilyBloomsRef} args={[roseClusterGeo, undefined, bloomCount]} frustumCulled={false}>
-        <meshStandardMaterial color="#FFFFFF" roughness={0.62} />
+      <instancedMesh ref={lilyBloomsRef} args={[lotusGeo, undefined, bloomCount]} frustumCulled={false}>
+        <meshStandardMaterial color="#FFFFFF" roughness={0.56} />
       </instancedMesh>
 
       {/* Iconic sage-green arched Giverny Japanese wooden footbridge lifted clearly above credenza */}
@@ -1045,8 +1214,8 @@ export const Floor07ProustGarden: React.FC = () => {
           {/* Airy feathered alpha-blended climbing rose & pastel wisteria sprigs (zero grape-blob spheres!) */}
           {[0.38, 0.85, 1.32, 1.82, 2.3, 2.76].map((ga, gi) => (
             <group key={gi} position={[Math.cos(ga) * 2.1, 3.6 + Math.sin(ga) * 2.1, 0]}>
-              <mesh geometry={garlandTuftGeo} scale={[0.78, 0.56, 0.58]}>
-                <meshStandardMaterial color="#447247" roughness={0.9} />
+              <mesh geometry={garlandTuftGeo} scale={[0.58, 0.42, 0.44]}>
+                <meshStandardMaterial color="#4D7850" roughness={0.92} />
               </mesh>
               {[-0.26, -0.05, 0.16, 0.32].map((ox, oi) => (
                 <mesh

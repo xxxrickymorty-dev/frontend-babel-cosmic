@@ -38,10 +38,83 @@ import {
   useDispose,
 } from './shared';
 
+/** Procedural woven Homeric Greek linen sail texture with terracotta meander/stripe border */
+function createGreekSailTexture(): THREE.CanvasTexture {
+  const w = 256;
+  const h = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+
+  const bg = ctx.createLinearGradient(0, 0, 0, h);
+  bg.addColorStop(0, '#E9E2CE');
+  bg.addColorStop(0.6, '#DFD7C2');
+  bg.addColorStop(1, '#B4B5AE');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  // Fine woven linen grid & vertical seam creases
+  ctx.strokeStyle = 'rgba(130, 118, 96, 0.16)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i < w; i += 8) {
+    ctx.beginPath();
+    ctx.moveTo(i, 0);
+    ctx.lineTo(i, h);
+    ctx.stroke();
+  }
+  for (let j = 0; j < h; j += 8) {
+    ctx.beginPath();
+    ctx.moveTo(0, j);
+    ctx.lineTo(w, j);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(92, 82, 66, 0.25)';
+  ctx.lineWidth = 2;
+  for (const sx of [64, 128, 192]) {
+    ctx.beginPath();
+    ctx.moveTo(sx, 0);
+    ctx.lineTo(sx, h);
+    ctx.stroke();
+  }
+
+  // Terracotta Homeric border stripes & Greek key meander band
+  ctx.fillStyle = '#9E3E2E';
+  ctx.fillRect(0, 18, w, 12);
+  ctx.fillRect(0, 56, w, 8);
+  ctx.fillRect(0, h - 46, w, 12);
+  ctx.strokeStyle = '#9E3E2E';
+  ctx.lineWidth = 3;
+  for (let x = 8; x < w - 16; x += 24) {
+    ctx.strokeRect(x, 34, 16, 16);
+    ctx.beginPath();
+    ctx.moveTo(x + 4, 42);
+    ctx.lineTo(x + 12, 42);
+    ctx.lineTo(x + 12, 48);
+    ctx.stroke();
+  }
+  // Faint central Aegean solar-eye emblem
+  ctx.strokeStyle = 'rgba(158, 62, 46, 0.55)';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(w * 0.5, h * 0.52, 34, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(158, 62, 46, 0.28)';
+  ctx.beginPath();
+  ctx.arc(w * 0.5, h * 0.52, 16, 0, Math.PI * 2);
+  ctx.fill();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 /** 1F · 荷马 · 爱琴深海 (Sculpted sunken Greek trireme + ruined colonnade + amphorae + fish school) */
 export const Floor01HomerSea: React.FC = () => {
   const pbr = useMemo(() => getProceduralPBRSuite(), []);
   const rippleNormal = useMemo(() => createWaterRippleNormalTexture(), []);
+  const sailTex = useMemo(() => createGreekSailTexture(), []);
   const calmSandNormalScale = useMemo(() => new THREE.Vector2(0.55, 0.55), []);
   const causticsMat = useMemo(() => createUnderwaterCausticsMaterial(), []);
   const oceanSurfaceMat = useMemo(() => createOceanSurfaceMaterial(), []);
@@ -178,6 +251,7 @@ export const Floor01HomerSea: React.FC = () => {
     causticsMat,
     oceanSurfaceMat,
     beamMat,
+    sailTex,
     seabedGeo,
     causticsGeo,
     boulderGeo,
@@ -394,8 +468,8 @@ export const Floor01HomerSea: React.FC = () => {
         />
       </mesh>
 
-      {/* Hero Homeric Greek Trireme centered cleanly inside open channel (2.52 rad) */}
-      <group position={[shipX, shipY + 1.65, shipZ]} rotation={[0.08, -shipA + 1.48, -0.1]} scale={1.1}>
+      {/* Hero Homeric Greek Trireme lifted +0.35m above oak rail inside open channel (2.52 rad) */}
+      <group position={[shipX, shipY + 2.0, shipZ]} rotation={[0.08, -shipA + 1.48, -0.1]} scale={1.12}>
         {/* Main curved timber hull */}
         <mesh position={[0, 0.55, 0]} scale={[1.05, 0.68, 2.85]}>
           <cylinderGeometry args={[0.38, 1.42, 2.75, 14, 1, true]} />
@@ -460,12 +534,13 @@ export const Floor01HomerSea: React.FC = () => {
         </mesh>
         <mesh geometry={sailGeo} position={[0.06, 3.45, -0.25]} rotation={[0.05, 0.2, 0.04]}>
           <meshStandardMaterial
-            color="#D8D2C0"
+            map={sailTex}
+            color="#F0E9D8"
             emissive="#19424E"
-            emissiveIntensity={0.22}
-            roughness={0.95}
+            emissiveIntensity={0.2}
+            roughness={0.92}
             transparent
-            opacity={0.82}
+            opacity={0.9}
             side={THREE.DoubleSide}
           />
         </mesh>
@@ -1603,7 +1678,7 @@ export const Floor04DanteParadiso: React.FC = () => {
         const s = starSeeds[i];
         const r = 7.4 + s.ringIdx * 0.62;
         const a = s.angle0 + t * s.speed * (s.ringIdx % 2 === 0 ? 1 : -1);
-        const y = 4.6 + s.ringIdx * 0.64 + Math.sin(a) * s.ringIdx * 0.06;
+        const y = 5.45 + s.ringIdx * 0.64 + Math.sin(a) * s.ringIdx * 0.06;
         dummy.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
         dummy.lookAt(state.camera.position);
         const pulse = 0.72 + Math.sin(t * 2.4 + i) * 0.28;
@@ -1645,23 +1720,23 @@ export const Floor04DanteParadiso: React.FC = () => {
         />
       </instancedMesh>
 
-      {/* 9 Concentric Ascending Golden Paradiso Celestial Spheres with varied inclination */}
-      <group ref={spheresRef} position={[0, 4.6, 0]}>
+      {/* 9 Concentric Ascending Golden Paradiso Celestial Spheres lifted so stained-glass tracery breathes */}
+      <group ref={spheresRef} position={[0, 5.45, 0]}>
         {Array.from({ length: 9 }, (_, i) => (
           <mesh
             key={`sphere-ring-${i}`}
             position={[0, i * 0.64, 0]}
             rotation={[Math.PI * 0.5 + (i - 4) * 0.065, (i % 3 - 1) * 0.08, i * 0.28]}
           >
-            <torusGeometry args={[7.4 + i * 0.62, 0.036 + (i % 3) * 0.01, 10, 72]} />
+            <torusGeometry args={[7.4 + i * 0.62, 0.022 + (i % 3) * 0.006, 10, 72]} />
             <meshStandardMaterial
               color={BRUSHED_BRASS_HEX}
-              emissive="#FFB954"
-              emissiveIntensity={0.34 + i * 0.04}
-              roughness={0.28}
+              emissive="#FFC468"
+              emissiveIntensity={0.44 + i * 0.04}
+              roughness={0.26}
               metalness={0.9}
               transparent
-              opacity={0.78}
+              opacity={0.56}
             />
           </mesh>
         ))}

@@ -255,10 +255,14 @@ export const Floor18CamusLighthouse: React.FC = () => {
           metalness={0.38}
         />
       </mesh>
-      {/* Shimmering noon sun reflection path on water */}
+      {/* Dual-layer shimmering noon sun reflection path leading toward lighthouse crag */}
       <mesh position={[Math.cos(2.58) * 26, -2.14, Math.sin(2.58) * 26]} rotation={[-Math.PI * 0.5, 0, -2.58 + Math.PI * 0.5]}>
         <planeGeometry args={[5.5, 28]} />
         <meshBasicMaterial color="#FFEAB8" transparent opacity={0.18} blending={THREE.AdditiveBlending} depthWrite={false} />
+      </mesh>
+      <mesh position={[Math.cos(2.62) * 24, -2.12, Math.sin(2.62) * 24]} rotation={[-Math.PI * 0.5, 0, -2.62 + Math.PI * 0.5]}>
+        <planeGeometry args={[1.9, 22]} />
+        <meshBasicMaterial color="#FFF9E0" transparent opacity={0.26} blending={THREE.AdditiveBlending} depthWrite={false} />
       </mesh>
       {/* Soft warm Mediterranean Noon Sun (zero harsh flat white disc!) */}
       <group position={[Math.cos(2.54) * 44, 15.8, Math.sin(2.54) * 44]}>
@@ -285,11 +289,11 @@ export const Floor18CamusLighthouse: React.FC = () => {
           <cylinderGeometry args={[1.38, 1.98, 6.8, 22]} />
           <meshStandardMaterial map={pbr.travertineAlbedo} color="#F7F4EC" roughness={0.86} />
         </mesh>
-        {/* Cobalt painted masonry accent bands */}
-        {[4.5, 7.6].map((by) => (
+        {/* Crisp cobalt painted masonry accent bands */}
+        {[4.5, 6.2, 7.6].map((by, idx) => (
           <mesh key={by} position={[0, by, 0]} rotation={[Math.PI * 0.5, 0, 0]}>
-            <torusGeometry args={[by > 6 ? 1.54 : 1.84, 0.08, 8, 24]} />
-            <meshStandardMaterial color="#1B3E6B" roughness={0.74} />
+            <torusGeometry args={[idx === 2 ? 1.54 : idx === 1 ? 1.68 : 1.84, 0.095, 8, 24]} />
+            <meshStandardMaterial color="#14325B" roughness={0.68} />
           </mesh>
         ))}
         {/* Corbeled dark-navy gallery deck + iron railing */}

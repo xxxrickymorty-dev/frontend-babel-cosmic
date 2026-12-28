@@ -415,7 +415,7 @@ export const Floor09DickensLondon: React.FC = () => {
           ))
         )}
 
-        {/* 4 glowing opal clock dials */}
+        {/* 4 glowing opal clock dials with crisp amber belfry glow */}
         {[
           { pos: [0, 21.8, 2.16] as [number, number, number], rot: [0, 0, 0] as [number, number, number] },
           { pos: [0, 21.8, -2.16] as [number, number, number], rot: [0, Math.PI, 0] as [number, number, number] },
@@ -424,9 +424,12 @@ export const Floor09DickensLondon: React.FC = () => {
         ].map((f, idx) => (
           <mesh key={idx} position={f.pos} rotation={f.rot}>
             <circleGeometry args={[1.58, 28]} />
-            <meshStandardMaterial map={clockTex} emissiveMap={clockTex} emissive="#FFD68A" emissiveIntensity={1.25} />
+            <meshStandardMaterial map={clockTex} emissiveMap={clockTex} emissive="#FFE09C" emissiveIntensity={1.42} />
           </mesh>
         ))}
+        <sprite position={[0, 21.8, 2.38]} scale={[5.2, 5.2, 1]}>
+          <spriteMaterial map={lampGlowTex} color="#FFD280" transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.28} />
+        </sprite>
 
         {/* Steep dark-slate Gothic pyramid spire + brass louvre belt + weathervane */}
         <mesh position={[0, 24.3, 0]}>
@@ -703,8 +706,14 @@ export const Floor10TolstoyWinter: React.FC = () => {
       </instancedMesh>
       <instancedMesh ref={lampRef} args={[undefined, undefined, spanCount]} frustumCulled={false}>
         <sphereGeometry args={[0.2, 10, 8]} />
-        <meshStandardMaterial color="#FFE6B8" emissive="#FFAE42" emissiveIntensity={1.35} />
+        <meshStandardMaterial color="#FFE6B8" emissive="#FFAE42" emissiveIntensity={1.55} />
       </instancedMesh>
+      {/* Subtle golden viaduct lantern bounce halos along hero stone arches */}
+      {[2.09, 2.62, 3.14, 3.66].map((a, idx) => (
+        <sprite key={`vl-${idx}`} position={[Math.cos(a) * 18.18, 5.38, Math.sin(a) * 18.18]} scale={[2.4, 2.4, 1]}>
+          <spriteMaterial map={headlampGlowTex} color="#FFB852" transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.38} />
+        </sprite>
+      ))}
 
       {/* Continuous steel rails ring resting flush on viaduct */}
       {[18.72, 19.68].map((rr) => (
@@ -1121,11 +1130,11 @@ export const Floor11MarquezMacondo: React.FC = () => {
           ))}
         </group>
       ))}
-      {/* Colonial church belfry cleanly separated right of dirigible */}
+      {/* Colonial church belfry cleanly separated right of dirigible with warm terracotta sunset rim */}
       <group position={[Math.cos(belfryA) * 19.2, 5.15, Math.sin(belfryA) * 19.2]} rotation={[0, -belfryA + Math.PI * 0.5, 0]}>
         <mesh position={[0, 1.5, 0]}>
           <boxGeometry args={[1.38, 3.0, 1.38]} />
-          <meshStandardMaterial map={pbr.travertineAlbedo} color="#F2E3CA" roughness={0.88} />
+          <meshStandardMaterial map={pbr.travertineAlbedo} color="#F2E3CA" emissive="#B8824A" emissiveIntensity={0.18} roughness={0.86} />
         </mesh>
         <mesh position={[0, 3.35, 0]}>
           <boxGeometry args={[1.18, 0.78, 1.18]} />
@@ -1178,10 +1187,14 @@ export const Floor11MarquezMacondo: React.FC = () => {
           <coneGeometry args={[0.16, 0.42, 14]} />
           <meshStandardMaterial color={BRUSHED_BRASS_HEX} roughness={0.28} metalness={0.92} />
         </mesh>
-        {/* Refined muted oxblood & ochre brass-trimmed fins */}
+        {/* Refined muted oxblood & ochre brass-trimmed rudder fins */}
         <mesh position={[-1.96, 0.74, 0]} rotation={[0, 0, 0.2]}>
           <boxGeometry args={[1.05, 0.62, 0.055]} />
           <meshStandardMaterial color="#A24234" roughness={0.8} />
+        </mesh>
+        <mesh position={[-2.48, 0.78, 0]} rotation={[0, 0, 0.2]}>
+          <boxGeometry args={[0.08, 0.66, 0.085]} />
+          <meshStandardMaterial color="#E6C67A" emissive="#B88C38" emissiveIntensity={0.32} roughness={0.28} metalness={0.92} />
         </mesh>
         <mesh position={[-1.96, -0.68, 0]} rotation={[0, 0, -0.2]}>
           <boxGeometry args={[0.96, 0.56, 0.055]} />
@@ -1384,11 +1397,11 @@ export const Floor12FitzgeraldDeco: React.FC = () => {
       </instancedMesh>
       <instancedMesh ref={crownRef} args={[undefined, undefined, towerCount]} frustumCulled={false}>
         <coneGeometry args={[0.92, 1, 4]} />
-        <meshStandardMaterial color="#F2D27C" emissive="#C89B3C" emissiveIntensity={0.46} roughness={0.24} metalness={0.92} />
+        <meshStandardMaterial color="#FFE294" emissive="#D8A842" emissiveIntensity={0.62} roughness={0.22} metalness={0.94} />
       </instancedMesh>
       <instancedMesh ref={spireRef} args={[undefined, undefined, towerCount]} frustumCulled={false}>
         <cylinderGeometry args={[0.04, 0.14, 2.4, 8]} />
-        <meshStandardMaterial color={BRUSHED_BRASS_HEX} roughness={0.22} metalness={0.94} />
+        <meshStandardMaterial color="#F2D27C" emissive="#B88B30" emissiveIntensity={0.36} roughness={0.2} metalness={0.96} />
       </instancedMesh>
 
       {/* Iconic Gatsby Pier & Crisp Emerald Green Beacon clearly visible above credenza rail */}
