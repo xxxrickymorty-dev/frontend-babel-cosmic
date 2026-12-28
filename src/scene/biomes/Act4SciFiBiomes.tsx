@@ -86,6 +86,23 @@ export const Floor13LittlePrinceB612: React.FC = () => {
           <sphereGeometry args={[3.2, 36, 28]} />
           <meshStandardMaterial map={pbr.travertineAlbedo} normalMap={pbr.travertineNormal} color="#C9A878" roughness={0.94} />
         </mesh>
+        {/* Warm-rimmed miniature craters across B-612's sunlit crust */}
+        {[
+          { pos: [-1.15, 1.95, 2.28] as [number, number, number], rot: [0.68, -0.45, 0.2] as [number, number, number], r: 0.42 },
+          { pos: [1.55, 1.65, 2.25] as [number, number, number], rot: [0.78, 0.6, -0.2] as [number, number, number], r: 0.34 },
+          { pos: [-0.25, 2.55, 1.92] as [number, number, number], rot: [0.58, -0.1, 0.1] as [number, number, number], r: 0.28 },
+        ].map((cr, ci) => (
+          <group key={`cr-${ci}`} position={cr.pos} rotation={cr.rot}>
+            <mesh>
+              <torusGeometry args={[cr.r, 0.065, 8, 20]} />
+              <meshStandardMaterial color="#DFBE8B" roughness={0.92} />
+            </mesh>
+            <mesh position={[0, 0, -0.02]}>
+              <circleGeometry args={[cr.r * 0.88, 16]} />
+              <meshStandardMaterial color="#8A6A46" roughness={0.96} />
+            </mesh>
+          </group>
+        ))}
         <mesh geometry={scarfGeo}>
           <meshStandardMaterial color="#F4C44E" emissive="#B87A18" emissiveIntensity={0.22} roughness={0.82} />
         </mesh>
@@ -165,6 +182,13 @@ export const Floor13LittlePrinceB612: React.FC = () => {
               </mesh>
             );
           })}
+          <mesh position={[0.18, 1.16, 0.3]}>
+            <sphereGeometry args={[0.048, 12, 10]} />
+            <meshStandardMaterial color="#FFFFFF" emissive="#E0F4FF" emissiveIntensity={0.45} roughness={0.04} metalness={0.18} />
+          </mesh>
+          <sprite position={[0.18, 1.18, 0.36]} scale={[0.38, 0.38, 1]}>
+            <spriteMaterial map={starTex} color="#FFFFFF" transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.9} />
+          </sprite>
           <sprite position={[0.14, 1.42, 0.12]} scale={[0.42, 0.42, 1]}>
             <spriteMaterial map={starTex} transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.8} />
           </sprite>

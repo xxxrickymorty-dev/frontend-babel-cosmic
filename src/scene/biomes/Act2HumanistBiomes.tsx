@@ -106,8 +106,8 @@ function createStormOceanMaterial(): THREE.ShaderMaterial {
       void main() {
         float crestMask = smoothstep(-0.25, 0.58, vHeight);
         vec3 col = mix(uDeep, uCrest, crestMask * 0.85);
-        // Subtle foam glint on highest storm crests
-        float foam = smoothstep(0.46, 0.72, vHeight) * 0.32;
+        // Crisp storm-lit foam glint on highest breaking crests
+        float foam = smoothstep(0.38, 0.68, vHeight) * 0.48;
         col = mix(col, uMoon, foam);
         // Soft distance horizon fade
         float dist = length(vWorldPos.xz);
@@ -1102,6 +1102,7 @@ export const Floor08HugoStorm: React.FC = () => {
   const rainRef = useRef<THREE.InstancedMesh>(null);
   const glareRef = useRef<THREE.Mesh>(null);
   const moonHaloRef = useRef<THREE.Mesh>(null);
+  const surfRingRef = useRef<THREE.Mesh>(null);
   const rainCount = 90;
 
   const { towerGeo, stripeGeo, rainGeo, oceanGeo } = useMemo(() => {
@@ -1156,6 +1157,11 @@ export const Floor08HugoStorm: React.FC = () => {
     if (moonHaloRef.current) {
       moonHaloRef.current.lookAt(state.camera.position);
     }
+    if (surfRingRef.current) {
+      const pulse = 1.0 + Math.sin(t * 1.55) * 0.06;
+      surfRingRef.current.scale.set(pulse, pulse, 1);
+      surfRingRef.current.rotation.z = t * 0.06;
+    }
     if (rainRef.current) {
       for (let i = 0; i < rainCount; i++) {
         const r = rainSeeds[i];
@@ -1202,14 +1208,18 @@ export const Floor08HugoStorm: React.FC = () => {
 
       {/* Hero Masonry Normandy Coastal Lighthouse framed dead-center at 2.64 rad */}
       <group position={[lhX, -1.25, lhZ]}>
-        {/* Stratified rocky headland crag + breaking surf foam lace */}
+        {/* Stratified rocky headland crag + pulsing dual-layer breaking surf foam lace */}
         <mesh position={[0, 1.25, 0]}>
           <cylinderGeometry args={[3.5, 5.1, 3.4, 12]} />
           <meshStandardMaterial map={pbr.basaltAlbedo} normalMap={pbr.basaltNormal} normalScale={STONE_NORMAL_SCALE} color="#343D48" roughness={0.94} />
         </mesh>
         <mesh position={[0, -0.22, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <planeGeometry args={[14.5, 14.5]} />
-          <meshBasicMaterial map={foamTex} color="#D8E6F4" transparent opacity={0.48} depthWrite={false} />
+          <meshBasicMaterial map={foamTex} color="#DCEAF8" transparent opacity={0.56} depthWrite={false} />
+        </mesh>
+        <mesh ref={surfRingRef} position={[0, -0.1, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[11.2, 11.2]} />
+          <meshBasicMaterial map={foamTex} color="#F2F8FF" transparent opacity={0.62} depthWrite={false} />
         </mesh>
 
         {/* Weathered curved masonry shaft + crimson storm band */}
@@ -1280,19 +1290,45 @@ export const Floor08HugoStorm: React.FC = () => {
           </mesh>
         </group>
 
-        {/* Stone keeper's cottage silhouette with single warm amber window */}
-        <group position={[-3.2, 2.75, 1.2]} rotation={[0, 0.45, 0]}>
+        {/* Stone keeper's cottage with pitched slate roof, stone chimney & warm lit dormer */}
+        <group position={[-3.25, 2.75, 1.25]} rotation={[0, 0.45, 0]}>
           <mesh>
-            <boxGeometry args={[2.1, 1.35, 1.65]} />
-            <meshStandardMaterial color="#4B5058" roughness={0.94} />
+            <boxGeometry args={[2.2, 1.4, 1.72]} />
+            <meshStandardMaterial map={pbr.travertineAlbedo} normalMap={pbr.travertineNormal} color="#68707B" roughness={0.92} />
           </mesh>
-          <mesh position={[0, 1.02, 0]} rotation={[0, Math.PI * 0.25, 0]}>
-            <coneGeometry args={[1.65, 0.95, 4]} />
-            <meshStandardMaterial color="#252A30" roughness={0.9} />
+          {/* Pitched slate roof with overhanging gable eaves */}
+          <mesh position={[0, 1.08, 0]} rotation={[0, Math.PI * 0.25, 0]}>
+            <coneGeometry args={[1.82, 1.05, 4]} />
+            <meshStandardMaterial color="#27303A" roughness={0.88} />
           </mesh>
-          <mesh position={[0.45, 0.1, 0.84]}>
-            <planeGeometry args={[0.38, 0.44]} />
-            <meshStandardMaterial color="#FFD892" emissive="#FFA842" emissiveIntensity={1.4} />
+          {/* Stone chimney stack */}
+          <mesh position={[-0.65, 1.45, -0.25]}>
+            <boxGeometry args={[0.36, 0.78, 0.36]} />
+            <meshStandardMaterial color="#4A525E" roughness={0.94} />
+          </mesh>
+          {/* Warm lit gable dormer window peeking above eaves */}
+          <group position={[0.28, 0.96, 0.56]}>
+            <mesh>
+              <boxGeometry args={[0.56, 0.48, 0.54]} />
+              <meshStandardMaterial color="#58606B" roughness={0.92} />
+            </mesh>
+            <mesh position={[0, 0.34, 0]} rotation={[0, Math.PI * 0.25, 0]}>
+              <coneGeometry args={[0.48, 0.32, 4]} />
+              <meshStandardMaterial color="#242C36" roughness={0.88} />
+            </mesh>
+            <mesh position={[0, 0.0, 0.28]}>
+              <planeGeometry args={[0.3, 0.32]} />
+              <meshStandardMaterial color="#FFE4A8" emissive="#FFA842" emissiveIntensity={1.65} />
+            </mesh>
+          </group>
+          {/* Lower cottage window */}
+          <mesh position={[0.48, 0.08, 0.87]}>
+            <planeGeometry args={[0.4, 0.46]} />
+            <meshStandardMaterial color="#FFE09C" emissive="#FFA842" emissiveIntensity={1.5} />
+          </mesh>
+          <mesh position={[-0.48, -0.18, 0.87]}>
+            <planeGeometry args={[0.34, 0.58]} />
+            <meshStandardMaterial color="#3A281E" roughness={0.92} />
           </mesh>
         </group>
       </group>

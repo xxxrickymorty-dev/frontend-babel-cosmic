@@ -810,7 +810,7 @@ export const Floor02SophoclesTheater: React.FC = () => {
         <meshStandardMaterial color="#4D6F48" roughness={0.9} />
       </instancedMesh>
 
-      {/* Sculpted gilded tragic/comic mask medallions mounted on the standing skene frieze (2.36 / 2.68 rad) */}
+      {/* Sculpted classical Hellenic gilded tragic/comic mask medallions on standing skene frieze */}
       {[
         { a: 2.36, tragic: true },
         { a: 2.68, tragic: false },
@@ -819,25 +819,71 @@ export const Floor02SophoclesTheater: React.FC = () => {
           key={`frieze-mask-${mi}`}
           position={[Math.cos(m.a) * 15.42, 6.72, Math.sin(m.a) * 15.42]}
           rotation={[0, -m.a - Math.PI * 0.5, 0]}
-          scale={1.38}
+          scale={1.42}
         >
-          <mesh position={[0, 0, 0.14]}>
-            <torusGeometry args={[0.42, 0.052, 8, 24]} />
+          {/* Laurel wreath medallion ring */}
+          <mesh position={[0, 0, 0.12]}>
+            <torusGeometry args={[0.45, 0.044, 8, 28]} />
             <meshStandardMaterial color={BRUSHED_BRASS_HEX} roughness={0.28} metalness={0.88} />
           </mesh>
+          {Array.from({ length: 10 }, (_, li) => {
+            const side = li < 5 ? -1 : 1;
+            const k = li % 5;
+            const ang = Math.PI * 0.62 + k * 0.34;
+            const lx = side * Math.sin(ang) * 0.45;
+            const ly = Math.cos(ang) * 0.45;
+            return (
+              <mesh
+                key={li}
+                position={[lx, ly, 0.15]}
+                rotation={[0, 0, side * (ang - 0.55)]}
+                scale={[0.55, 1.45, 0.32]}
+              >
+                <octahedronGeometry args={[0.075, 0]} />
+                <meshStandardMaterial color="#C8A85A" roughness={0.34} metalness={0.84} />
+              </mesh>
+            );
+          })}
+          {/* Contoured classical mask face */}
           <mesh geometry={maskFaceGeo} position={[0, 0, 0.06]}>
-            <meshStandardMaterial color="#DFC072" emissive="#423212" emissiveIntensity={0.28} roughness={0.28} metalness={0.84} />
+            <meshStandardMaterial color="#DFC072" emissive="#423212" emissiveIntensity={0.26} roughness={0.3} metalness={0.82} />
           </mesh>
-          {[-0.12, 0.12].map((ex, ei) => (
-            <mesh key={ei} position={[ex, 0.09, 0.21]}>
-              <circleGeometry args={[0.058, 10]} />
-              <meshStandardMaterial color="#1F1710" roughness={0.92} />
+          {/* Classical coiffure hair crest (onkos) */}
+          {[-0.18, -0.09, 0, 0.09, 0.18].map((hx, hi) => (
+            <mesh key={hi} position={[hx, 0.28 - Math.abs(hx) * 0.4, 0.16]} rotation={[0.15, 0, hx * -1.4]} scale={[0.75, 1.35, 0.55]}>
+              <sphereGeometry args={[0.065, 8, 6]} />
+              <meshStandardMaterial color="#CEAE5C" roughness={0.36} metalness={0.82} />
             </mesh>
           ))}
-          <mesh position={[0, -0.14, 0.2]} rotation={[0, 0, m.tragic ? 0 : Math.PI]}>
-            <torusGeometry args={[0.095, 0.03, 6, 12, Math.PI]} />
-            <meshStandardMaterial color="#1F1710" roughness={0.92} />
+          {/* Sculpted brow ridges & straight Hellenic nose bridge */}
+          {[-0.125, 0.125].map((bx, bi) => (
+            <mesh key={bi} position={[bx, 0.12, 0.2]} rotation={[0, 0, (bi === 0 ? 1 : -1) * (m.tragic ? 0.22 : -0.18)]}>
+              <boxGeometry args={[0.14, 0.028, 0.04]} />
+              <meshStandardMaterial color="#C6A454" roughness={0.3} metalness={0.85} />
+            </mesh>
+          ))}
+          <mesh position={[0, 0.015, 0.22]} rotation={[0.16, 0, 0]}>
+            <boxGeometry args={[0.042, 0.18, 0.055]} />
+            <meshStandardMaterial color="#E6C97E" roughness={0.26} metalness={0.86} />
           </mesh>
+          {/* Almond-shaped recessed eye hollows */}
+          {[-0.125, 0.125].map((ex, ei) => (
+            <mesh key={ei} position={[ex, 0.055, 0.195]} rotation={[0, 0, (ei === 0 ? 1 : -1) * (m.tragic ? 0.14 : -0.08)]} scale={[1.45, 0.72, 0.5]}>
+              <circleGeometry args={[0.048, 12]} />
+              <meshStandardMaterial color="#20170F" roughness={0.94} />
+            </mesh>
+          ))}
+          {/* Draped Greek chorus tragic/comic mouth opening with carved lip rim */}
+          <group position={[0, -0.155, 0.19]} rotation={[0, 0, m.tragic ? Math.PI : 0]}>
+            <mesh scale={[1.25, 0.72, 0.5]}>
+              <circleGeometry args={[0.078, 14, 0, Math.PI]} />
+              <meshStandardMaterial color="#1C140C" roughness={0.95} />
+            </mesh>
+            <mesh scale={[1.25, 0.72, 0.6]}>
+              <torusGeometry args={[0.078, 0.016, 6, 14, Math.PI]} />
+              <meshStandardMaterial color="#CBA958" roughness={0.3} metalness={0.84} />
+            </mesh>
+          </group>
         </group>
       ))}
 
@@ -967,6 +1013,7 @@ export const Floor03LiBaiMountains: React.FC = () => {
       createInkWashMountainMaterial('#384C5C', '#F2ECE2', 0.86, 1.8),
       createInkWashMountainMaterial('#526776', '#F4EFE6', 0.74, 3.1),
       createInkWashMountainMaterial('#748694', '#F6F2EA', 0.58, 4.5),
+      createInkWashMountainMaterial('#90A0AD', '#F7F3EC', 0.38, 6.2),
     ],
     []
   );
@@ -1019,18 +1066,29 @@ export const Floor03LiBaiMountains: React.FC = () => {
     // Dispose all temporary intermediate geometries cleanly
     for (const p of parts) p.dispose();
 
-    // Stylized gliding red-crowned ink crane silhouette
+    // Stylized gliding ink crane silhouette with swept wings, slender neck & trailing legs
     const cParts: THREE.BufferGeometry[] = [];
-    const body = new THREE.ConeGeometry(0.11, 0.65, 5);
+    const body = new THREE.ConeGeometry(0.11, 0.78, 6);
     body.rotateX(Math.PI * 0.5);
     cParts.push(body.toNonIndexed());
     body.dispose();
+    const neck = new THREE.CylinderGeometry(0.025, 0.035, 0.56, 5);
+    neck.rotateX(Math.PI * 0.5);
+    neck.translate(0, 0.04, 0.56);
+    cParts.push(neck.toNonIndexed());
+    neck.dispose();
     for (const side of [-1, 1]) {
-      const wing = new THREE.BoxGeometry(0.82, 0.025, 0.28);
-      wing.rotateZ(side * 0.16);
-      wing.translate(side * 0.42, 0.06, -0.02);
-      cParts.push(wing.toNonIndexed());
-      wing.dispose();
+      const innerWing = new THREE.BoxGeometry(0.68, 0.024, 0.3);
+      innerWing.rotateZ(side * 0.24);
+      innerWing.translate(side * 0.34, 0.09, -0.02);
+      cParts.push(innerWing.toNonIndexed());
+      innerWing.dispose();
+      const outerWing = new THREE.BoxGeometry(0.56, 0.02, 0.2);
+      outerWing.rotateZ(-side * 0.08);
+      outerWing.rotateY(-side * 0.22);
+      outerWing.translate(side * 0.88, 0.14, -0.14);
+      cParts.push(outerWing.toNonIndexed());
+      outerWing.dispose();
     }
     const mergedCrane = mergeGeometries(cParts)!;
     for (const p of cParts) p.dispose();
@@ -1057,15 +1115,15 @@ export const Floor03LiBaiMountains: React.FC = () => {
   const pinesRef = useRef<THREE.InstancedMesh>(null);
   const cranesRef = useRef<THREE.InstancedMesh>(null);
   const pineCount = 22;
-  const craneCount = 7;
+  const craneCount = 12;
 
   const craneSeeds = useMemo(
     () =>
       Array.from({ length: craneCount }, (_, i) => ({
-        angle0: 2.0 + i * 0.28,
-        r: 17.5 + (i % 3) * 2.2,
-        y: 6.2 + (i % 3) * 1.15,
-        speed: 0.09 + (i % 3) * 0.014,
+        angle0: 2.0 + i * 0.24,
+        r: 16.5 + (i % 4) * 2.1,
+        y: 6.4 + (i % 4) * 1.15,
+        speed: 0.085 + (i % 3) * 0.014,
         phase: i * 1.1,
       })),
     []
@@ -1120,9 +1178,9 @@ export const Floor03LiBaiMountains: React.FC = () => {
 
   return (
     <CulledFloor floorIdx={2}>
-      {[17.0, 22.8, 31.0, 42.0].map((r, i) => (
-        <mesh key={`ink-ridge-${i}`} position={[0, 1.4 + i * 1.45, 0]}>
-          <cylinderGeometry args={[r, r, 17.5 + i * 3.6, 84, 1, true]} />
+      {[17.0, 22.8, 31.0, 42.0, 54.0].map((r, i) => (
+        <mesh key={`ink-ridge-${i}`} position={[0, 1.4 + i * 1.55, 0]}>
+          <cylinderGeometry args={[r, r, 17.5 + i * 3.8, 84, 1, true]} />
           <primitive object={mountainMats[i]} attach="material" />
         </mesh>
       ))}

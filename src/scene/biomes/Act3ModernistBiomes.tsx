@@ -511,7 +511,7 @@ export const Floor10TolstoyWinter: React.FC = () => {
   const steamRefs = useRef<Array<THREE.Sprite | null>>([]);
 
   const snowCount = 260;
-  const pineCount = 26;
+  const pineCount = 34;
   const spanCount = 12;
 
   // Softer multi-tuft boreal spruce geometry + gentle irregular snow boughs (no sharp flat cone frisbees!)
@@ -566,9 +566,9 @@ export const Floor10TolstoyWinter: React.FC = () => {
     if (pineFolRef.current && pineSnowRef.current) {
       for (let i = 0; i < pineCount; i++) {
         const a = (i / pineCount) * Math.PI * 2 + (i % 2) * 0.08;
-        const isInner = i % 2 === 0;
-        const r = isInner ? 12.4 + (i % 3) * 0.95 : 23.6 + (i % 3) * 2.4;
-        const s = isInner ? 0.68 + (i % 3) * 0.16 : 0.98 + (i % 4) * 0.22;
+        const isInner = i < 12;
+        const r = isInner ? 12.4 + (i % 3) * 0.95 : i < 24 ? 23.8 + (i % 3) * 2.2 : 28.5 + (i % 3) * 2.4;
+        const s = isInner ? 0.68 + (i % 3) * 0.16 : i < 24 ? 0.98 + (i % 4) * 0.2 : 1.18 + (i % 3) * 0.26;
         dummy.position.set(Math.cos(a) * r, -1.4, Math.sin(a) * r);
         dummy.rotation.set(0, a * 1.7, 0);
         dummy.scale.set(s, s * 1.15, s);
@@ -733,6 +733,27 @@ export const Floor10TolstoyWinter: React.FC = () => {
                       <meshStandardMaterial color="#252A32" metalness={0.78} roughness={0.42} />
                     </mesh>
                   ))}
+                  {/* Brass coupling rods & piston cylinders flanking wheel bogies */}
+                  {[-0.81, 0.81].map((rx) => (
+                    <group key={`rod-${rx}`}>
+                      <mesh position={[rx, 0.26, -0.05]}>
+                        <boxGeometry args={[0.05, 0.08, 2.85]} />
+                        <meshStandardMaterial color={BRUSHED_BRASS_HEX} roughness={0.28} metalness={0.92} />
+                      </mesh>
+                      <mesh position={[rx, 0.34, 1.52]} rotation={[Math.PI * 0.5, 0, 0]}>
+                        <cylinderGeometry args={[0.16, 0.16, 0.55, 10]} />
+                        <meshStandardMaterial color="#28303A" roughness={0.48} metalness={0.74} />
+                      </mesh>
+                    </group>
+                  ))}
+                  {/* Warm firebox ember glow beneath engineer cab */}
+                  <mesh position={[-0.45, 0.46, -1.32]}>
+                    <boxGeometry args={[0.62, 0.22, 0.82]} />
+                    <meshBasicMaterial color="#FF6E24" transparent opacity={0.85} />
+                  </mesh>
+                  <sprite position={[-0.82, 0.52, -1.32]} scale={[1.9, 1.15, 1]}>
+                    <spriteMaterial map={headlampGlowTex} color="#FF7A28" transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.58} />
+                  </sprite>
                   {/* Cylindrical riveted steam boiler + brass bands */}
                   <mesh position={[0, 1.12, 0.52]} rotation={[Math.PI * 0.5, 0, 0]}>
                     <cylinderGeometry args={[0.66, 0.66, 2.85, 22]} />
@@ -1306,7 +1327,8 @@ export const Floor12FitzgeraldDeco: React.FC = () => {
     }
     if (reflectRef.current) {
       const mat = reflectRef.current.material as THREE.MeshBasicMaterial;
-      mat.opacity = 0.24 + Math.sin(t * 2.1) * 0.08;
+      mat.opacity = 0.28 + Math.sin(t * 2.1) * 0.1;
+      reflectRef.current.scale.x = 1.0 + Math.sin(t * 3.4) * 0.08;
     }
   });
 
@@ -1393,10 +1415,14 @@ export const Floor12FitzgeraldDeco: React.FC = () => {
           <spriteMaterial map={emeraldGlowTex} transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.72} />
         </sprite>
         <pointLight position={[0, 2.02, -1.2]} intensity={2.6} distance={13} color="#2EE890" />
-        {/* Shimmering emerald reflection streak on dark Gatsby Bay below */}
-        <mesh ref={reflectRef} position={[0, -10.38, 4.5]} rotation={[-Math.PI * 0.5, 0, 0]}>
-          <planeGeometry args={[1.2, 12.0]} />
-          <meshBasicMaterial color="#18E082" transparent opacity={0.24} blending={THREE.AdditiveBlending} depthWrite={false} />
+        {/* Dual shimmering emerald reflection streaks across Gatsby Bay below */}
+        <mesh ref={reflectRef} position={[0, -10.36, 4.8]} rotation={[-Math.PI * 0.5, 0, 0]}>
+          <planeGeometry args={[1.45, 13.5]} />
+          <meshBasicMaterial color="#18E082" transparent opacity={0.3} blending={THREE.AdditiveBlending} depthWrite={false} />
+        </mesh>
+        <mesh position={[0, -10.34, 4.2]} rotation={[-Math.PI * 0.5, 0, 0]}>
+          <planeGeometry args={[0.48, 10.5]} />
+          <meshBasicMaterial color="#B8FFD8" transparent opacity={0.32} blending={THREE.AdditiveBlending} depthWrite={false} />
         </mesh>
       </group>
 

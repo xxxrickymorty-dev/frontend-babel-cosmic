@@ -72,14 +72,19 @@ const PORTAL_VEIL_FRAG = /* glsl */ `
     vec3 col = mix(jewelA, jewelB, clamp(vUv.y * 0.72 + flow * 0.42, 0.0, 1.0));
     col = mix(col, uAccent * 1.28, smoothstep(0.45, 0.92, curtain * 0.65 + fresnel * 0.65) * 0.68);
 
-    // Crisp luminous concentric meridian crest rings inside veil
+    // Crisp luminous concentric meridian crest rings + delicate shimmering gold-dust motes
     float ringOuter = smoothstep(0.055, 0.0, abs(radial - (0.76 + sin(uTime * 0.7) * 0.02)));
     float ringInner = smoothstep(0.035, 0.0, abs(radial - (0.48 - cos(uTime * 0.9) * 0.02)));
     float rimGlow = smoothstep(0.70, 0.98, abs(centered.x)) * 0.55;
-    col += uAccent * (ringOuter * 0.58 + ringInner * 0.40 + rimGlow * 0.62);
+    vec2 cellUv = fract(vec2(vUv.x * 16.0, vUv.y * 22.0 - uTime * 0.42)) - 0.5;
+    vec2 cellId = floor(vec2(vUv.x * 16.0, vUv.y * 22.0 - uTime * 0.42));
+    float moteRand = hash(cellId);
+    float mote = smoothstep(0.16, 0.0, length(cellUv - (moteRand - 0.5) * 0.35)) * step(0.84, moteRand) * (0.65 + 0.35 * sin(uTime * 2.6 + moteRand * 19.0));
+    float shimmerBand = exp(-pow((vUv.y - fract(uTime * 0.14)) * 7.5, 2.0)) * 0.18 * (0.5 + 0.5 * flow);
+    col += uAccent * (ringOuter * 0.58 + ringInner * 0.40 + rimGlow * 0.62 + mote * 0.75 + shimmerBand);
 
-    float alpha = archMask * bottomFade * topFade * (0.24 + 0.24 * flow + 0.26 * fresnel + 0.22 * ringOuter + 0.14 * ringInner + rimGlow * 0.25);
-    gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.68));
+    float alpha = archMask * bottomFade * topFade * (0.24 + 0.24 * flow + 0.26 * fresnel + 0.22 * ringOuter + 0.14 * ringInner + rimGlow * 0.25 + mote * 0.28 + shimmerBand * 0.35);
+    gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.72));
   }
 `;
 
@@ -203,6 +208,47 @@ function buildArchGeometries() {
   keystoneGeo.translate(0, 0, -(archThickness + 0.12) * 0.5);
   applyMeterBoxUVs(keystoneGeo, 1.0);
 
+  // Carved relief voussoir band running concentrically between inner & outer arch rings
+  const reliefRIn = innerHalfW + 0.085;
+  const reliefROut = outerHalfW - 0.065;
+  const reliefShape = new THREE.Shape();
+  reliefShape.moveTo(-reliefROut, springY);
+  reliefShape.lineTo(-reliefRIn, springY);
+  reliefShape.absarc(0, springY, reliefRIn, Math.PI, 0, true);
+  reliefShape.lineTo(reliefROut, springY);
+  reliefShape.absarc(0, springY, reliefROut, 0, Math.PI, false);
+  reliefShape.closePath();
+  const reliefBandGeo = new THREE.ExtrudeGeometry(reliefShape, {
+    depth: archThickness + 0.095,
+    curveSegments: 32,
+    bevelEnabled: true,
+    bevelThickness: 0.012,
+    bevelSize: 0.008,
+    bevelSegments: 2,
+  });
+  reliefBandGeo.translate(0, 0, -(archThickness + 0.095) * 0.5);
+  applyMeterBoxUVs(reliefBandGeo, 1.4);
+
+  // Delicate gilded concentric inner archivolt fillet beading
+  const filletRIn = innerHalfW + 0.052;
+  const filletROut = innerHalfW + 0.074;
+  const filletShape = new THREE.Shape();
+  filletShape.moveTo(-filletROut, springY);
+  filletShape.lineTo(-filletRIn, springY);
+  filletShape.absarc(0, springY, filletRIn, Math.PI, 0, true);
+  filletShape.lineTo(filletROut, springY);
+  filletShape.absarc(0, springY, filletROut, 0, Math.PI, false);
+  filletShape.closePath();
+  const innerFilletGeo = new THREE.ExtrudeGeometry(filletShape, {
+    depth: archThickness + 0.125,
+    curveSegments: 32,
+    bevelEnabled: true,
+    bevelThickness: 0.005,
+    bevelSize: 0.004,
+    bevelSegments: 1,
+  });
+  innerFilletGeo.translate(0, 0, -(archThickness + 0.125) * 0.5);
+
   // Exact curved arch-shaped portal veil plane filling the clear opening
   const veilShape = new THREE.Shape();
   veilShape.moveTo(-innerHalfW, TREAD_TOP_OFF);
@@ -224,7 +270,19 @@ function buildArchGeometries() {
   }
   veilGeo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
 
-  return { archBodyGeo, brassTrimGeo, portalOuterRibGeo, keystoneGeo, veilGeo, springY, outerHalfW, innerHalfW };
+  return {
+    archBodyGeo,
+    brassTrimGeo,
+    portalOuterRibGeo,
+    keystoneGeo,
+    reliefBandGeo,
+    innerFilletGeo,
+    veilGeo,
+    springY,
+    outerHalfW,
+    innerHalfW,
+    archThickness,
+  };
 }
 
 interface SingleArchProps {
@@ -392,6 +450,44 @@ const SingleThresholdArch: React.FC<SingleArchProps> = React.memo(
               />
             </mesh>
 
+            {/* Carved Limestone Voussoir Relief Band & Gilded Concentric Archivolt Fillet */}
+            <mesh geometry={geoms.reliefBandGeo} castShadow receiveShadow>
+              <meshStandardMaterial
+                map={pbr.travertineAlbedo}
+                normalMap={pbr.travertineNormal}
+                normalScale={travNormalScale}
+                roughnessMap={pbr.travertineRoughness}
+                color="#EEE6D8"
+                roughness={0.9}
+                metalness={0.0}
+                envMapIntensity={0.72}
+              />
+            </mesh>
+            <mesh geometry={geoms.innerFilletGeo} receiveShadow>
+              <meshStandardMaterial
+                color="#D8B872"
+                roughness={0.34}
+                metalness={0.86}
+                envMapIntensity={1.0}
+              />
+            </mesh>
+
+            {/* Radial Brushed-Brass Voussoir Studs framing the carved arch curve */}
+            {[0.18, 0.30, 0.42, 0.58, 0.70, 0.82].map((frac, idx) => {
+              const a = Math.PI * (1 - frac);
+              const r = (geoms.innerHalfW + geoms.outerHalfW) * 0.5 + 0.01;
+              return (
+                <mesh
+                  key={`vstud-${idx}`}
+                  position={[Math.cos(a) * r, geoms.springY + Math.sin(a) * r, 0]}
+                  rotation={[Math.PI * 0.5, 0, 0]}
+                >
+                  <cylinderGeometry args={[0.028, 0.032, geoms.archThickness + 0.14, 12]} />
+                  <meshStandardMaterial color="#D4B26B" roughness={0.32} metalness={0.86} />
+                </mesh>
+              );
+            })}
+
             {/* Twin Concentric Brushed-Brass Meridian Crest Rings */}
             <group position={[0, apexY + 0.52, 0]}>
               <mesh rotation={[0, 0, 0]}>
@@ -443,6 +539,8 @@ export const ThresholdArches: React.FC = () => {
       geoms.brassTrimGeo.dispose();
       geoms.portalOuterRibGeo.dispose();
       geoms.keystoneGeo.dispose();
+      geoms.reliefBandGeo.dispose();
+      geoms.innerFilletGeo.dispose();
       geoms.veilGeo.dispose();
     };
   }, [geoms]);
