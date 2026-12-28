@@ -1,0 +1,76 @@
+{
+  "round": "r14",
+  "url": "http://localhost:4173",
+  "shots": {
+    "1f_low": {
+      "path": "design\\rounds\\r14\\1f_low.png",
+      "url": "http://localhost:4173/?clean=1&cam=1f_low",
+      "camId": "1f_low",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 25.4,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-28T06:15:54Z"
+    },
+    "7f_low": {
+      "path": "design\\rounds\\r14\\7f_low.png",
+      "url": "http://localhost:4173/?clean=1&cam=7f_low",
+      "camId": "7f_low",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 26.9,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-28T06:16:06Z"
+    },
+    "20f_low": {
+      "path": "design\\rounds\\r14\\20f_low.png",
+      "url": "http://localhost:4173/?clean=1&cam=20f_low",
+      "camId": "20f_low",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 25.1,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-28T06:16:16Z"
+    },
+    "7f_closeup": {
+      "path": "design\\rounds\\r14\\7f_closeup.png",
+      "url": "http://localhost:4173/?clean=1&cam=7f_closeup",
+      "camId": "7f_closeup",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 29.3,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-28T06:16:22Z"
+    },
+    "portal_arch": {
+      "path": "design\\rounds\\r14\\portal_arch.png",
+      "url": "http://localhost:4173/?clean=1&cam=portal_arch",
+      "camId": "portal_arch",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 26.1,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-28T06:16:31Z"
+    }
+  }
+}
