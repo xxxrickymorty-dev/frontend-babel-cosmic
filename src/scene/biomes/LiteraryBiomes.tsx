@@ -39,23 +39,29 @@ import {
   getSeabedHeight,
 } from './shared';
 
-/** Helper wrapper that strictly distance-culls each floor's exterior world */
+/** Helper wrapper that strictly distance-culls each floor's exterior world so adjacent towers/slabs never bleed */
 const CulledFloor: React.FC<{
   floorIdx: number;
-  range?: number;
+  maxDist?: number;
+  minFloorFloat?: number;
   children: React.ReactNode;
-}> = ({ floorIdx, range = 1, children }) => {
+}> = ({ floorIdx, maxDist = 0.72, minFloorFloat, children }) => {
   const ref = useRef<THREE.Group>(null);
+  const checkVisible = () => {
+    const pf = pilgrimTelemetry.progressFloors;
+    if (minFloorFloat !== undefined) return pf >= minFloorFloat;
+    return Math.abs(floorIdx - pf) <= maxDist;
+  };
   useFrame(() => {
     if (ref.current) {
-      ref.current.visible = Math.abs(floorIdx - pilgrimTelemetry.currentFloorIndex) <= range;
+      ref.current.visible = checkVisible();
     }
   });
   return (
     <group
       ref={ref}
       position={[0, floorIdx * FH, 0]}
-      visible={Math.abs(floorIdx - pilgrimTelemetry.currentFloorIndex) <= range}
+      visible={checkVisible()}
     >
       {children}
     </group>
@@ -423,103 +429,209 @@ const Floor02GreekTerrace: React.FC = () => {
   );
 };
 
+/** Creates a crisp Xuan-paper hanging scroll CanvasTexture with expressive vertical ink calligraphy & vermilion seal */
+function createCalligraphyScrollTexture(variant: number): THREE.CanvasTexture {
+  const w = 256;
+  const h = 768;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+
+  // Warm aged Xuan paper gradient
+  const bg = ctx.createLinearGradient(0, 0, 0, h);
+  bg.addColorStop(0, '#F3ECDC');
+  bg.addColorStop(0.5, '#EDE4CF');
+  bg.addColorStop(1, '#E3D7BF');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle silk brocade mounting border
+  ctx.strokeStyle = 'rgba(130, 108, 78, 0.45)';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(10, 10, w - 20, h - 20);
+  ctx.strokeStyle = 'rgba(42, 48, 56, 0.25)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(20, 20, w - 40, h - 40);
+
+  // Distant misty ink-wash mountain wash in lower half
+  ctx.fillStyle = 'rgba(48, 62, 74, 0.18)';
+  ctx.beginPath();
+  ctx.moveTo(24, 620);
+  ctx.quadraticCurveTo(85, 480 + (variant % 2) * 35, 138, 560);
+  ctx.quadraticCurveTo(188, 445, 232, 600);
+  ctx.lineTo(232, 700);
+  ctx.lineTo(24, 700);
+  ctx.closePath();
+  ctx.fill();
+
+  // Secondary darker foreground ink peak
+  ctx.fillStyle = 'rgba(30, 38, 46, 0.30)';
+  ctx.beginPath();
+  ctx.moveTo(24, 660);
+  ctx.quadraticCurveTo(96, 540, 165, 620);
+  ctx.quadraticCurveTo(205, 575, 232, 650);
+  ctx.lineTo(232, 710);
+  ctx.lineTo(24, 710);
+  ctx.closePath();
+  ctx.fill();
+
+  // Expressive vertical cursive brushwork glyphs (abstract calligraphic rhythm)
+  ctx.strokeStyle = 'rgba(22, 26, 32, 0.86)';
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const colX = variant % 2 === 0 ? [156, 100] : [132, 78];
+  colX.forEach((cx, cIdx) => {
+    const count = cIdx === 0 ? 5 : 3;
+    for (let i = 0; i < count; i++) {
+      const cy = 96 + i * 68 + (cIdx * 24);
+      const seed = (variant * 13 + cIdx * 7 + i * 5) % 11;
+      ctx.lineWidth = 4.5 + (seed % 3) * 1.6;
+      ctx.beginPath();
+      ctx.moveTo(cx - 12, cy - 16 + (seed % 5));
+      ctx.quadraticCurveTo(cx + (seed % 7) - 3, cy - 4, cx + 10, cy - 12);
+      ctx.stroke();
+
+      ctx.lineWidth = 5.5 + (seed % 2) * 2.0;
+      ctx.beginPath();
+      ctx.moveTo(cx + 2, cy - 18);
+      ctx.quadraticCurveTo(cx - 8 + (seed % 9), cy + 6, cx + 4 - (seed % 6), cy + 26);
+      ctx.stroke();
+
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(cx - 15, cy + 4);
+      ctx.quadraticCurveTo(cx + 4, cy + 12, cx + 16, cy + 2 + (seed % 6));
+      ctx.stroke();
+    }
+  });
+
+  // Classic vermilion square artist seal stamp
+  ctx.fillStyle = '#A83226';
+  ctx.fillRect(46, 404, 28, 28);
+  ctx.strokeStyle = '#F3ECDC';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(51, 409, 18, 18);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 /** 3F · 唐宋水墨山水 (Tang-Song Ink-Wash Mountains) */
 const Floor03InkWashMountains: React.FC = () => {
   const mountainMats = useMemo(
     () => [
-      createInkWashMountainMaterial('#2C3B47', '#E6DFD1', 0.88, 0.4),
-      createInkWashMountainMaterial('#415360', '#EBE4D8', 0.78, 1.9),
-      createInkWashMountainMaterial('#5C6E79', '#F0EAE0', 0.66, 3.2),
-      createInkWashMountainMaterial('#7E8E97', '#F2EDE4', 0.52, 4.7),
+      createInkWashMountainMaterial('#243442', '#EFE9DD', 0.92, 0.3),
+      createInkWashMountainMaterial('#384C5C', '#F2ECE2', 0.84, 1.8),
+      createInkWashMountainMaterial('#526776', '#F4EFE6', 0.72, 3.1),
+      createInkWashMountainMaterial('#748694', '#F6F2EA', 0.56, 4.5),
     ],
+    []
+  );
+  const scrollTextures = useMemo(
+    () => [createCalligraphyScrollTexture(0), createCalligraphyScrollTexture(1)],
     []
   );
 
   const pinesRef = useRef<THREE.InstancedMesh>(null);
-  const pineCount = 24;
+  const pineCount = 22;
 
   useEffect(() => {
     if (!pinesRef.current) return;
     const dummy = new THREE.Object3D();
     for (let i = 0; i < pineCount; i++) {
-      const a = (i / pineCount) * Math.PI * 2 + 0.14;
-      const r = 16.5 + (i % 3) * 2.8;
-      dummy.position.set(Math.cos(a) * r, -1.2 + (i % 3) * 1.1, Math.sin(a) * r);
-      dummy.rotation.set(0, -a + (i % 4) * 0.4, (i % 2 === 0 ? 1 : -1) * 0.12);
-      const s = 0.85 + (i % 4) * 0.35;
-      dummy.scale.set(s, s * 1.25, s);
+      const a = (i / pineCount) * Math.PI * 2 + 0.12;
+      const r = 15.2 + (i % 3) * 2.6;
+      dummy.position.set(Math.cos(a) * r, -1.5 + (i % 3) * 1.15, Math.sin(a) * r);
+      dummy.rotation.set(0, -a + (i % 4) * 0.45, (i % 2 === 0 ? 1 : -1) * 0.08);
+      const s = 0.88 + (i % 4) * 0.28;
+      dummy.scale.set(s, s * 1.12, s);
       dummy.updateMatrix();
       pinesRef.current.setMatrixAt(i, dummy.matrix);
     }
     pinesRef.current.instanceMatrix.needsUpdate = true;
   }, []);
 
+  // Organic gnarled Chinese ink pine (curved trunk + twisting limbs + soft layered cloud-like bough pads)
   const pineGeo = useMemo(() => {
     const parts: THREE.BufferGeometry[] = [];
-    const trunk = new THREE.CylinderGeometry(0.08, 0.16, 2.2, 7);
-    trunk.translate(0, 1.1, 0);
-    trunk.rotateZ(0.14);
-    parts.push(trunk.toNonIndexed());
-    const tier1 = new THREE.ConeGeometry(1.45, 0.85, 9);
-    tier1.scale(1.25, 0.65, 0.85);
-    tier1.translate(-0.18, 2.1, 0);
-    parts.push(tier1.toNonIndexed());
-    const tier2 = new THREE.ConeGeometry(1.05, 0.72, 9);
-    tier2.scale(1.2, 0.65, 0.85);
-    tier2.translate(-0.35, 2.85, 0);
-    parts.push(tier2.toNonIndexed());
-    const tier3 = new THREE.ConeGeometry(0.68, 0.56, 8);
-    tier3.scale(1.15, 0.65, 0.85);
-    tier3.translate(-0.42, 3.45, 0);
-    parts.push(tier3.toNonIndexed());
+    const trunkCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(-0.32, 1.1, 0.14),
+      new THREE.Vector3(0.28, 2.25, -0.1),
+      new THREE.Vector3(-0.22, 3.25, 0.08),
+    ]);
+    parts.push(new THREE.TubeGeometry(trunkCurve, 14, 0.11, 7, false).toNonIndexed());
+
+    const limbA = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.05, 1.65, 0),
+      new THREE.Vector3(0.75, 1.95, 0.22),
+      new THREE.Vector3(1.35, 2.08, 0.16),
+    ]);
+    parts.push(new THREE.TubeGeometry(limbA, 8, 0.055, 6, false).toNonIndexed());
+
+    const limbB = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.18, 2.35, 0.04),
+      new THREE.Vector3(-0.85, 2.65, -0.16),
+      new THREE.Vector3(-1.25, 2.75, -0.06),
+    ]);
+    parts.push(new THREE.TubeGeometry(limbB, 8, 0.05, 6, false).toNonIndexed());
+
+    // Soft flattened organic bough pads (icosahedrons flattened into cloud tufts, zero sharp triangles!)
+    const pads = [
+      { pos: [1.32, 2.18, 0.14], sx: 1.18, sy: 0.24, sz: 0.72 },
+      { pos: [0.85, 2.28, 0.18], sx: 0.85, sy: 0.22, sz: 0.58 },
+      { pos: [-1.18, 2.86, -0.06], sx: 1.08, sy: 0.24, sz: 0.68 },
+      { pos: [-0.22, 3.45, 0.08], sx: 1.25, sy: 0.28, sz: 0.76 },
+      { pos: [0.35, 3.36, -0.06], sx: 0.82, sy: 0.21, sz: 0.54 },
+    ];
+    for (const p of pads) {
+      const tuft = new THREE.IcosahedronGeometry(0.82, 1);
+      tuft.scale(p.sx, p.sy, p.sz);
+      tuft.translate(p.pos[0], p.pos[1], p.pos[2]);
+      parts.push(tuft.toNonIndexed());
+    }
     return mergeGeometries(parts)!;
   }, []);
 
-  const bannerAngles = [1.4, 2.3, 3.2, 4.4, 5.5];
+  const bannerAngles = [1.55, 2.35, 3.45, 4.6, 5.55];
 
   return (
     <CulledFloor floorIdx={2}>
-      {/* Concentric multi-layered Shanshui calligraphy ridge cylinders */}
-      {[26, 36, 48, 62].map((r, i) => (
-        <mesh key={`ink-ridge-${i}`} position={[0, 3.2 + i * 1.4, 0]}>
-          <cylinderGeometry args={[r, r, 16 + i * 4, 80, 1, true]} />
+      {/* Closer, layered Shanshui calligraphy ridge silhouettes filling the hero horizon */}
+      {[18.5, 25.5, 34.5, 46.5].map((r, i) => (
+        <mesh key={`ink-ridge-${i}`} position={[0, 1.4 + i * 1.4, 0]}>
+          <cylinderGeometry args={[r, r, 15 + i * 3.5, 84, 1, true]} />
           <primitive object={mountainMats[i]} attach="material" />
         </mesh>
       ))}
       {/* Layered scroll-mist shelves below */}
-      {[0.0, -1.3, -2.6].map((my, i) => (
+      {[-0.2, -1.6, -3.0].map((my, i) => (
         <mesh key={`ink-mist-${i}`} position={[0, my, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry args={[10.5, 68, 64]} />
-          <meshBasicMaterial color={i === 0 ? '#F2EDE4' : '#E7E0D3'} transparent opacity={0.42 + i * 0.14} depthWrite={false} side={THREE.DoubleSide} />
+          <meshBasicMaterial color={i === 0 ? '#F2ECE0' : '#E7DFD0'} transparent opacity={0.46 + i * 0.14} depthWrite={false} side={THREE.DoubleSide} />
         </mesh>
       ))}
-      {/* Stylized ink pines perched on mist islands */}
+      {/* Organic gnarled ink pines */}
       <instancedMesh ref={pinesRef} args={[pineGeo, undefined, pineCount]}>
-        <meshStandardMaterial color="#1E2730" roughness={0.94} />
+        <meshStandardMaterial color="#1F2933" roughness={0.94} />
       </instancedMesh>
-      {/* Hanging silk calligraphy ink banners */}
+      {/* Hanging Xuan-paper calligraphy scrolls with real brush strokes & vermilion seal */}
       {bannerAngles.map((a, idx) => (
-        <group key={`scroll-banner-${idx}`} position={[Math.cos(a) * 14.2, 4.4 + (idx % 2) * 1.2, Math.sin(a) * 14.2]} rotation={[0, -a + Math.PI * 0.5, 0]}>
+        <group key={`scroll-banner-${idx}`} position={[Math.cos(a) * 14.0, 3.8 + (idx % 2) * 0.9, Math.sin(a) * 14.0]} rotation={[0, -a + Math.PI * 0.5, 0]}>
           <mesh>
-            <planeGeometry args={[1.15, 4.6]} />
-            <meshStandardMaterial color="#EFE8DA" roughness={0.95} side={THREE.DoubleSide} />
+            <planeGeometry args={[1.45, 4.4]} />
+            <meshStandardMaterial map={scrollTextures[idx % 2]} roughness={0.94} side={THREE.DoubleSide} />
           </mesh>
-          <mesh position={[0, 2.32, 0]} rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[0.045, 0.045, 1.45, 10]} />
+          <mesh position={[0, 2.22, 0]} rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.048, 0.048, 1.78, 10]} />
             <meshStandardMaterial color="#8B6F43" roughness={0.45} metalness={0.62} />
           </mesh>
-          <mesh position={[0, -2.32, 0]} rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[0.055, 0.055, 1.45, 10]} />
+          <mesh position={[0, -2.22, 0]} rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.056, 0.056, 1.78, 10]} />
             <meshStandardMaterial color="#3A3128" roughness={0.5} metalness={0.4} />
-          </mesh>
-          {/* Minimalist red seal stamp + vertical ink stroke motif */}
-          <mesh position={[0, 0.35, 0.02]}>
-            <planeGeometry args={[0.14, 2.4]} />
-            <meshBasicMaterial color="#1B222A" transparent opacity={0.78} />
-          </mesh>
-          <mesh position={[0.24, -1.25, 0.025]}>
-            <planeGeometry args={[0.18, 0.18]} />
-            <meshBasicMaterial color="#A83226" />
           </mesh>
         </group>
       ))}
@@ -607,15 +719,15 @@ const Floor04MedievalCloister: React.FC = () => {
 const Floor05EdoUkiyoe: React.FC = () => {
   const waveMat = useMemo(() => createHokusaiWaveMaterial(), []);
   const sakuraRef = useRef<THREE.InstancedMesh>(null);
-  const petalCount = 140;
+  const petalCount = 130;
 
   const petalSeeds = useMemo(
     () =>
       Array.from({ length: petalCount }, (_, i) => ({
         a: (i * 2.39996) % (Math.PI * 2),
-        r: 4.5 + ((i * 19) % 100) * 0.16,
+        r: 5.2 + ((i * 19) % 100) * 0.16,
         y: (i * 0.37) % 10.0,
-        speed: 0.35 + (i % 5) * 0.12,
+        speed: 0.32 + (i % 5) * 0.1,
         phase: i * 0.85,
       })),
     []
@@ -623,7 +735,7 @@ const Floor05EdoUkiyoe: React.FC = () => {
   const dummy = useMemo(() => new THREE.Object3D(), []);
 
   useFrame((state, delta) => {
-    if (Math.abs(4 - pilgrimTelemetry.currentFloorIndex) > 1) return;
+    if (Math.abs(4 - pilgrimTelemetry.progressFloors) > 0.85) return;
     const t = state.clock.elapsedTime;
     const dt = Math.min(delta, 0.05);
     waveMat.uniforms.uTime.value = t;
@@ -632,10 +744,10 @@ const Floor05EdoUkiyoe: React.FC = () => {
         const p = petalSeeds[i];
         p.y -= p.speed * dt;
         if (p.y < -0.5) p.y = 10.2;
-        const driftA = p.a + t * 0.06 + Math.sin(t + p.phase) * 0.08;
+        const driftA = p.a + t * 0.05 + Math.sin(t + p.phase) * 0.07;
         dummy.position.set(Math.cos(driftA) * p.r, p.y, Math.sin(driftA) * p.r);
-        dummy.rotation.set(t * 1.1 + p.phase, driftA, Math.sin(t * 0.9 + p.phase));
-        dummy.scale.set(0.14, 0.08, 0.02);
+        dummy.rotation.set(t * 0.9 + p.phase, driftA, Math.sin(t * 0.8 + p.phase));
+        dummy.scale.set(0.085, 0.052, 0.015);
         dummy.updateMatrix();
         sakuraRef.current.setMatrixAt(i, dummy.matrix);
       }
@@ -643,14 +755,15 @@ const Floor05EdoUkiyoe: React.FC = () => {
     }
   });
 
-  const toriiAngles = [1.55, 2.75, 4.15, 5.45];
+  // Hero Torii framed right behind 5f_hero & through 4F->5F portal_arch!
+  const toriiAngles = [1.48, 2.25, 3.85, 5.45];
 
   return (
     <CulledFloor floorIdx={4}>
-      {/* Sculpted Hokusai woodblock wave rings below */}
-      {[14.5, 19.5, 25.5].map((r, idx) => (
-        <mesh key={`wave-${idx}`} position={[0, -0.4 + idx * 0.65, 0]}>
-          <cylinderGeometry args={[r, r + 1.2, 4.2 + idx * 1.2, 72, 1, true]} />
+      {/* Sweeping painterly Hokusai woodblock ocean swells (no zebra stripes) */}
+      {[15.2, 22.0, 30.5].map((r, idx) => (
+        <mesh key={`wave-${idx}`} position={[0, -0.5 + idx * 0.45, 0]}>
+          <cylinderGeometry args={[r, r + 1.4, 3.6 + idx * 1.1, 72, 1, true]} />
           <primitive object={waveMat} attach="material" />
         </mesh>
       ))}
@@ -658,58 +771,54 @@ const Floor05EdoUkiyoe: React.FC = () => {
         <ringGeometry args={[10.2, 78, 64]} />
         <meshStandardMaterial color="#1B3C5E" roughness={0.88} />
       </mesh>
-      {/* Distant snow-capped volcanic peak (Mt. Fuji silhouette) */}
-      <group position={[-28, -2.0, 38]}>
+      {/* Iconic snow-capped Mt. Fuji framed in the 5f_hero forward vista */}
+      <group position={[Math.cos(1.85) * 44, -2.2, Math.sin(1.85) * 44]}>
         <mesh position={[0, 11.5, 0]}>
-          <coneGeometry args={[22, 23, 36]} />
-          <meshStandardMaterial color="#304863" roughness={0.95} />
+          <coneGeometry args={[23, 23, 40]} />
+          <meshStandardMaterial color="#2D4663" roughness={0.95} />
         </mesh>
-        <mesh position={[0, 19.2, 0]}>
-          <coneGeometry args={[7.4, 7.6, 36]} />
-          <meshStandardMaterial color="#F6EFE2" roughness={0.92} />
+        <mesh position={[0, 19.4, 0]}>
+          <coneGeometry args={[7.8, 7.8, 40]} />
+          <meshStandardMaterial color="#F7F0E4" roughness={0.92} />
         </mesh>
       </group>
       {/* 4 Vermilion Lacquered Torii Gate Monuments */}
       {toriiAngles.map((a, idx) => (
-        <group key={`torii-${idx}`} position={[Math.cos(a) * 16.8, -0.2, Math.sin(a) * 16.8]} rotation={[0, -a + Math.PI * 0.5, 0]}>
-          {/* Dark stone bases */}
-          {[-2.2, 2.2].map((px, pIdx) => (
+        <group key={`torii-${idx}`} position={[Math.cos(a) * 16.5, -0.1, Math.sin(a) * 16.5]} rotation={[0, -a + Math.PI * 0.5, 0]}>
+          {[-2.3, 2.3].map((px, pIdx) => (
             <group key={pIdx} position={[px, 0, 0]}>
               <mesh position={[0, 0.45, 0]}>
                 <cylinderGeometry args={[0.38, 0.48, 0.9, 14]} />
                 <meshStandardMaterial color="#272426" roughness={0.9} />
               </mesh>
-              <mesh position={[0, 3.6, 0]}>
-                <cylinderGeometry args={[0.28, 0.34, 5.8, 16]} />
-                <meshStandardMaterial color="#B83227" roughness={0.46} />
+              <mesh position={[0, 3.8, 0]}>
+                <cylinderGeometry args={[0.28, 0.34, 6.2, 16]} />
+                <meshStandardMaterial color="#C23528" roughness={0.44} />
               </mesh>
             </group>
           ))}
-          {/* Nuki lower tie beam */}
-          <mesh position={[0, 5.2, 0]}>
-            <boxGeometry args={[6.2, 0.36, 0.34]} />
-            <meshStandardMaterial color="#B83227" roughness={0.46} />
+          <mesh position={[0, 5.4, 0]}>
+            <boxGeometry args={[6.4, 0.38, 0.36]} />
+            <meshStandardMaterial color="#C23528" roughness={0.44} />
           </mesh>
-          {/* Kasagi upper curved lintel cap */}
-          <mesh position={[0, 6.45, 0]}>
-            <boxGeometry args={[7.8, 0.46, 0.72]} />
-            <meshStandardMaterial color="#B83227" roughness={0.42} />
+          <mesh position={[0, 6.75, 0]}>
+            <boxGeometry args={[8.2, 0.48, 0.76]} />
+            <meshStandardMaterial color="#C23528" roughness={0.4} />
           </mesh>
-          <mesh position={[0, 6.76, 0]}>
-            <boxGeometry args={[8.1, 0.18, 0.84]} />
+          <mesh position={[0, 7.08, 0]}>
+            <boxGeometry args={[8.5, 0.18, 0.88]} />
             <meshStandardMaterial color="#1F1B1C" roughness={0.55} />
           </mesh>
-          {/* Central tablet */}
-          <mesh position={[0, 5.85, 0]}>
-            <boxGeometry args={[0.68, 1.05, 0.24]} />
+          <mesh position={[0, 6.1, 0]}>
+            <boxGeometry args={[0.72, 1.12, 0.24]} />
             <meshStandardMaterial color="#1F1B1C" roughness={0.45} />
           </mesh>
         </group>
       ))}
-      {/* Drifting sakura petals */}
+      {/* Soft translucent blush sakura petals (no dark Sobel outlines) */}
       <instancedMesh ref={sakuraRef} args={[undefined, undefined, petalCount]}>
-        <planeGeometry args={[1, 1]} />
-        <meshBasicMaterial color="#F7C2CC" side={THREE.DoubleSide} transparent opacity={0.86} />
+        <circleGeometry args={[0.5, 6]} />
+        <meshBasicMaterial color="#F8D2DC" side={THREE.DoubleSide} transparent opacity={0.78} depthWrite={false} />
       </instancedMesh>
     </CulledFloor>
   );
@@ -766,20 +875,21 @@ const Floor06ShakespeareGlobe: React.FC = () => {
   );
 };
 
-/** 7F · 印象派花园 (Impressionist Sunlit Garden with World-Space Brushstroke Foliage) */
+/** 7F · 印象派花园 (Impressionist Sunlit Garden with Grounded Planters & Monet Brushwork) */
 const Floor07ImpressionistGarden: React.FC = () => {
   const pbr = useMemo(() => getProceduralPBRSuite(), []);
-  const cypressMat = useMemo(() => createPainterlyFoliageMaterial('#2F5239', '#6C8F4E'), []);
-  const hedgeMat = useMemo(() => createPainterlyFoliageMaterial('#3E6B47', '#C9A8C8'), []);
-  const blossomMat = useMemo(() => createPainterlyFoliageMaterial('#C9789B', '#F7D288'), []);
+  const cypressMat = useMemo(() => createPainterlyFoliageMaterial('#25422D', '#5D8047'), []);
+  const hedgeMat = useMemo(() => createPainterlyFoliageMaterial('#2E5537', '#6E9956'), []);
+  const blossomMat = useMemo(() => createPainterlyFoliageMaterial('#9B6B9B', '#F0C778'), []);
 
   const cypressCardsRef = useRef<THREE.InstancedMesh>(null);
   const hedgeCardsRef = useRef<THREE.InstancedMesh>(null);
   const blossomCardsRef = useRef<THREE.InstancedMesh>(null);
+  const cypressCoresRef = useRef<THREE.InstancedMesh>(null);
 
   const pavTransforms: PavilionTransform[] = useMemo(
     () =>
-      [40, 145, 225, 315].map((deg) => {
+      [42, 145, 225, 315].map((deg) => {
         const a = (deg * Math.PI) / 180;
         return { position: [Math.cos(a) * 19.5, 0, Math.sin(a) * 19.5], rotation: [0, -a + Math.PI * 0.5, 0], scale: 1.15 };
       }),
@@ -788,23 +898,33 @@ const Floor07ImpressionistGarden: React.FC = () => {
 
   useEffect(() => {
     const dummy = new THREE.Object3D();
-    // Cypress trees built from stacked world-space painterly brushstroke cards
-    if (cypressCardsRef.current) {
-      const trees = Array.from({ length: 14 }, (_, i) => {
-        const a = (i / 14) * Math.PI * 2 + 0.12;
-        const r = 15.8 + (i % 3) * 2.2;
-        return { x: Math.cos(a) * r, z: Math.sin(a) * r, h: 6.2 + (i % 4) * 1.1 };
+    // Fuller Tuscan cypresses: slim dark olive core wrapped densely in painterly foliage cards
+    const trees = Array.from({ length: 16 }, (_, i) => {
+      const a = (i / 16) * Math.PI * 2 + 0.1;
+      const r = 15.6 + (i % 3) * 2.1;
+      return { x: Math.cos(a) * r, z: Math.sin(a) * r, h: 6.2 + (i % 4) * 1.1 };
+    });
+    if (cypressCoresRef.current) {
+      trees.forEach((tree, i) => {
+        dummy.position.set(tree.x, tree.h * 0.45, tree.z);
+        dummy.rotation.set(0, i * 0.4, 0);
+        dummy.scale.set(0.62, tree.h * 0.92, 0.62);
+        dummy.updateMatrix();
+        cypressCoresRef.current!.setMatrixAt(i, dummy.matrix);
       });
+      cypressCoresRef.current.instanceMatrix.needsUpdate = true;
+    }
+    if (cypressCardsRef.current) {
       let idx = 0;
       for (const tree of trees) {
-        for (let c = 0; c < 18; c++) {
-          const frac = c / 18;
-          const rOff = (1 - frac * 0.72) * 0.72;
-          const ang = c * 2.4;
-          dummy.position.set(tree.x + Math.cos(ang) * rOff, 0.9 + frac * tree.h, tree.z + Math.sin(ang) * rOff);
-          dummy.rotation.set((Math.sin(c) * 0.3), ang, (Math.cos(c) * 0.25));
-          const s = (1.15 - frac * 0.45) * 1.25;
-          dummy.scale.set(s * 0.72, s * 1.35, 1);
+        for (let c = 0; c < 20; c++) {
+          const frac = c / 20;
+          const rOff = (1 - frac * 0.78) * 0.66;
+          const ang = c * 2.39996;
+          dummy.position.set(tree.x + Math.cos(ang) * rOff, 0.6 + frac * tree.h * 0.88, tree.z + Math.sin(ang) * rOff);
+          dummy.rotation.set(Math.sin(c) * 0.25, ang, Math.cos(c) * 0.2);
+          const s = (1.1 - frac * 0.42) * 1.05;
+          dummy.scale.set(s * 0.76, s * 1.05, 1);
           dummy.updateMatrix();
           cypressCardsRef.current.setMatrixAt(idx++, dummy.matrix);
         }
@@ -813,15 +933,15 @@ const Floor07ImpressionistGarden: React.FC = () => {
       cypressCardsRef.current.instanceMatrix.needsUpdate = true;
     }
 
-    // Blooming flower hedge brushstroke cards ringing outer terrace
+    // Grounded dense green garden bed hedges seated flush inside travertine planter curb
     if (hedgeCardsRef.current) {
       let idx = 0;
-      for (let i = 0; i < 160; i++) {
-        const a = (i / 160) * Math.PI * 2;
-        const r = 13.8 + (i % 5) * 0.75;
-        dummy.position.set(Math.cos(a) * r, 0.4 + (i % 3) * 0.48, Math.sin(a) * r);
-        dummy.rotation.set(0.2 * Math.sin(i), -a + (i % 4) * 0.5, 0.15 * Math.cos(i));
-        dummy.scale.set(1.1, 0.95, 1);
+      for (let i = 0; i < 200; i++) {
+        const a = (i / 200) * Math.PI * 2;
+        const r = 13.5 + (i % 5) * 0.48;
+        dummy.position.set(Math.cos(a) * r, 0.28 + (i % 3) * 0.26, Math.sin(a) * r);
+        dummy.rotation.set(0.18 * Math.sin(i), -a + (i % 4) * 0.5, 0.14 * Math.cos(i));
+        dummy.scale.set(1.05, 0.86, 1);
         dummy.updateMatrix();
         hedgeCardsRef.current.setMatrixAt(idx++, dummy.matrix);
       }
@@ -829,14 +949,15 @@ const Floor07ImpressionistGarden: React.FC = () => {
       hedgeCardsRef.current.instanceMatrix.needsUpdate = true;
     }
 
+    // Soft Monet lavender/iris/marigold blossoms nestled low inside the green hedge beds (NOT floating above!)
     if (blossomCardsRef.current) {
       let idx = 0;
       for (let i = 0; i < 120; i++) {
-        const a = (i / 120) * Math.PI * 2 + 0.05;
-        const r = 13.4 + (i % 4) * 1.1;
-        dummy.position.set(Math.cos(a) * r, 0.85 + (i % 3) * 0.42, Math.sin(a) * r);
-        dummy.rotation.set(0.25, -a + i * 0.4, 0.18 * Math.sin(i));
-        dummy.scale.set(0.85, 0.78, 1);
+        const a = (i / 120) * Math.PI * 2 + 0.04;
+        const r = 13.55 + (i % 4) * 0.52;
+        dummy.position.set(Math.cos(a) * r, 0.45 + (i % 2) * 0.28, Math.sin(a) * r);
+        dummy.rotation.set(0.22, -a + i * 0.4, 0.14 * Math.sin(i));
+        dummy.scale.set(0.56, 0.52, 1);
         dummy.updateMatrix();
         blossomCardsRef.current.setMatrixAt(idx++, dummy.matrix);
       }
@@ -846,12 +967,17 @@ const Floor07ImpressionistGarden: React.FC = () => {
   }, []);
 
   useFrame((state) => {
-    if (Math.abs(6 - pilgrimTelemetry.currentFloorIndex) > 1) return;
+    if (Math.abs(6 - pilgrimTelemetry.progressFloors) > 0.85) return;
     const t = state.clock.elapsedTime;
     cypressMat.uniforms.uTime.value = t;
     hedgeMat.uniforms.uTime.value = t;
-    blossomMat.uniforms.uTime.value = t * 1.15;
+    blossomMat.uniforms.uTime.value = t * 1.1;
   });
+
+  const planterCurbGeo = useMemo(
+    () => buildCleanRingSlabGeometry(13.05, 13.38, 0.46, 0.04, 0, Math.PI * 2, 56, 0.14),
+    []
+  );
 
   return (
     <CulledFloor floorIdx={6}>
@@ -869,14 +995,27 @@ const Floor07ImpressionistGarden: React.FC = () => {
       {/* Impressionist lily-pond reflecting basin */}
       <mesh position={[0, -0.18, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[10.9, 13.1, 56]} />
-        <meshStandardMaterial color="#6D97A6" roughness={0.22} metalness={0.25} />
+        <meshStandardMaterial color="#4C7A8A" roughness={0.22} metalness={0.25} />
+      </mesh>
+      {/* Grounded travertine planter curb anchoring garden beds flush */}
+      <mesh geometry={planterCurbGeo} position={[0, 0.24, 0]} receiveShadow>
+        <meshStandardMaterial
+          map={pbr.travertineAlbedo}
+          normalMap={pbr.travertineNormal}
+          color="#E4DBCA"
+          roughness={0.92}
+        />
       </mesh>
       <InstancedFormaPavilions transforms={pavTransforms} tintHex="#F2E4CC" hideStele />
-      <instancedMesh ref={cypressCardsRef} args={[undefined, undefined, 14 * 18]}>
+      <instancedMesh ref={cypressCoresRef} args={[undefined, undefined, 16]}>
+        <coneGeometry args={[1, 1, 10]} />
+        <meshStandardMaterial color="#27462F" roughness={0.94} />
+      </instancedMesh>
+      <instancedMesh ref={cypressCardsRef} args={[undefined, undefined, 16 * 20]}>
         <planeGeometry args={[1, 1]} />
         <primitive object={cypressMat} attach="material" />
       </instancedMesh>
-      <instancedMesh ref={hedgeCardsRef} args={[undefined, undefined, 160]}>
+      <instancedMesh ref={hedgeCardsRef} args={[undefined, undefined, 200]}>
         <planeGeometry args={[1, 1]} />
         <primitive object={hedgeMat} attach="material" />
       </instancedMesh>
@@ -1106,7 +1245,7 @@ const Floor10RussianWinter: React.FC = () => {
 
 /** 11F · 拉美魔幻云城 (Latin-American Magical Realism Cloud City) */
 const Floor11MagicalCloudCity: React.FC = () => {
-  const cloudMat = useMemo(() => createCumulusCloudMaterial('#FFF2D8', '#D1B3C4'), []);
+  const cloudMat = useMemo(() => createCumulusCloudMaterial('#FFE0B8', '#B892B0'), []);
   const butterflyMat = useMemo(() => createPaperButterflyMaterial(), []);
   const pbr = useMemo(() => getProceduralPBRSuite(), []);
 
@@ -1132,8 +1271,8 @@ const Floor11MagicalCloudCity: React.FC = () => {
     () =>
       Array.from({ length: butterflyCount }, (_, i) => ({
         a: (i / butterflyCount) * Math.PI * 2,
-        r: 7.5 + (i % 7) * 1.65,
-        y: 0.8 + (i % 6) * 1.15,
+        r: 7.2 + (i % 7) * 1.65,
+        y: 0.9 + (i % 6) * 1.15,
         speed: 0.22 + (i % 4) * 0.08,
         phase: i * 0.7,
       })),
@@ -1143,7 +1282,7 @@ const Floor11MagicalCloudCity: React.FC = () => {
   const dummy = useMemo(() => new THREE.Object3D(), []);
 
   useFrame((state) => {
-    if (Math.abs(10 - pilgrimTelemetry.currentFloorIndex) > 1) return;
+    if (Math.abs(10 - pilgrimTelemetry.progressFloors) > 0.85) return;
     const t = state.clock.elapsedTime;
     butterflyMat.uniforms.uTime.value = t;
     if (cloudsRef.current) {
@@ -1164,14 +1303,14 @@ const Floor11MagicalCloudCity: React.FC = () => {
         const a = b.a + t * b.speed * 0.35;
         dummy.position.set(Math.cos(a) * b.r, b.y + Math.sin(t * 1.6 + b.phase) * 0.45, Math.sin(a) * b.r);
         dummy.rotation.set(0, -a + Math.PI * 0.5, 0);
-        dummy.scale.set(0.32, 0.24, 0.32);
+        dummy.scale.set(0.44, 0.32, 0.44);
         dummy.updateMatrix();
         butterfliesRef.current.setMatrixAt(i, dummy.matrix);
       }
       butterfliesRef.current.instanceMatrix.needsUpdate = true;
     }
     if (airshipRef.current) {
-      airshipRef.current.position.y = 5.4 + Math.sin(t * 0.55) * 0.28;
+      airshipRef.current.position.y = 4.2 + Math.sin(t * 0.55) * 0.28;
       airshipRef.current.rotation.y = 0.28 + Math.sin(t * 0.18) * 0.06;
     }
   });
@@ -1182,9 +1321,9 @@ const Floor11MagicalCloudCity: React.FC = () => {
         <sphereGeometry args={[1, 12, 8]} />
         <primitive object={cloudMat} attach="material" />
       </instancedMesh>
-      {/* Vibrant terracotta floating arches */}
-      {[1.65, 2.85, 4.35].map((a, idx) => (
-        <group key={idx} position={[Math.cos(a) * 16.5, 1.5 + idx * 0.8, Math.sin(a) * 16.5]} rotation={[0, -a + Math.PI * 0.5, 0]}>
+      {/* Vibrant terracotta floating arches framed prominently in forward vista */}
+      {[1.55, 2.55, 4.15].map((a, idx) => (
+        <group key={idx} position={[Math.cos(a) * 16.2, 1.4 + idx * 0.7, Math.sin(a) * 16.2]} rotation={[0, -a + Math.PI * 0.5, 0]}>
           <mesh>
             <torusGeometry args={[2.8, 0.46, 12, 32, Math.PI]} />
             <meshStandardMaterial color="#C86A4B" roughness={0.86} />
@@ -1200,7 +1339,7 @@ const Floor11MagicalCloudCity: React.FC = () => {
         </group>
       ))}
       {/* Hero Brass-and-Linen Literary Airship */}
-      <group ref={airshipRef} position={[Math.cos(2.1) * 18.2, 5.4, Math.sin(2.1) * 18.2]} rotation={[0, 0.28, 0]} scale={1.15}>
+      <group ref={airshipRef} position={[Math.cos(1.85) * 16.8, 4.2, Math.sin(1.85) * 16.8]} rotation={[0, 0.28, 0]} scale={1.18}>
         <mesh rotation={[0, 0, Math.PI / 2]} scale={[1.0, 2.35, 1.0]}>
           <sphereGeometry args={[1.18, 28, 20]} />
           <meshStandardMaterial color="#F2E8D5" roughness={0.82} />
@@ -1511,16 +1650,16 @@ const Floor15SolarOrrery: React.FC = () => {
     if (outerArmRef.current) outerArmRef.current.rotation.y = -t * 0.16 + 0.35;
   });
 
-  const satA = 1.65;
+  const satA = 1.92;
   return (
     <CulledFloor floorIdx={14}>
-      <group position={[0, 4.4, 0]}>
+      <group position={[0, 3.8, 0]}>
         <mesh>
-          <sphereGeometry args={[1.08, 40, 36]} />
+          <sphereGeometry args={[1.28, 40, 36]} />
           <primitive object={solarMat} attach="material" />
         </mesh>
         <mesh ref={coronaRef}>
-          <planeGeometry args={[5.8, 5.8]} />
+          <planeGeometry args={[6.8, 6.8]} />
           <primitive object={coronaMat} attach="material" />
         </mesh>
         <mesh>
@@ -1565,7 +1704,7 @@ const Floor15SolarOrrery: React.FC = () => {
         </group>
       </group>
       {/* Hero Ringed Saturn with polar-mapped Cassini & Encke divisions */}
-      <group ref={saturnGroupRef} position={[Math.cos(satA) * 26.5, 8.6, Math.sin(satA) * 26.5]}>
+      <group ref={saturnGroupRef} position={[Math.cos(satA) * 24.5, 7.2, Math.sin(satA) * 24.5]}>
         <mesh>
           <sphereGeometry args={[5.4, 48, 36]} />
           <meshStandardMaterial map={pbr.saturnAlbedo} roughness={0.84} metalness={0.02} />
@@ -1754,13 +1893,13 @@ const Floor19Singularity: React.FC = () => {
 
   return (
     <CulledFloor floorIdx={18}>
-      <group position={[0, 5.4, 0]}>
+      <group position={[0, 6.2, 0]}>
         <mesh>
-          <sphereGeometry args={[1.65, 36, 36]} />
-          <meshStandardMaterial color="#030407" roughness={0.98} />
+          <sphereGeometry args={[1.55, 36, 36]} />
+          <meshStandardMaterial color="#020306" roughness={0.98} />
         </mesh>
-        <mesh rotation={[-Math.PI / 2 + 0.14, 0, 0]}>
-          <planeGeometry args={[13.8, 13.8]} />
+        <mesh rotation={[-Math.PI / 2 + 0.22, 0, 0]}>
+          <planeGeometry args={[10.8, 10.8]} />
           <primitive object={lensMat} attach="material" />
         </mesh>
         <mesh rotation={[Math.PI / 2, 0, 0]}>
@@ -1793,9 +1932,7 @@ const Floor20BabelSanctuary: React.FC = () => {
   const instArchRef = useRef<THREE.InstancedMesh>(null);
   const instMullionRef = useRef<THREE.InstancedMesh>(null);
   const instExtColsRef = useRef<THREE.InstancedMesh>(null);
-  const instBalShoesRef = useRef<THREE.InstancedMesh>(null);
   const instCoffersRef = useRef<THREE.InstancedMesh>(null);
-  const instBaseWedgeRef = useRef<THREE.InstancedMesh>(null);
   const instCodexCoverRef = useRef<THREE.InstancedMesh>(null);
   const instCodexPagesRef = useRef<THREE.InstancedMesh>(null);
 
@@ -1837,7 +1974,6 @@ const Floor20BabelSanctuary: React.FC = () => {
     cofferFrameGeo,
     coverWingGeo,
     openPagesGeo,
-    instBaseWedgeGeo,
     instCodexCoverGeo,
     instCodexPagesGeo,
   } = useMemo(() => {
@@ -1945,8 +2081,7 @@ const Floor20BabelSanctuary: React.FC = () => {
     const wing = new THREE.BoxGeometry(0.284, 0.014, 0.208);
     const pages = new THREE.BoxGeometry(0.252, 0.028, 0.36);
 
-    // Pedestal wedge & closed codex geometry
-    const wedge = new THREE.BoxGeometry(0.36, 0.14, 0.44);
+    // Closed codex geometry
     const cover = new THREE.BoxGeometry(0.27, 0.048, 0.34);
     const pBlock = new THREE.BoxGeometry(0.24, 0.03, 0.31);
 
@@ -1958,7 +2093,6 @@ const Floor20BabelSanctuary: React.FC = () => {
       cofferFrameGeo: cFrameGeo,
       coverWingGeo: wing,
       openPagesGeo: pages,
-      instBaseWedgeGeo: wedge,
       instCodexCoverGeo: cover,
       instCodexPagesGeo: pBlock,
     };
@@ -1992,18 +2126,6 @@ const Floor20BabelSanctuary: React.FC = () => {
       instExtColsRef.current.instanceMatrix.needsUpdate = true;
     }
 
-    if (instBalShoesRef.current) {
-      for (let i = 0; i < 32; i++) {
-        const ang = (i / 32) * Math.PI * 2;
-        dummy.position.set(Math.cos(ang) * 7.05, 0.92, Math.sin(ang) * 7.05);
-        dummy.rotation.set(0, -ang, 0);
-        dummy.scale.set(1, 1, 1);
-        dummy.updateMatrix();
-        instBalShoesRef.current.setMatrixAt(i, dummy.matrix);
-      }
-      instBalShoesRef.current.instanceMatrix.needsUpdate = true;
-    }
-
     if (instCoffersRef.current) {
       const tiers = [
         { r: 9.64, y: 6.13, tilt: 0.24, sx: 1.78, sy: 0.52 },
@@ -2033,7 +2155,8 @@ const Floor20BabelSanctuary: React.FC = () => {
       instCoffersRef.current.instanceMatrix.needsUpdate = true;
     }
 
-    if (instBaseWedgeRef.current && instCodexCoverRef.current && instCodexPagesRef.current) {
+    // Align 27 closed archival codices directly onto heaven_sanctuary_dome.glb's 27 exact pedestals
+    if (instCodexCoverRef.current && instCodexPagesRef.current) {
       const palette = [
         new THREE.Color('#B8AF9E'),
         new THREE.Color('#9A8E7A'),
@@ -2041,23 +2164,18 @@ const Floor20BabelSanctuary: React.FC = () => {
         new THREE.Color('#8B7A6E'),
         new THREE.Color('#C7BBA5'),
       ];
-      for (let i = 0; i < 20; i++) {
-        const ang = (i / 20) * Math.PI * 2;
+      for (let i = 0; i < 27; i++) {
+        const ang = (i / 27) * Math.PI * 2;
         const px = Math.cos(ang) * 5.8;
         const pz = -Math.sin(ang) * 5.8;
-        dummy.position.set(px, 1.12, pz);
-        dummy.rotation.set(0, ang, slopeAngle * 0.5);
+        dummy.position.set(px, 1.15, pz);
+        dummy.rotation.set(0, ang, slopeAngle * 0.42);
         dummy.scale.set(1, 1, 1);
-        dummy.updateMatrix();
-        instBaseWedgeRef.current.setMatrixAt(i, dummy.matrix);
-
-        dummy.position.set(px, 1.24, pz);
         dummy.updateMatrix();
         instCodexCoverRef.current.setMatrixAt(i, dummy.matrix);
         instCodexCoverRef.current.setColorAt(i, palette[i % palette.length]);
         instCodexPagesRef.current.setMatrixAt(i, dummy.matrix);
       }
-      instBaseWedgeRef.current.instanceMatrix.needsUpdate = true;
       instCodexCoverRef.current.instanceMatrix.needsUpdate = true;
       instCodexPagesRef.current.instanceMatrix.needsUpdate = true;
       if (instCodexCoverRef.current.instanceColor) instCodexCoverRef.current.instanceColor.needsUpdate = true;
@@ -2065,7 +2183,7 @@ const Floor20BabelSanctuary: React.FC = () => {
   }, [slopeAngle]);
 
   return (
-    <CulledFloor floorIdx={19} range={1}>
+    <CulledFloor floorIdx={19} minFloorFloat={18.65}>
       <primitive object={spotTarget} position={[0, 0.42, 0]} />
       <spotLight
         position={[0.65, 10.6, 0.5]}
@@ -2126,10 +2244,6 @@ const Floor20BabelSanctuary: React.FC = () => {
       <mesh geometry={extVerandaGeo} position={[0, 0.42, 0]}>
         <meshStandardMaterial map={pbr.travertineAlbedo} color="#E5DDD0" roughness={0.9} />
       </mesh>
-      <instancedMesh ref={instBalShoesRef} args={[undefined, undefined, 32]}>
-        <cylinderGeometry args={[0.044, 0.068, 0.048, 12]} />
-        <meshStandardMaterial color={BRUSHED_BRASS_HEX} roughness={0.3} metalness={0.88} />
-      </instancedMesh>
       {/* 64/64 two-tier stepped recessed coffers */}
       <instancedMesh ref={instCoffersRef} args={[cofferFrameGeo, undefined, 64]} receiveShadow>
         <meshStandardMaterial normalMap={pbr.plasterNormal} normalScale={new THREE.Vector2(0.18, 0.18)} color="#FFFFFF" vertexColors roughness={0.9} />
@@ -2145,14 +2259,11 @@ const Floor20BabelSanctuary: React.FC = () => {
           <primitive object={coneMatInner} attach="material" />
         </mesh>
       </group>
-      {/* 20 radial archival book pedestals */}
-      <instancedMesh ref={instBaseWedgeRef} args={[instBaseWedgeGeo, undefined, 20]} receiveShadow>
-        <meshStandardMaterial map={pbr.travertineAlbedo} normalMap={pbr.travertineNormal} color="#EAE4D7" roughness={0.9} />
-      </instancedMesh>
-      <instancedMesh ref={instCodexCoverRef} args={[instCodexCoverGeo, undefined, 20]}>
+      {/* 27 closed archival codices seated flush on dome's 27 sculpted travertine pedestals */}
+      <instancedMesh ref={instCodexCoverRef} args={[instCodexCoverGeo, undefined, 27]}>
         <meshStandardMaterial roughness={0.88} />
       </instancedMesh>
-      <instancedMesh ref={instCodexPagesRef} args={[instCodexPagesGeo, undefined, 20]}>
+      <instancedMesh ref={instCodexPagesRef} args={[instCodexPagesGeo, undefined, 27]}>
         <meshStandardMaterial color="#F3EDE0" roughness={0.88} />
       </instancedMesh>
     </CulledFloor>

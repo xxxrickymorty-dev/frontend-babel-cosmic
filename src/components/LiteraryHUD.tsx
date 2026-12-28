@@ -117,13 +117,13 @@ export const LiteraryHUD: React.FC = () => {
   const styleLabel = ART_STYLE_LABELS[activeStyle];
 
   const surfaceCls = isLight
-    ? 'bg-[#FAF9F5]/82 text-[#18181B] shadow-[0_8px_24px_rgba(15,23,42,0.08),0_2px_6px_rgba(15,23,42,0.05)]'
-    : 'bg-[#0F141D]/76 text-[#F8FAFC] shadow-[0_10px_28px_rgba(0,0,0,0.34),0_2px_6px_rgba(0,0,0,0.22)]';
+    ? 'bg-[#FAF9F5]/92 text-[#0F172A] shadow-[0_8px_24px_rgba(15,23,42,0.12),0_2px_6px_rgba(15,23,42,0.06)]'
+    : 'bg-[#0C1119]/88 text-[#F8FAFC] shadow-[0_10px_28px_rgba(0,0,0,0.42),0_2px_6px_rgba(0,0,0,0.28)]';
 
-  const mutedTextCls = isLight ? 'text-[#52525B]' : 'text-[#CBD5E1]';
+  const mutedTextCls = isLight ? 'text-[#475569]' : 'text-[#CBD5E1]';
   const idleBtnCls = isLight
-    ? 'text-[#18181B] hover:bg-[#18181B]/8'
-    : 'text-[#F8FAFC] hover:bg-white/12';
+    ? 'text-[#0F172A] hover:bg-[#0F172A]/8'
+    : 'text-[#F8FAFC] hover:bg-white/14';
 
   const activeModeBtnCls = 'bg-[#DC2626] text-white shadow-[0_2px_6px_rgba(220,38,38,0.28)]';
   const activeClimbBtnCls = isLight
@@ -163,8 +163,10 @@ export const LiteraryHUD: React.FC = () => {
         >
           <button
             type="button"
+            data-testid="camera-mode-toggle"
             onClick={() => setCameraMode(cameraMode === 'pilgrim' ? 'free' : 'pilgrim')}
             aria-pressed={cameraMode === 'pilgrim'}
+            aria-label={cameraMode === 'pilgrim' ? '切换为自由环视' : '切换为跟随旅人'}
             className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
               cameraMode === 'pilgrim' ? activeModeBtnCls : idleBtnCls
             }`}
@@ -215,9 +217,9 @@ export const LiteraryHUD: React.FC = () => {
       )}
 
       {/* Bottom-center restrained epigraph strip */}
-      <footer className="pointer-events-none fixed bottom-3 md:bottom-4 left-3 right-12 md:left-1/2 md:right-auto md:-translate-x-1/2 z-20 flex justify-center md:max-w-[min(640px,calc(100vw-24rem))] tabular-nums">
+      <footer className="pointer-events-none fixed bottom-3 md:bottom-4 left-3 right-14 md:left-1/2 md:right-auto md:-translate-x-1/2 z-20 flex justify-center md:max-w-[min(640px,calc(100vw-25rem))] tabular-nums">
         <div
-          className={`rounded-2xl backdrop-blur-md px-4 py-2 text-center transition-colors duration-300 ${surfaceCls}`}
+          className={`rounded-2xl backdrop-blur-md px-4 py-2.5 text-center transition-colors duration-300 ${surfaceCls}`}
         >
           <div className="flex items-center justify-center gap-2 text-[10px] font-semibold tracking-[0.08em] uppercase mb-0.5">
             <span className={isLight ? 'text-[#991B1B]' : 'text-[#FCA5A5]'}>

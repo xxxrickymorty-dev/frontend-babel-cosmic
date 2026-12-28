@@ -54,24 +54,32 @@ const PORTAL_VEIL_FRAG = /* glsl */ `
 
   void main() {
     vec2 centered = vUv * 2.0 - 1.0;
-    // Arch shape distance mask matching inner opening (width ~2.36m, springline lower, arch top)
-    float archMask = 1.0 - smoothstep(0.76, 1.0, abs(centered.x));
-    float bottomFade = smoothstep(0.0, 0.14, vUv.y);
-    float topFade = 1.0 - smoothstep(0.80, 1.0, vUv.y);
+    float archMask = 1.0 - smoothstep(0.84, 1.0, abs(centered.x));
+    float bottomFade = smoothstep(0.0, 0.10, vUv.y);
+    float topFade = 1.0 - smoothstep(0.86, 1.0, vUv.y);
 
-    float flow = noise(vec2(vUv.x * 3.8 + sin(uTime * 0.45) * 0.35, vUv.y * 4.5 - uTime * 0.32));
-    float ripple = sin((vUv.y * 12.0 - uTime * 1.4) + flow * 3.2) * 0.5 + 0.5;
-    float radial = length(vec2(centered.x, (vUv.y - 0.52) * 1.15));
-    float fresnel = pow(1.0 - abs(dot(normalize(vNormalView), normalize(vViewPos))), 1.8);
+    float flowA = noise(vec2(vUv.x * 3.4 + sin(uTime * 0.42) * 0.32, vUv.y * 4.2 - uTime * 0.30));
+    float flowB = noise(vec2(vUv.x * 6.2 - cos(uTime * 0.35) * 0.28, vUv.y * 5.8 - uTime * 0.48));
+    float flow = flowA * 0.65 + flowB * 0.35;
 
-    vec3 col = mix(uColorA, uColorB, clamp(vUv.y * 0.85 + flow * 0.35, 0.0, 1.0));
-    col = mix(col, uAccent, smoothstep(0.62, 0.96, ripple * 0.65 + fresnel * 0.65) * 0.58);
+    float curtain = sin((vUv.y * 10.5 - uTime * 1.25) + flow * 4.0) * 0.5 + 0.5;
+    float radial = length(vec2(centered.x * 1.05, (vUv.y - 0.52) * 1.18));
+    float fresnel = pow(1.0 - abs(dot(normalize(vNormalView), normalize(vViewPos))), 1.5);
 
-    float ring = smoothstep(0.09, 0.0, abs(radial - (0.68 + sin(uTime * 0.8) * 0.03)));
-    col += uAccent * ring * 0.42;
+    // Jewel-toned translucent iridescent veil tinted by the upcoming Act palette
+    vec3 jewelA = mix(uColorA, vec3(0.22, 0.34, 0.62), 0.32);
+    vec3 jewelB = mix(uColorB, uAccent, 0.45);
+    vec3 col = mix(jewelA, jewelB, clamp(vUv.y * 0.72 + flow * 0.42, 0.0, 1.0));
+    col = mix(col, uAccent * 1.28, smoothstep(0.45, 0.92, curtain * 0.65 + fresnel * 0.65) * 0.68);
 
-    float alpha = archMask * bottomFade * topFade * (0.14 + 0.16 * flow + 0.22 * fresnel + 0.16 * ring);
-    gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.52));
+    // Crisp luminous concentric meridian crest rings inside veil
+    float ringOuter = smoothstep(0.055, 0.0, abs(radial - (0.76 + sin(uTime * 0.7) * 0.02)));
+    float ringInner = smoothstep(0.035, 0.0, abs(radial - (0.48 - cos(uTime * 0.9) * 0.02)));
+    float rimGlow = smoothstep(0.70, 0.98, abs(centered.x)) * 0.55;
+    col += uAccent * (ringOuter * 0.58 + ringInner * 0.40 + rimGlow * 0.62);
+
+    float alpha = archMask * bottomFade * topFade * (0.24 + 0.24 * flow + 0.26 * fresnel + 0.22 * ringOuter + 0.14 * ringInner + rimGlow * 0.25);
+    gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.68));
   }
 `;
 
@@ -192,7 +200,7 @@ const SingleThresholdArch: React.FC<SingleArchProps> = React.memo(
         transparent: true,
         depthWrite: false,
         side: THREE.DoubleSide,
-        blending: THREE.AdditiveBlending,
+        blending: THREE.NormalBlending,
         uniforms: {
           uTime: { value: 0 },
           uColorA: { value: new THREE.Color(floor.atmosphere.skyHorizon) },
@@ -336,7 +344,8 @@ export const ThresholdArches: React.FC = () => {
   const archRefs = useRef<Array<THREE.Group | null>>([]);
   const prevFloorRef = useRef<number | null>(null);
 
-  const boundaryFloors = useMemo(() => worldPack.floors.slice(1), [worldPack.floors]);
+  // Render arches for boundaries 2F..19F (exclude 20F floorIdx===19 so the Sanctuary rotunda stays sacred & unobstructed!)
+  const boundaryFloors = useMemo(() => worldPack.floors.slice(1, 19), [worldPack.floors]);
 
   useFrame(() => {
     const progress = pilgrimTelemetry.progressFloors;

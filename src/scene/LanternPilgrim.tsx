@@ -92,118 +92,156 @@ export const LanternPilgrim: React.FC = () => {
     []
   );
 
-  // Build museum-grade sculptural Pilgrim geometries
+  // Build museum-grade sculptural Pilgrim geometries (ALL LatheGeometry arrays ordered BOTTOM -> TOP for outward normals!)
   const geoms = useMemo(() => {
-    // Draped outer terracotta cloak mantle (collar y=1.34 down to hem y=0.28)
+    // 1. Draped outer terracotta cloak mantle (BOTTOM y=0.26 -> TOP collar y=1.34)
     const cloakPts = [
-      new THREE.Vector2(0.085, 1.36),
-      new THREE.Vector2(0.19, 1.33),
-      new THREE.Vector2(0.26, 1.21),
-      new THREE.Vector2(0.275, 1.02),
-      new THREE.Vector2(0.295, 0.78),
-      new THREE.Vector2(0.355, 0.50),
-      new THREE.Vector2(0.415, 0.28),
+      new THREE.Vector2(0.425, 0.26),
+      new THREE.Vector2(0.385, 0.44),
+      new THREE.Vector2(0.33, 0.68),
+      new THREE.Vector2(0.285, 0.94),
+      new THREE.Vector2(0.265, 1.16),
+      new THREE.Vector2(0.215, 1.29),
+      new THREE.Vector2(0.115, 1.35),
     ];
-    const outerCloakGeo = new THREE.LatheGeometry(cloakPts, 28);
-    // Subtle organic vertical drapery flutes around circumference
+    const outerCloakGeo = new THREE.LatheGeometry(cloakPts, 36);
     const cPos = outerCloakGeo.attributes.position;
+    const hemRingPts: THREE.Vector3[] = [];
     for (let i = 0; i < cPos.count; i++) {
       const x = cPos.getX(i);
       const y = cPos.getY(i);
       const z = cPos.getZ(i);
       const theta = Math.atan2(z, x);
-      const hemW = 1.0 - THREE.MathUtils.smoothstep(y, 0.30, 1.28);
-      const flute = Math.sin(theta * 7.0) * 0.018 * hemW + Math.cos(theta * 3.0) * 0.012 * hemW;
-      // Slightly flare backward (-Z) for noble *Journey* cape silhouette
-      const backSweep = z < 0 ? 0.14 * hemW * (-z / Math.max(0.08, Math.hypot(x, z))) : -0.04 * hemW;
+      const hemW = 1.0 - THREE.MathUtils.smoothstep(y, 0.26, 1.28);
+      // Deeper organic vertical drapery pleats
+      const flute =
+        Math.sin(theta * 5.0) * 0.028 * hemW +
+        Math.cos(theta * 9.0 + 0.4) * 0.015 * hemW +
+        Math.sin(theta * 3.0) * 0.018 * hemW;
+      // Noble swept-back Journey cape silhouette
       const r = Math.hypot(x, z);
+      const backMask = z < 0 ? (-z / Math.max(0.08, r)) : 0;
+      const frontMask = z > 0 ? (z / Math.max(0.08, r)) : 0;
+      const backSweep = (0.19 * backMask - 0.045 * frontMask) * hemW;
       if (r > 0.01) {
         const scale = (r + flute) / r;
-        cPos.setX(i, x * scale);
-        cPos.setZ(i, z * scale - backSweep);
+        const nx = x * scale;
+        const nz = z * scale - backSweep;
+        cPos.setX(i, nx);
+        cPos.setZ(i, nz);
+        if (Math.abs(y - 0.26) < 0.012 && hemRingPts.length < 36) {
+          hemRingPts.push(new THREE.Vector3(nx, y + 0.008, nz));
+        }
       }
     }
     outerCloakGeo.computeVertexNormals();
 
-    // Inner ivory tunic column (visible cleanly beneath cloak edge and between parted legs)
+    // Conformed gold-braid hem ribbon hugging the exact fluted cloak bottom edge!
+    const hemTrimCurve = new THREE.CatmullRomCurve3(hemRingPts, true);
+    const hemTrimGeo = new THREE.TubeGeometry(hemTrimCurve, 48, 0.011, 8, true);
+
+    // 2. Inner ivory tunic column (BOTTOM -> TOP)
     const tunicPts = [
-      new THREE.Vector2(0.08, 1.32),
+      new THREE.Vector2(0.27, 0.34),
+      new THREE.Vector2(0.23, 0.54),
+      new THREE.Vector2(0.185, 0.86),
       new THREE.Vector2(0.165, 1.18),
-      new THREE.Vector2(0.18, 0.85),
-      new THREE.Vector2(0.225, 0.52),
-      new THREE.Vector2(0.265, 0.34),
+      new THREE.Vector2(0.095, 1.33),
     ];
-    const innerTunicGeo = new THREE.LatheGeometry(tunicPts, 24);
+    const innerTunicGeo = new THREE.LatheGeometry(tunicPts, 28);
 
-    // Gold-braid hem trim ring hugging cloak bottom
-    const hemTrimGeo = new THREE.TorusGeometry(0.415, 0.014, 10, 32);
-    hemTrimGeo.rotateX(Math.PI * 0.5);
-
-    // Sculptural layered alabaster shoulder cowl / mantle
+    // 3. Softly draped ivory-parchment shoulder capelet / cowl (BOTTOM -> TOP, flowing S-curve — zero rigid mushroom shelf!)
     const cowlPts = [
-      new THREE.Vector2(0.09, 1.44),
-      new THREE.Vector2(0.19, 1.38),
-      new THREE.Vector2(0.275, 1.28),
-      new THREE.Vector2(0.305, 1.14),
-      new THREE.Vector2(0.24, 1.10),
+      new THREE.Vector2(0.325, 1.00),
+      new THREE.Vector2(0.315, 1.10),
+      new THREE.Vector2(0.285, 1.21),
+      new THREE.Vector2(0.235, 1.31),
+      new THREE.Vector2(0.16, 1.38),
+      new THREE.Vector2(0.105, 1.43),
     ];
-    const cowlGeo = new THREE.LatheGeometry(cowlPts, 28);
+    const cowlGeo = new THREE.LatheGeometry(cowlPts, 32);
+    const cwPos = cowlGeo.attributes.position;
+    for (let i = 0; i < cwPos.count; i++) {
+      const x = cwPos.getX(i);
+      const y = cwPos.getY(i);
+      const z = cwPos.getZ(i);
+      const theta = Math.atan2(z, x);
+      const w = 1.0 - THREE.MathUtils.smoothstep(y, 1.00, 1.36);
+      const drop = Math.sin(theta * 3.0) * 0.032 * w + (z < 0 ? -0.065 * w : 0.015 * w);
+      cwPos.setY(i, y + drop);
+      cwPos.setZ(i, z - (z < 0 ? 0.045 * w : 0));
+    }
+    cowlGeo.computeVertexNormals();
 
-    // Smooth pointed alabaster hood silhouette (total Pilgrim height ≈ 1.72m!)
+    // 4. Smooth sculpted matte alabaster hood silhouette (BOTTOM -> TOP so outward normals NEVER invert!)
     const hoodPts = [
-      new THREE.Vector2(0.0, 1.72),
-      new THREE.Vector2(0.048, 1.69),
-      new THREE.Vector2(0.105, 1.63),
-      new THREE.Vector2(0.125, 1.54),
-      new THREE.Vector2(0.118, 1.44),
-      new THREE.Vector2(0.10, 1.38),
+      new THREE.Vector2(0.105, 1.37),
+      new THREE.Vector2(0.122, 1.44),
+      new THREE.Vector2(0.132, 1.54),
+      new THREE.Vector2(0.112, 1.635),
+      new THREE.Vector2(0.056, 1.695),
+      new THREE.Vector2(0.0, 1.725),
     ];
-    const hoodGeo = new THREE.LatheGeometry(hoodPts, 24);
-    // Elongate slightly backward for graceful draped hood crest
+    const hoodGeo = new THREE.LatheGeometry(hoodPts, 28);
     const hPos = hoodGeo.attributes.position;
     for (let i = 0; i < hPos.count; i++) {
       const y = hPos.getY(i);
       const z = hPos.getZ(i);
-      const topW = THREE.MathUtils.smoothstep(y, 1.42, 1.70);
-      hPos.setZ(i, z - topW * 0.055);
+      const topW = THREE.MathUtils.smoothstep(y, 1.40, 1.72);
+      hPos.setZ(i, z - topW * 0.075);
+      // Slight graceful taper narrowing forward crest
+      if (z > 0.04) {
+        hPos.setZ(i, hPos.getZ(i) + Math.sin(topW * Math.PI) * 0.018);
+      }
     }
     hoodGeo.computeVertexNormals();
 
-    // Dark recessed shadow inner visor cavity (poetic zero-uncanny face)
-    const faceShadowGeo = new THREE.SphereGeometry(0.088, 16, 12);
-    faceShadowGeo.scale(0.82, 1.08, 0.72);
+    // 5. Iconic trailing Journey silk scarf ribbon drifting behind shoulder
+    const scarfGeo = new THREE.PlaneGeometry(0.13, 0.72, 2, 12);
+    scarfGeo.translate(0, -0.36, 0);
+    const scPos = scarfGeo.attributes.position;
+    for (let i = 0; i < scPos.count; i++) {
+      const y = scPos.getY(i);
+      const t = Math.min(1, Math.max(0, -y / 0.72));
+      scPos.setZ(i, -t * 0.34 - Math.sin(t * Math.PI) * 0.06);
+      scPos.setX(i, scPos.getX(i) * (1.0 - t * 0.25) + Math.sin(t * 4.0) * 0.025);
+    }
+    scarfGeo.computeVertexNormals();
 
-    // Sculpted ankle boot whose SOLE sits strictly at local y = 0.0
+    // Dark-warm recessed shadow visor (deep forward inside hood opening — zero black skull from behind!)
+    const faceShadowGeo = new THREE.SphereGeometry(0.072, 16, 12);
+    faceShadowGeo.scale(0.84, 1.02, 0.56);
+
+    // Slimmer museum-grade chamfered ankle boot whose SOLE sits strictly at local y = 0.0
     const bootShape = new THREE.Shape();
-    bootShape.moveTo(-0.072, 0.0);
-    bootShape.lineTo(0.145, 0.0);
-    bootShape.quadraticCurveTo(0.175, 0.015, 0.165, 0.048);
-    bootShape.lineTo(0.05, 0.095);
-    bootShape.lineTo(0.042, 0.185);
-    bootShape.lineTo(-0.068, 0.185);
-    bootShape.lineTo(-0.078, 0.065);
+    bootShape.moveTo(-0.062, 0.0);
+    bootShape.lineTo(0.132, 0.0);
+    bootShape.quadraticCurveTo(0.156, 0.014, 0.146, 0.042);
+    bootShape.lineTo(0.042, 0.088);
+    bootShape.lineTo(0.036, 0.18);
+    bootShape.lineTo(-0.056, 0.18);
+    bootShape.lineTo(-0.066, 0.06);
     bootShape.closePath();
     const bootGeo = new THREE.ExtrudeGeometry(bootShape, {
-      depth: 0.094,
+      depth: 0.076,
       bevelEnabled: true,
-      bevelThickness: 0.01,
-      bevelSize: 0.008,
+      bevelThickness: 0.008,
+      bevelSize: 0.006,
       bevelSegments: 2,
     });
-    // Orient so boot toe points along +Z and SOLE bottom sits strictly at y = 0.0!
-    bootGeo.translate(0, 0, -0.047);
+    bootGeo.translate(0, 0, -0.038);
     bootGeo.rotateY(-Math.PI * 0.5);
     bootGeo.computeBoundingBox();
     bootGeo.translate(0, -bootGeo.boundingBox!.min.y, 0);
 
-    // Curved brass lantern shepherd crook / arm hook
+    // Extended outward curved brass shepherd crook so lantern clearly crowns right silhouette in rear 3/4 views!
     const hookCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-0.18, 1.24, 0.04),
-      new THREE.Vector3(-0.27, 1.12, 0.24),
-      new THREE.Vector3(-0.30, 1.16, 0.44),
-      new THREE.Vector3(-0.29, 1.25, 0.50),
+      new THREE.Vector3(-0.18, 1.24, 0.02),
+      new THREE.Vector3(-0.36, 1.20, 0.16),
+      new THREE.Vector3(-0.50, 1.28, 0.24),
+      new THREE.Vector3(-0.54, 1.38, 0.26),
     ]);
-    const crookGeo = new THREE.TubeGeometry(hookCurve, 20, 0.014, 8, false);
+    const crookGeo = new THREE.TubeGeometry(hookCurve, 20, 0.013, 8, false);
 
     return {
       outerCloakGeo,
@@ -211,6 +249,7 @@ export const LanternPilgrim: React.FC = () => {
       hemTrimGeo,
       cowlGeo,
       hoodGeo,
+      scarfGeo,
       faceShadowGeo,
       bootGeo,
       crookGeo,
@@ -503,42 +542,53 @@ export const LanternPilgrim: React.FC = () => {
           {/* Outer Terracotta Wind-Rippled Cloak */}
           <mesh geometry={geoms.outerCloakGeo} material={cloakMat} castShadow receiveShadow />
 
-          {/* Brushed-Gold Hem Trim */}
-          <mesh geometry={geoms.hemTrimGeo} position={[0, 0.285, -0.04]}>
-            <meshStandardMaterial color="#D4AF63" roughness={0.32} metalness={0.86} />
+          {/* Conformed Brushed-Gold Hem Braid */}
+          <mesh geometry={geoms.hemTrimGeo}>
+            <meshStandardMaterial color="#D4AF63" roughness={0.34} metalness={0.86} />
           </mesh>
 
-          {/* Layered Sculptural Ivory Shoulder Cowl */}
+          {/* Softly Draped Ivory Shoulder Capelet */}
           <mesh geometry={geoms.cowlGeo} castShadow receiveShadow>
-            <meshStandardMaterial color="#F0EAE0" roughness={0.82} metalness={0.02} side={THREE.DoubleSide} />
+            <meshStandardMaterial color="#F1EBE0" roughness={0.84} metalness={0.0} side={THREE.DoubleSide} />
+          </mesh>
+
+          {/* Dark-Bronze Neck Collar Bridging Hood to Capelet */}
+          <mesh position={[0, 1.385, -0.01]} rotation={[0.12, 0, 0]}>
+            <cylinderGeometry args={[0.115, 0.138, 0.08, 20]} />
+            <meshStandardMaterial color="#3A2F28" roughness={0.88} metalness={0.05} />
+          </mesh>
+
+          {/* Iconic Trailing Silk Scarf Ribbon */}
+          <mesh geometry={geoms.scarfGeo} position={[0.04, 1.37, -0.11]} rotation={[0, -0.15, 0.08]}>
+            <meshStandardMaterial color="#9E3F2C" roughness={0.86} metalness={0.0} side={THREE.DoubleSide} />
           </mesh>
 
           {/* Brass Cloak Clasp */}
-          <mesh position={[0, 1.31, 0.195]}>
-            <cylinderGeometry args={[0.036, 0.036, 0.022, 16]} />
-            <meshStandardMaterial color="#D4AF63" roughness={0.28} metalness={0.88} />
+          <mesh position={[0, 1.31, 0.185]}>
+            <cylinderGeometry args={[0.032, 0.032, 0.02, 16]} />
+            <meshStandardMaterial color="#D4AF63" roughness={0.3} metalness={0.88} />
           </mesh>
 
-          {/* Sculpted Matte Alabaster Hood & Shadow Cowl */}
+          {/* Sculpted Matte Alabaster Hood (outward normals!) & Deep Recessed Warm-Charcoal Visor */}
           <group ref={headRef}>
             <mesh geometry={geoms.hoodGeo} castShadow receiveShadow>
-              <meshStandardMaterial color="#F3EFE6" roughness={0.78} metalness={0.0} />
+              <meshStandardMaterial color="#F3EFE6" roughness={0.8} metalness={0.0} />
             </mesh>
-            <mesh geometry={geoms.faceShadowGeo} position={[0, 1.52, 0.072]}>
-              <meshStandardMaterial color="#181512" roughness={0.95} metalness={0.0} />
+            <mesh geometry={geoms.faceShadowGeo} position={[0, 1.52, 0.068]}>
+              <meshStandardMaterial color="#2C241E" roughness={0.96} metalness={0.0} />
             </mesh>
           </group>
 
-          {/* Right Arm + Brass Shepherd Crook + Suspended Gimbal Lantern */}
+          {/* Right Arm + Extended Brass Shepherd Crook + Clearly Visible Suspended Gimbal Lantern */}
           <mesh geometry={geoms.crookGeo} castShadow>
             <meshStandardMaterial color="#C6A96C" roughness={0.32} metalness={0.86} />
           </mesh>
-          <mesh position={[-0.22, 1.18, 0.14]} rotation={[Math.PI * 0.34, -0.35, 0]} castShadow>
-            <cylinderGeometry args={[0.048, 0.036, 0.32, 12]} />
+          <mesh position={[-0.27, 1.21, 0.09]} rotation={[Math.PI * 0.42, -0.78, 0]} castShadow>
+            <cylinderGeometry args={[0.044, 0.032, 0.28, 12]} />
             <meshStandardMaterial color="#C76A4B" roughness={0.86} />
           </mesh>
 
-          <group ref={lanternPivotRef} position={[-0.29, 1.24, 0.50]}>
+          <group ref={lanternPivotRef} position={[-0.54, 1.37, 0.26]}>
             {/* Hanging brass bail */}
             <mesh position={[0, -0.055, 0]}>
               <cylinderGeometry args={[0.008, 0.008, 0.11, 8]} />

@@ -43,13 +43,14 @@ function buildFollowHeroPose(floorFloat: number): PresetPose {
 function buildLowGroundingPose(floorFloat: number): PresetPose {
   const stepPose = getStepSurfacePose(floorFloat * STEPS_PER_FLOOR);
   const a = stepPose.angleRad;
-  const camA = a - 0.50;
-  const camR = 6.35;
+  // Low open-corridor shot right down the stair centerline verifying millimeter boot-on-tread grounding (zero rail slicing!)
+  const camA = a - 0.56;
+  const camR = 5.02;
   return {
     progressFloors: floorFloat,
     floorIdx: Math.min(MAX_PROGRESS, Math.floor(floorFloat)),
-    camPos: [Math.cos(camA) * camR, stepPose.treadTopY + 0.58, Math.sin(camA) * camR],
-    target: [stepPose.x, stepPose.treadTopY + 0.85, stepPose.z],
+    camPos: [Math.cos(camA) * camR, stepPose.treadTopY + 0.44, Math.sin(camA) * camR],
+    target: [stepPose.x, stepPose.treadTopY + 0.62, stepPose.z],
   };
 }
 
@@ -70,37 +71,37 @@ function resolveCameraPreset(presetId: string | null): PresetPose | null {
     case '19f_hero':
       return buildFollowHeroPose(18.22);
     case '20f_hero': {
-      // Inside 20F Sanctuary dome framing Pilgrim (4.8, 199.64, 0) + central lectern + 64 coffers + oculus
+      // Strictly inside 20F Sanctuary inner ring (r=5.22m, zero brass rail obstruction!) framing Pilgrim (left 1/3) + lectern (right 1/3) + 64 coffers + windows
       return {
         progressFloors: 19.0,
         floorIdx: 19,
-        camPos: [7.65, SANCTUARY_Y + 2.35, 3.85],
-        target: [-1.1, SANCTUARY_Y + 2.35, -0.35],
+        camPos: [1.65, SANCTUARY_Y + 1.92, -4.95],
+        target: [2.05, SANCTUARY_Y + 2.12, 0.0],
       };
     }
     case '7f_closeup': {
-      // Tight architectural portrait framing Pilgrim head-to-boots on 7F stair treads + brass lantern + oak bookcase
+      // Unobstructed portrait down the open stair centerline (zero baluster between lens & Pilgrim!), framing head-to-boots + lantern + oak books
       const p = getStepSurfacePose(6.22 * STEPS_PER_FLOOR);
       const a = p.angleRad;
-      const camA = a + 0.44;
-      const camR = 5.95;
+      const camA = a + 0.56;
+      const camR = 4.82;
       return {
         progressFloors: 6.22,
         floorIdx: 6,
-        camPos: [Math.cos(camA) * camR, p.treadTopY + 1.18, Math.sin(camA) * camR],
-        target: [p.x, p.treadTopY + 0.92, p.z],
+        camPos: [Math.cos(camA) * camR, p.treadTopY + 1.24, Math.sin(camA) * camR],
+        target: [p.x, p.treadTopY + 0.94, p.z],
       };
     }
     case 'portal_arch': {
-      // Pilgrim poised right before the 4F->5F Act Portal Arch (floor 4, theta=0) looking straight through veil
+      // Slightly inside inner stair rail looking diagonally outward-forward straight THROUGH the jewel-toned 4F->5F Act II Portal veil toward Ukiyo-e world!
       const p = getStepSurfacePose(3.92 * STEPS_PER_FLOOR);
-      const camA = p.angleRad - 0.46;
-      const camR = 5.38;
+      const camA = p.angleRad - 0.34;
+      const camR = 3.25;
       return {
         progressFloors: 3.92,
         floorIdx: 3,
-        camPos: [Math.cos(camA) * camR, p.treadTopY + 1.85, Math.sin(camA) * camR],
-        target: [4.8, 4 * FH + 1.95, 0.4],
+        camPos: [Math.cos(camA) * camR, p.treadTopY + 1.72, Math.sin(camA) * camR],
+        target: [6.4, 4 * FH + 1.85, 2.8],
       };
     }
     case '1f_low':
@@ -108,11 +109,12 @@ function resolveCameraPreset(presetId: string | null): PresetPose | null {
     case '7f_low':
       return buildLowGroundingPose(6.22);
     case '20f_low': {
+      // Strictly inside 20F inner ring verifying Pilgrim boots & lectern sit flush on rotunda travertine floor
       return {
         progressFloors: 19.0,
         floorIdx: 19,
-        camPos: [7.85, SANCTUARY_Y + 0.72, 2.95],
-        target: [1.4, SANCTUARY_Y + 1.02, 0.0],
+        camPos: [2.85, SANCTUARY_Y + 0.62, -4.25],
+        target: [2.1, SANCTUARY_Y + 0.92, 0.0],
       };
     }
     default:
@@ -394,13 +396,17 @@ export const PilgrimCameraRig: React.FC = () => {
       }
     }
 
-    // 4. Interpolate progressFloors smoothly (faster snap-fly for far jumps > 1.5 floors)
+    // 4. Interpolate progressFloors smoothly (fast glide for long ruler jumps so 1F->20F settles <= 1.2s)
     const prevProg = pilgrimTelemetry.progressFloors;
     const diff = pilgrimTelemetry.targetProgressFloors - prevProg;
     let nextProg = prevProg;
     if (!isLockedRef.current && Math.abs(diff) > 0.0001) {
-      const lerpSpeed = Math.abs(diff) > 1.5 ? 5.2 : 6.4;
-      nextProg = THREE.MathUtils.lerp(prevProg, pilgrimTelemetry.targetProgressFloors, Math.min(dt * lerpSpeed, 1));
+      if (Math.abs(diff) < 0.035) {
+        nextProg = pilgrimTelemetry.targetProgressFloors;
+      } else {
+        const lerpSpeed = Math.abs(diff) > 1.5 ? 8.5 : 6.8;
+        nextProg = THREE.MathUtils.lerp(prevProg, pilgrimTelemetry.targetProgressFloors, Math.min(dt * lerpSpeed, 1));
+      }
     } else if (lockedPoseRef.current) {
       nextProg = lockedPoseRef.current.progressFloors;
     }
@@ -471,8 +477,8 @@ export const PilgrimCameraRig: React.FC = () => {
       // Smoothly transition into grand 20F Sanctuary dome framing
       const blend = THREE.MathUtils.smoothstep(nextProg, 18.88, 18.99);
       const basePose = buildFollowHeroPose(nextProg);
-      const sancCam = new THREE.Vector3(7.65, SANCTUARY_Y + 2.35, 3.85);
-      const sancLook = new THREE.Vector3(-1.1, SANCTUARY_Y + 2.35, -0.35);
+      const sancCam = new THREE.Vector3(1.65, SANCTUARY_Y + 1.92, -4.95);
+      const sancLook = new THREE.Vector3(2.05, SANCTUARY_Y + 2.12, 0.0);
       desiredCamPosRef.current
         .set(...basePose.camPos)
         .lerp(sancCam, blend);

@@ -756,6 +756,24 @@ const StaticFloorModule: React.FC<FloorSlotProps> = React.memo(
           booksRef.current.instanceColor.needsUpdate = true;
         }
       }
+
+      const allInstanced = [
+        treadsRef.current,
+        risersRef.current,
+        balustersRef.current,
+        dividersRef.current,
+        bracketsRef.current,
+        outerStrapsRef.current,
+        bookendsRef.current,
+        booksRef.current,
+        bookPagesRef.current,
+        bookBandsRef.current,
+      ];
+      for (const m of allInstanced) {
+        if (m) {
+          m.computeBoundingSphere();
+        }
+      }
     }, [assets]);
 
     return (
@@ -800,10 +818,10 @@ const StaticFloorModule: React.FC<FloorSlotProps> = React.memo(
         {/* Non-blooming warm cove light strip (emissiveIntensity <= 0.85) */}
         <mesh geometry={assets.coveGeo}>
           <meshStandardMaterial
-            color="#F2C98A"
+            color="#F5CE8F"
             emissive="#FFAD4D"
-            emissiveIntensity={0.78}
-            roughness={0.84}
+            emissiveIntensity={0.85}
+            roughness={0.82}
           />
         </mesh>
 
@@ -863,8 +881,8 @@ const StaticFloorModule: React.FC<FloorSlotProps> = React.memo(
           <meshStandardMaterial color="#B89652" roughness={0.38} metalness={0.82} />
         </mesh>
 
-        {/* Instanced Architectural Components */}
-        <instancedMesh ref={treadsRef} args={[assets.treadGeo, undefined, assets.treadMats.length]} castShadow receiveShadow>
+        {/* Instanced Architectural Components (frustumCulled=false prevents origin-sphere pop-out) */}
+        <instancedMesh ref={treadsRef} args={[assets.treadGeo, undefined, assets.treadMats.length]} frustumCulled={false} castShadow receiveShadow>
           <meshStandardMaterial
             map={pbr.travertineAlbedo}
             normalMap={pbr.travertineNormal}
@@ -875,7 +893,7 @@ const StaticFloorModule: React.FC<FloorSlotProps> = React.memo(
             metalness={0.0}
           />
         </instancedMesh>
-        <instancedMesh ref={risersRef} args={[assets.riserGeo, undefined, assets.riserMats.length]} receiveShadow>
+        <instancedMesh ref={risersRef} args={[assets.riserGeo, undefined, assets.riserMats.length]} frustumCulled={false} receiveShadow>
           <meshStandardMaterial
             map={pbr.travertineAlbedo}
             normalMap={pbr.travertineNormal}
@@ -886,7 +904,7 @@ const StaticFloorModule: React.FC<FloorSlotProps> = React.memo(
             metalness={0.0}
           />
         </instancedMesh>
-        <instancedMesh ref={balustersRef} args={[assets.balusterGeo, undefined, assets.balusterMats.length]} receiveShadow>
+        <instancedMesh ref={balustersRef} args={[assets.balusterGeo, undefined, assets.balusterMats.length]} frustumCulled={false} receiveShadow>
           <meshStandardMaterial
             color="#C6A96C"
             normalMap={pbr.brassNormal}
@@ -896,7 +914,7 @@ const StaticFloorModule: React.FC<FloorSlotProps> = React.memo(
             metalness={0.82}
           />
         </instancedMesh>
-        <instancedMesh ref={dividersRef} args={[assets.dividerGeo, undefined, assets.dividerMats.length]} castShadow receiveShadow>
+        <instancedMesh ref={dividersRef} args={[assets.dividerGeo, undefined, assets.dividerMats.length]} frustumCulled={false} castShadow receiveShadow>
           <meshStandardMaterial
             map={pbr.oakAlbedo}
             normalMap={pbr.oakNormal}
@@ -907,28 +925,28 @@ const StaticFloorModule: React.FC<FloorSlotProps> = React.memo(
             metalness={0.03}
           />
         </instancedMesh>
-        <instancedMesh ref={bracketsRef} args={[assets.bracketGeo, undefined, assets.bracketMats.length]} receiveShadow>
+        <instancedMesh ref={bracketsRef} args={[assets.bracketGeo, undefined, assets.bracketMats.length]} frustumCulled={false} receiveShadow>
           <meshStandardMaterial color="#A88B52" roughness={0.46} metalness={0.8} />
         </instancedMesh>
-        <instancedMesh ref={outerStrapsRef} args={[assets.outerStrapGeo, undefined, assets.outerStrapMats.length]} receiveShadow>
+        <instancedMesh ref={outerStrapsRef} args={[assets.outerStrapGeo, undefined, assets.outerStrapMats.length]} frustumCulled={false} receiveShadow>
           <meshStandardMaterial color="#A88B52" roughness={0.46} metalness={0.8} />
         </instancedMesh>
-        <instancedMesh ref={bookendsRef} args={[assets.bookendGeo, undefined, assets.bookendMats.length]} receiveShadow>
+        <instancedMesh ref={bookendsRef} args={[assets.bookendGeo, undefined, assets.bookendMats.length]} frustumCulled={false} receiveShadow>
           <meshStandardMaterial color="#9D7E42" roughness={0.48} metalness={0.78} />
         </instancedMesh>
-        <instancedMesh ref={booksRef} args={[assets.bookGeo, undefined, assets.bookMats.length]} receiveShadow>
+        <instancedMesh ref={booksRef} args={[assets.bookGeo, undefined, assets.bookMats.length]} frustumCulled={false} receiveShadow>
           <meshStandardMaterial
             normalMap={pbr.plasterNormal}
             normalScale={linenNormalScale}
             roughnessMap={pbr.plasterRoughness}
-            roughness={0.74}
+            roughness={0.72}
             metalness={0.02}
           />
         </instancedMesh>
-        <instancedMesh ref={bookPagesRef} args={[assets.bookPageGeo, undefined, assets.bookMats.length]} receiveShadow>
+        <instancedMesh ref={bookPagesRef} args={[assets.bookPageGeo, undefined, assets.bookMats.length]} frustumCulled={false} receiveShadow>
           <meshStandardMaterial color="#F4EFE4" roughness={0.9} metalness={0.0} />
         </instancedMesh>
-        <instancedMesh ref={bookBandsRef} args={[assets.bookBandGeo, undefined, assets.bookBandMats.length]}>
+        <instancedMesh ref={bookBandsRef} args={[assets.bookBandGeo, undefined, assets.bookBandMats.length]} frustumCulled={false}>
           <meshStandardMaterial color="#B89652" roughness={0.34} metalness={0.82} />
         </instancedMesh>
       </group>
@@ -1178,12 +1196,25 @@ export const ModularSpiralSpine: React.FC = () => {
   }, []);
 
   // Apply O(1) modular sliding window [max(0, cur-1) .. min(18, cur+2)]
+  // Inside the closed 20F Sanctuary Pantheon dome (>= 18.95), hide the helix so zero rail/oak protrudes into the sacred marble rotunda.
   useFrame(() => {
+    const insideSanctuary = pilgrimTelemetry.progressFloors >= 18.95;
     const curFloor = Math.min(
       SPIRAL_CONFIG.totalFloors - 1,
       Math.max(0, Math.floor(pilgrimTelemetry.progressFloors + 0.001))
     );
     const startFloor = Math.max(0, Math.min(MAX_HELIX_FLOOR - (WINDOW_SIZE - 1), curFloor - 1));
+
+    if (insideSanctuary) {
+      for (let i = 0; i < WINDOW_SIZE; i++) {
+        const grp = slotRefs.current[i];
+        if (grp) grp.visible = false;
+      }
+      if (baseCapRef.current) baseCapRef.current.visible = false;
+      if (topCapRef.current) topCapRef.current.visible = true;
+      lastWindowStartRef.current = -999;
+      return;
+    }
 
     if (lastWindowStartRef.current !== startFloor) {
       lastWindowStartRef.current = startFloor;
@@ -1322,11 +1353,11 @@ export const ModularSpiralSpine: React.FC = () => {
           </group>
         </group>
 
-        {/* Clean 19F -> 20F Sanctuary Threshold Termination (stops at y = 199.5m, never shoots into dome) */}
+        {/* Clean 19F -> 20F Sanctuary Threshold Termination (low flush medallion only — zero posts poking into 20F dome) */}
         <group ref={topCapRef} visible={false} position={[0, SPIRAL_CONFIG.sanctuaryY, 0]}>
-          <group position={[STAIR_R, 0, 0]}>
-            <mesh position={[0, 0.0, 0]} castShadow receiveShadow>
-              <cylinderGeometry args={[1.18, 1.28, 0.28, 32]} />
+          <group position={[STAIR_R, -0.02, 0]}>
+            <mesh receiveShadow>
+              <cylinderGeometry args={[1.08, 1.18, 0.24, 32]} />
               <meshStandardMaterial
                 map={pbr.travertineAlbedo}
                 normalMap={pbr.travertineNormal}
@@ -1335,38 +1366,11 @@ export const ModularSpiralSpine: React.FC = () => {
                 roughness={1.0}
               />
             </mesh>
-            <mesh position={[0, 0.145, 0]} receiveShadow>
-              <ringGeometry args={[0.96, 1.12, 32]} />
-              <meshStandardMaterial color="#C6A96C" roughness={0.34} metalness={0.85} side={THREE.DoubleSide} />
+            <mesh position={[0, 0.125, 0]} rotation={[-Math.PI * 0.5, 0, 0]} receiveShadow>
+              <ringGeometry args={[0.88, 1.04, 32]} />
+              <meshStandardMaterial color="#C6A96C" roughness={0.36} metalness={0.84} />
             </mesh>
           </group>
-          <mesh position={[STAIR_R - 0.72, TREAD_TOP_OFF + 0.52, 0]} castShadow>
-            <cylinderGeometry args={[0.048, 0.06, 1.04, 20]} />
-            <meshStandardMaterial color="#C6A96C" roughness={0.34} metalness={0.82} />
-          </mesh>
-          <mesh position={[STAIR_R - 0.72, TREAD_TOP_OFF + 1.08, 0]}>
-            <sphereGeometry args={[0.064, 16, 12]} />
-            <meshStandardMaterial color="#D4AF63" roughness={0.28} metalness={0.88} />
-          </mesh>
-          <mesh position={[STAIR_R + 0.72, TREAD_TOP_OFF + 0.52, 0]} castShadow>
-            <cylinderGeometry args={[0.048, 0.06, 1.04, 20]} />
-            <meshStandardMaterial color="#C6A96C" roughness={0.34} metalness={0.82} />
-          </mesh>
-          <mesh position={[STAIR_R + 0.72, TREAD_TOP_OFF + 1.08, 0]}>
-            <sphereGeometry args={[0.064, 16, 12]} />
-            <meshStandardMaterial color="#D4AF63" roughness={0.28} metalness={0.88} />
-          </mesh>
-          {/* Terminal Bookcase Travertine Pilaster */}
-          <mesh position={[RIBBON_R + 0.08, 1.9, 0]} castShadow receiveShadow>
-            <boxGeometry args={[1.24, 3.86, 0.34]} />
-            <meshStandardMaterial
-              map={pbr.travertineAlbedo}
-              normalMap={pbr.travertineNormal}
-              normalScale={travNormalScale}
-              roughnessMap={pbr.travertineRoughness}
-              roughness={1.0}
-            />
-          </mesh>
         </group>
 
         {/* Interactive Pull-Out Literary Books on Active / Nearby Floors */}
