@@ -13,9 +13,33 @@ export const FORMA_MODEL_PATHS = {
   satellite: '/models/orbital_satellite.glb',
 } as const;
 
-Object.values(FORMA_MODEL_PATHS).forEach((path) => {
+const STARTUP_PRELOAD_PATHS = [
+  FORMA_MODEL_PATHS.pavilion,
+  FORMA_MODEL_PATHS.specimenA,
+  FORMA_MODEL_PATHS.specimenB,
+  FORMA_MODEL_PATHS.specimenC,
+  FORMA_MODEL_PATHS.observatory,
+] as const;
+
+STARTUP_PRELOAD_PATHS.forEach((path) => {
   useGLTF.preload(path);
 });
+
+let upperModelsPreloaded = false;
+
+export function preloadUpperFormaModels(): void {
+  if (upperModelsPreloaded) return;
+  upperModelsPreloaded = true;
+  useGLTF.preload(FORMA_MODEL_PATHS.sanctuaryDome);
+  useGLTF.preload(FORMA_MODEL_PATHS.satellite);
+}
+
+/**
+ * Shared enhanced template cache keyed by (raw gltf.scene) -> (`${url}::${tintHex ?? ''}` -> THREE.Group).
+ * Computing box-projected UVs and PBR materials once per template lets all 27 specimens and 10
+ * observatories share GPU geometries and read-only materials via lightweight object clones.
+ */
+const enhancedTemplateCache = new WeakMap<THREE.Object3D, Map<string, THREE.Group>>();
 
 export interface EnhancedGLTFOptions {
   /** Optional subtle color tint multiplied onto stone/wood surfaces (e.g. underwater patina). */
@@ -71,197 +95,216 @@ function ensureBoxProjectedUVs(
   return cloned;
 }
 
+function getOrBuildEnhancedTemplate(
+  scene: THREE.Object3D,
+  url: string,
+  pbr: ReturnType<typeof getProceduralPBRSuite>,
+  tintHex?: string
+): THREE.Group {
+  let byVariant = enhancedTemplateCache.get(scene);
+  if (!byVariant) {
+    byVariant = new Map<string, THREE.Group>();
+    enhancedTemplateCache.set(scene, byVariant);
+  }
+  const cacheKey = `${url}::${tintHex ?? ''}`;
+  const cached = byVariant.get(cacheKey);
+  if (cached) return cached;
+
+  const isSanctuaryDome = url.includes('heaven_sanctuary_dome');
+  const isObservatory = url.includes('celestial_observatory');
+  const template = scene.clone(true) as THREE.Group;
+  const tint = tintHex ? new THREE.Color(tintHex) : null;
+
+  template.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh)) return;
+    const srcMat = obj.material;
+    if (!srcMat) return;
+
+    // Force seam-free triplanar UVs (0.72 on hero pedestals/pavilions for crisp travertine veins; 0.36 on sanctuary dome)
+    obj.geometry = ensureBoxProjectedUVs(obj.geometry, isSanctuaryDome ? 0.36 : 0.72, true);
+    const nodeName = (obj.name || '').toLowerCase();
+    if (isObservatory && nodeName.includes('corbels')) {
+      // Hide underside wedge bracket stub that peeks below terrace soffit on 1F & 9F overhead shots
+      obj.visible = false;
+      return;
+    }
+    let isDomeRoof = isSanctuaryDome && nodeName.includes('dome_shell');
+    const suppressSanctuaryWallShadow =
+      isSanctuaryDome &&
+      (nodeName.includes('balustrade') || nodeName.includes('dome_shell') || nodeName.includes('drum_wall'));
+
+    let isTransparentOrGlow = false;
+    const mats = Array.isArray(srcMat) ? srcMat : [srcMat];
+    const clonedMats = mats.map((m) => {
+      const mat = m.clone();
+      if (mat instanceof THREE.MeshStandardMaterial) {
+        const name = (mat.name || '').toLowerCase();
+
+        if (name.includes('oculus_glow')) {
+          mat.emissiveIntensity = 1.35;
+          mat.toneMapped = false;
+          isTransparentOrGlow = true;
+        } else if (
+          name.includes('quartz') ||
+          name.includes('glass') ||
+          name.includes('lens')
+        ) {
+          mat.color.set('#FFFDF5');
+          mat.emissive.set('#FFE8B8');
+          mat.emissiveIntensity = 0.22;
+          mat.roughness = 0.03;
+          mat.metalness = 0.35;
+          mat.transparent = true;
+          mat.opacity = 0.28;
+          mat.depthWrite = false;
+          mat.envMapIntensity = 3.5;
+          isTransparentOrGlow = true;
+        } else if (
+          nodeName.includes('lectern_oak') ||
+          name.includes('oak') ||
+          name.includes('wood')
+        ) {
+          const isSanctuaryOak =
+            isSanctuaryDome && (nodeName.includes('lectern_oak') || name.includes('oak_lectern'));
+          mat.map = pbr.oakAlbedo;
+          mat.normalMap = pbr.oakNormal;
+          mat.normalScale = new THREE.Vector2(isSanctuaryDome ? 0.55 : 0.85, isSanctuaryDome ? 0.55 : 0.85);
+          mat.roughnessMap = pbr.oakRoughness;
+          mat.roughness = isSanctuaryOak ? 0.78 : 0.86;
+          mat.metalness = 0.04;
+          mat.envMapIntensity = isSanctuaryOak ? 0.55 : 0.68;
+          mat.color.set(isSanctuaryOak ? '#8B6239' : '#FFFFFF');
+        } else if (
+          name.includes('travertine') ||
+          name.includes('marble') ||
+          name.includes('alabaster') ||
+          name.includes('rotunda_floor')
+        ) {
+          mat.map = pbr.travertineAlbedo;
+          mat.normalMap = pbr.travertineNormal;
+          mat.normalScale = new THREE.Vector2(isSanctuaryDome ? 0.18 : 0.26, isSanctuaryDome ? 0.18 : 0.26);
+          mat.roughnessMap = pbr.travertineRoughness;
+          mat.roughness = 1.0;
+          mat.metalness = 0.02;
+          mat.envMapIntensity = 0.55;
+          // Ground 10F sanctuary rotunda floor so cast shadows read crisply without clipping to #FFFFFF
+          if (isSanctuaryDome && (name.includes('rotunda_floor') || name.includes('travertine_floor'))) {
+            mat.normalScale = new THREE.Vector2(0.28, 0.28);
+            mat.color.set('#DFD8CA');
+          } else if (
+            isSanctuaryDome &&
+            (nodeName.includes('pedestal') ||
+              nodeName.includes('lectern_dais') ||
+              nodeName.includes('lectern_pillar'))
+          ) {
+            mat.map = pbr.travertineAlbedo;
+            mat.normalMap = pbr.travertineNormal;
+            mat.normalScale = new THREE.Vector2(0.42, 0.42);
+            mat.roughnessMap = pbr.travertineRoughness;
+            mat.roughness = 0.90;
+            mat.color.set('#F0EAE0');
+          } else if (isSanctuaryDome && name.includes('travertine')) {
+            // Keep sanctuary ribs, coffers & drum stonework luminous honed limestone
+            mat.map = null;
+            mat.normalMap = pbr.plasterNormal;
+            mat.normalScale = new THREE.Vector2(0.07, 0.07);
+            mat.roughnessMap = pbr.plasterRoughness;
+            mat.roughness = 0.88;
+            mat.color.set(
+              nodeName.includes('dome_ribs') || nodeName.includes('dome_coffer')
+                ? '#FAF7F0'
+                : '#EFE9DE'
+            );
+          } else if (isObservatory) {
+            // Keep elevated observatory terrace underside pale honed limestone (prevents peach/wood tint on 1F & 9F)
+            mat.map = null;
+            mat.normalScale = new THREE.Vector2(0.24, 0.24);
+            mat.roughness = 0.92;
+            mat.envMapIntensity = 0.16;
+            mat.color.set('#E6E4DF');
+          } else {
+            // Apply full porous Roman travertine uniformly across upper specimen pedestal tiers
+            mat.normalScale = new THREE.Vector2(0.68, 0.68);
+            mat.roughness = 0.94;
+            mat.color.set('#EAE3D5');
+          }
+        } else if (
+          name.includes('plaster') ||
+          name.includes('ivory') ||
+          name.includes('ceramic')
+        ) {
+          if (name.includes('plaster_dome')) isDomeRoof = true;
+          if (isDomeRoof) mat.side = THREE.DoubleSide;
+          const isDrumWall = isSanctuaryDome && nodeName.includes('drum_wall');
+          mat.map = isDrumWall ? pbr.travertineAlbedo : isSanctuaryDome ? null : pbr.plasterAlbedo;
+          mat.normalMap = pbr.plasterNormal;
+          mat.normalScale = new THREE.Vector2(
+            isDrumWall ? 0.30 : isDomeRoof ? 0.24 : isSanctuaryDome ? 0.14 : 0.45,
+            isDrumWall ? 0.30 : isDomeRoof ? 0.24 : isSanctuaryDome ? 0.14 : 0.45
+          );
+          mat.roughnessMap = pbr.plasterRoughness;
+          mat.roughness = isSanctuaryDome ? 0.88 : 1.0;
+          mat.metalness = 0.0;
+          mat.envMapIntensity = 0.46;
+          mat.color.setHex(
+            isDomeRoof ? 0xcabfaa : isDrumWall ? 0xf2ede3 : isSanctuaryDome ? 0xf6f3ec : 0xffffff
+          );
+        } else if (name.includes('brass') || name.includes('gold')) {
+          // Omit directional albedo/normal UV streaking on sanctuary cylindrical brass collars & handrails
+          mat.map = isSanctuaryDome ? null : pbr.brassAlbedo;
+          mat.normalMap = isSanctuaryDome ? null : pbr.brassNormal;
+          mat.normalScale = new THREE.Vector2(0.68, 0.68);
+          mat.roughnessMap = pbr.brassRoughness;
+          mat.roughness = isSanctuaryDome ? 0.28 : 0.92;
+          mat.metalness = isSanctuaryDome ? 0.88 : 0.90;
+          mat.envMapIntensity = 1.25;
+          mat.color.set(isSanctuaryDome ? '#C9A255' : '#FFFFFF');
+        } else if (
+          name.includes('basalt') ||
+          name.includes('slate') ||
+          name.includes('lunar')
+        ) {
+          mat.map = pbr.basaltAlbedo;
+          mat.normalMap = pbr.basaltNormal;
+          mat.normalScale = new THREE.Vector2(0.95, 0.95);
+          mat.roughnessMap = pbr.basaltRoughness;
+          mat.roughness = 1.0;
+          mat.metalness = name.includes('solar') ? 0.35 : 0.05;
+          mat.envMapIntensity = 0.55;
+          mat.color.setHex(name.includes('solar') ? 0x6f849c : 0xffffff);
+        } else if (name.includes('codex_pages') || name.includes('paper')) {
+          mat.map = pbr.printedPageAlbedo;
+          mat.roughnessMap = pbr.plasterRoughness;
+          mat.roughness = 1.0;
+          mat.metalness = 0.0;
+          mat.color.setHex(0xffffff);
+        }
+
+        if (tint && !name.includes('oculus_glow')) {
+          mat.color.lerp(tint, 0.58);
+        }
+
+        mat.needsUpdate = true;
+      }
+      return mat;
+    });
+
+    obj.castShadow = !isTransparentOrGlow && !isDomeRoof && !suppressSanctuaryWallShadow;
+    obj.receiveShadow = !isTransparentOrGlow;
+    obj.material = Array.isArray(srcMat) ? clonedMats : clonedMats[0];
+  });
+
+  byVariant.set(cacheKey, template);
+  return template;
+}
+
 export function useEnhancedGLTF(url: string, options?: EnhancedGLTFOptions): THREE.Group {
   const { scene } = useGLTF(url);
   const pbr = useMemo(() => getProceduralPBRSuite(), []);
   const tintHex = options?.tintHex;
 
-  const isSanctuaryDome = url.includes('heaven_sanctuary_dome');
-  const isObservatory = url.includes('celestial_observatory');
-
   return useMemo(() => {
-    const cloned = scene.clone(true);
-    const tint = tintHex ? new THREE.Color(tintHex) : null;
-
-    cloned.traverse((obj) => {
-      if (!(obj instanceof THREE.Mesh)) return;
-      const srcMat = obj.material;
-      if (!srcMat) return;
-
-      // Force seam-free triplanar UVs (0.72 on hero pedestals/pavilions for crisp travertine veins; 0.36 on sanctuary dome)
-      obj.geometry = ensureBoxProjectedUVs(obj.geometry, isSanctuaryDome ? 0.36 : 0.72, true);
-      const nodeName = (obj.name || '').toLowerCase();
-      if (isObservatory && nodeName.includes('corbels')) {
-        // Hide underside wedge bracket stub that peeks below terrace soffit on 1F & 9F overhead shots
-        obj.visible = false;
-        return;
-      }
-      let isDomeRoof = isSanctuaryDome && nodeName.includes('dome_shell');
-      let suppressSanctuaryWallShadow =
-        isSanctuaryDome &&
-        (nodeName.includes('balustrade') || nodeName.includes('dome_shell') || nodeName.includes('drum_wall'));
-
-      let isTransparentOrGlow = false;
-      const mats = Array.isArray(srcMat) ? srcMat : [srcMat];
-      const clonedMats = mats.map((m) => {
-        const mat = m.clone();
-        if (mat instanceof THREE.MeshStandardMaterial) {
-          const name = (mat.name || '').toLowerCase();
-
-          if (name.includes('oculus_glow')) {
-            mat.emissiveIntensity = 1.35;
-            mat.toneMapped = false;
-            isTransparentOrGlow = true;
-          } else if (
-            name.includes('quartz') ||
-            name.includes('glass') ||
-            name.includes('lens')
-          ) {
-            mat.color.set('#FFFDF5');
-            mat.emissive.set('#FFE8B8');
-            mat.emissiveIntensity = 0.22;
-            mat.roughness = 0.03;
-            mat.metalness = 0.35;
-            mat.transparent = true;
-            mat.opacity = 0.28;
-            mat.depthWrite = false;
-            mat.envMapIntensity = 3.5;
-            isTransparentOrGlow = true;
-          } else if (
-            nodeName.includes('lectern_oak') ||
-            name.includes('oak') ||
-            name.includes('wood')
-          ) {
-            const isSanctuaryOak =
-              isSanctuaryDome && (nodeName.includes('lectern_oak') || name.includes('oak_lectern'));
-            mat.map = pbr.oakAlbedo;
-            mat.normalMap = pbr.oakNormal;
-            mat.normalScale = new THREE.Vector2(isSanctuaryDome ? 0.55 : 0.85, isSanctuaryDome ? 0.55 : 0.85);
-            mat.roughnessMap = pbr.oakRoughness;
-            mat.roughness = isSanctuaryOak ? 0.78 : 0.86;
-            mat.metalness = 0.04;
-            mat.envMapIntensity = isSanctuaryOak ? 0.55 : 0.68;
-            mat.color.set(isSanctuaryOak ? '#8B6239' : '#FFFFFF');
-          } else if (
-            name.includes('travertine') ||
-            name.includes('marble') ||
-            name.includes('alabaster') ||
-            name.includes('rotunda_floor')
-          ) {
-            mat.map = pbr.travertineAlbedo;
-            mat.normalMap = pbr.travertineNormal;
-            mat.normalScale = new THREE.Vector2(isSanctuaryDome ? 0.18 : 0.26, isSanctuaryDome ? 0.18 : 0.26);
-            mat.roughnessMap = pbr.travertineRoughness;
-            mat.roughness = 1.0;
-            mat.metalness = 0.02;
-            mat.envMapIntensity = 0.55;
-            // Ground 10F sanctuary rotunda floor so cast shadows read crisply without clipping to #FFFFFF
-            if (isSanctuaryDome && (name.includes('rotunda_floor') || name.includes('travertine_floor'))) {
-              mat.normalScale = new THREE.Vector2(0.28, 0.28);
-              mat.color.set('#DFD8CA');
-            } else if (
-              isSanctuaryDome &&
-              (nodeName.includes('pedestal') ||
-                nodeName.includes('lectern_dais') ||
-                nodeName.includes('lectern_pillar'))
-            ) {
-              mat.map = pbr.travertineAlbedo;
-              mat.normalMap = pbr.travertineNormal;
-              mat.normalScale = new THREE.Vector2(0.42, 0.42);
-              mat.roughnessMap = pbr.travertineRoughness;
-              mat.roughness = 0.90;
-              mat.color.set('#F0EAE0');
-            } else if (isSanctuaryDome && name.includes('travertine')) {
-              // Keep sanctuary ribs, coffers & drum stonework luminous honed limestone
-              mat.map = null;
-              mat.normalMap = pbr.plasterNormal;
-              mat.normalScale = new THREE.Vector2(0.07, 0.07);
-              mat.roughnessMap = pbr.plasterRoughness;
-              mat.roughness = 0.88;
-              mat.color.set(
-                nodeName.includes('dome_ribs') || nodeName.includes('dome_coffer')
-                  ? '#FAF7F0'
-                  : '#EFE9DE'
-              );
-            } else if (isObservatory) {
-              // Keep elevated observatory terrace underside pale honed limestone (prevents peach/wood tint on 1F & 9F)
-              mat.map = null;
-              mat.normalScale = new THREE.Vector2(0.24, 0.24);
-              mat.roughness = 0.92;
-              mat.envMapIntensity = 0.16;
-              mat.color.set('#E6E4DF');
-            } else {
-              // Apply full porous Roman travertine uniformly across upper specimen pedestal tiers
-              mat.normalScale = new THREE.Vector2(0.68, 0.68);
-              mat.roughness = 0.94;
-              mat.color.set('#EAE3D5');
-            }
-          } else if (
-            name.includes('plaster') ||
-            name.includes('ivory') ||
-            name.includes('ceramic')
-          ) {
-            if (name.includes('plaster_dome')) isDomeRoof = true;
-            if (isDomeRoof) mat.side = THREE.DoubleSide;
-            const isDrumWall = isSanctuaryDome && nodeName.includes('drum_wall');
-            mat.map = isDrumWall ? pbr.travertineAlbedo : isSanctuaryDome ? null : pbr.plasterAlbedo;
-            mat.normalMap = pbr.plasterNormal;
-            mat.normalScale = new THREE.Vector2(
-              isDrumWall ? 0.30 : isDomeRoof ? 0.24 : isSanctuaryDome ? 0.14 : 0.45,
-              isDrumWall ? 0.30 : isDomeRoof ? 0.24 : isSanctuaryDome ? 0.14 : 0.45
-            );
-            mat.roughnessMap = pbr.plasterRoughness;
-            mat.roughness = isSanctuaryDome ? 0.88 : 1.0;
-            mat.metalness = 0.0;
-            mat.envMapIntensity = 0.46;
-            mat.color.setHex(
-              isDomeRoof ? 0xcabfaa : isDrumWall ? 0xf2ede3 : isSanctuaryDome ? 0xf6f3ec : 0xffffff
-            );
-          } else if (name.includes('brass') || name.includes('gold')) {
-            // Omit directional albedo/normal UV streaking on sanctuary cylindrical brass collars & handrails
-            mat.map = isSanctuaryDome ? null : pbr.brassAlbedo;
-            mat.normalMap = isSanctuaryDome ? null : pbr.brassNormal;
-            mat.normalScale = new THREE.Vector2(0.68, 0.68);
-            mat.roughnessMap = pbr.brassRoughness;
-            mat.roughness = isSanctuaryDome ? 0.28 : 0.92;
-            mat.metalness = isSanctuaryDome ? 0.88 : 0.90;
-            mat.envMapIntensity = 1.25;
-            mat.color.set(isSanctuaryDome ? '#C9A255' : '#FFFFFF');
-          } else if (
-            name.includes('basalt') ||
-            name.includes('slate') ||
-            name.includes('lunar')
-          ) {
-            mat.map = pbr.basaltAlbedo;
-            mat.normalMap = pbr.basaltNormal;
-            mat.normalScale = new THREE.Vector2(0.95, 0.95);
-            mat.roughnessMap = pbr.basaltRoughness;
-            mat.roughness = 1.0;
-            mat.metalness = name.includes('solar') ? 0.35 : 0.05;
-            mat.envMapIntensity = 0.55;
-            mat.color.setHex(name.includes('solar') ? 0x6f849c : 0xffffff);
-          } else if (name.includes('codex_pages') || name.includes('paper')) {
-            mat.map = pbr.printedPageAlbedo;
-            mat.roughnessMap = pbr.plasterRoughness;
-            mat.roughness = 1.0;
-            mat.metalness = 0.0;
-            mat.color.setHex(0xffffff);
-          }
-
-          if (tint && !name.includes('oculus_glow')) {
-            mat.color.lerp(tint, 0.58);
-          }
-
-          mat.needsUpdate = true;
-        }
-        return mat;
-      });
-
-      obj.castShadow = !isTransparentOrGlow && !isDomeRoof && !suppressSanctuaryWallShadow;
-      obj.receiveShadow = !isTransparentOrGlow;
-      obj.material = Array.isArray(srcMat) ? clonedMats : clonedMats[0];
-    });
-
-    return cloned;
-  }, [scene, pbr, tintHex, isSanctuaryDome, isObservatory]);
+    const template = getOrBuildEnhancedTemplate(scene, url, pbr, tintHex);
+    return template.clone(true) as THREE.Group;
+  }, [scene, url, pbr, tintHex]);
 }

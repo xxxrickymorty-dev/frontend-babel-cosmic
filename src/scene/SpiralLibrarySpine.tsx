@@ -236,9 +236,53 @@ export const SpiralLibrarySpine: React.FC = () => {
   const pbr = useMemo(() => getProceduralPBRSuite(), []);
   const brassMetalness = useDirectorStore((s) => s.settings.brassMetalness);
 
-  const oakNormalScale = useMemo(() => new THREE.Vector2(0.45, 0.45), []);
-  const travNormalScale = useMemo(() => new THREE.Vector2(0.28, 0.28), []);
+  const oakNormalScale = useMemo(() => new THREE.Vector2(0.48, 0.48), []);
+  const travNormalScale = useMemo(() => new THREE.Vector2(0.32, 0.32), []);
   const brassNormalScale = useMemo(() => new THREE.Vector2(0.35, 0.35), []);
+
+  // Refined tapered honed-travertine column & beveled radial bracket for 9F-A / 9F-C piers
+  const { ninthPierShaftGeo, ninthPierBracketGeo } = useMemo(() => {
+    const shaftPts: THREE.Vector2[] = [];
+    const segs = 16;
+    const totalH = 11.45;
+    for (let i = 0; i <= segs; i++) {
+      const v = i / segs; // 0 = bottom, 1 = top neck
+      const entasis = Math.sin(v * Math.PI) * 0.018;
+      const r = 0.34 + (0.22 - 0.34) * v + entasis;
+      shaftPts.push(new THREE.Vector2(r, -totalH * (1 - v)));
+    }
+    const shaftGeo = new THREE.LatheGeometry(shaftPts, 24);
+    const sUv = shaftGeo.attributes.uv;
+    for (let i = 0; i < sUv.count; i++) {
+      sUv.setXY(i, sUv.getX(i) * 1.8, sUv.getY(i) * 4.2);
+    }
+    sUv.needsUpdate = true;
+
+    // Tapered beveled radial bracket anchored inside 9F-A plinth collar (-2.72) flush to outer ring (+2.98)
+    const brkShape = new THREE.Shape();
+    brkShape.moveTo(-2.72, -0.34);
+    brkShape.lineTo(-1.15, -0.22);
+    brkShape.lineTo(2.96, -0.185);
+    brkShape.lineTo(2.98, -0.075);
+    brkShape.lineTo(-1.2, -0.04);
+    brkShape.lineTo(-2.72, -0.04);
+    brkShape.closePath();
+    const bracketGeo = new THREE.ExtrudeGeometry(brkShape, {
+      depth: 0.24,
+      bevelEnabled: true,
+      bevelThickness: 0.022,
+      bevelSize: 0.018,
+      bevelSegments: 2,
+    });
+    bracketGeo.translate(0, 0, -0.12);
+    const bUv = bracketGeo.attributes.uv;
+    for (let i = 0; i < bUv.count; i++) {
+      bUv.setXY(i, bUv.getX(i) * 0.45, bUv.getY(i) * 0.85);
+    }
+    bUv.needsUpdate = true;
+
+    return { ninthPierShaftGeo: shaftGeo, ninthPierBracketGeo: bracketGeo };
+  }, []);
 
   const {
     floorChunks,
@@ -1273,10 +1317,10 @@ export const SpiralLibrarySpine: React.FC = () => {
               normalMap={pbr.oakNormal}
               normalScale={oakNormalScale}
               roughnessMap={pbr.oakRoughness}
-              color="#E8DFCE"
-              roughness={0.76}
-              metalness={0.03}
-              envMapIntensity={0.72}
+              color="#B89E80"
+              roughness={0.86}
+              metalness={0.02}
+              envMapIntensity={0.40}
             />
           </mesh>
           <mesh geometry={chunk.oakTrimGeo} castShadow receiveShadow>
@@ -1285,9 +1329,10 @@ export const SpiralLibrarySpine: React.FC = () => {
               normalMap={pbr.oakNormal}
               normalScale={oakNormalScale}
               roughnessMap={pbr.oakRoughness}
-              roughness={0.76}
+              color="#E0CAAA"
+              roughness={0.78}
               metalness={0.03}
-              envMapIntensity={0.72}
+              envMapIntensity={0.60}
             />
           </mesh>
           <mesh geometry={chunk.stoneKickGeo} receiveShadow>
@@ -1303,10 +1348,10 @@ export const SpiralLibrarySpine: React.FC = () => {
           </mesh>
           <mesh geometry={chunk.coveGeo}>
             <meshStandardMaterial
-              color="#F7D7A2"
-              emissive="#FFBE6B"
-              emissiveIntensity={0.78}
-              roughness={0.82}
+              color="#F2C98A"
+              emissive="#FFAD4D"
+              emissiveIntensity={0.88}
+              roughness={0.84}
             />
           </mesh>
           <mesh geometry={chunk.stairTravGeo} castShadow receiveShadow>
@@ -1522,7 +1567,8 @@ export const SpiralLibrarySpine: React.FC = () => {
           normalMap={pbr.oakNormal}
           normalScale={oakNormalScale}
           roughnessMap={pbr.oakRoughness}
-          roughness={1.0}
+          color="#D5BC9B"
+          roughness={0.96}
           metalness={0.03}
         />
       </instancedMesh>
@@ -1704,7 +1750,7 @@ export const SpiralLibrarySpine: React.FC = () => {
         />
       </instancedMesh>
 
-      {/* 9F-Only Slender Travertine Columns Grounding 9F-A (-55 deg) & 9F-C (185 deg) — Strictly Hidden Below 9F (Zero 8F Intrusion!) */}
+      {/* 9F-Only Tapered Honed-Travertine Piers Grounding 9F-A (-55 deg) & 9F-C (185 deg) — Strictly Hidden Below 9F (Zero 8F Intrusion!) */}
       <group ref={ninthFloorPiersRef} visible={false}>
         {(() => {
           const bay9A = BAYS.find((b) => b.id === '9F-A');
@@ -1713,41 +1759,102 @@ export const SpiralLibrarySpine: React.FC = () => {
           const bridgeY = getHelixDatumY(8, bay9A.angleDeg);
           const startR = 7.2;
           const endR = 13.2;
-          const span = endR - startR;
           const midR = (startR + endR) * 0.5;
           return (
             <group
               position={[Math.cos(rad) * midR, bridgeY - 0.14, Math.sin(rad) * midR]}
               rotation={[0, -rad, 0]}
             >
-              {/* Clean full-span honed-travertine radial beam anchoring 9F-A to outer interferometer ring (zero stray stubs) */}
-              <mesh position={[-0.25, -0.02, 0]} castShadow receiveShadow>
-                <boxGeometry args={[span + 0.9, 0.22, 0.86]} />
+              {/* Clean beveled tapered honed-travertine radial bracket anchored flush into 9F outer ring (zero dangling stub) */}
+              <mesh geometry={ninthPierBracketGeo} castShadow receiveShadow>
                 <meshStandardMaterial
+                  map={pbr.travertineAlbedo}
                   normalMap={pbr.travertineNormal}
                   normalScale={travNormalScale}
                   roughnessMap={pbr.travertineRoughness}
-                  color="#E7E3DA"
+                  color="#E6DFD1"
                   roughness={0.92}
-                  envMapIntensity={0.22}
+                  envMapIntensity={0.30}
                 />
               </mesh>
-              {/* Prominent slender honed-travertine column descending cleanly behind 8F rim */}
-              <mesh position={[-3.0, -5.8, 0]} castShadow receiveShadow>
-                <cylinderGeometry args={[0.28, 0.34, 11.6, 20]} />
+              {/* Slim brushed-brass underside tension chord bar linking column collar to ring anchor */}
+              <mesh position={[0.12, -0.285, 0]} rotation={[0, 0, 0.0286]}>
+                <boxGeometry args={[5.58, 0.032, 0.12]} />
                 <meshStandardMaterial
-                  normalMap={pbr.travertineNormal}
-                  normalScale={travNormalScale}
-                  roughnessMap={pbr.travertineRoughness}
-                  color="#DEDBD2"
-                  roughness={0.92}
-                  envMapIntensity={0.22}
+                  color={VISUAL_TOKENS.colors.brushedBrass}
+                  normalMap={pbr.brassNormal}
+                  normalScale={brassNormalScale}
+                  roughnessMap={pbr.brassRoughness}
+                  roughness={0.36}
+                  metalness={0.86}
                 />
               </mesh>
-              <mesh position={[-3.0, -0.22, 0]}>
-                <cylinderGeometry args={[0.50, 0.32, 0.24, 20]} />
-                <meshStandardMaterial color="#B5965A" roughness={0.44} metalness={0.82} />
+              {/* Brushed-brass anchor clamp collar wrapping 9F outer interferometer ring flush at x=+3.0, y=-0.13 */}
+              <mesh position={[3.0, -0.13, 0]} rotation={[Math.PI / 2, 0, 0]}>
+                <cylinderGeometry args={[0.155, 0.155, 0.34, 18]} />
+                <meshStandardMaterial
+                  color={VISUAL_TOKENS.colors.brushedBrass}
+                  normalMap={pbr.brassNormal}
+                  normalScale={brassNormalScale}
+                  roughnessMap={pbr.brassRoughness}
+                  roughness={0.34}
+                  metalness={0.88}
+                />
               </mesh>
+              {/* Refined tapered honed-travertine column with brushed-brass capital & collar bands */}
+              <group position={[-3.0, 0, 0]}>
+                <mesh geometry={ninthPierShaftGeo} position={[0, -0.44, 0]} castShadow receiveShadow>
+                  <meshStandardMaterial
+                    map={pbr.travertineAlbedo}
+                    normalMap={pbr.travertineNormal}
+                    normalScale={travNormalScale}
+                    roughnessMap={pbr.travertineRoughness}
+                    color="#E3DDD1"
+                    roughness={0.92}
+                    envMapIntensity={0.30}
+                  />
+                </mesh>
+                {/* Brushed-brass echinus capital seated flush beneath plinth pad */}
+                <mesh position={[0, -0.39, 0]}>
+                  <cylinderGeometry args={[0.48, 0.31, 0.16, 24]} />
+                  <meshStandardMaterial
+                    color={VISUAL_TOKENS.colors.brushedBrass}
+                    normalMap={pbr.brassNormal}
+                    normalScale={brassNormalScale}
+                    roughnessMap={pbr.brassRoughness}
+                    roughness={0.36}
+                    metalness={0.86}
+                  />
+                </mesh>
+                <mesh position={[0, -0.49, 0]} rotation={[Math.PI / 2, 0, 0]}>
+                  <torusGeometry args={[0.285, 0.028, 10, 24]} />
+                  <meshStandardMaterial
+                    color={VISUAL_TOKENS.colors.brushedBrass}
+                    roughnessMap={pbr.brassRoughness}
+                    roughness={0.34}
+                    metalness={0.86}
+                  />
+                </mesh>
+                {/* Brushed-brass necking & mid-shaft collar bands */}
+                <mesh position={[0, -0.78, 0]}>
+                  <cylinderGeometry args={[0.252, 0.256, 0.075, 24]} />
+                  <meshStandardMaterial
+                    color={VISUAL_TOKENS.colors.brushedBrass}
+                    roughnessMap={pbr.brassRoughness}
+                    roughness={0.36}
+                    metalness={0.86}
+                  />
+                </mesh>
+                <mesh position={[0, -4.35, 0]} rotation={[Math.PI / 2, 0, 0]}>
+                  <torusGeometry args={[0.276, 0.022, 8, 24]} />
+                  <meshStandardMaterial
+                    color={VISUAL_TOKENS.colors.brushedBrass}
+                    roughnessMap={pbr.brassRoughness}
+                    roughness={0.36}
+                    metalness={0.86}
+                  />
+                </mesh>
+              </group>
             </group>
           );
         })()}
@@ -1758,20 +1865,54 @@ export const SpiralLibrarySpine: React.FC = () => {
           const bridgeY = getHelixDatumY(8, bay9C.angleDeg);
           return (
             <group position={[Math.cos(rad) * 7.2, bridgeY - 0.14, Math.sin(rad) * 7.2]}>
-              <mesh position={[0, -5.8, 0]} castShadow receiveShadow>
-                <cylinderGeometry args={[0.28, 0.34, 11.6, 20]} />
+              <mesh geometry={ninthPierShaftGeo} position={[0, -0.44, 0]} castShadow receiveShadow>
                 <meshStandardMaterial
+                  map={pbr.travertineAlbedo}
                   normalMap={pbr.travertineNormal}
                   normalScale={travNormalScale}
                   roughnessMap={pbr.travertineRoughness}
-                  color="#DEDBD2"
+                  color="#E3DDD1"
                   roughness={0.92}
-                  envMapIntensity={0.22}
+                  envMapIntensity={0.30}
                 />
               </mesh>
-              <mesh position={[0, -0.22, 0]}>
-                <cylinderGeometry args={[0.50, 0.32, 0.24, 20]} />
-                <meshStandardMaterial color="#B5965A" roughness={0.44} metalness={0.82} />
+              <mesh position={[0, -0.39, 0]}>
+                <cylinderGeometry args={[0.48, 0.31, 0.16, 24]} />
+                <meshStandardMaterial
+                  color={VISUAL_TOKENS.colors.brushedBrass}
+                  normalMap={pbr.brassNormal}
+                  normalScale={brassNormalScale}
+                  roughnessMap={pbr.brassRoughness}
+                  roughness={0.36}
+                  metalness={0.86}
+                />
+              </mesh>
+              <mesh position={[0, -0.49, 0]} rotation={[Math.PI / 2, 0, 0]}>
+                <torusGeometry args={[0.285, 0.028, 10, 24]} />
+                <meshStandardMaterial
+                  color={VISUAL_TOKENS.colors.brushedBrass}
+                  roughnessMap={pbr.brassRoughness}
+                  roughness={0.34}
+                  metalness={0.86}
+                />
+              </mesh>
+              <mesh position={[0, -0.78, 0]}>
+                <cylinderGeometry args={[0.252, 0.256, 0.075, 24]} />
+                <meshStandardMaterial
+                  color={VISUAL_TOKENS.colors.brushedBrass}
+                  roughnessMap={pbr.brassRoughness}
+                  roughness={0.36}
+                  metalness={0.86}
+                />
+              </mesh>
+              <mesh position={[0, -4.35, 0]} rotation={[Math.PI / 2, 0, 0]}>
+                <torusGeometry args={[0.276, 0.022, 8, 24]} />
+                <meshStandardMaterial
+                  color={VISUAL_TOKENS.colors.brushedBrass}
+                  roughnessMap={pbr.brassRoughness}
+                  roughness={0.36}
+                  metalness={0.86}
+                />
               </mesh>
             </group>
           );

@@ -4,9 +4,53 @@ class AcousticSynthesizer {
   private ctx: AudioContext | null = null;
   private enabled = true;
   private noiseBuf: AudioBuffer | null = null;
+  private userUnlocked = false;
+  private listenersBound = false;
+
+  private bindUnlockListeners(): void {
+    if (this.listenersBound || typeof window === 'undefined') return;
+    this.listenersBound = true;
+    const markUnlocked = () => {
+      this.userUnlocked = true;
+      if (this.ctx && this.ctx.state === 'suspended') {
+        try {
+          const p = this.ctx.resume();
+          if (p && typeof p.catch === 'function') {
+            p.catch(() => {});
+          }
+        } catch {
+          // Ignore autoplay resume rejections
+        }
+      }
+      window.removeEventListener('pointerdown', markUnlocked, true);
+      window.removeEventListener('keydown', markUnlocked, true);
+      window.removeEventListener('touchend', markUnlocked, true);
+    };
+    window.addEventListener('pointerdown', markUnlocked, { capture: true, passive: true });
+    window.addEventListener('keydown', markUnlocked, { capture: true, passive: true });
+    window.addEventListener('touchend', markUnlocked, { capture: true, passive: true });
+  }
+
+  private hasUserActivation(): boolean {
+    if (this.userUnlocked) return true;
+    if (typeof navigator !== 'undefined') {
+      const ua = (
+        navigator as unknown as {
+          userActivation?: { hasBeenActive?: boolean; isActive?: boolean };
+        }
+      ).userActivation;
+      if (ua && (ua.isActive || ua.hasBeenActive)) {
+        this.userUnlocked = true;
+        return true;
+      }
+    }
+    return false;
+  }
 
   private ensure(): AudioContext | null {
-    if (!this.enabled) return null;
+    if (!this.enabled || typeof window === 'undefined') return null;
+    this.bindUnlockListeners();
+    if (!this.hasUserActivation()) return null;
     try {
       if (!this.ctx) {
         const AC =
@@ -23,9 +67,12 @@ class AcousticSynthesizer {
         }
       }
       if (this.ctx.state === 'suspended') {
-        void this.ctx.resume();
+        const p = this.ctx.resume();
+        if (p && typeof p.catch === 'function') {
+          p.catch(() => {});
+        }
       }
-      return this.ctx;
+      return this.ctx.state === 'running' ? this.ctx : null;
     } catch {
       return null;
     }

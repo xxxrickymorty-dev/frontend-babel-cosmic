@@ -54,6 +54,7 @@ export interface FlightRequest {
 export const cameraTelemetry = {
   altitudeY: 3.6,
   currentFloorIndex: 0,
+  requestedAltitudeY: null as number | null,
   listeners: new Set<(y: number, progress01: number) => void>(),
   subscribeAltitude(fn: (y: number, progress01: number) => void): () => void {
     this.listeners.add(fn);
@@ -68,6 +69,8 @@ export const cameraTelemetry = {
   },
 };
 
+export type CodexFormat = 'cursor' | 'claude' | 'agents';
+
 interface PersistedSlice {
   switches: Record<string, boolean>;
   calibrated: Record<string, boolean>;
@@ -76,7 +79,28 @@ interface PersistedSlice {
   audPassed: Record<ContentFloorId, boolean>;
   strictClimb: boolean;
   soundEnabled: boolean;
-  codexFmt: 'cursor' | 'claude';
+  codexFmt: CodexFormat;
+}
+
+const VALID_CONTENT_FLOORS: readonly ContentFloorId[] = [
+  '1F',
+  '2F',
+  '3F',
+  '4F',
+  '5F',
+  '6F',
+  '7F',
+  '8F',
+  '9F',
+];
+
+function isPlainObject(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+function normalizeCodexFmt(v: unknown): CodexFormat {
+  if (v === 'claude' || v === 'agents') return v;
+  return 'cursor';
 }
 
 function buildDefaultPersisted(): PersistedSlice {
@@ -133,7 +157,7 @@ function loadPersisted(): PersistedSlice {
     const strictClimb = Boolean(parsed.strictClimb);
     const soundEnabled =
       typeof parsed.soundEnabled === 'boolean' ? parsed.soundEnabled : true;
-    const codexFmt = parsed.codexFmt === 'claude' ? 'claude' : 'cursor';
+    const codexFmt = normalizeCodexFmt(parsed.codexFmt);
     acoustics.setEnabled(soundEnabled);
     return {
       switches,
@@ -181,7 +205,13 @@ export interface LibraryState extends PersistedSlice {
   toggleBookCodex: (bookId: string) => void;
   collectAllCodex: () => void;
   passAuditorium: (floor: ContentFloorId) => void;
-  setCodexFmt: (fmt: 'cursor' | 'claude') => void;
+  setCodexFmt: (fmt: CodexFormat) => void;
+  importProgress: (payload: unknown) => {
+    ok: boolean;
+    error?: string;
+    calibratedCount?: number;
+    codexCount?: number;
+  };
 
   openBayModal: (bayId: string, presetXrayId?: string | null) => void;
   openAudModal: (floor: ContentFloorId) => void;
@@ -207,6 +237,7 @@ export interface LibraryState extends PersistedSlice {
   flyToBook: (bookId: string, onArrive?: () => void) => void;
   flyToAud: (floor: ContentFloorId, onArrive?: () => void) => void;
   flyToSanctuary: (onArrive?: () => void) => void;
+  flyToNextUncalibrated: () => void;
 
   isFloorCalibrated: (floorIdx: number) => boolean;
   isFloorAccessible: (floorIdx: number) => boolean;
@@ -354,10 +385,124 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
     savePersisted(extractPersisted(get()));
   },
 
-  setCodexFmt: (fmt: 'cursor' | 'claude') => {
+  setCodexFmt: (fmt: CodexFormat) => {
     acoustics.playSwitch(true);
     set({ codexFmt: fmt });
     savePersisted(extractPersisted(get()));
+  },
+
+  importProgress: (payload: unknown) => {
+    if (!isPlainObject(payload)) {
+      return { ok: false, error: '无效的 JSON 结构：需要顶层对象' };
+    }
+    const recognizedKeys = [
+      'switches',
+      'codexBays',
+      'codexBooks',
+      'audPassed',
+      'strictClimb',
+      'soundEnabled',
+      'codexFmt',
+    ];
+    const hasRecognized = recognizedKeys.some((k) => k in payload);
+    if (!hasRecognized) {
+      return { ok: false, error: '未检测到有效的进度字段（switches / codexBays / audPassed）' };
+    }
+
+    const defaults = buildDefaultPersisted();
+    const validSwitchIds = new Set(Object.keys(defaults.switches));
+    const switches: Record<string, boolean> = { ...defaults.switches };
+    if ('switches' in payload) {
+      if (!isPlainObject(payload.switches)) {
+        return { ok: false, error: 'switches 字段必须为对象' };
+      }
+      for (const [k, v] of Object.entries(payload.switches)) {
+        if (validSwitchIds.has(k) && typeof v === 'boolean') {
+          switches[k] = v;
+        }
+      }
+    }
+
+    const calibrated: Record<string, boolean> = {};
+    let calibratedCount = 0;
+    for (const bay of BAYS) {
+      const done = bay.switches.every((sw) => Boolean(switches[sw.id]));
+      calibrated[bay.id] = done;
+      if (done) calibratedCount++;
+    }
+
+    const validBayIds = new Set(BAYS.map((b) => b.id));
+    let codexBays: string[] = [];
+    if ('codexBays' in payload) {
+      if (!Array.isArray(payload.codexBays)) {
+        return { ok: false, error: 'codexBays 字段必须为数组' };
+      }
+      codexBays = Array.from(
+        new Set(
+          payload.codexBays.filter(
+            (id): id is string => typeof id === 'string' && validBayIds.has(id)
+          )
+        )
+      );
+    }
+
+    const validBookIds = new Set(BOOKS.map((b) => b.id));
+    let codexBooks: string[] = [];
+    if ('codexBooks' in payload) {
+      if (!Array.isArray(payload.codexBooks)) {
+        return { ok: false, error: 'codexBooks 字段必须为数组' };
+      }
+      codexBooks = Array.from(
+        new Set(
+          payload.codexBooks.filter(
+            (id): id is string => typeof id === 'string' && validBookIds.has(id)
+          )
+        )
+      );
+    }
+
+    const audPassed: Record<ContentFloorId, boolean> = { ...defaults.audPassed };
+    if ('audPassed' in payload) {
+      if (!isPlainObject(payload.audPassed)) {
+        return { ok: false, error: 'audPassed 字段必须为对象' };
+      }
+      for (const fid of VALID_CONTENT_FLOORS) {
+        if (typeof payload.audPassed[fid] === 'boolean') {
+          audPassed[fid] = payload.audPassed[fid] as boolean;
+        }
+      }
+    }
+
+    const strictClimb =
+      typeof payload.strictClimb === 'boolean'
+        ? payload.strictClimb
+        : get().strictClimb;
+    const soundEnabled =
+      typeof payload.soundEnabled === 'boolean'
+        ? payload.soundEnabled
+        : get().soundEnabled;
+    const codexFmt =
+      'codexFmt' in payload ? normalizeCodexFmt(payload.codexFmt) : get().codexFmt;
+
+    const nextSlice: PersistedSlice = {
+      switches,
+      calibrated,
+      codexBays,
+      codexBooks,
+      audPassed,
+      strictClimb,
+      soundEnabled,
+      codexFmt,
+    };
+    acoustics.setEnabled(soundEnabled);
+    acoustics.playAscensionChord();
+    set(nextSlice);
+    savePersisted(nextSlice);
+    return {
+      ok: true,
+      calibratedCount,
+      codexCount: codexBays.length,
+    };
   },
 
   openBayModal: (bayId: string, presetXrayId: string | null = null) => {
@@ -504,6 +649,33 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
 
   flyToSanctuary: (onArrive?: () => void) => {
     get().flyToFloor(9, onArrive);
+  },
+
+  flyToNextUncalibrated: () => {
+    const state = get();
+    let nextBay: BaySchema | null = null;
+    for (const floorId of VALID_CONTENT_FLOORS) {
+      const floorBays = BAYS_BY_FLOOR[floorId];
+      const found = floorBays.find((b) => !state.calibrated[b.id]);
+      if (found) {
+        nextBay = found;
+        break;
+      }
+    }
+    if (!nextBay) {
+      state.showToast('全部 27 座标本已完成校准 · 可前往 10F 法典圣殿导出');
+      return;
+    }
+    const targetBay = nextBay;
+    const floorIdx = floorIdToIndex(targetBay.floor as FloorId);
+    if (!state.isFloorAccessible(floorIdx)) {
+      state.showToast(`严格爬塔模式：请先解锁 ${targetBay.floor}`);
+      acoustics.playSwitch(false);
+      return;
+    }
+    state.flyToBay(targetBay.id, () => {
+      get().openBayModal(targetBay.id);
+    });
   },
 
   flyToBay: (bayId: string, onArrive?: () => void) => {

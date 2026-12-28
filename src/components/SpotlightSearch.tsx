@@ -31,6 +31,7 @@ export function SpotlightSearch() {
 
   const [query, setQuery] = useState('');
   const [cursor, setCursor] = useState(0);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const allEntries = useMemo<SearchEntry[]>(() => {
@@ -94,11 +95,41 @@ export function SpotlightSearch() {
   }, [allEntries, query]);
 
   useEffect(() => {
-    if (activeModal === 'dict') {
-      setQuery('');
-      setCursor(0);
-      window.setTimeout(() => inputRef.current?.focus(), 20);
-    }
+    if (activeModal !== 'dict') return;
+    const prevFocused = document.activeElement as HTMLElement | null;
+    setQuery('');
+    setCursor(0);
+    const focusTimer = window.setTimeout(() => inputRef.current?.focus(), 20);
+
+    const handleTab = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab' || !dialogRef.current) return;
+      const focusables = Array.from(
+        dialogRef.current.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      ).filter((el) => el.offsetParent !== null);
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey) {
+        if (document.activeElement === first || !dialogRef.current.contains(document.activeElement)) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (document.activeElement === last || !dialogRef.current.contains(document.activeElement)) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener('keydown', handleTab);
+    return () => {
+      window.clearTimeout(focusTimer);
+      document.removeEventListener('keydown', handleTab);
+      if (prevFocused && prevFocused.isConnected) {
+        prevFocused.focus();
+      }
+    };
   }, [activeModal]);
 
   useEffect(() => {
@@ -145,9 +176,16 @@ export function SpotlightSearch() {
       onClick={closeAllModals}
     >
       <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="spotlight-search-title"
         className="bg-white border-t-[3px] border-zinc-900 rounded-lg shadow-[0_20px_40px_rgba(15,23,42,0.2)] w-full max-w-2xl max-h-[78vh] flex flex-col overflow-hidden tabular-nums"
         onClick={(e) => e.stopPropagation()}
       >
+        <h2 id="spotlight-search-title" className="sr-only">
+          全局检索
+        </h2>
         <div className="px-4 py-3 border-b border-zinc-200 flex items-center gap-2.5 bg-[#F5F4F0]">
           <svg
             className="w-4 h-4 text-zinc-500 shrink-0"

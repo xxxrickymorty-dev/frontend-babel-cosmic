@@ -278,10 +278,10 @@ function buildTaperedKelpClusterGeo(): THREE.BufferGeometry {
  */
 export const AbyssalSeabedProps: React.FC = () => {
   const pbr = useMemo(() => getProceduralPBRSuite() as ExtendedPBRSuite, []);
-  const calmSandNormalScale = useMemo(() => new THREE.Vector2(0.48, 0.48), []);
+  const calmSandNormalScale = useMemo(() => new THREE.Vector2(0.58, 0.58), []);
   const causticsMat = useMemo(() => createUnderwaterCausticsMaterial(), []);
   const oceanSurfaceMat = useMemo(() => createOceanSurfaceMaterial(), []);
-  const beamMat = useMemo(() => createVolumetricBeamMaterial('#B0F4FA', 0.068, 3.4), []);
+  const beamMat = useMemo(() => createVolumetricBeamMaterial('#B8F6FA', 0.088, 2.9), []);
 
   const seabedGroupRef = useRef<THREE.Group>(null);
   const oceanCanopyRef = useRef<THREE.Mesh>(null);
@@ -602,14 +602,14 @@ export const AbyssalSeabedProps: React.FC = () => {
 
   const beams = useMemo(() => {
     const specs = [
-      { a: 1.65, r: 5.6, topR: 1.05, botR: 2.55 },
-      { a: 2.75, r: 6.2, topR: 1.15, botR: 2.75 },
-      { a: 3.85, r: 6.8, topR: 1.2, botR: 2.85 },
-      { a: 5.05, r: 5.2, topR: 0.95, botR: 2.35 },
+      { a: 1.65, r: 5.6, topR: 1.18, botR: 3.05 },
+      { a: 2.75, r: 6.2, topR: 1.28, botR: 3.25 },
+      { a: 3.85, r: 6.8, topR: 1.32, botR: 3.35 },
+      { a: 5.05, r: 5.2, topR: 1.08, botR: 2.82 },
     ];
     return specs.map((s) => ({
       pos: [Math.cos(s.a) * s.r, FH * 0.44, Math.sin(s.a) * s.r] as [number, number, number],
-      rot: [0.2, 0.2, -0.18] as [number, number, number],
+      rot: [0.22, 0.2, -0.20] as [number, number, number],
       topR: s.topR,
       botR: s.botR,
     }));
@@ -621,8 +621,8 @@ export const AbyssalSeabedProps: React.FC = () => {
         <meshStandardMaterial
           normalMap={pbr.plasterNormal ?? undefined}
           normalScale={calmSandNormalScale}
-          color="#266D7E"
-          roughness={0.95}
+          color="#328191"
+          roughness={0.92}
         />
       </mesh>
 
@@ -641,8 +641,8 @@ export const AbyssalSeabedProps: React.FC = () => {
         <meshStandardMaterial
           normalMap={pbr.plasterNormal ?? undefined}
           normalScale={calmSandNormalScale}
-          color="#246878"
-          roughness={0.95}
+          color="#2D7787"
+          roughness={0.93}
         />
       </mesh>
 
@@ -652,8 +652,8 @@ export const AbyssalSeabedProps: React.FC = () => {
         <meshStandardMaterial
           normalMap={pbr.plasterNormal ?? undefined}
           normalScale={calmSandNormalScale}
-          color="#246878"
-          roughness={0.95}
+          color="#2D7787"
+          roughness={0.93}
         />
       </mesh>
 
@@ -666,8 +666,8 @@ export const AbyssalSeabedProps: React.FC = () => {
             <meshStandardMaterial
               normalMap={pbr.plasterNormal ?? undefined}
               normalScale={calmSandNormalScale}
-              color="#246878"
-              roughness={0.95}
+              color="#2D7787"
+              roughness={0.93}
             />
           </mesh>
           <mesh position={[0, col.groundY + 0.19, 0]}>
@@ -779,8 +779,8 @@ export const AbyssalSeabedProps: React.FC = () => {
           <meshStandardMaterial
             normalMap={pbr.plasterNormal ?? undefined}
             normalScale={calmSandNormalScale}
-            color="#246878"
-            roughness={0.95}
+            color="#2D7787"
+            roughness={0.93}
           />
         </mesh>
         <mesh position={[0, 0.145, 0]}>
@@ -798,8 +798,8 @@ export const AbyssalSeabedProps: React.FC = () => {
             <meshStandardMaterial
               normalMap={pbr.plasterNormal ?? undefined}
               normalScale={calmSandNormalScale}
-              color="#246878"
-              roughness={0.95}
+              color="#2D7787"
+              roughness={0.93}
             />
           </mesh>
           <mesh position={[0, 0.468, 0]}>
@@ -839,8 +839,8 @@ export const AbyssalSeabedProps: React.FC = () => {
         <meshStandardMaterial
           normalMap={pbr.plasterNormal ?? undefined}
           normalScale={calmSandNormalScale}
-          color="#246878"
-          roughness={0.95}
+          color="#2D7787"
+          roughness={0.93}
         />
       </instancedMesh>
 
@@ -1659,9 +1659,19 @@ export const HighRiseSkylineProps: React.FC = () => {
     const dummy = new THREE.Object3D();
     const palette = [
       new THREE.Color('#E8EDF2'),
-      new THREE.Color('#DDE3EA'),
-      new THREE.Color('#F0EDE6'),
-      new THREE.Color('#CDD6DF'),
+      new THREE.Color('#DCE5EE'),
+      new THREE.Color('#F2ECE0'),
+      new THREE.Color('#C6D2DF'),
+      new THREE.Color('#ECE6DB'),
+      new THREE.Color('#D4DCE4'),
+      new THREE.Color('#F5F1E8'),
+      new THREE.Color('#C0CCD8'),
+    ];
+    const crownPalette = [
+      new THREE.Color('#D9E1E9'),
+      new THREE.Color('#EDE8DD'),
+      new THREE.Color('#CFD8E2'),
+      new THREE.Color('#E6E2D8'),
     ];
     if (podiumsRef.current && towersRef.current && crownsRef.current && spiresRef.current) {
       let spireIdx = 0;
@@ -1669,7 +1679,7 @@ export const HighRiseSkylineProps: React.FC = () => {
         const baseY = -36.0; // anchored deep below full continuous mist blanket
         const px = Math.cos(s.a) * s.r;
         const pz = Math.sin(s.a) * s.r;
-        const col = palette[i % palette.length];
+        const col = palette[(i * 3) % palette.length];
 
         // Wider architectural podium base
         const podH = 14.5;
@@ -1694,7 +1704,7 @@ export const HighRiseSkylineProps: React.FC = () => {
         dummy.scale.set(s.w * 0.66, s.crownH, s.d * 0.66);
         dummy.updateMatrix();
         crownsRef.current!.setMatrixAt(i, dummy.matrix);
-        crownsRef.current!.setColorAt(i, palette[(i + 1) % palette.length]);
+        crownsRef.current!.setColorAt(i, crownPalette[(i + 1) % crownPalette.length]);
 
         // Slender brushed-brass/steel rooftop spire antenna
         if (s.hasSpire) {
@@ -1743,8 +1753,8 @@ export const HighRiseSkylineProps: React.FC = () => {
           map={curtain.map}
           roughnessMap={curtain.roughnessMap}
           emissiveMap={curtain.emissiveMap}
-          emissive="#FFE4B5"
-          emissiveIntensity={0.45}
+          emissive="#FFE1AD"
+          emissiveIntensity={0.48}
           roughness={1.0}
           metalness={0.42}
           envMapIntensity={0.95}
@@ -1769,14 +1779,14 @@ export const HighRiseSkylineProps: React.FC = () => {
           metalness={0.88}
         />
       </instancedMesh>
-      {/* Multi-layer dense morning mist deck concealing lower tower shafts seamlessly into horizon haze */}
-      <mesh position={[0, 0.4, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+      {/* Multi-layer dense morning mist deck concealing lower tower shafts seamlessly while keeping bottom-left spiral steps crisp */}
+      <mesh position={[0, 0.08, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <circleGeometry args={[102, 64]} />
-        <meshStandardMaterial color="#E2E8EF" roughness={0.98} transparent opacity={0.44} depthWrite={false} />
+        <meshStandardMaterial color="#E0E7EF" roughness={0.98} transparent opacity={0.38} depthWrite={false} />
       </mesh>
-      <mesh position={[0, -0.8, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh position={[0, -0.92, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <circleGeometry args={[104, 64]} />
-        <meshStandardMaterial color="#DCE4EC" roughness={0.98} transparent opacity={0.76} depthWrite={false} />
+        <meshStandardMaterial color="#DCE4EC" roughness={0.98} transparent opacity={0.78} depthWrite={false} />
       </mesh>
       <mesh position={[0, -2.0, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <circleGeometry args={[108, 64]} />

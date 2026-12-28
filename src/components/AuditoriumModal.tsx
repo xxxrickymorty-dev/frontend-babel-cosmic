@@ -1,7 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { acoustics } from '../audio/acoustics';
 import { AUDITORIUM_BY_FLOOR } from '../data/auditoriums';
 import { useLibraryStore } from '../store/useLibraryStore';
+
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export function AuditoriumModal() {
   const activeModal = useLibraryStore((s) => s.activeModal);
@@ -11,12 +14,49 @@ export function AuditoriumModal() {
   const closeAllModals = useLibraryStore((s) => s.closeAllModals);
 
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+
+  const isOpen = activeModal === 'aud' && Boolean(activeAudFloor);
 
   useEffect(() => {
     setSelectedIdx(null);
   }, [activeAudFloor, activeModal]);
 
-  if (activeModal !== 'aud' || !activeAudFloor) return null;
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevFocused = document.activeElement as HTMLElement | null;
+    closeBtnRef.current?.focus();
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab' || !dialogRef.current) return;
+      const focusables = Array.from(
+        dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
+      ).filter((el) => el.offsetParent !== null);
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey) {
+        if (document.activeElement === first || !dialogRef.current.contains(document.activeElement)) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (document.activeElement === last || !dialogRef.current.contains(document.activeElement)) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      if (prevFocused && prevFocused.isConnected) {
+        prevFocused.focus();
+      }
+    };
+  }, [isOpen, activeAudFloor]);
+
+  if (!isOpen || !activeAudFloor) return null;
   const aud = AUDITORIUM_BY_FLOOR[activeAudFloor];
   if (!aud) return null;
 
@@ -34,8 +74,18 @@ export function AuditoriumModal() {
   };
 
   return (
-    <div className="fixed inset-0 z-40 bg-zinc-950/45 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-5">
-      <div className="bg-white border-t-[3px] border-zinc-900 rounded-lg shadow-[0_20px_40px_rgba(15,23,42,0.18)] w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden tabular-nums">
+    <div
+      className="fixed inset-0 z-40 bg-zinc-950/45 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-5"
+      onClick={closeAllModals}
+    >
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="auditorium-modal-title"
+        onClick={(e) => e.stopPropagation()}
+        className="bg-white border-t-[3px] border-zinc-900 rounded-lg shadow-[0_20px_40px_rgba(15,23,42,0.18)] w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden tabular-nums"
+      >
         <div className="px-5 py-3.5 bg-[#F5F4F0] border-b border-zinc-200 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="font-mono text-xs font-bold px-2 py-1 rounded bg-zinc-900 text-white shrink-0">
@@ -43,7 +93,10 @@ export function AuditoriumModal() {
             </span>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-base font-bold text-zinc-900 truncate">
+                <h2
+                  id="auditorium-modal-title"
+                  className="text-base font-bold text-zinc-900 truncate"
+                >
                   {aud.floor} 星轨观象台 · {aud.title}
                 </h2>
                 {passed && (
@@ -55,8 +108,10 @@ export function AuditoriumModal() {
             </div>
           </div>
           <button
+            ref={closeBtnRef}
             type="button"
             onClick={closeAllModals}
+            aria-label="关闭观象台"
             className="text-xs font-mono px-2.5 py-1.5 rounded border border-zinc-300 bg-white hover:bg-zinc-900 hover:text-white text-zinc-700 cursor-pointer shrink-0"
           >
             Esc ×

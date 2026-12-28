@@ -7,14 +7,15 @@
 
 ## 里程碑总览（对应官方 6 大工作流）
 
-| 里程碑 | 对应官方工作流 | 核心产出 | 通过门禁 |
-| :--- | :--- | :--- | :--- |
-| **M0** | 步骤 1（对齐方向）+ 步骤 6（2D 比例先行） | 文档收口 + `design/proportions_blueprint.svg` | 2D 建筑尺度比例经确认 |
-| **M1** | 步骤 5a（干净截图 → 2K 靶图） | `?clean=1` + 固定机位 + `design/target_plates/` | 人类确认 2K 目标渲染图 |
-| **M2** | 步骤 4（人类导演控制台与画廊） | `?debug=1` 实时调光面板 + `design/progress.html` | 支持导出 JSON 参数并对比版本 |
-| **M3** | 步骤 2（并行 Subagents 施工）+ 步骤 5b | 3 条并行管线重塑 PBR、骨架、`.glb` 与 1F/2F/10F 地标 | `npm run build` 零报错 |
-| **M4** | 步骤 3（对抗式 Art Director Critic 闭环） | 4 视角自动截图 + Critic 挑刺打分循环 | `1F / 2F / 10F` 均 **≥ 9/10** |
-| **M5** | 全量推广与收尾 | `3F–9F` 分批升级 + 固化参数 + 清理调试入口 | 全 10 层验收通过且稳住 60fps |
+| 里程碑 | 对应官方工作流 | 核心产出 | 通过门禁 | 状态 |
+| :--- | :--- | :--- | :--- | :--- |
+| **M0** | 步骤 1（对齐方向）+ 步骤 6（2D 比例先行） | 文档收口 + `design/proportions_blueprint.svg` | 2D 建筑尺度比例经确认 | 已完成 |
+| **M1** | 步骤 5a（干净截图 → 2K 靶图） | `?clean=1` + 固定机位 + `design/target_plates/` | 人类确认 2K 目标渲染图 | 已完成 |
+| **M2** | 步骤 4（人类导演控制台与画廊） | `?debug=1` 实时调光面板 + `design/progress.html` | 支持导出 JSON 参数并对比版本 | 已完成 |
+| **M3** | 步骤 2（并行 Subagents 施工）+ 步骤 5b | 3 条并行管线重塑 PBR、骨架、`.glb` 与 1F/2F/10F 地标 | `npm run build` 零报错 | 已完成 |
+| **M4** | 步骤 3（对抗式 Art Director Critic 闭环） | 4 视角自动截图 + Critic 挑刺打分循环 | `1F / 2F / 10F` 均 **≥ 9/10** | 已完成 |
+| **M5** | 全量推广与收尾 | `3F–9F` 分批升级 + 固化参数 + 清理调试入口 | 全 10 层验收通过且稳住 60fps | 已完成 |
+| **M6** | Route A 1.0 生产打磨 | WebP 纹理压缩、GLTF 缓存与分包、移动端滑块、弹窗无障碍、三格式法典与 JSON 备份、文档卫生与逻辑校验 | 零报错构建 + Round 23 全门禁 ≥ 9.3/10 | 进行中 |
 
 ---
 
@@ -112,6 +113,17 @@
 2. **全 10 层复检与固化**：
    - 运行一轮全 10 层 Critic 抽检（重点查相邻楼层 `smoothstep` 过渡是否浑浊、2D Braun UI 在明暗背景下的可读性）。
    - 将最终定版参数固化进代码，`?debug=1` 默认关闭，更新 `design/progress.html` 终版对比记录。
+
+---
+
+## M6 · Route A 1.0 生产级打磨（Production Polish）
+
+1. **资源与包体优化**：全量 PBR 贴图转无损/高质量 WebP、清理未引用纹理、共享 GLTF 模板缓存与分阶段预加载、Vite Vendor 分包与 9 层沙盒按需懒加载。
+2. **场景精修与稳定性**：修复 8F 等楼层细节穿插、增加 `?clean=1` 兼容加载进度条与 WebGL context-loss 优雅降级、优化书脊悬停更新频率。
+3. **移动端螺旋攀爬**：新增非响应式 `cameraTelemetry.requestedAltitudeY`、画布双指纵向拖曳升降、仅移动端显示的右侧垂直海拔滑块（保持桌面 `AltitudeRuler` 零回归）。
+4. **弹窗无障碍与 HUD 细节**：`BraunConsoleModal`、`MasterCodexModal`、`AuditoriumModal`、`SpotlightSearch` 完整支持 `role="dialog"` / `aria-modal` / `aria-labelledby`、遮罩点击关闭与焦点捕获/恢复；底部操作提示可收起为轻量按钮；Row 2 新增「下一待校准」直达入口。
+5. **学习闭环与法典导出**：扩展 `codexFmt` 至 `.cursorrules` / `CLAUDE.md` / `AGENTS.md` 三格式编译；新增 `flyToNextUncalibrated()` 与 `frontend-babel-progress.json` 严格校验导出/导入备份；安全化 Web Audio API 自动播放策略防护。
+6. **文档卫生与零依赖自检**：归档 `ANTIGRAVITY_STARTUP_PROMPT.txt`、同步 `.cursorrules` §2 十层生态色板、校准 `DESIGN.md` `floorHeight = 10.5m` 基线说明，新增 `scripts/verify_logic.mjs` 校验核心数据不变量。
 
 ---
 

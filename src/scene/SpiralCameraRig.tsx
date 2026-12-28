@@ -108,6 +108,7 @@ export const SpiralCameraRig: React.FC = () => {
   const pointerNormRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const parallaxRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const isDraggingRef = useRef(false);
+  const twoFingerYRef = useRef<number | null>(null);
   const isCamLockedRef = useRef(false);
   const lockedPoseRef = useRef<CameraPresetPose | null>(null);
   const pendingInitialPoseRef = useRef<CameraPresetPose | null>(null);
@@ -213,12 +214,70 @@ export const SpiralCameraRig: React.FC = () => {
       }
     };
 
+    const getTwoFingerAvgY = (touches: TouchList): number =>
+      (touches[0].clientY + touches[1].clientY) * 0.5;
+
+    const handleTouchStart = (e: TouchEvent) => {
+      if (e.touches.length === 2) {
+        twoFingerYRef.current = getTwoFingerAvgY(e.touches);
+      } else {
+        twoFingerYRef.current = null;
+      }
+    };
+
+    const handleTouchMove = (e: TouchEvent) => {
+      if (e.touches.length !== 2) {
+        twoFingerYRef.current = null;
+        return;
+      }
+      const store = useLibraryStore.getState();
+      if (store.activeModal !== null) return;
+      const avgY = getTwoFingerAvgY(e.touches);
+      if (twoFingerYRef.current === null) {
+        twoFingerYRef.current = avgY;
+        return;
+      }
+      e.preventDefault();
+      const dragDeltaPx = twoFingerYRef.current - avgY;
+      twoFingerYRef.current = avgY;
+      if (Math.abs(dragDeltaPx) < 0.1) return;
+
+      isCamLockedRef.current = false;
+      lockedPoseRef.current = null;
+      if (store.cinemaTour) {
+        store.toggleCinemaTour(false);
+      }
+      if (activeFlightRef.current) {
+        activeFlightRef.current = null;
+        store.clearFlightRequest();
+      }
+      desiredTargetYRef.current = THREE.MathUtils.clamp(
+        desiredTargetYRef.current + dragDeltaPx * 0.085,
+        MIN_ALTITUDE_Y,
+        MAX_ALTITUDE_Y
+      );
+    };
+
+    const handleTouchEnd = (e: TouchEvent) => {
+      if (e.touches.length < 2) {
+        twoFingerYRef.current = null;
+      }
+    };
+
     dom.addEventListener('wheel', handleWheel, { passive: false });
+    dom.addEventListener('touchstart', handleTouchStart, { passive: true });
+    dom.addEventListener('touchmove', handleTouchMove, { passive: false });
+    dom.addEventListener('touchend', handleTouchEnd, { passive: true });
+    dom.addEventListener('touchcancel', handleTouchEnd, { passive: true });
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('keyup', handleKeyUp);
     return () => {
       dom.removeEventListener('wheel', handleWheel);
+      dom.removeEventListener('touchstart', handleTouchStart);
+      dom.removeEventListener('touchmove', handleTouchMove);
+      dom.removeEventListener('touchend', handleTouchEnd);
+      dom.removeEventListener('touchcancel', handleTouchEnd);
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
@@ -268,6 +327,24 @@ export const SpiralCameraRig: React.FC = () => {
           lockedPoseRef.current = preset;
         }
       }
+    }
+
+    // Consume external altitude scrub requests (e.g. mobile vertical scrubber)
+    if (cameraTelemetry.requestedAltitudeY !== null) {
+      const targetY = THREE.MathUtils.clamp(
+        cameraTelemetry.requestedAltitudeY,
+        MIN_ALTITUDE_Y,
+        MAX_ALTITUDE_Y
+      );
+      cameraTelemetry.requestedAltitudeY = null;
+      isCamLockedRef.current = false;
+      lockedPoseRef.current = null;
+      if (store.cinemaTour) store.toggleCinemaTour(false);
+      if (activeFlightRef.current) {
+        activeFlightRef.current = null;
+        store.clearFlightRequest();
+      }
+      desiredTargetYRef.current = targetY;
     }
 
     // Active flight request

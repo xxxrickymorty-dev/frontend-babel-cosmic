@@ -36,12 +36,12 @@ export const LunarObservatoryProps: React.FC = () => {
   const lunarGroupRef = useRef<THREE.Group>(null);
   const rocksRef = useRef<THREE.InstancedMesh>(null);
   const pbr = useMemo(() => getProceduralPBRSuite() as ExtendedPBRSuite, []);
-  const lunarNormalScale = useMemo(() => new THREE.Vector2(0.58, 0.58), []);
+  const lunarNormalScale = useMemo(() => new THREE.Vector2(0.68, 0.68), []);
   const observatoryModel = useEnhancedGLTF(FORMA_MODEL_PATHS.observatory);
   const rockCount = 54;
 
   const { lunarTerrainGeo, boulderGeo, dishGeo } = useMemo(() => {
-    const tGeo = new THREE.RingGeometry(0.001, 78, 96, 48);
+    const tGeo = new THREE.RingGeometry(0.001, 78, 72, 36);
     tGeo.rotateX(-Math.PI / 2);
     const pos = tGeo.attributes.position;
     const uv = tGeo.attributes.uv;
@@ -123,8 +123,6 @@ export const LunarObservatoryProps: React.FC = () => {
           map={pbr.lunarAlbedo}
           normalMap={pbr.basaltNormal ?? undefined}
           normalScale={lunarNormalScale}
-          bumpMap={pbr.lunarBump}
-          bumpScale={0.22}
           color="#D2CEC6"
           roughness={0.96}
           metalness={0.0}
@@ -249,6 +247,39 @@ export const SolarOrreryProps: React.FC = () => {
   const solarMat = useMemo(() => createSolarPhotosphereMaterial(), []);
   const coronaMat = useMemo(() => createSolarCoronaMaterial(), []);
   const brassNormalScale = useMemo(() => new THREE.Vector2(0.45, 0.45), []);
+  const sharedBrassMat = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: VISUAL_TOKENS.colors.brushedBrass,
+        normalMap: pbr.brassNormal,
+        normalScale: brassNormalScale,
+        roughnessMap: pbr.brassRoughness,
+        roughness: 0.31,
+        metalness: 0.88,
+      }),
+    [pbr, brassNormalScale]
+  );
+  const saturnRingGeo = useMemo(() => {
+    const innerR = 5.6;
+    const outerR = 12.2;
+    const geo = new THREE.RingGeometry(innerR, outerR, 72, 1);
+    const pos = geo.attributes.position;
+    const uv = geo.attributes.uv;
+    // Match pbr.saturnRingMap centered circular bands (r=108..252 px on 512x512 canvas)
+    const texInner = 108 / 512;
+    const texOuter = 252 / 512;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const y = pos.getY(i);
+      const r = Math.hypot(x, y);
+      const t = Math.max(0, Math.min(1, (r - innerR) / (outerR - innerR)));
+      const texR = texInner + t * (texOuter - texInner);
+      const invR = r > 1e-5 ? 1 / r : 0;
+      uv.setXY(i, 0.5 + x * invR * texR, 0.5 + y * invR * texR);
+    }
+    uv.needsUpdate = true;
+    return geo;
+  }, []);
   const orreryGroupRef = useRef<THREE.Group>(null);
   const saturnGroupRef = useRef<THREE.Group>(null);
   const armillaryRef = useRef<THREE.Group>(null);
@@ -321,34 +352,18 @@ export const SolarOrreryProps: React.FC = () => {
         {/* Precision Central Polar Spindle Axle */}
         <mesh>
           <cylinderGeometry args={[0.045, 0.045, 8.8, 12]} />
-          <meshStandardMaterial
-            color={VISUAL_TOKENS.colors.brushedBrass}
-            roughnessMap={pbr.brassRoughness}
-            roughness={0.28}
-            metalness={0.88}
-          />
+          <primitive object={sharedBrassMat} attach="material" />
         </mesh>
 
         {/* Graduated Mechanical Brass Equatorial Ring & Degree Ticks */}
         <group rotation={[0.08, 0, -0.05]}>
           <mesh rotation={[Math.PI / 2, 0, 0]}>
             <torusGeometry args={[3.45, 0.055, 12, 96]} />
-            <meshStandardMaterial
-              color={VISUAL_TOKENS.colors.brushedBrass}
-              normalMap={pbr.brassNormal}
-              normalScale={brassNormalScale}
-              roughnessMap={pbr.brassRoughness}
-              roughness={0.32}
-              metalness={0.88}
-            />
+            <primitive object={sharedBrassMat} attach="material" />
           </mesh>
           <instancedMesh ref={ticksRef} args={[undefined, undefined, 48]}>
             <boxGeometry args={[1, 1, 1]} />
-            <meshStandardMaterial
-              color="#E2C785"
-              roughness={0.28}
-              metalness={0.9}
-            />
+            <primitive object={sharedBrassMat} attach="material" />
           </instancedMesh>
         </group>
 
@@ -356,25 +371,11 @@ export const SolarOrreryProps: React.FC = () => {
         <group ref={armillaryRef}>
           <mesh rotation={[0.38, 0.25, 0.14]}>
             <torusGeometry args={[2.55, 0.042, 12, 72]} />
-            <meshStandardMaterial
-              color={VISUAL_TOKENS.colors.brushedBrass}
-              normalMap={pbr.brassNormal}
-              normalScale={brassNormalScale}
-              roughnessMap={pbr.brassRoughness}
-              roughness={0.32}
-              metalness={0.88}
-            />
+            <primitive object={sharedBrassMat} attach="material" />
           </mesh>
           <mesh rotation={[-0.48, 0.72, 0.28]}>
             <torusGeometry args={[3.85, 0.028, 12, 72]} />
-            <meshStandardMaterial
-              color={VISUAL_TOKENS.colors.brushedBrass}
-              normalMap={pbr.brassNormal}
-              normalScale={brassNormalScale}
-              roughnessMap={pbr.brassRoughness}
-              roughness={0.34}
-              metalness={0.86}
-            />
+            <primitive object={sharedBrassMat} attach="material" />
           </mesh>
         </group>
 
@@ -382,15 +383,11 @@ export const SolarOrreryProps: React.FC = () => {
         <group ref={innerArmRef}>
           <mesh position={[1.45, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
             <cylinderGeometry args={[0.022, 0.022, 2.9, 8]} />
-            <meshStandardMaterial
-              color={VISUAL_TOKENS.colors.brushedBrass}
-              roughness={0.3}
-              metalness={0.88}
-            />
+            <primitive object={sharedBrassMat} attach="material" />
           </mesh>
           <mesh position={[2.9, 0.18, 0]}>
             <cylinderGeometry args={[0.02, 0.02, 0.36, 8]} />
-            <meshStandardMaterial color="#C6A96C" roughness={0.3} metalness={0.88} />
+            <primitive object={sharedBrassMat} attach="material" />
           </mesh>
           <mesh position={[2.9, 0.42, 0]}>
             <sphereGeometry args={[0.34, 24, 24]} />
@@ -408,15 +405,11 @@ export const SolarOrreryProps: React.FC = () => {
         <group ref={outerArmRef}>
           <mesh position={[1.95, -0.35, 0]} rotation={[0, 0, Math.PI / 2]}>
             <cylinderGeometry args={[0.022, 0.022, 3.9, 8]} />
-            <meshStandardMaterial
-              color={VISUAL_TOKENS.colors.brushedBrass}
-              roughness={0.32}
-              metalness={0.86}
-            />
+            <primitive object={sharedBrassMat} attach="material" />
           </mesh>
           <mesh position={[3.9, -0.05, 0]}>
             <cylinderGeometry args={[0.02, 0.02, 0.62, 8]} />
-            <meshStandardMaterial color="#C6A96C" roughness={0.3} metalness={0.88} />
+            <primitive object={sharedBrassMat} attach="material" />
           </mesh>
           <mesh position={[3.9, 0.32, 0]}>
             <sphereGeometry args={[0.48, 24, 24]} />
@@ -437,8 +430,7 @@ export const SolarOrreryProps: React.FC = () => {
           <sphereGeometry args={[5.4, 48, 36]} />
           <meshStandardMaterial map={pbr.saturnAlbedo} roughness={0.84} metalness={0.02} />
         </mesh>
-        <mesh rotation={[Math.PI * 0.41, 0.28, 0.14]}>
-          <planeGeometry args={[24.5, 24.5]} />
+        <mesh geometry={saturnRingGeo} rotation={[Math.PI * 0.41, 0.28, 0.14]}>
           <meshStandardMaterial
             map={pbr.saturnRingMap}
             transparent
@@ -1232,7 +1224,21 @@ export const HeavenSanctuaryDome: React.FC<{
     const eEntablatureGeo = buildCleanRingSlabGeometry(10.85, 11.75, 0.42, 0.04, 0, Math.PI * 2, 64, 0.14);
     const eVerandaGeo = buildCleanRingSlabGeometry(10.45, 12.15, 0.38, 0.03, 0, Math.PI * 2, 64, 0.12);
 
-    // Exact-fit stepped recessed Pantheon coffer frame cassettes locked inside dome ribs & ring bands
+    // Two-tier stepped recessed Pantheon coffer frame cassettes with baked vertex-color recess shading (1 draw call, zero dome clipping)
+    const paintGeo = (g: THREE.BufferGeometry, hex: string) => {
+      const ni = cleanNonIdx(g);
+      const col = new THREE.Color(hex);
+      const count = ni.attributes.position.count;
+      const arr = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        arr[i * 3] = col.r;
+        arr[i * 3 + 1] = col.g;
+        arr[i * 3 + 2] = col.b;
+      }
+      ni.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+      return ni;
+    };
+
     const cofOuter = new THREE.Shape();
     cofOuter.moveTo(-0.88, -0.58);
     cofOuter.lineTo(0.88, -0.58);
@@ -1246,14 +1252,49 @@ export const HeavenSanctuaryDome: React.FC<{
     cofHole.lineTo(0.66, -0.38);
     cofHole.closePath();
     cofOuter.holes.push(cofHole);
-    const cFrameGeo = new THREE.ExtrudeGeometry(cofOuter, {
-      depth: 0.06,
+    const outerRimGeo = new THREE.ExtrudeGeometry(cofOuter, {
+      depth: 0.056,
       bevelEnabled: true,
       bevelThickness: 0.014,
-      bevelSize: 0.018,
+      bevelSize: 0.016,
       bevelSegments: 2,
     });
-    cFrameGeo.translate(0, 0, -0.03);
+    outerRimGeo.translate(0, 0, -0.028);
+
+    const cofInner = new THREE.Shape();
+    cofInner.moveTo(-0.67, -0.39);
+    cofInner.lineTo(0.67, -0.39);
+    cofInner.lineTo(0.67, 0.39);
+    cofInner.lineTo(-0.67, 0.39);
+    cofInner.closePath();
+    const cofInnerHole = new THREE.Path();
+    cofInnerHole.moveTo(-0.50, -0.25);
+    cofInnerHole.lineTo(-0.50, 0.25);
+    cofInnerHole.lineTo(0.50, 0.25);
+    cofInnerHole.lineTo(0.50, -0.25);
+    cofInnerHole.closePath();
+    cofInner.holes.push(cofInnerHole);
+    const innerStepGeo = new THREE.ExtrudeGeometry(cofInner, {
+      depth: 0.028,
+      bevelEnabled: true,
+      bevelThickness: 0.008,
+      bevelSize: 0.01,
+      bevelSegments: 1,
+    });
+    innerStepGeo.translate(0, 0, -0.024);
+
+    // Subtle shaded inner recess backing plate tucked flush inside z bounds (never clips dome shell)
+    const recessBackGeo = new THREE.BoxGeometry(1.06, 0.54, 0.01);
+    recessBackGeo.translate(0, 0, -0.02);
+
+    const cFrameGeo = mergeGeometries([
+      paintGeo(outerRimGeo, '#F4F0E8'),
+      paintGeo(innerStepGeo, '#D3CBBC'),
+      paintGeo(recessBackGeo, '#BBB2A1'),
+    ])!;
+    outerRimGeo.dispose();
+    innerStepGeo.dispose();
+    recessBackGeo.dispose();
 
     return {
       coverWingGeo: cWingGeo,
@@ -1619,9 +1660,10 @@ export const HeavenSanctuaryDome: React.FC<{
       <instancedMesh ref={instCoffersRef} args={[cofferFrameGeo, undefined, 64]} receiveShadow>
         <meshStandardMaterial
           normalMap={pbr.plasterNormal ?? undefined}
-          normalScale={new THREE.Vector2(0.09, 0.09)}
-          color="#F7F4EE"
-          roughness={0.88}
+          normalScale={new THREE.Vector2(0.18, 0.18)}
+          color="#FFFFFF"
+          vertexColors
+          roughness={0.90}
           metalness={0.0}
         />
       </instancedMesh>

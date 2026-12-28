@@ -23,6 +23,7 @@ export function BookDrawer() {
 
   return (
     <aside
+      aria-label={book ? `10秒前端字典：${book.term}` : '10秒前端字典'}
       aria-hidden={!book}
       className={`fixed top-24 right-4 md:right-48 z-30 w-[92vw] sm:w-96 bg-white border-t-[3px] border-zinc-900 rounded-lg shadow-[0_12px_28px_rgba(15,23,42,0.14),0_2px_6px_rgba(15,23,42,0.06)] transition-all duration-200 flex flex-col max-h-[calc(100vh-8rem)] overflow-hidden tabular-nums ${
         book
@@ -42,13 +43,14 @@ export function BookDrawer() {
                   10秒前端字典
                 </span>
               </div>
-              <h3 className="text-sm font-bold text-zinc-900 mt-1 truncate">
+              <h3 id="book-drawer-title" className="text-sm font-bold text-zinc-900 mt-1 truncate">
                 {book.term}
               </h3>
             </div>
             <button
               type="button"
               onClick={closeBookDrawer}
+              aria-label="关闭字典抽屉"
               className="font-mono text-xs px-2 py-1 rounded border border-zinc-300 bg-white hover:bg-zinc-900 hover:text-white text-zinc-700 cursor-pointer shrink-0"
             >
               ×

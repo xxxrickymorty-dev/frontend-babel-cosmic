@@ -1,7 +1,7 @@
-import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Environment, Lightformer, Line } from '@react-three/drei';
+import { Environment, Lightformer, Line, useProgress } from '@react-three/drei';
 import {
   Bloom,
   DepthOfField,
@@ -30,7 +30,7 @@ import { cameraTelemetry, useLibraryStore } from '../store/useLibraryStore';
 import { BiomePropsGroup } from './BiomeProps';
 import { AtmosphericSkyDome } from './CosmicShaders';
 import { CosmicSpecimenNode } from './CosmicSpecimen';
-import { FORMA_MODEL_PATHS, useEnhancedGLTF } from './FormaAssets';
+import { FORMA_MODEL_PATHS, preloadUpperFormaModels, useEnhancedGLTF } from './FormaAssets';
 import { getProceduralPBRSuite } from './pbrTextures';
 import { SpiralCameraRig } from './SpiralCameraRig';
 import { SpiralLibrarySpine } from './SpiralLibrarySpine';
@@ -371,6 +371,7 @@ const PullOutBookNode: React.FC<{
   const groupRef = useRef<THREE.Group>(null);
   const dotRef = useRef<THREE.Mesh>(null);
   const matRef = useRef<THREE.MeshStandardMaterial>(null);
+  const lastHoverPosRef = useRef<{ x: number; y: number }>({ x: -999, y: -999 });
 
   const baseColor = useMemo(() => new THREE.Color(spineColor), [spineColor]);
   const hoverColor = useMemo(() => new THREE.Color('#FFFFFF'), []);
@@ -420,6 +421,7 @@ const PullOutBookNode: React.FC<{
         e.stopPropagation();
         document.body.style.cursor = 'pointer';
         acoustics.playBookSlide();
+        lastHoverPosRef.current = { x: e.nativeEvent.clientX, y: e.nativeEvent.clientY };
         useLibraryStore.getState().setHoveredBook({
           id: book.id,
           term: book.term,
@@ -431,6 +433,15 @@ const PullOutBookNode: React.FC<{
       }}
       onPointerMove={(e) => {
         e.stopPropagation();
+        const prev = lastHoverPosRef.current;
+        const cur = useLibraryStore.getState().hoveredBook;
+        if (
+          cur?.id === book.id &&
+          Math.hypot(e.nativeEvent.clientX - prev.x, e.nativeEvent.clientY - prev.y) < 8
+        ) {
+          return;
+        }
+        lastHoverPosRef.current = { x: e.nativeEvent.clientX, y: e.nativeEvent.clientY };
         useLibraryStore.getState().setHoveredBook({
           id: book.id,
           term: book.term,
@@ -639,6 +650,91 @@ const FallbackLightformerEnv: React.FC<{ intensity: number }> = ({ intensity }) 
   </Environment>
 );
 
+const UpperModelPreloader: React.FC = () => {
+  const triggeredRef = useRef(false);
+
+  useEffect(() => {
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    const trigger = () => {
+      if (triggeredRef.current) return;
+      triggeredRef.current = true;
+      preloadUpperFormaModels();
+    };
+    if (typeof win.requestIdleCallback === 'function') {
+      const id = win.requestIdleCallback(trigger, { timeout: 4000 });
+      return () => {
+        if (typeof win.cancelIdleCallback === 'function') win.cancelIdleCallback(id);
+      };
+    }
+    const timer = window.setTimeout(trigger, 3000);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useFrame(() => {
+    if (!triggeredRef.current && cameraTelemetry.currentFloorIndex >= 2) {
+      triggeredRef.current = true;
+      preloadUpperFormaModels();
+    }
+  });
+
+  return null;
+};
+
+const SceneLoadingOverlay: React.FC = () => {
+  const { active, progress, loaded, total } = useProgress();
+  const [hasStarted, setHasStarted] = useState(false);
+  const [shouldUnmount, setShouldUnmount] = useState(false);
+
+  useEffect(() => {
+    if (active || total > 0 || loaded > 0) {
+      setHasStarted(true);
+    }
+  }, [active, total, loaded]);
+
+  const isLoaded = hasStarted && !active && (progress >= 100 || total === 0 || loaded >= total);
+
+  useEffect(() => {
+    if (!isLoaded) return;
+    const timer = window.setTimeout(() => setShouldUnmount(true), 520);
+    return () => window.clearTimeout(timer);
+  }, [isLoaded]);
+
+  if (shouldUnmount) return null;
+
+  const pct = Math.max(0, Math.min(100, Math.round(isLoaded ? 100 : progress)));
+
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      aria-label="Loading 3D library"
+      className={`pointer-events-none fixed inset-0 z-40 flex flex-col items-center justify-center bg-[#F5F4F0] font-sans text-[#18181B] transition-opacity duration-500 ${
+        isLoaded ? 'opacity-0' : 'opacity-100'
+      }`}
+    >
+      <div className="w-56">
+        <div className="mb-3 flex items-baseline justify-between">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#18181B]">
+            Babel Library
+          </span>
+          <span className="text-sm font-semibold tabular-nums text-[#18181B]">
+            {pct}%
+          </span>
+        </div>
+        <div className="h-[2px] w-full overflow-hidden bg-[#18181B]/12">
+          <div
+            className="h-full bg-[#18181B] transition-[width] duration-200 ease-out"
+            style={{ width: `${pct}%` }}
+          />
+        </div>
+      </div>
+    </div>
+  );
+};
+
 const CosmicLibrarySceneContent: React.FC = () => {
   const d = useDirectorStore((s) => s.settings);
   const calibrated = useLibraryStore((s) => s.calibrated);
@@ -826,8 +922,10 @@ const CosmicLibrarySceneContent: React.FC = () => {
       })}
 
       <SpiralCameraRig />
+      <UpperModelPreloader />
 
-      {/* Optional Cinema Postprocessing Pipeline (bypassed by default so native hardware MSAA hits 60 FPS) */}
+      {/* Active Postprocessing Pipeline: N8AO + Bloom + Vignette + ACES Filmic ToneMapping by default
+          (GodRays & DepthOfField remain opt-in via Director debug settings) */}
       {sunMesh && hasComposer && (() => {
         const postPasses: React.ReactElement[] = [];
         if (d.n8aoEnabled) {
@@ -903,6 +1001,40 @@ const CosmicLibrarySceneContent: React.FC = () => {
 
 export const CosmicLibraryCanvas: React.FC = () => {
   const initialPose = useMemo(() => getFloorCameraPose(0), []);
+  const isCleanMode = useMemo(
+    () =>
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).get('clean') === '1',
+    []
+  );
+  const [contextLost, setContextLost] = useState(false);
+  const cleanupContextListenersRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      cleanupContextListenersRef.current?.();
+      cleanupContextListenersRef.current = null;
+    };
+  }, []);
+
+  const handleCreated = useCallback(({ gl }: { gl: THREE.WebGLRenderer }) => {
+    cleanupContextListenersRef.current?.();
+    const canvas = gl.domElement;
+    const onLost = (event: Event) => {
+      event.preventDefault();
+      setContextLost(true);
+    };
+    const onRestored = () => {
+      setContextLost(false);
+    };
+    canvas.addEventListener('webglcontextlost', onLost, false);
+    canvas.addEventListener('webglcontextrestored', onRestored, false);
+    cleanupContextListenersRef.current = () => {
+      canvas.removeEventListener('webglcontextlost', onLost, false);
+      canvas.removeEventListener('webglcontextrestored', onRestored, false);
+    };
+  }, []);
+
   return (
     <div className="fixed inset-0 z-0">
       <Canvas
@@ -915,11 +1047,28 @@ export const CosmicLibraryCanvas: React.FC = () => {
           toneMappingExposure: 1.0,
         }}
         camera={{ fov: 46, near: 0.1, far: 460, position: initialPose.camPos }}
+        onCreated={handleCreated}
       >
         <Suspense fallback={null}>
           <CosmicLibrarySceneContent />
         </Suspense>
       </Canvas>
+      {!isCleanMode && <SceneLoadingOverlay />}
+      {contextLost && (
+        <div
+          role="alert"
+          className="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-4 border-l-2 border-[#B91C1C] bg-[#F5F4F0] px-4 py-3 font-sans text-xs text-[#18181B] shadow-[0_6px_18px_rgba(24,24,27,0.14),0_2px_4px_rgba(24,24,27,0.06)]"
+        >
+          <span className="font-medium tracking-[0.02em]">WebGL context lost</span>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="bg-[#18181B] px-2.5 py-1 text-[11px] font-medium text-[#F5F4F0] transition-opacity hover:opacity-85"
+          >
+            Reload
+          </button>
+        </div>
+      )}
     </div>
   );
 };

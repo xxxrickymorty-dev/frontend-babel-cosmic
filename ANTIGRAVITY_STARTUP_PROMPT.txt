@@ -1,3 +1,8 @@
+[ARCHIVED] 本文件为早期迁移阶段的启动提示词草稿，已归档且不再作为当前开发依据。
+当前唯一视觉与结构真相源请以根目录 `DESIGN.md` 与工程路线图 `PLAN.md` 为准。
+
+---
+
 请阅读附带的 `docs/COSMIC_ARCHITECTURE_GUIDE.md`、已验证单文件原型 `frontend-babel.html` (v2.0)、根目录规则 `.cursorrules`、视觉常量 `src/scene/visualTokens.ts`、3D 场景原型 `src/scene/CosmicLibraryScene.tsx`、全量 10 层数据模块（`src/data/types.ts`, `bays.ts`, `books.ts`, `auditoriums.ts`）以及定调参考图。
 
 你的任务是将 Frontend Babel 重构并升级为一个结构清晰、60fps 流畅运行的 **10 层墨夜引力波宇宙图书馆（27 座悬浮标本 / 72 本书带字典 / 9 座星轨观象台 / 10F 27 卷天堂圣殿）** 多文件工程。

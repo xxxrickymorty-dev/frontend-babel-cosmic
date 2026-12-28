@@ -144,7 +144,7 @@ export function createUnderwaterCausticsMaterial(): THREE.ShaderMaterial {
         float a = sin(q.x * 1.15 + q.y * 0.85 + t * 0.65);
         float b = cos(q.x * 0.82 - q.y * 1.24 - t * 0.58);
         float ridge = 1.0 - abs(a + b) * 0.5;
-        return pow(clamp(ridge, 0.0, 1.0), 7.5);
+        return pow(clamp(ridge, 0.0, 1.0), 6.8);
       }
 
       float causticPattern(vec2 uv, float t) {
@@ -152,7 +152,7 @@ export function createUnderwaterCausticsMaterial(): THREE.ShaderMaterial {
         vec2 p2 = mat2(0.8, -0.6, 0.6, 0.8) * ((uv - 0.5) * 130.0);
         float c1 = rippleLayer(p1, t * 0.85);
         float c2 = rippleLayer(p2, -t * 0.72);
-        return c1 * 0.62 + c2 * 0.48 + (c1 * c2) * 0.35;
+        return c1 * 0.66 + c2 * 0.50 + (c1 * c2) * 0.42;
       }
 
       void main() {
@@ -160,13 +160,13 @@ export function createUnderwaterCausticsMaterial(): THREE.ShaderMaterial {
         float rC = causticPattern(vUv + vec2(0.0011, 0.0006), uTime);
         float gC = causticPattern(vUv, uTime);
         float bC = causticPattern(vUv - vec2(0.0011, 0.0006), uTime);
-        vec3 dispersed = vec3(rC * 0.88, gC * 1.0, bC * 1.12) * uColor;
+        vec3 dispersed = vec3(rC * 0.90, gC * 1.02, bC * 1.14) * uColor;
         float dist = length(vUv - 0.5) * 2.0;
         float radialFade = 1.0 - smoothstep(0.45, 0.96, dist);
         // Attenuate caustics gently inside staircase cast-shadow zones without flat dark cutouts
-        float stairShadow = 1.0 - 0.38 * exp(-pow((dist - 0.16) / 0.14, 2.0));
-        float shimmer = 0.88 + 0.12 * sin(uTime * 1.45 + vUv.x * 24.0 - vUv.y * 18.0);
-        float alpha = ((rC + gC + bC) * 0.333) * radialFade * stairShadow * shimmer * 0.24;
+        float stairShadow = 1.0 - 0.28 * exp(-pow((dist - 0.16) / 0.14, 2.0));
+        float shimmer = 0.90 + 0.12 * sin(uTime * 1.45 + vUv.x * 24.0 - vUv.y * 18.0);
+        float alpha = ((rC + gC + bC) * 0.333) * radialFade * stairShadow * shimmer * 0.33;
         gl_FragColor = vec4(dispersed, alpha);
       }
     `,

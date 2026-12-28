@@ -11,11 +11,13 @@ This project is a 3D spatial frontend design textbook and dictionary set inside 
 - **Strict Anti-AI-Slop Prohibition:** NEVER use colorful Emojis (`🧠`, `📚`, `⚠️`, `✨`, `🚀`) anywhere in the 3D scene or 2D UI shell. Use monospace printed indices (`01`–`27`) and `stroke-width="1.5"` monochrome linear SVGs.
 
 ## 2. 3D Scene Material & Lighting Tokens
-All 3D components MUST import tokens from `src/scene/visualTokens.ts`.
+All 3D components MUST import tokens from `src/scene/visualTokens.ts` and floor biome stops from `src/data/floors.ts`.
 
-- **Space Backdrop:** `<color attach="background" args={['#0E1013']} />` + `<fogExp2 attach="fog" args={['#0E1013', 0.014]} />`.
-- **Environment & Key Light:** Low-contrast warm studio/overcast HDRI (`environmentIntensity: 0.55`) + strong warm-white zenith directional/point light (`#FFF8EB`) pouring down from the `10F` celestial oculus so lower tiers (`1F`–`3F`) feel grounded in twilight shadow while upper tiers (`7F`–`10F`) glow with luminous clarity.
-- **Selective Bloom Only:** Use `@react-three/postprocessing` `<Bloom luminanceThreshold={1.1} mipmapBlur intensity={0.45} />` so ONLY the `10F` zenith oculus (`emissiveIntensity > 1.1`) and calibrated light slits bloom softly. Book ribbons and UI elements must never bloom.
+- **10-Tier Vertical Biome Backdrop & Fog (Plateau Blend):** `scene.background`, `scene.fog`, sky dome gradients, and key/rim lighting smoothly plateau-blend across all 10 floors (holding pure signature hue across `[0..0.72]` of each `floorHeight: 10.5m` tier, smoothstepping across `[0.72..1.0]`):
+  - `1F` Abyssal Seabed (`#051A23` / fog `#061D27`), `2F` Travertine Ground (`#E8E3D9` / `#EDE9E0`), `3F` High-Rise Skyline (`#DCE4EC` / `#DEE6EE`), `4F` Troposphere Clouds (`#8FAEC9` / `#BFD3E4`), `5F` Stratosphere Horizon (`#122038` / `#101D33`), `6F` Lunar Observatory (`#0A0C10`), `7F` Solar System Orrery (`#0A0B0F`), `8F` Milky Way Galaxy (`#090A0E`), `9F` Deep Space Singularity (`#080A0D`), `10F` Heaven Sanctuary (`#FAF8F4` / `#F8F6F1`).
+- **Environment & Key Light:** Real soft warm overcast HDRI (`studio_warm_overcast.hdr`, dynamically modulated by day/night biome tier) paired with soft directional shadows (`shadows="soft"`) and altitude-tracking shadow frustum.
+- **Selective Bloom Only:** Use `@react-three/postprocessing` with `<N8AO />` + `<Bloom luminanceThreshold={1.1} mipmapBlur intensity={0.45} />` so ONLY the `10F` zenith oculus (`emissiveIntensity > 1.1`), solar corona, and calibrated light slits bloom softly. Book ribbons, travertine, and UI elements must never bloom.
+- **Architectural Spine Geometry (10.5m Tiers):** `floorHeight: 10.5m` (94.5m total span), `stairRadius: 4.8m`, `specimenRadius: 7.2m`, `ribbonRadius: 9.2m`, `observatoryRadius: 11.2m`, `bookcaseHeight: 3.8m`, `turnsPerFloor: 1.0`.
 - **Dictionary Book Spines (Default Unhovered):** Desaturated neutral paper palette (`#F0EEE8`, `#E4E0D8`, `#D6D1C7`, `#EAE7DF`) via `InstancedMesh` `setColorAt`.
 - **AI Slop Containment Rule (Strict Exception):** Glossy cyber purple-blue shards (`#7C3AED` / `#3B82F6`) and bloated misaligned capsules are ONLY permitted inside an uncalibrated `CosmicSpecimen`'s `slopGroup` as deliberate negative examples, vanishing smoothly (`scale -> 0`) upon calibration.
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AUDITORIUM_BY_FLOOR } from '../data/auditoriums';
 import { BAYS, BAYS_BY_FLOOR } from '../data/bays';
 import { BOOKS_BY_FLOOR } from '../data/books';
@@ -15,6 +15,7 @@ function compactBayTitle(title: string): string {
 
 export function TopHUD() {
   const elevRef = useRef<HTMLSpanElement>(null);
+  const [legendVisible, setLegendVisible] = useState(true);
 
   const currentFloorIndex = useLibraryStore((s) => s.currentFloorIndex);
   const calibrated = useLibraryStore((s) => s.calibrated);
@@ -31,6 +32,7 @@ export function TopHUD() {
   const flyToBook = useLibraryStore((s) => s.flyToBook);
   const flyToAud = useLibraryStore((s) => s.flyToAud);
   const flyToSanctuary = useLibraryStore((s) => s.flyToSanctuary);
+  const flyToNextUncalibrated = useLibraryStore((s) => s.flyToNextUncalibrated);
   const openBayModal = useLibraryStore((s) => s.openBayModal);
   const openAudModal = useLibraryStore((s) => s.openAudModal);
   const openDictModal = useLibraryStore((s) => s.openDictModal);
@@ -242,9 +244,20 @@ export function TopHUD() {
             <button
               type="button"
               onClick={openCodexModal}
-              className="px-2.5 py-0.5 rounded bg-zinc-900 text-white hover:bg-zinc-800 cursor-pointer shrink-0 font-medium"
+              className="px-2.5 py-0.5 rounded bg-zinc-900 text-white hover:bg-zinc-800 cursor-pointer shrink-0 whitespace-nowrap font-medium"
             >
               打开《27 卷天堂设计法典》
+            </button>
+          )}
+
+          {ascCount < 27 && (
+            <button
+              type="button"
+              onClick={flyToNextUncalibrated}
+              className="ml-auto px-2 py-0.5 rounded bg-white hover:bg-zinc-900 hover:text-white text-zinc-800 shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition-colors cursor-pointer flex items-center gap-1.5 shrink-0 whitespace-nowrap font-medium"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-[#DC2626] shrink-0" />
+              <span>下一待校准</span>
             </button>
           )}
         </div>
@@ -301,23 +314,43 @@ export function TopHUD() {
 
       {/* BOTTOM-LEFT NAVIGATION LEGEND */}
       <footer className="fixed bottom-4 left-4 z-20 pointer-events-none">
-        <div className="bg-[#FAF9F5]/95 backdrop-blur ring-1 ring-zinc-900/10 shadow-[0_4px_12px_rgba(15,23,42,0.10)] rounded px-3 py-1.5 text-[11px] text-zinc-700 flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span>
-            <strong className="font-mono text-zinc-900">滚轮 / ↑↓</strong> 螺旋升降
-          </span>
-          <span>
-            <strong className="font-mono text-zinc-900">拖拽</strong> 自由环视
-          </span>
-          <span>
-            <strong className="font-mono text-zinc-900">Shift+滚轮</strong> 远近焦距
-          </span>
-          <span>
-            <strong className="font-mono text-zinc-900">悬停书脊</strong> 抽书查字典
-          </span>
-          <span>
-            <strong className="font-mono text-zinc-900">⌘K</strong> 全局检索
-          </span>
-        </div>
+        {legendVisible ? (
+          <div className="pointer-events-auto bg-[#FAF9F5]/95 backdrop-blur ring-1 ring-zinc-900/10 shadow-[0_4px_12px_rgba(15,23,42,0.10)] rounded px-3 py-1.5 text-[11px] text-zinc-700 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span>
+              <strong className="font-mono text-zinc-900">滚轮 / ↑↓</strong> 螺旋升降
+            </span>
+            <span>
+              <strong className="font-mono text-zinc-900">拖拽</strong> 自由环视
+            </span>
+            <span>
+              <strong className="font-mono text-zinc-900">Shift+滚轮</strong> 远近焦距
+            </span>
+            <span>
+              <strong className="font-mono text-zinc-900">悬停书脊</strong> 抽书查字典
+            </span>
+            <span>
+              <strong className="font-mono text-zinc-900">⌘K</strong> 全局检索
+            </span>
+            <button
+              type="button"
+              onClick={() => setLegendVisible(false)}
+              aria-label="隐藏操作提示"
+              title="隐藏操作提示"
+              className="ml-0.5 font-mono text-xs leading-none px-1 py-0.5 rounded text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/70 cursor-pointer transition-colors"
+            >
+              ×
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setLegendVisible(true)}
+            aria-label="显示操作提示"
+            className="pointer-events-auto bg-[#FAF9F5]/95 backdrop-blur ring-1 ring-zinc-900/10 shadow-[0_4px_12px_rgba(15,23,42,0.10)] rounded px-2.5 py-1 text-[11px] font-medium text-zinc-700 hover:text-zinc-900 hover:bg-white cursor-pointer transition-colors"
+          >
+            操作提示
+          </button>
+        )}
       </footer>
 
       {/* NON-BLOCKING TOAST */}
