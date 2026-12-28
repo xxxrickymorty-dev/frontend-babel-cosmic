@@ -115,7 +115,7 @@ function resolveCameraPreset(presetId: string | null): PresetPose | null {
 }
 
 export const PilgrimCameraRig: React.FC = () => {
-  const { camera, gl } = useThree();
+  const { camera, gl, size } = useThree();
   const controlsRef = useRef<OrbitControlsImpl>(null);
 
   const keysRef = useRef({ up: false, down: false });
@@ -317,6 +317,17 @@ export const PilgrimCameraRig: React.FC = () => {
     const dt = Math.min(delta, 0.05);
     const store = useWorldStore.getState();
 
+    // Adapt portrait mobile aspect (< 0.78, e.g. 390×844) so Pilgrim frames cleanly; desktop 100% unchanged
+    const aspect = size.width / Math.max(1, size.height);
+    const portraitAmt = aspect < 0.78 ? Math.min(1, (0.78 - aspect) / 0.34) : 0;
+    if (camera instanceof THREE.PerspectiveCamera) {
+      const targetFov = store.debugSettings.cameraFov + portraitAmt * 10;
+      if (Math.abs(camera.fov - targetFov) > 0.05) {
+        camera.fov = targetFov;
+        camera.updateProjectionMatrix();
+      }
+    }
+
     // 1. Handle cameraJumpRequest from DirectorDebugPanel / UI
     const jumpReq = store.cameraJumpRequest;
     if (jumpReq) {
@@ -484,9 +495,9 @@ export const PilgrimCameraRig: React.FC = () => {
         .lerp(sancLook, blend);
     } else {
       const distScale = orbit.distScale;
-      const baseAngle = p.angleRad - 0.68 * distScale + orbit.yaw;
+      const baseAngle = p.angleRad - (0.68 + portraitAmt * 0.14) * distScale + orbit.yaw;
       const camR = THREE.MathUtils.clamp(5.65 + (distScale - 1.0) * 0.85, 4.9, 6.02);
-      const camY = p.treadTopY + 2.02 + Math.sin(orbit.pitch) * 2.15;
+      const camY = p.treadTopY + 2.02 + portraitAmt * 0.18 + Math.sin(orbit.pitch) * 2.15;
 
       const lookAngle = p.angleRad + 0.38;
       desiredCamPosRef.current.set(

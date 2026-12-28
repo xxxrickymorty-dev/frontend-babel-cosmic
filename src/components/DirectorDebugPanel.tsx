@@ -31,7 +31,7 @@ const SliderRow: React.FC<SliderRowProps> = ({
   <label className="block py-1">
     <div className="flex items-center justify-between text-[11px] mb-1">
       <span className="text-[#475569] font-medium">{label}</span>
-      <span className="font-mono text-[#0F172A] font-semibold tabular-nums">
+      <span className="text-[#0F172A] font-semibold tabular-nums">
         {value.toFixed(decimals)}
         {suffix}
       </span>
@@ -60,7 +60,7 @@ const ToggleRow: React.FC<ToggleRowProps> = ({ label, enabled, onToggle }) => (
     <button
       type="button"
       onClick={() => onToggle(!enabled)}
-      className={`px-2 py-0.5 rounded text-[10px] font-mono font-semibold cursor-pointer transition-colors ${
+      className={`px-2 py-0.5 rounded text-[10px] font-semibold tabular-nums cursor-pointer transition-colors ${
         enabled ? 'bg-[#ECFDF5] text-[#065F46]' : 'bg-[#F1F5F9] text-[#475569]'
       }`}
     >
@@ -129,7 +129,7 @@ export const DirectorDebugPanel: React.FC = () => {
           onClick={() => setCollapsed(false)}
           className="bg-[#FAF9F5]/95 border-t-[3px] border-[#DC2626] shadow-[0_6px_16px_rgba(15,23,42,0.12)] rounded-md px-3.5 py-2 text-xs font-semibold text-[#0F172A] hover:bg-white cursor-pointer flex items-center gap-2"
         >
-          <span className="font-mono text-[#DC2626] text-[10px] font-bold">DEBUG</span>
+          <span className="text-[#DC2626] text-[10px] font-bold tracking-wider">DEBUG</span>
           <span>Director Console</span>
         </button>
       </div>
@@ -144,7 +144,7 @@ export const DirectorDebugPanel: React.FC = () => {
       {/* Header */}
       <div className="px-3.5 py-2.5 bg-[#F1F0EA] border-b border-[#0F172A]/[0.08] flex items-center justify-between gap-2 shrink-0">
         <div className="min-w-0">
-          <div className="text-[10px] font-mono font-bold tracking-wider uppercase text-[#DC2626]">
+          <div className="text-[10px] font-bold tracking-wider uppercase text-[#DC2626]">
             Director Console
           </div>
           <div className="text-xs font-bold text-[#0F172A] truncate">
@@ -165,10 +165,10 @@ export const DirectorDebugPanel: React.FC = () => {
         {/* Camera Presets */}
         <section className="p-3.5">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#64748B]">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#64748B]">
               01 · Camera Presets
             </span>
-            <span className="text-[10px] font-mono font-semibold text-[#0F172A]">
+            <span className="text-[10px] font-semibold text-[#0F172A] tabular-nums">
               {currentFloorIndex + 1}F
             </span>
           </div>
@@ -178,7 +178,7 @@ export const DirectorDebugPanel: React.FC = () => {
                 key={btn.id}
                 type="button"
                 onClick={() => requestCameraJump(btn.id)}
-                className="px-1.5 py-1.5 rounded bg-[#EAE8E1] hover:bg-[#DC2626] hover:text-white text-[10px] font-mono font-semibold text-[#0F172A] cursor-pointer text-center transition-colors"
+                className="px-1.5 py-1.5 rounded bg-[#EAE8E1] hover:bg-[#DC2626] hover:text-white text-[10px] font-semibold tabular-nums text-[#0F172A] cursor-pointer text-center transition-colors"
               >
                 {btn.label}
               </button>
@@ -212,7 +212,7 @@ export const DirectorDebugPanel: React.FC = () => {
 
         {/* Art Style */}
         <section className="p-3.5 space-y-2">
-          <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#64748B]">
+          <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748B]">
             02 · Art Style Override
           </div>
           <select
@@ -240,7 +240,7 @@ export const DirectorDebugPanel: React.FC = () => {
 
         {/* Rendering & PostFX */}
         <section className="p-3.5 space-y-1">
-          <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#64748B] mb-1">
+          <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] mb-1">
             03 · Rendering &amp; Lens
           </div>
           <ToggleRow

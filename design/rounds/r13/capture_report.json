@@ -1,0 +1,82 @@
+{
+  "round": "r13",
+  "url": "http://localhost:4173",
+  "shots": {
+    "2f_hero": {
+      "path": "design\\rounds\\r13\\2f_hero.png",
+      "url": "http://localhost:4173/?clean=1&cam=2f_hero",
+      "camId": "2f_hero",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 24.2,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-28T06:12:57Z"
+    },
+    "5f_hero": {
+      "path": "design\\rounds\\r13\\5f_hero.png",
+      "url": "http://localhost:4173/?clean=1&cam=5f_hero",
+      "camId": "5f_hero",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 27.8,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-28T06:13:06Z"
+    },
+    "16f_hero": {
+      "path": "design\\rounds\\r13\\16f_hero.png",
+      "url": "http://localhost:4173/?clean=1&cam=16f_hero",
+      "camId": "16f_hero",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 24.9,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-28T06:13:16Z"
+    },
+    "20f_hero": {
+      "path": "design\\rounds\\r13\\20f_hero.png",
+      "url": "http://localhost:4173/?clean=1&cam=20f_hero",
+      "camId": "20f_hero",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 26.4,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-28T06:13:26Z"
+    }
+  },
+  "hudCheck": {
+    "path": "design\\rounds\\r13\\hud_default.png",
+    "hudVisibleInDefault": true,
+    "debugPanelVisibleInDefault": false,
+    "debugPanelVisibleInDebug": true,
+    "cleanModeOverlayCount": 0,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedUrls": []
+  },
+  "mobileCheck": {
+    "path": "design\\rounds\\r13\\mobile_390x844.png",
+    "width": 390,
+    "height": 844,
+    "scrubberVisible": true,
+    "headerOverflow": false,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedUrls": []
+  }
+}

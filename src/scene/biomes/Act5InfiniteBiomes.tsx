@@ -96,14 +96,9 @@ export const Floor17KafkaCastle: React.FC = () => {
       mistRef.current.rotation.y += Math.min(delta, 0.05) * 0.012;
     }
     if (ashRef.current) {
-      const attr = ashRef.current.geometry.attributes.position as THREE.BufferAttribute;
-      const arr = attr.array as Float32Array;
-      const dt = Math.min(delta, 0.05);
-      for (let i = 0; i < 64; i++) {
-        arr[i * 3 + 1] -= (0.18 + (i % 4) * 0.06) * dt;
-        if (arr[i * 3 + 1] < 0.8) arr[i * 3 + 1] = 10.6;
-      }
-      attr.needsUpdate = true;
+      const t = state.clock.elapsedTime;
+      ashRef.current.position.y = -((t * 0.24) % 2.4) + 1.2;
+      ashRef.current.rotation.y = Math.sin(t * 0.14) * 0.03;
     }
   });
 
@@ -476,7 +471,7 @@ export const Floor20BorgesSanctuary: React.FC = () => {
   }, []);
 
   useFrame((state) => {
-    if (!isFloorNear(19, 1.2)) return;
+    if (!isFloorNear(19, 0.85)) return;
     if (moteRef.current) {
       const t = state.clock.elapsedTime;
       moteRef.current.position.y = Math.sin(t * 0.32) * 0.22;
