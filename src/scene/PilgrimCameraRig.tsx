@@ -80,28 +80,28 @@ function resolveCameraPreset(presetId: string | null): PresetPose | null {
       };
     }
     case '7f_closeup': {
-      // Unobstructed portrait down the open stair centerline (zero baluster between lens & Pilgrim!), framing head-to-boots + lantern + oak books
+      // Generously framed unobstructed portrait down clear stair centerline: full Pilgrim head-to-boots planted on treads + glowing lantern + oak books
       const p = getStepSurfacePose(6.22 * STEPS_PER_FLOOR);
       const a = p.angleRad;
-      const camA = a + 0.56;
-      const camR = 4.82;
+      const camA = a + 0.72;
+      const camR = 4.92;
       return {
         progressFloors: 6.22,
         floorIdx: 6,
-        camPos: [Math.cos(camA) * camR, p.treadTopY + 1.24, Math.sin(camA) * camR],
-        target: [p.x, p.treadTopY + 0.94, p.z],
+        camPos: [Math.cos(camA) * camR, p.treadTopY + 1.18, Math.sin(camA) * camR],
+        target: [p.x, p.treadTopY + 0.82, p.z],
       };
     }
     case 'portal_arch': {
-      // Slightly inside inner stair rail looking diagonally outward-forward straight THROUGH the jewel-toned 4F->5F Act II Portal veil toward Ukiyo-e world!
+      // Balanced hero framing: Pilgrim poised before BOTH carved sandstone piers of 4F->5F Act II Portal veil opening toward the Ukiyo-e world!
       const p = getStepSurfacePose(3.92 * STEPS_PER_FLOOR);
-      const camA = p.angleRad - 0.34;
-      const camR = 3.25;
+      const camA = p.angleRad - 0.50;
+      const camR = 3.72;
       return {
         progressFloors: 3.92,
         floorIdx: 3,
-        camPos: [Math.cos(camA) * camR, p.treadTopY + 1.72, Math.sin(camA) * camR],
-        target: [6.4, 4 * FH + 1.85, 2.8],
+        camPos: [Math.cos(camA) * camR, p.treadTopY + 1.66, Math.sin(camA) * camR],
+        target: [5.25, 4 * FH + 1.92, 1.35],
       };
     }
     case '1f_low':
@@ -396,15 +396,20 @@ export const PilgrimCameraRig: React.FC = () => {
       }
     }
 
-    // 4. Interpolate progressFloors smoothly (fast glide for long ruler jumps so 1F->20F settles <= 1.2s)
+    // 4. Interpolate progressFloors smoothly (snappy fast flight on long ruler jumps so 1F->20F arrives reliably < 1.0s even under slow software WebGL)
     const prevProg = pilgrimTelemetry.progressFloors;
     const diff = pilgrimTelemetry.targetProgressFloors - prevProg;
     let nextProg = prevProg;
     if (!isLockedRef.current && Math.abs(diff) > 0.0001) {
-      if (Math.abs(diff) < 0.035) {
+      if (Math.abs(diff) < 0.04) {
         nextProg = pilgrimTelemetry.targetProgressFloors;
+      } else if (Math.abs(diff) > 2.5) {
+        const step = Math.sign(diff) * Math.max(Math.abs(diff) * Math.min(dt * 10.5, 0.85), Math.abs(diff) * 0.28);
+        nextProg = Math.abs(step) >= Math.abs(diff)
+          ? pilgrimTelemetry.targetProgressFloors
+          : prevProg + step;
       } else {
-        const lerpSpeed = Math.abs(diff) > 1.5 ? 8.5 : 6.8;
+        const lerpSpeed = Math.abs(diff) > 1.2 ? 9.0 : 7.0;
         nextProg = THREE.MathUtils.lerp(prevProg, pilgrimTelemetry.targetProgressFloors, Math.min(dt * lerpSpeed, 1));
       }
     } else if (lockedPoseRef.current) {

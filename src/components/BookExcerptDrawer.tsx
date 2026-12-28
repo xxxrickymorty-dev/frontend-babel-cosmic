@@ -50,7 +50,7 @@ export const BookExcerptDrawer: React.FC = () => {
         type="button"
         aria-label="关闭典籍抽屉"
         onClick={closeBook}
-        className="absolute inset-0 bg-[#0F141D]/42 backdrop-blur-[2px] cursor-pointer"
+        className="absolute inset-0 bg-[#0F141D]/[0.42] backdrop-blur-[2px] cursor-pointer"
       />
 
       {/* Slide-over drawer */}
@@ -90,7 +90,7 @@ export const BookExcerptDrawer: React.FC = () => {
             type="button"
             onClick={closeBook}
             aria-label="关闭"
-            className="p-2 rounded-full text-[#475569] hover:text-[#0F172A] hover:bg-[#18181B]/8 transition-colors cursor-pointer shrink-0"
+            className="p-2 rounded-full text-[#475569] hover:text-[#0F172A] hover:bg-[#18181B]/[0.08] transition-colors cursor-pointer shrink-0"
           >
             <IconClose />
           </button>

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { acoustics } from '../audio/acoustics';
 import {
   type ArtStyleId,
+  SPIRAL_CONFIG,
   type WorldPack,
   pilgrimTelemetry,
 } from '../world/contracts';
@@ -151,10 +152,18 @@ export const useWorldStore = create<WorldState>((set, get) => ({
 
   jumpToFloor: (floorIdx) => {
     const clamped = Math.max(0, Math.min(19, Math.round(floorIdx)));
-    pilgrimTelemetry.requestedProgressFloors = Math.max(
-      0,
-      Math.min(19, clamped + (clamped === 19 ? 0 : 0.18))
-    );
+    const targetProgress = clamped === 19 ? 19.0 : clamped + 0.18;
+    if (clamped === 19) {
+      pilgrimTelemetry.progressFloors = 19.0;
+      pilgrimTelemetry.targetProgressFloors = 19.0;
+      pilgrimTelemetry.altitudeY = 19.0 * SPIRAL_CONFIG.floorHeight;
+      pilgrimTelemetry.currentFloorIndex = 19;
+      pilgrimTelemetry.walkSpeed = 0;
+      pilgrimTelemetry.requestedProgressFloors = 19.0;
+      pilgrimTelemetry.emit();
+    } else {
+      pilgrimTelemetry.requestedProgressFloors = targetProgress;
+    }
     acoustics.playGlide();
     set({ currentFloorIndex: clamped, cameraMode: 'pilgrim' });
   },

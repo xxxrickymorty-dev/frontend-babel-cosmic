@@ -117,13 +117,13 @@ export const LiteraryHUD: React.FC = () => {
   const styleLabel = ART_STYLE_LABELS[activeStyle];
 
   const surfaceCls = isLight
-    ? 'bg-[#FAF9F5]/92 text-[#0F172A] shadow-[0_8px_24px_rgba(15,23,42,0.12),0_2px_6px_rgba(15,23,42,0.06)]'
-    : 'bg-[#0C1119]/88 text-[#F8FAFC] shadow-[0_10px_28px_rgba(0,0,0,0.42),0_2px_6px_rgba(0,0,0,0.28)]';
+    ? 'bg-[#FAF9F5]/[0.92] text-[#0F172A] shadow-[0_8px_24px_rgba(15,23,42,0.12),0_2px_6px_rgba(15,23,42,0.06)]'
+    : 'bg-[#0C1119]/[0.88] text-[#F8FAFC] shadow-[0_10px_28px_rgba(0,0,0,0.42),0_2px_6px_rgba(0,0,0,0.28)]';
 
   const mutedTextCls = isLight ? 'text-[#475569]' : 'text-[#CBD5E1]';
   const idleBtnCls = isLight
-    ? 'text-[#0F172A] hover:bg-[#0F172A]/8'
-    : 'text-[#F8FAFC] hover:bg-white/14';
+    ? 'text-[#0F172A] hover:bg-[#0F172A]/[0.08]'
+    : 'text-[#F8FAFC] hover:bg-white/[0.14]';
 
   const activeModeBtnCls = 'bg-[#DC2626] text-white shadow-[0_2px_6px_rgba(220,38,38,0.28)]';
   const activeClimbBtnCls = isLight
@@ -141,7 +141,7 @@ export const LiteraryHUD: React.FC = () => {
             BABEL · 20F
           </span>
           <span
-            className={`w-px h-3.5 shrink-0 ${isLight ? 'bg-[#18181B]/18' : 'bg-white/22'}`}
+            className={`w-px h-3.5 shrink-0 ${isLight ? 'bg-[#18181B]/[0.18]' : 'bg-white/[0.22]'}`}
             aria-hidden="true"
           />
           <div className="flex items-baseline gap-2 min-w-0">
@@ -245,7 +245,7 @@ export const LiteraryHUD: React.FC = () => {
             ),
             top: Math.max(12, hoveredBook.y - 54),
           }}
-          className="pointer-events-none fixed z-30 rounded-lg bg-[#0F141D]/92 text-white backdrop-blur-md px-3 py-2 border-l-[3px] border-[#DC2626] shadow-[0_10px_24px_rgba(0,0,0,0.32)] tabular-nums max-w-[210px]"
+          className="pointer-events-none fixed z-30 rounded-lg bg-[#0F141D]/[0.92] text-white backdrop-blur-md px-3 py-2 border-l-[3px] border-[#DC2626] shadow-[0_10px_24px_rgba(0,0,0,0.32)] tabular-nums max-w-[210px]"
         >
           <div className="text-[12px] font-semibold leading-tight truncate">
             《{hoveredBook.title}》

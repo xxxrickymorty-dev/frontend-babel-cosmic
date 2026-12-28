@@ -196,17 +196,26 @@ export const LanternPilgrim: React.FC = () => {
     }
     hoodGeo.computeVertexNormals();
 
-    // 5. Iconic trailing Journey silk scarf ribbon drifting behind shoulder
-    const scarfGeo = new THREE.PlaneGeometry(0.13, 0.72, 2, 12);
-    scarfGeo.translate(0, -0.36, 0);
-    const scPos = scarfGeo.attributes.position;
-    for (let i = 0; i < scPos.count; i++) {
-      const y = scPos.getY(i);
-      const t = Math.min(1, Math.max(0, -y / 0.72));
-      scPos.setZ(i, -t * 0.34 - Math.sin(t * Math.PI) * 0.06);
-      scPos.setX(i, scPos.getX(i) * (1.0 - t * 0.25) + Math.sin(t * 4.0) * 0.025);
-    }
+    // 5. Iconic trailing silk scarf ribbon curved cleanly OUTSIDE both cowl & cloak (zero Z-clipping!)
+    const scarfCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.05, 1.36, -0.17),
+      new THREE.Vector3(0.09, 1.24, -0.34),
+      new THREE.Vector3(0.11, 1.02, -0.44),
+      new THREE.Vector3(0.08, 0.78, -0.52),
+      new THREE.Vector3(0.12, 0.56, -0.60),
+    ]);
+    const scarfGeo = new THREE.TubeGeometry(scarfCurve, 24, 0.042, 8, false);
+    scarfGeo.scale(1.35, 1.0, 0.34);
     scarfGeo.computeVertexNormals();
+
+    // Conformed brushed-bronze capelet lower hem trim strictly sampling bottom ring (j=0) of LatheGeometry
+    const cowlRimPts: THREE.Vector3[] = [];
+    const cowlRingStride = cowlPts.length;
+    for (let seg = 0; seg < 32; seg++) {
+      const idx = seg * cowlRingStride;
+      cowlRimPts.push(new THREE.Vector3(cwPos.getX(idx), cwPos.getY(idx) + 0.004, cwPos.getZ(idx)));
+    }
+    const cowlTrimGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cowlRimPts, true), 40, 0.009, 8, true);
 
     // Dark-warm recessed shadow visor (deep forward inside hood opening — zero black skull from behind!)
     const faceShadowGeo = new THREE.SphereGeometry(0.072, 16, 12);
@@ -234,20 +243,21 @@ export const LanternPilgrim: React.FC = () => {
     bootGeo.computeBoundingBox();
     bootGeo.translate(0, -bootGeo.boundingBox!.min.y, 0);
 
-    // Extended outward curved brass shepherd crook so lantern clearly crowns right silhouette in rear 3/4 views!
+    // Extended forward-lateral brass shepherd crook: holds lantern cleanly out FRONT in 20f_hero & clear of torso in rear 3/4 views!
     const hookCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-0.18, 1.24, 0.02),
-      new THREE.Vector3(-0.36, 1.20, 0.16),
-      new THREE.Vector3(-0.50, 1.28, 0.24),
-      new THREE.Vector3(-0.54, 1.38, 0.26),
+      new THREE.Vector3(-0.16, 1.18, 0.08),
+      new THREE.Vector3(-0.34, 1.15, 0.22),
+      new THREE.Vector3(-0.48, 1.24, 0.36),
+      new THREE.Vector3(-0.50, 1.36, 0.44),
     ]);
-    const crookGeo = new THREE.TubeGeometry(hookCurve, 20, 0.013, 8, false);
+    const crookGeo = new THREE.TubeGeometry(hookCurve, 22, 0.013, 8, false);
 
     return {
       outerCloakGeo,
       innerTunicGeo,
       hemTrimGeo,
       cowlGeo,
+      cowlTrimGeo,
       hoodGeo,
       scarfGeo,
       faceShadowGeo,
@@ -547,9 +557,21 @@ export const LanternPilgrim: React.FC = () => {
             <meshStandardMaterial color="#D4AF63" roughness={0.34} metalness={0.86} />
           </mesh>
 
-          {/* Softly Draped Ivory Shoulder Capelet */}
+          {/* Softly Draped Warm Ivory-Parchment Shoulder Capelet */}
           <mesh geometry={geoms.cowlGeo} castShadow receiveShadow>
-            <meshStandardMaterial color="#F1EBE0" roughness={0.84} metalness={0.0} side={THREE.DoubleSide} />
+            <meshStandardMaterial
+              color="#DCD1B9"
+              normalMap={pbr.plasterNormal}
+              normalScale={new THREE.Vector2(0.16, 0.16)}
+              roughness={0.92}
+              metalness={0.0}
+              side={THREE.DoubleSide}
+            />
+          </mesh>
+
+          {/* Conformed Brushed-Bronze Capelet Hem Trim */}
+          <mesh geometry={geoms.cowlTrimGeo}>
+            <meshStandardMaterial color="#B89652" roughness={0.38} metalness={0.82} />
           </mesh>
 
           {/* Dark-Bronze Neck Collar Bridging Hood to Capelet */}
@@ -558,9 +580,9 @@ export const LanternPilgrim: React.FC = () => {
             <meshStandardMaterial color="#3A2F28" roughness={0.88} metalness={0.05} />
           </mesh>
 
-          {/* Iconic Trailing Silk Scarf Ribbon */}
-          <mesh geometry={geoms.scarfGeo} position={[0.04, 1.37, -0.11]} rotation={[0, -0.15, 0.08]}>
-            <meshStandardMaterial color="#9E3F2C" roughness={0.86} metalness={0.0} side={THREE.DoubleSide} />
+          {/* Iconic Trailing Silk Scarf Ribbon (cleanly outside cowl & cloak!) */}
+          <mesh geometry={geoms.scarfGeo}>
+            <meshStandardMaterial color="#9E3F2C" roughness={0.88} metalness={0.0} />
           </mesh>
 
           {/* Brass Cloak Clasp */}
@@ -569,26 +591,36 @@ export const LanternPilgrim: React.FC = () => {
             <meshStandardMaterial color="#D4AF63" roughness={0.3} metalness={0.88} />
           </mesh>
 
-          {/* Sculpted Matte Alabaster Hood (outward normals!) & Deep Recessed Warm-Charcoal Visor */}
+          {/* Sculpted Matte Alabaster-Parchment Hood (outward normals!) & Deep Recessed Warm-Charcoal Visor */}
           <group ref={headRef}>
             <mesh geometry={geoms.hoodGeo} castShadow receiveShadow>
-              <meshStandardMaterial color="#F3EFE6" roughness={0.8} metalness={0.0} />
+              <meshStandardMaterial
+                color="#E5DCC8"
+                normalMap={pbr.plasterNormal}
+                normalScale={new THREE.Vector2(0.14, 0.14)}
+                roughness={0.9}
+                metalness={0.0}
+              />
             </mesh>
             <mesh geometry={geoms.faceShadowGeo} position={[0, 1.52, 0.068]}>
               <meshStandardMaterial color="#2C241E" roughness={0.96} metalness={0.0} />
             </mesh>
           </group>
 
-          {/* Right Arm + Extended Brass Shepherd Crook + Clearly Visible Suspended Gimbal Lantern */}
+          {/* Right Sleeve Tucked Cleanly Under Cowl + Brass Cuff + Extended Shepherd Crook & Forward Gimbal Lantern */}
           <mesh geometry={geoms.crookGeo} castShadow>
             <meshStandardMaterial color="#C6A96C" roughness={0.32} metalness={0.86} />
           </mesh>
-          <mesh position={[-0.27, 1.21, 0.09]} rotation={[Math.PI * 0.42, -0.78, 0]} castShadow>
-            <cylinderGeometry args={[0.044, 0.032, 0.28, 12]} />
-            <meshStandardMaterial color="#C76A4B" roughness={0.86} />
+          <mesh position={[-0.20, 1.13, 0.14]} rotation={[Math.PI * 0.44, -0.58, 0]} castShadow>
+            <cylinderGeometry args={[0.042, 0.032, 0.24, 12]} />
+            <meshStandardMaterial color="#B95D42" roughness={0.88} />
+          </mesh>
+          <mesh position={[-0.27, 1.15, 0.21]} rotation={[Math.PI * 0.44, -0.58, 0]}>
+            <cylinderGeometry args={[0.035, 0.035, 0.028, 12]} />
+            <meshStandardMaterial color="#D4AF63" roughness={0.34} metalness={0.84} />
           </mesh>
 
-          <group ref={lanternPivotRef} position={[-0.54, 1.37, 0.26]}>
+          <group ref={lanternPivotRef} position={[-0.50, 1.35, 0.44]}>
             {/* Hanging brass bail */}
             <mesh position={[0, -0.055, 0]}>
               <cylinderGeometry args={[0.008, 0.008, 0.11, 8]} />

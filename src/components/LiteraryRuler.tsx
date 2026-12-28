@@ -65,12 +65,12 @@ export const LiteraryRuler: React.FC = () => {
   }, [totalFloors]);
 
   const panelSurfaceCls = isLight
-    ? 'bg-[#FAF9F5]/92 text-[#0F172A] shadow-[0_10px_28px_rgba(15,23,42,0.14),0_2px_6px_rgba(15,23,42,0.06)]'
-    : 'bg-[#0C1119]/88 text-[#F8FAFC] shadow-[0_12px_32px_rgba(0,0,0,0.46),0_2px_8px_rgba(0,0,0,0.3)]';
+    ? 'bg-[#FAF9F5]/[0.92] text-[#0F172A] shadow-[0_10px_28px_rgba(15,23,42,0.14),0_2px_6px_rgba(15,23,42,0.06)]'
+    : 'bg-[#0C1119]/[0.88] text-[#F8FAFC] shadow-[0_12px_32px_rgba(0,0,0,0.46),0_2px_8px_rgba(0,0,0,0.3)]';
 
   const mutedCls = isLight ? 'text-[#475569]' : 'text-[#CBD5E1]';
-  const trackLineCls = isLight ? 'bg-[#0F172A]/16' : 'bg-white/22';
-  const hoverRowCls = isLight ? 'hover:bg-[#0F172A]/8' : 'hover:bg-white/12';
+  const trackLineCls = isLight ? 'bg-[#0F172A]/[0.16]' : 'bg-white/[0.22]';
+  const hoverRowCls = isLight ? 'hover:bg-[#0F172A]/[0.08]' : 'hover:bg-white/[0.12]';
   const actTagCls = isLight ? 'text-[#991B1B]' : 'text-[#FCA5A5]';
   const mobilePct = Math.max(0, Math.min(1, currentFloorIndex / Math.max(1, totalFloors - 1)));
 

@@ -543,52 +543,57 @@ const Floor03InkWashMountains: React.FC = () => {
     const dummy = new THREE.Object3D();
     for (let i = 0; i < pineCount; i++) {
       const a = (i / pineCount) * Math.PI * 2 + 0.12;
-      const r = 15.2 + (i % 3) * 2.6;
-      dummy.position.set(Math.cos(a) * r, -1.5 + (i % 3) * 1.15, Math.sin(a) * r);
-      dummy.rotation.set(0, -a + (i % 4) * 0.45, (i % 2 === 0 ? 1 : -1) * 0.08);
-      const s = 0.88 + (i % 4) * 0.28;
-      dummy.scale.set(s, s * 1.12, s);
+      const r = 14.8 + (i % 3) * 2.4;
+      // Raise pines cleanly above the mist shelf so gnarled trunks & flat cloud-tuft canopies read fully
+      dummy.position.set(Math.cos(a) * r, -0.5 + (i % 3) * 0.8, Math.sin(a) * r);
+      dummy.rotation.set(0, -a + (i % 4) * 0.45, (i % 2 === 0 ? 1 : -1) * 0.06);
+      const s = 0.86 + (i % 4) * 0.22;
+      dummy.scale.set(s, s * 0.96, s);
       dummy.updateMatrix();
       pinesRef.current.setMatrixAt(i, dummy.matrix);
     }
     pinesRef.current.instanceMatrix.needsUpdate = true;
   }, []);
 
-  // Organic gnarled Chinese ink pine (curved trunk + twisting limbs + soft layered cloud-like bough pads)
+  // Organic gnarled Chinese ink pine grounded on a dark rocky crag pedestal (no bare floating sticks!)
   const pineGeo = useMemo(() => {
     const parts: THREE.BufferGeometry[] = [];
+    const crag = new THREE.DodecahedronGeometry(0.95, 1);
+    crag.scale(1.45, 0.52, 1.25);
+    crag.translate(0, 0.15, 0);
+    parts.push(crag.toNonIndexed());
+
     const trunkCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 0, 0),
-      new THREE.Vector3(-0.32, 1.1, 0.14),
-      new THREE.Vector3(0.28, 2.25, -0.1),
-      new THREE.Vector3(-0.22, 3.25, 0.08),
+      new THREE.Vector3(0, 0.2, 0),
+      new THREE.Vector3(-0.26, 1.05, 0.12),
+      new THREE.Vector3(0.22, 1.95, -0.08),
+      new THREE.Vector3(-0.18, 2.75, 0.06),
     ]);
-    parts.push(new THREE.TubeGeometry(trunkCurve, 14, 0.11, 7, false).toNonIndexed());
+    parts.push(new THREE.TubeGeometry(trunkCurve, 12, 0.1, 7, false).toNonIndexed());
 
     const limbA = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0.05, 1.65, 0),
-      new THREE.Vector3(0.75, 1.95, 0.22),
-      new THREE.Vector3(1.35, 2.08, 0.16),
+      new THREE.Vector3(0.05, 1.45, 0),
+      new THREE.Vector3(0.68, 1.72, 0.18),
+      new THREE.Vector3(1.18, 1.85, 0.12),
     ]);
-    parts.push(new THREE.TubeGeometry(limbA, 8, 0.055, 6, false).toNonIndexed());
+    parts.push(new THREE.TubeGeometry(limbA, 8, 0.05, 6, false).toNonIndexed());
 
     const limbB = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-0.18, 2.35, 0.04),
-      new THREE.Vector3(-0.85, 2.65, -0.16),
-      new THREE.Vector3(-1.25, 2.75, -0.06),
+      new THREE.Vector3(-0.16, 2.05, 0.04),
+      new THREE.Vector3(-0.76, 2.32, -0.14),
+      new THREE.Vector3(-1.12, 2.42, -0.04),
     ]);
-    parts.push(new THREE.TubeGeometry(limbB, 8, 0.05, 6, false).toNonIndexed());
+    parts.push(new THREE.TubeGeometry(limbB, 8, 0.048, 6, false).toNonIndexed());
 
-    // Soft flattened organic bough pads (icosahedrons flattened into cloud tufts, zero sharp triangles!)
     const pads = [
-      { pos: [1.32, 2.18, 0.14], sx: 1.18, sy: 0.24, sz: 0.72 },
-      { pos: [0.85, 2.28, 0.18], sx: 0.85, sy: 0.22, sz: 0.58 },
-      { pos: [-1.18, 2.86, -0.06], sx: 1.08, sy: 0.24, sz: 0.68 },
-      { pos: [-0.22, 3.45, 0.08], sx: 1.25, sy: 0.28, sz: 0.76 },
-      { pos: [0.35, 3.36, -0.06], sx: 0.82, sy: 0.21, sz: 0.54 },
+      { pos: [1.15, 1.98, 0.12], sx: 1.28, sy: 0.26, sz: 0.82 },
+      { pos: [0.68, 2.08, 0.16], sx: 0.92, sy: 0.24, sz: 0.64 },
+      { pos: [-1.05, 2.55, -0.04], sx: 1.18, sy: 0.26, sz: 0.74 },
+      { pos: [-0.18, 2.95, 0.06], sx: 1.38, sy: 0.30, sz: 0.86 },
+      { pos: [0.36, 2.86, -0.06], sx: 0.88, sy: 0.22, sz: 0.58 },
     ];
     for (const p of pads) {
-      const tuft = new THREE.IcosahedronGeometry(0.82, 1);
+      const tuft = new THREE.IcosahedronGeometry(0.84, 1);
       tuft.scale(p.sx, p.sy, p.sz);
       tuft.translate(p.pos[0], p.pos[1], p.pos[2]);
       parts.push(tuft.toNonIndexed());
@@ -596,31 +601,32 @@ const Floor03InkWashMountains: React.FC = () => {
     return mergeGeometries(parts)!;
   }, []);
 
-  const bannerAngles = [1.55, 2.35, 3.45, 4.6, 5.55];
+  // Place hero calligraphy scrolls directly inside open right courtyard vista (3.72 rad) + ring
+  const bannerAngles = [1.55, 2.65, 3.72, 4.45, 5.45];
 
   return (
     <CulledFloor floorIdx={2}>
-      {/* Closer, layered Shanshui calligraphy ridge silhouettes filling the hero horizon */}
-      {[18.5, 25.5, 34.5, 46.5].map((r, i) => (
-        <mesh key={`ink-ridge-${i}`} position={[0, 1.4 + i * 1.4, 0]}>
-          <cylinderGeometry args={[r, r, 15 + i * 3.5, 84, 1, true]} />
+      {/* Closer, layered Shanshui calligraphy ridge silhouettes sweeping right across open sightline */}
+      {[16.5, 23.0, 31.0, 42.0].map((r, i) => (
+        <mesh key={`ink-ridge-${i}`} position={[0, 0.2 + i * 1.15, 0]}>
+          <cylinderGeometry args={[r, r, 14 + i * 3.0, 84, 1, true]} />
           <primitive object={mountainMats[i]} attach="material" />
         </mesh>
       ))}
-      {/* Layered scroll-mist shelves below */}
-      {[-0.2, -1.6, -3.0].map((my, i) => (
+      {/* Layered scroll-mist shelves seated below pines so trunks & crags stay grounded */}
+      {[-0.95, -2.2, -3.5].map((my, i) => (
         <mesh key={`ink-mist-${i}`} position={[0, my, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[10.5, 68, 64]} />
-          <meshBasicMaterial color={i === 0 ? '#F2ECE0' : '#E7DFD0'} transparent opacity={0.46 + i * 0.14} depthWrite={false} side={THREE.DoubleSide} />
+          <ringGeometry args={[10.2, 68, 64]} />
+          <meshBasicMaterial color={i === 0 ? '#F2ECE0' : '#E7DFD0'} transparent opacity={0.48 + i * 0.14} depthWrite={false} side={THREE.DoubleSide} />
         </mesh>
       ))}
-      {/* Organic gnarled ink pines */}
+      {/* Organic gnarled ink pines on rocky crags */}
       <instancedMesh ref={pinesRef} args={[pineGeo, undefined, pineCount]}>
         <meshStandardMaterial color="#1F2933" roughness={0.94} />
       </instancedMesh>
       {/* Hanging Xuan-paper calligraphy scrolls with real brush strokes & vermilion seal */}
       {bannerAngles.map((a, idx) => (
-        <group key={`scroll-banner-${idx}`} position={[Math.cos(a) * 14.0, 3.8 + (idx % 2) * 0.9, Math.sin(a) * 14.0]} rotation={[0, -a + Math.PI * 0.5, 0]}>
+        <group key={`scroll-banner-${idx}`} position={[Math.cos(a) * 13.4, 1.55 + (idx % 2) * 0.85, Math.sin(a) * 13.4]} rotation={[0, -a + Math.PI * 0.5, 0]}>
           <mesh>
             <planeGeometry args={[1.45, 4.4]} />
             <meshStandardMaterial map={scrollTextures[idx % 2]} roughness={0.94} side={THREE.DoubleSide} />
@@ -755,36 +761,36 @@ const Floor05EdoUkiyoe: React.FC = () => {
     }
   });
 
-  // Hero Torii framed right behind 5f_hero & through 4F->5F portal_arch!
-  const toriiAngles = [1.48, 2.25, 3.85, 5.45];
+  // Proud hero Torii gates framed right in 5f_hero open right vista (3.68 rad) & portal_arch (2.65 rad)!
+  const toriiAngles = [1.48, 2.65, 3.68, 4.75];
 
   return (
     <CulledFloor floorIdx={4}>
-      {/* Sweeping painterly Hokusai woodblock ocean swells (no zebra stripes) */}
+      {/* Matte painterly Hokusai woodblock ocean swells (zero chrome sheen) */}
       {[15.2, 22.0, 30.5].map((r, idx) => (
-        <mesh key={`wave-${idx}`} position={[0, -0.5 + idx * 0.45, 0]}>
-          <cylinderGeometry args={[r, r + 1.4, 3.6 + idx * 1.1, 72, 1, true]} />
+        <mesh key={`wave-${idx}`} position={[0, -1.6 + idx * 0.48, 0]}>
+          <cylinderGeometry args={[r, r + 1.4, 3.8 + idx * 1.1, 72, 1, true]} />
           <primitive object={waveMat} attach="material" />
         </mesh>
       ))}
-      <mesh position={[0, -2.0, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh position={[0, -2.5, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[10.2, 78, 64]} />
-        <meshStandardMaterial color="#1B3C5E" roughness={0.88} />
+        <meshStandardMaterial color="#183656" roughness={0.96} metalness={0.0} />
       </mesh>
-      {/* Iconic snow-capped Mt. Fuji framed in the 5f_hero forward vista */}
-      <group position={[Math.cos(1.85) * 44, -2.2, Math.sin(1.85) * 44]}>
+      {/* Iconic snow-capped Mt. Fuji framed squarely in open right sightline of 5f_hero (4.05 rad) */}
+      <group position={[Math.cos(4.05) * 42, -2.4, Math.sin(4.05) * 42]}>
         <mesh position={[0, 11.5, 0]}>
           <coneGeometry args={[23, 23, 40]} />
-          <meshStandardMaterial color="#2D4663" roughness={0.95} />
+          <meshStandardMaterial color="#2D4663" roughness={0.96} metalness={0.0} />
         </mesh>
         <mesh position={[0, 19.4, 0]}>
           <coneGeometry args={[7.8, 7.8, 40]} />
-          <meshStandardMaterial color="#F7F0E4" roughness={0.92} />
+          <meshStandardMaterial color="#F7F0E4" roughness={0.94} metalness={0.0} />
         </mesh>
       </group>
       {/* 4 Vermilion Lacquered Torii Gate Monuments */}
       {toriiAngles.map((a, idx) => (
-        <group key={`torii-${idx}`} position={[Math.cos(a) * 16.5, -0.1, Math.sin(a) * 16.5]} rotation={[0, -a + Math.PI * 0.5, 0]}>
+        <group key={`torii-${idx}`} position={[Math.cos(a) * 15.8, -1.2, Math.sin(a) * 15.8]} rotation={[0, -a + Math.PI * 0.5, 0]}>
           {[-2.3, 2.3].map((px, pIdx) => (
             <group key={pIdx} position={[px, 0, 0]}>
               <mesh position={[0, 0.45, 0]}>
@@ -1261,8 +1267,8 @@ const Floor11MagicalCloudCity: React.FC = () => {
       Array.from({ length: cloudCount }, (_, i) => {
         const a = (i / cloudCount) * Math.PI * 2 * 3 + (i % 5) * 0.11;
         const r = 15.5 + (i % 4) * 5.8;
-        const y = -3.4 + (i % 3) * 1.45;
-        return { a, r, y, sx: 2.8 + (i % 4) * 0.8, sy: 1.55 + (i % 3) * 0.45, sz: 2.4 + ((i + 1) % 3) * 0.7 };
+        const y = -3.4 + (i % 3) * 1.2;
+        return { a, r, y, sx: 3.8 + (i % 4) * 1.1, sy: 0.72 + (i % 3) * 0.25, sz: 3.2 + ((i + 1) % 3) * 0.9 };
       }),
     []
   );
@@ -1310,20 +1316,20 @@ const Floor11MagicalCloudCity: React.FC = () => {
       butterfliesRef.current.instanceMatrix.needsUpdate = true;
     }
     if (airshipRef.current) {
-      airshipRef.current.position.y = 4.2 + Math.sin(t * 0.55) * 0.28;
-      airshipRef.current.rotation.y = 0.28 + Math.sin(t * 0.18) * 0.06;
+      airshipRef.current.position.y = 1.65 + Math.sin(t * 0.55) * 0.24;
+      airshipRef.current.rotation.y = 0.58 + Math.sin(t * 0.18) * 0.05;
     }
   });
 
   return (
     <CulledFloor floorIdx={10}>
       <instancedMesh ref={cloudsRef} args={[undefined, undefined, cloudCount]}>
-        <sphereGeometry args={[1, 12, 8]} />
+        <sphereGeometry args={[1, 14, 10]} />
         <primitive object={cloudMat} attach="material" />
       </instancedMesh>
-      {/* Vibrant terracotta floating arches framed prominently in forward vista */}
-      {[1.55, 2.55, 4.15].map((a, idx) => (
-        <group key={idx} position={[Math.cos(a) * 16.2, 1.4 + idx * 0.7, Math.sin(a) * 16.2]} rotation={[0, -a + Math.PI * 0.5, 0]}>
+      {/* Vibrant terracotta floating arches framed squarely in open right sightline */}
+      {[3.45, 4.35, 1.55].map((a, idx) => (
+        <group key={idx} position={[Math.cos(a) * 14.8, -0.6 + idx * 0.55, Math.sin(a) * 14.8]} rotation={[0, -a + Math.PI * 0.5, 0]}>
           <mesh>
             <torusGeometry args={[2.8, 0.46, 12, 32, Math.PI]} />
             <meshStandardMaterial color="#C86A4B" roughness={0.86} />
@@ -1338,8 +1344,8 @@ const Floor11MagicalCloudCity: React.FC = () => {
           </mesh>
         </group>
       ))}
-      {/* Hero Brass-and-Linen Literary Airship */}
-      <group ref={airshipRef} position={[Math.cos(1.85) * 16.8, 4.2, Math.sin(1.85) * 16.8]} rotation={[0, 0.28, 0]} scale={1.18}>
+      {/* Hero Brass-and-Linen Literary Airship framed broadside in right-center sky */}
+      <group ref={airshipRef} position={[Math.cos(3.98) * 14.5, 1.65, Math.sin(3.98) * 14.5]} rotation={[0, 0.58, 0]} scale={1.18}>
         <mesh rotation={[0, 0, Math.PI / 2]} scale={[1.0, 2.35, 1.0]}>
           <sphereGeometry args={[1.18, 28, 20]} />
           <meshStandardMaterial color="#F2E8D5" roughness={0.82} />
@@ -1650,10 +1656,11 @@ const Floor15SolarOrrery: React.FC = () => {
     if (outerArmRef.current) outerArmRef.current.rotation.y = -t * 0.16 + 0.35;
   });
 
-  const satA = 1.92;
+  const satA = 3.98;
   return (
     <CulledFloor floorIdx={14}>
-      <group position={[0, 3.8, 0]}>
+      {/* Centered inside open right void of 15f_hero so blazing Sun & gimbal dominate the vista */}
+      <group position={[0, 2.0, 0]}>
         <mesh>
           <sphereGeometry args={[1.28, 40, 36]} />
           <primitive object={solarMat} attach="material" />
@@ -1663,22 +1670,22 @@ const Floor15SolarOrrery: React.FC = () => {
           <primitive object={coronaMat} attach="material" />
         </mesh>
         <mesh>
-          <cylinderGeometry args={[0.045, 0.045, 8.8, 12]} />
+          <cylinderGeometry args={[0.045, 0.045, 7.6, 12]} />
           <primitive object={sharedBrassMat} attach="material" />
         </mesh>
-        <group rotation={[0.08, 0, -0.05]}>
+        <group rotation={[0.12, 0, -0.06]}>
           <mesh rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[3.45, 0.055, 12, 96]} />
+            <torusGeometry args={[3.25, 0.055, 12, 96]} />
             <primitive object={sharedBrassMat} attach="material" />
           </mesh>
         </group>
         <group ref={armillaryRef}>
           <mesh rotation={[0.38, 0.25, 0.14]}>
-            <torusGeometry args={[2.55, 0.042, 12, 72]} />
+            <torusGeometry args={[2.35, 0.042, 12, 72]} />
             <primitive object={sharedBrassMat} attach="material" />
           </mesh>
           <mesh rotation={[-0.48, 0.72, 0.28]}>
-            <torusGeometry args={[3.85, 0.028, 12, 72]} />
+            <torusGeometry args={[3.65, 0.028, 12, 72]} />
             <primitive object={sharedBrassMat} attach="material" />
           </mesh>
         </group>
@@ -1687,9 +1694,9 @@ const Floor15SolarOrrery: React.FC = () => {
             <cylinderGeometry args={[0.022, 0.022, 2.9, 8]} />
             <primitive object={sharedBrassMat} attach="material" />
           </mesh>
-          <mesh position={[2.9, 0.42, 0]}>
-            <sphereGeometry args={[0.34, 24, 24]} />
-            <meshStandardMaterial map={pbr.travertineAlbedo} color="#D9C39E" roughness={0.86} />
+          <mesh position={[2.9, 0.36, 0]}>
+            <sphereGeometry args={[0.28, 24, 24]} />
+            <meshStandardMaterial map={pbr.travertineAlbedo} color="#D4A672" roughness={0.78} />
           </mesh>
         </group>
         <group ref={outerArmRef}>
@@ -1697,14 +1704,14 @@ const Floor15SolarOrrery: React.FC = () => {
             <cylinderGeometry args={[0.022, 0.022, 3.9, 8]} />
             <primitive object={sharedBrassMat} attach="material" />
           </mesh>
-          <mesh position={[3.9, 0.32, 0]}>
-            <sphereGeometry args={[0.48, 24, 24]} />
-            <meshStandardMaterial map={pbr.lunarAlbedo} color="#9BA8B4" roughness={0.82} />
+          <mesh position={[3.9, 0.28, 0]}>
+            <sphereGeometry args={[0.38, 24, 24]} />
+            <meshStandardMaterial map={pbr.lunarAlbedo} color="#8BA2BA" roughness={0.8} />
           </mesh>
         </group>
       </group>
-      {/* Hero Ringed Saturn with polar-mapped Cassini & Encke divisions */}
-      <group ref={saturnGroupRef} position={[Math.cos(satA) * 24.5, 7.2, Math.sin(satA) * 24.5]}>
+      {/* Hero Ringed Saturn framed cleanly in upper-right vista with Cassini & Encke divisions */}
+      <group ref={saturnGroupRef} position={[Math.cos(satA) * 21.5, 3.4, Math.sin(satA) * 21.5]}>
         <mesh>
           <sphereGeometry args={[5.4, 48, 36]} />
           <meshStandardMaterial map={pbr.saturnAlbedo} roughness={0.84} metalness={0.02} />
@@ -1893,21 +1900,22 @@ const Floor19Singularity: React.FC = () => {
 
   return (
     <CulledFloor floorIdx={18}>
-      <group position={[0, 6.2, 0]}>
+      {/* Positioned & tilted cleanly inside the open right-center void of 19f_hero */}
+      <group position={[0, 2.1, 0]}>
         <mesh>
-          <sphereGeometry args={[1.55, 36, 36]} />
+          <sphereGeometry args={[1.45, 36, 36]} />
           <meshStandardMaterial color="#020306" roughness={0.98} />
         </mesh>
-        <mesh rotation={[-Math.PI / 2 + 0.22, 0, 0]}>
-          <planeGeometry args={[10.8, 10.8]} />
+        <mesh rotation={[-Math.PI * 0.34, 0.25, -0.18]}>
+          <planeGeometry args={[10.2, 10.2]} />
           <primitive object={lensMat} attach="material" />
         </mesh>
-        <mesh rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[13.2, 0.095, 14, 112]} />
+        <mesh rotation={[Math.PI * 0.44, 0.16, 0]}>
+          <torusGeometry args={[12.8, 0.085, 14, 112]} />
           <meshStandardMaterial color={BRUSHED_BRASS_HEX} normalMap={pbr.brassNormal} roughnessMap={pbr.brassRoughness} roughness={0.32} metalness={0.88} />
         </mesh>
-        <mesh rotation={[Math.PI / 2 - 0.08, 0.22, 0]}>
-          <torusGeometry args={[15.8, 0.055, 12, 112]} />
+        <mesh rotation={[Math.PI * 0.5 - 0.14, 0.22, 0]}>
+          <torusGeometry args={[15.2, 0.055, 12, 112]} />
           <meshStandardMaterial map={pbr.travertineAlbedo} color="#E5DED0" roughness={0.88} />
         </mesh>
         <instancedMesh ref={pylonsRef} args={[undefined, undefined, 16]}>
@@ -1939,9 +1947,9 @@ const Floor20BabelSanctuary: React.FC = () => {
   const windowSkyShaderArgs = useMemo(
     () => ({
       uniforms: {
-        uBottom: { value: new THREE.Color('#FFF8EC') },
-        uMid: { value: new THREE.Color('#F5F4F0') },
-        uTop: { value: new THREE.Color('#E8EFF6') },
+        uBottom: { value: new THREE.Color('#FFF0D4') },
+        uMid: { value: new THREE.Color('#FFF8EC') },
+        uTop: { value: new THREE.Color('#DAE8F6') },
       },
       vertexShader: /* glsl */ `
         varying float vY;

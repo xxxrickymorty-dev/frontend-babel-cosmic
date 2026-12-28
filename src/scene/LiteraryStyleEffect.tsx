@@ -106,10 +106,10 @@ vec3 litAdjustSat(vec3 c, float sat) {
 }
 
 vec3 litSoftClamp(vec3 c) {
-  // Gently roll off extreme single-pixel HDR specular sparks on brass rails before Bloom
+  // Smoothly roll off extreme specular glints on brass rails so Bloom yields warm champagne-gold, never red sparks
   vec3 pos = max(c, vec3(0.0));
-  vec3 excess = max(pos - vec3(1.22), vec3(0.0));
-  return min(pos, vec3(1.22)) + excess / (1.0 + excess * 2.4);
+  vec3 excess = max(pos - vec3(1.02), vec3(0.0));
+  return min(pos, vec3(1.02)) + excess / (1.0 + excess * 3.2);
 }
 
 vec3 applyLiteraryStyle(vec3 linearIn, vec2 uv, int styleId) {
@@ -159,18 +159,17 @@ vec3 applyLiteraryStyle(vec3 linearIn, vec2 uv, int styleId) {
     return litToLinear(outSrgb);
   }
 
-  // Style 2: Impressionist Painterly (crisp Kuwahara-lite + rich Monet contrast + linen weave)
+  // Style 2: Impressionist Painterly (crisp Kuwahara-lite + rich Monet contrast + sculpted treads)
   if (styleId == 2) {
-    float rad = clamp(uPainterlyRadius > 0.5 ? uPainterlyRadius * 0.85 : 2.15, 1.5, 2.6);
+    float rad = clamp(uPainterlyRadius > 0.5 ? uPainterlyRadius * 0.85 : 2.1, 1.5, 2.5);
     vec3 painted = litKuwaharaLite(uv, rad);
-    // Deepen midtone S-curve to eliminate milky whiteout on sunlit gardens
-    painted = clamp(smoothstep(0.05, 0.95, painted) * 0.94, 0.0, 1.0);
+    painted = clamp(smoothstep(0.06, 0.94, painted) * 0.92, 0.0, 1.0);
     float pLum = litLuma(painted);
     float warmShift = max(0.55, uWarmShadowShift);
-    vec3 shadowLift = mix(painted, painted * vec3(0.84, 0.86, 1.14) + vec3(0.02, 0.0, 0.05), (1.0 - smoothstep(0.12, 0.52, pLum)) * warmShift * 0.72);
-    vec3 highlightLift = shadowLift + vec3(0.06, 0.038, -0.025) * smoothstep(0.52, 0.92, pLum) * warmShift;
+    vec3 shadowLift = mix(painted, painted * vec3(0.80, 0.83, 1.15) + vec3(0.015, 0.0, 0.04), (1.0 - smoothstep(0.14, 0.56, pLum)) * warmShift * 0.78);
+    vec3 highlightLift = shadowLift + vec3(0.055, 0.036, -0.024) * smoothstep(0.55, 0.92, pLum) * warmShift;
     highlightLift = litAdjustSat(highlightLift, 1.24);
-    float weave = (sin(px.x * 1.15 + px.y * 0.35) * 0.5 + sin(px.y * 1.15 - px.x * 0.35) * 0.5) * 0.016;
+    float weave = (sin(px.x * 1.15 + px.y * 0.35) * 0.5 + sin(px.y * 1.15 - px.x * 0.35) * 0.5) * 0.015;
     vec3 outSrgb = clamp(highlightLift + weave * max(0.35, uPaperGrain), 0.0, 1.0);
     return litToLinear(outSrgb);
   }

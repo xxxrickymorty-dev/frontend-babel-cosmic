@@ -142,7 +142,7 @@ export const DirectorDebugPanel: React.FC = () => {
       className="fixed top-[72px] left-4 z-40 w-[308px] max-w-[calc(100vw-2rem)] max-h-[calc(100vh-148px)] flex flex-col bg-[#FAF9F5]/95 backdrop-blur-md border-t-[3px] border-[#DC2626] shadow-[0_12px_28px_rgba(15,23,42,0.18),0_2px_6px_rgba(15,23,42,0.08)] rounded-xl overflow-hidden tabular-nums"
     >
       {/* Header */}
-      <div className="px-3.5 py-2.5 bg-[#F1F0EA] border-b border-[#0F172A]/8 flex items-center justify-between gap-2 shrink-0">
+      <div className="px-3.5 py-2.5 bg-[#F1F0EA] border-b border-[#0F172A]/[0.08] flex items-center justify-between gap-2 shrink-0">
         <div className="min-w-0">
           <div className="text-[10px] font-mono font-bold tracking-wider uppercase text-[#DC2626]">
             Director Console
@@ -161,7 +161,7 @@ export const DirectorDebugPanel: React.FC = () => {
       </div>
 
       {/* Body */}
-      <div className="flex-1 overflow-y-auto divide-y divide-[#0F172A]/8 text-xs custom-scroll">
+      <div className="flex-1 overflow-y-auto divide-y divide-[#0F172A]/[0.08] text-xs custom-scroll">
         {/* Camera Presets */}
         <section className="p-3.5">
           <div className="flex items-center justify-between mb-2">
@@ -285,7 +285,7 @@ export const DirectorDebugPanel: React.FC = () => {
       </div>
 
       {/* Footer */}
-      <div className="p-2.5 bg-[#F1F0EA] border-t border-[#0F172A]/8 shrink-0">
+      <div className="p-2.5 bg-[#F1F0EA] border-t border-[#0F172A]/[0.08] shrink-0">
         <button
           type="button"
           onClick={handleCopyJson}

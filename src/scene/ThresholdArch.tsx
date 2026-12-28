@@ -232,21 +232,23 @@ const SingleThresholdArch: React.FC<SingleArchProps> = React.memo(
             normalMap={pbr.travertineNormal}
             normalScale={travNormalScale}
             roughnessMap={pbr.travertineRoughness}
-            color={isPortal ? '#EFE9DB' : '#E7E0D2'}
-            roughness={0.94}
+            color={isPortal ? '#F5EFE3' : '#EFE8DB'}
+            roughness={0.86}
             metalness={0.0}
+            envMapIntensity={1.15}
           />
         </mesh>
 
         {/* Brushed-Brass Inner Archivolt Rib */}
         <mesh geometry={geoms.brassTrimGeo} receiveShadow>
           <meshStandardMaterial
-            color="#C6A96C"
+            color="#D4B879"
             normalMap={pbr.brassNormal}
             normalScale={brassNormalScale}
             roughnessMap={pbr.brassRoughness}
-            roughness={0.86}
-            metalness={0.85}
+            roughness={0.44}
+            metalness={0.72}
+            envMapIntensity={1.2}
           />
         </mesh>
 
@@ -291,12 +293,13 @@ const SingleThresholdArch: React.FC<SingleArchProps> = React.memo(
           <>
             <mesh geometry={geoms.portalOuterRibGeo} castShadow receiveShadow>
               <meshStandardMaterial
-                color="#B89652"
+                color="#C9A862"
                 normalMap={pbr.brassNormal}
                 normalScale={brassNormalScale}
                 roughnessMap={pbr.brassRoughness}
-                roughness={0.42}
-                metalness={0.86}
+                roughness={0.4}
+                metalness={0.74}
+                envMapIntensity={1.2}
               />
             </mesh>
 

@@ -251,22 +251,21 @@ export function createInkWashMountainMaterial(
       }
       void main() {
         float x = vUv.x * 6.2831853 + uSeed;
-        float ridge = 0.36
-          + 0.28 * pow(0.5 + 0.5 * sin(x * 3.0 + uSeed), 1.35)
-          + 0.16 * sin(x * 6.0 - uSeed * 1.4)
-          + 0.08 * sin(x * 11.0 + uSeed * 0.7)
-          + 0.045 * (noise(vec2(cos(x) * 5.0, sin(x) * 5.0)) - 0.5);
+        float ridge = 0.44
+          + 0.28 * pow(0.5 + 0.5 * sin(x * 3.0 + uSeed), 1.2)
+          + 0.14 * sin(x * 6.0 - uSeed * 1.4)
+          + 0.08 * cos(x * 11.0 + uSeed * 0.6)
+          + 0.04 * (noise(vec2(cos(x) * 5.0, sin(x) * 5.0)) - 0.5);
         float distFromCrest = ridge - vUv.y;
-        if (distFromCrest < -0.025) discard;
-        float crestEdge = smoothstep(-0.025, 0.02, distFromCrest);
-        float darkCrest = exp(-max(0.0, distFromCrest) * 7.5);
-        float lowerWash = smoothstep(0.02, 0.52, vUv.y);
-        // Subtle diagonal cunfa brushwork texture
-        float cunfa = 0.82 + 0.18 * noise(vec2(cos(x) * 18.0 + vUv.y * 6.0, vUv.y * 14.0));
-        vec3 col = mix(uMistColor, uInkColor, clamp((lowerWash * 0.72 + darkCrest * 0.58) * cunfa, 0.0, 1.0));
-        float mistBand = exp(-pow((vUv.y - 0.20) / 0.12, 2.0)) * 0.36;
+        if (distFromCrest < -0.015) discard;
+        float crestEdge = smoothstep(-0.015, 0.025, distFromCrest);
+        float darkCrest = exp(-max(0.0, distFromCrest) * 6.0);
+        float lowerWash = smoothstep(0.04, 0.58, vUv.y);
+        float cunfa = 0.80 + 0.20 * noise(vec2(cos(x) * 18.0 + vUv.y * 6.0, vUv.y * 14.0));
+        vec3 col = mix(uMistColor, uInkColor, clamp((lowerWash * 0.78 + darkCrest * 0.52) * cunfa, 0.0, 1.0));
+        float mistBand = exp(-pow((vUv.y - 0.22) / 0.11, 2.0)) * 0.28;
         col = mix(col, uMistColor, mistBand);
-        float alpha = crestEdge * smoothstep(0.0, 0.16, vUv.y) * uOpacity;
+        float alpha = crestEdge * smoothstep(0.0, 0.12, vUv.y) * uOpacity;
         gl_FragColor = vec4(col, alpha);
       }
     `,
@@ -276,14 +275,14 @@ export function createInkWashMountainMaterial(
   });
 }
 
-/** 5F Edo Ukiyo-e Hokusai Painterly Wave Arc Shader (zero horizontal zebra stripes) */
+/** 5F Edo Ukiyo-e Hokusai Woodblock Wave Shader (pure matte pigment wash, zero chrome sheen) */
 export function createHokusaiWaveMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
       uTime: { value: 0 },
-      uIndigo: { value: new THREE.Color('#16314F') },
-      uPrussian: { value: new THREE.Color('#2E6487') },
-      uFoam: { value: new THREE.Color('#F3EADA') },
+      uIndigo: { value: new THREE.Color('#132C4A') },
+      uPrussian: { value: new THREE.Color('#235478') },
+      uFoam: { value: new THREE.Color('#EFE5CF') },
     },
     vertexShader: /* glsl */ `
       uniform float uTime;
@@ -291,7 +290,8 @@ export function createHokusaiWaveMaterial(): THREE.ShaderMaterial {
       void main() {
         vUv = uv;
         vec3 p = position;
-        p.y += sin(uv.x * 12.566 + uTime * 0.65) * 0.06;
+        float x = uv.x * 6.2831853;
+        p.y += sin(x * 4.0 + uTime * 0.55) * 0.35 + cos(x * 9.0 - uTime * 0.35) * 0.14;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
       }
     `,
@@ -302,42 +302,24 @@ export function createHokusaiWaveMaterial(): THREE.ShaderMaterial {
       uniform vec3 uFoam;
       varying vec2 vUv;
 
-      float hHash(vec2 p) {
-        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-      }
-      float hNoise(vec2 p) {
-        vec2 i = floor(p);
-        vec2 f = fract(p);
-        vec2 u = f * f * (3.0 - 2.0 * f);
-        return mix(
-          mix(hHash(i), hHash(i + vec2(1.0, 0.0)), u.x),
-          mix(hHash(i + vec2(0.0, 1.0)), hHash(i + vec2(1.0, 1.0)), u.x),
-          u.y
-        );
-      }
-
       void main() {
         float x = vUv.x * 6.2831853;
-        float swellA = 0.50 + 0.24 * sin(x * 3.0 + uTime * 0.28);
-        float swellB = 0.11 * sin(x * 7.0 - 0.6 + uTime * 0.2);
-        float crest = swellA + swellB;
-        float d = crest - vUv.y;
-        if (d < -0.02) discard;
+        // Organic scalloped woodblock wave silhouette (no flat chrome top rim!)
+        float swell = 0.56 + 0.20 * sin(x * 4.0 + uTime * 0.25) + 0.08 * sin(x * 11.0 - 0.5);
+        float d = swell - vUv.y;
+        if (d < 0.0) discard;
 
-        // Soft curved woodblock gradient wash + diagonal sweeping flow lines (NOT horizontal stripes!)
-        float sweep = hNoise(vec2(cos(x) * 4.5 + vUv.y * 2.2, sin(x) * 4.5 - vUv.y * 1.4));
-        float bodyGrad = smoothstep(0.0, 0.58, d);
-        vec3 body = mix(uPrussian, uIndigo, clamp(bodyGrad * 0.78 + sweep * 0.25, 0.0, 1.0));
-
-        // Subtle delicate woodblock flow highlight curves along upper wave face
-        float crestSpray = smoothstep(0.085, 0.0, abs(d - 0.02)) * (0.72 + 0.28 * sin(x * 16.0));
-        float thinLine = smoothstep(0.018, 0.0, abs(fract((vUv.y + sin(x * 3.0) * 0.12) * 3.0) - 0.5)) * 0.18 * (1.0 - bodyGrad);
-        vec3 col = mix(body, uFoam, clamp(crestSpray * 0.92 + thinLine, 0.0, 1.0));
-        float alpha = smoothstep(-0.02, 0.025, d) * smoothstep(0.0, 0.22, vUv.y);
-        gl_FragColor = vec4(col, alpha * 0.96);
+        // Broad matte Prussian-to-indigo pigment wash matching Hiroshige / Hokusai prints
+        vec3 body = mix(uPrussian, uIndigo, smoothstep(0.05, 0.65, d));
+        float curlScallop = 0.5 + 0.5 * sin(x * 14.0 + d * 6.0);
+        float foam = smoothstep(0.11, 0.01, d) * (0.45 + 0.55 * curlScallop);
+        vec3 col = mix(body, uFoam, clamp(foam, 0.0, 0.88));
+        float alpha = smoothstep(0.0, 0.04, d) * smoothstep(0.0, 0.18, vUv.y);
+        gl_FragColor = vec4(col, alpha * 0.94);
       }
     `,
     transparent: true,
+    depthWrite: false,
     side: THREE.DoubleSide,
   });
 }

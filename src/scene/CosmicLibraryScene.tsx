@@ -455,10 +455,10 @@ const CosmicLibrarySceneContent: React.FC = () => {
           postPasses.push(
             <Bloom
               key="bloom"
-              luminanceThreshold={1.65}
+              luminanceThreshold={1.35}
               mipmapBlur
-              intensity={0.22}
-              radius={0.62}
+              intensity={0.16}
+              radius={0.58}
             />
           );
         }
