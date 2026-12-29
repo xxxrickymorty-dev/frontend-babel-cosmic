@@ -515,6 +515,23 @@ export const Floor01HomerSea: React.FC = () => {
       } else {
         obj.castShadow = false;
         obj.receiveShadow = true;
+        // Deepen trireme oak hull & warm bronze ram contrast against pale sunlit mist behind bow
+        const nextMats = mats.map((m) => {
+          if (!(m instanceof THREE.MeshStandardMaterial)) return m;
+          const mc = m.clone();
+          const mn = (mc.name || '').toLowerCase();
+          if (mn.includes('oak')) {
+            mc.color.set('#3A291D');
+            mc.roughness = 0.86;
+          } else if (mn.includes('bronze')) {
+            mc.color.set('#C49244');
+            mc.metalness = 0.86;
+            mc.roughness = 0.30;
+          }
+          mc.needsUpdate = true;
+          return mc;
+        });
+        obj.material = Array.isArray(obj.material) ? nextMats : nextMats[0];
       }
     });
     return clone;
@@ -988,9 +1005,9 @@ export const Floor01HomerSea: React.FC = () => {
               <meshStandardMaterial map={pbr.travertineAlbedo} color="#92B8B2" roughness={0.92} />
             </mesh>
             {idx === 0 && (
-              <mesh position={[0, 0.9 + c.h + 0.45, -1.6]} rotation={[0, 0.2, 0.04]}>
-                <boxGeometry args={[0.92, 0.42, 4.4]} />
-                <meshStandardMaterial map={pbr.travertineAlbedo} color="#A6C4BE" roughness={0.93} />
+              <mesh position={[0, 0.9 + c.h + 0.38, 0]} rotation={[0, 0.14, 0.02]}>
+                <boxGeometry args={[1.06, 0.36, 1.38]} />
+                <meshStandardMaterial map={pbr.travertineAlbedo} color="#9BBDB8" roughness={0.93} />
               </mesh>
             )}
           </group>

@@ -516,20 +516,24 @@ export const Floor14VerneLunar: React.FC = () => {
       normalMap: pbr.basaltNormal,
       normalScale: new THREE.Vector2(0.78, 0.78),
       roughnessMap: pbr.basaltRoughness,
-      color: '#5A616D',
-      roughness: 0.88,
-      metalness: 0.22,
-      envMapIntensity: 0.44,
+      color: '#768090',
+      emissive: '#1D283A',
+      emissiveIntensity: 0.34,
+      roughness: 0.84,
+      metalness: 0.24,
+      envMapIntensity: 0.62,
     });
     const deckIronMat = new THREE.MeshStandardMaterial({
       map: pbr.basaltAlbedo,
       normalMap: pbr.basaltNormal,
       normalScale: new THREE.Vector2(0.62, 0.62),
       roughnessMap: pbr.basaltRoughness,
-      color: '#3F454F',
-      roughness: 0.78,
-      metalness: 0.42,
-      envMapIntensity: 0.52,
+      color: '#4F5866',
+      emissive: '#141D2A',
+      emissiveIntensity: 0.26,
+      roughness: 0.74,
+      metalness: 0.44,
+      envMapIntensity: 0.62,
     });
     const trimBrassMat = new THREE.MeshStandardMaterial({
       color: BRUSHED_BRASS_HEX,
@@ -740,8 +744,8 @@ export const Floor14VerneLunar: React.FC = () => {
     if (earthRef.current) earthRef.current.rotation.y += dt * 0.035;
     if (earthCloudRef.current) earthCloudRef.current.rotation.y += dt * 0.048;
     if (projRef.current) {
-      projRef.current.position.y = 7.45 + Math.sin(t * 0.65) * 0.15;
-      projRef.current.rotation.z = -0.60 + Math.sin(t * 0.42) * 0.02;
+      projRef.current.position.y = 8.15 + Math.sin(t * 0.65) * 0.15;
+      projRef.current.rotation.z = -0.58 + Math.sin(t * 0.42) * 0.02;
     }
     if (dishHeadRef.current) {
       dishHeadRef.current.rotation.y = -0.45 + Math.sin(t * 0.28) * 0.22;
@@ -778,11 +782,11 @@ export const Floor14VerneLunar: React.FC = () => {
         <lineDashedMaterial color="#F2CC7C" dashSize={0.55} gapSize={0.45} transparent opacity={0.48} />
       </lineSegments>
 
-      {/* Verne's Hero Watertight Forma 14f_verne_rocket.glb (10.54m tall * 0.56 = 5.90m, nozzle bottom at y=-2.83) */}
+      {/* Verne's Hero Watertight Forma 14f_verne_rocket.glb lifted cleanly so nozzle & plume clear the bookcase rail */}
       <group
         ref={projRef}
-        position={[Math.cos(projA) * 14.3, 7.45, Math.sin(projA) * 14.3]}
-        rotation={[0.20, -projA + Math.PI * 0.44, -0.60]}
+        position={[Math.cos(projA) * 14.3, 8.15, Math.sin(projA) * 14.3]}
+        rotation={[0.20, -projA + Math.PI * 0.44, -0.58]}
         scale={0.94}
       >
         <primitive object={rocketClone} scale={0.56} position={[0, -2.95, 0]} />
@@ -1202,9 +1206,9 @@ export const Floor16LiuCixinThreeBody: React.FC = () => {
       sophonRef.current.rotation.z -= dt * 0.025;
     }
     if (dropletRef.current) {
-      const a = 2.19 + Math.sin(t * 0.35) * 0.035;
-      dropletRef.current.position.set(Math.cos(a) * 11.4, 7.05 + Math.sin(t * 0.7) * 0.14, Math.sin(a) * 11.4);
-      dropletRef.current.rotation.set(0.12, -a + Math.PI * 0.18, 0.16);
+      const a = 2.24 + Math.sin(t * 0.35) * 0.03;
+      dropletRef.current.position.set(Math.cos(a) * 11.4, 7.15 + Math.sin(t * 0.7) * 0.14, Math.sin(a) * 11.4);
+      dropletRef.current.rotation.set(0.08, -a + Math.PI * 0.34, 0.12);
     }
   });
 
@@ -1268,7 +1272,7 @@ export const Floor16LiuCixinThreeBody: React.FC = () => {
           </mesh>
         </group>
       </group>
-      <group position={[Math.cos(3.04) * 30, 7.6, Math.sin(3.04) * 30]}>
+      <group position={[Math.cos(3.04) * 30, 8.95, Math.sin(3.04) * 30]}>
         <mesh>
           <sphereGeometry args={[2.7, 32, 24]} />
           <primitive object={sunMMat} attach="material" />
@@ -1300,8 +1304,8 @@ export const Floor16LiuCixinThreeBody: React.FC = () => {
         </mesh>
       </group>
 
-      {/* Hero Mirror-Chrome Strong-Interaction "Droplet" Probe (水滴) w/ feathered volumetric plasma wake */}
-      <group ref={dropletRef} position={[Math.cos(2.19) * 11.4, 7.05, Math.sin(2.19) * 11.4]}>
+      {/* Hero Mirror-Chrome Strong-Interaction "Droplet" Probe (水滴) w/ sleek tapered plasma wake */}
+      <group ref={dropletRef} position={[Math.cos(2.24) * 11.4, 7.15, Math.sin(2.24) * 11.4]}>
         <mesh geometry={dropletGeo} scale={1.12}>
           <meshPhysicalMaterial
             color="#F5FAFF"
@@ -1314,21 +1318,21 @@ export const Floor16LiuCixinThreeBody: React.FC = () => {
             envMapIntensity={3.8}
           />
         </mesh>
-        {/* Bright ion pinch core precisely at tail tip (z = 1.69 * 1.12 = 1.89) */}
-        <sprite position={[0, 0, 1.88]} scale={[1.25, 1.25, 1]}>
-          <spriteMaterial map={nozzleGlowTex} transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.86} />
+        {/* Subtle focused ion-pinch glow precisely at tail tip (no detached giant round orb!) */}
+        <sprite position={[0, 0, 1.88]} scale={[0.64, 0.64, 1]}>
+          <spriteMaterial map={nozzleGlowTex} transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.68} />
         </sprite>
-        {/* Outer gossamer feathered cerulean plasma sheath (vUv.y=1 at z=1.82 nozzle throat -> vUv.y=0 trailing at z=5.82) */}
-        <mesh position={[0, 0, 3.82]} rotation={[-Math.PI * 0.5, 0, 0]}>
-          <cylinderGeometry args={[0.14, 0.86, 4.0, 24, 1, true]} />
+        {/* Outer sleek tapered feathered cerulean plasma trail (vUv.y=1 at z=1.80 -> vUv.y=0 at z=8.0) */}
+        <mesh position={[0, 0, 4.90]} rotation={[-Math.PI * 0.5, 0, 0]}>
+          <cylinderGeometry args={[0.10, 0.62, 6.2, 22, 1, true]} />
           <primitive object={wakeOuterMat} attach="material" />
         </mesh>
         {/* Inner hot white-cyan plasma core jet */}
-        <mesh position={[0, 0, 3.12]} rotation={[-Math.PI * 0.5, 0, 0]}>
-          <cylinderGeometry args={[0.06, 0.38, 2.6, 18, 1, true]} />
+        <mesh position={[0, 0, 3.65]} rotation={[-Math.PI * 0.5, 0, 0]}>
+          <cylinderGeometry args={[0.05, 0.24, 3.7, 18, 1, true]} />
           <primitive object={wakeInnerMat} attach="material" />
         </mesh>
-        <pointLight position={[0, 0, 1.9]} intensity={2.4} distance={13} color="#7AD4FF" />
+        <pointLight position={[0, 0, 1.9]} intensity={2.2} distance={12} color="#7AD4FF" />
       </group>
 
       {/* Sophon Cosmic Unfolding Lattice (智子展开) — tilted cleanly clear of left amber sun! */}

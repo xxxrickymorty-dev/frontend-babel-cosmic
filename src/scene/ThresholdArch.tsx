@@ -293,7 +293,7 @@ const PortalArchReliefOrnament: React.FC<{ actIndex: number }> = React.memo(({ a
     clone.traverse((obj) => {
       if (obj instanceof THREE.Mesh) {
         obj.castShadow = false;
-        obj.receiveShadow = true;
+        obj.receiveShadow = false;
       }
     });
     return clone;
@@ -304,12 +304,13 @@ const PortalArchReliefOrnament: React.FC<{ actIndex: number }> = React.memo(({ a
     preloadActFormaModels(clampedAct);
   }, [actIndex]);
 
-  // Scale [0.59, 0.66, 0.62]: inner span ±1.097m frames our ±1.04m clear opening with zero stair/camera clipping
+  // Exact fit from GLB bounds (#27): arch_bead r=1.84m springY=2.98m, keystone minY=4.74m.
+  // Scale [0.63, 0.83, 0.56] -> inner span ±1.159m (> ±1.04m), keystone minY=3.914m (> 3.74m apex!), base flush at y=-0.02m.
   return (
     <primitive
       object={reliefModel}
       position={[0, -0.02, 0]}
-      scale={[0.59, 0.66, 0.62]}
+      scale={[0.63, 0.83, 0.56]}
     />
   );
 });

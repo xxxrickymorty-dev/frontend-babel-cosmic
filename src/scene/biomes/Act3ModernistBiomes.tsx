@@ -1138,18 +1138,17 @@ function createLongIslandBayWaterMaterial(dockAngle: number): THREE.ShaderMateri
         float moonBroad = pow(max(dot(N, H), 0.0), 34.0) * 0.055;
         col += vec3(0.72, 0.84, 1.0) * (moonSpec + moonBroad);
 
-        // Smooth continuous world-space skyline golden reflection pools (ZERO straight diagonal wedge cutoffs!)
+        // Smooth continuous world-space skyline golden reflection pools (soft silky shimmer, zero harsh yellow-black blobs!)
         vec2 worldXZ = vec2(vLocalPos.x, -vLocalPos.y);
-        float rWaveA = sin(dist * 6.8 - uTime * 2.1 + N.x * 16.0);
-        float rWaveB = cos(worldXZ.x * 2.8 + worldXZ.y * 2.4 + uTime * 1.5 + N.z * 12.0);
-        float warmRipple = smoothstep(0.18, 0.94, (rWaveA * 0.55 + rWaveB * 0.45) * 0.5 + 0.5);
-        // Broad overlapping Gaussian pools positioned directly beneath visible waterfront towers
-        float gHeroR = exp(-dot(worldXZ - vec2(0.24, 18.2), worldXZ - vec2(0.24, 18.2)) / 88.0);
-        float gRight = exp(-dot(worldXZ - vec2(-16.5, 4.2), worldXZ - vec2(-16.5, 4.2)) / 118.0);
-        float gMidR  = exp(-dot(worldXZ - vec2(-8.2, 16.4), worldXZ - vec2(-8.2, 16.4)) / 98.0);
-        float gAmbient = smoothstep(8.0, 16.0, dist) * (1.0 - smoothstep(26.0, 42.0, dist)) * 0.14;
-        float goldMask = clamp(gHeroR * 0.58 + gRight * 0.86 + gMidR * 0.44 + gAmbient, 0.0, 0.96);
-        col += vec3(0.96, 0.76, 0.38) * goldMask * warmRipple * 0.68;
+        float rWaveA = sin(dist * 5.2 - uTime * 1.8 + N.x * 10.0);
+        float rWaveB = cos(worldXZ.x * 2.1 + worldXZ.y * 1.9 + uTime * 1.3 + N.z * 8.0);
+        float warmRipple = 0.34 + 0.66 * smoothstep(0.0, 1.0, (rWaveA * 0.55 + rWaveB * 0.45) * 0.5 + 0.5);
+        float gHeroR = exp(-dot(worldXZ - vec2(0.24, 18.2), worldXZ - vec2(0.24, 18.2)) / 92.0);
+        float gRight = exp(-dot(worldXZ - vec2(-16.5, 4.2), worldXZ - vec2(-16.5, 4.2)) / 124.0);
+        float gMidR  = exp(-dot(worldXZ - vec2(-8.2, 16.4), worldXZ - vec2(-8.2, 16.4)) / 104.0);
+        float gAmbient = smoothstep(8.0, 16.0, dist) * (1.0 - smoothstep(26.0, 42.0, dist)) * 0.16;
+        float goldMask = clamp(gHeroR * 0.52 + gRight * 0.72 + gMidR * 0.40 + gAmbient, 0.0, 0.88);
+        col += vec3(0.92, 0.74, 0.42) * goldMask * warmRipple * 0.36;
 
         // Subtle dark contact AO ring where waterfront podiums sit into the bay + faint wave-lap foam
         float podiumRing = exp(-pow((dist - 21.8) / 2.8, 2.0));
@@ -2256,16 +2255,39 @@ export const Floor10TolstoyWinter: React.FC = () => {
 
   const snowRef = useRef<THREE.Points>(null);
   const locoModel = useEnhancedGLTF(FORMA_MODEL_PATHS.locomotive10f);
-  const locoClone = useMemo(() => {
+  const { locoClone, locoCustomMats } = useMemo(() => {
     const c = locoModel.clone(true);
+    const created: THREE.Material[] = [];
+    // Lift crushed jet-black boiler & tender steel with cool moonlight rim so rivets & bands read crisply
+    const liftedBoiler = locoBoilerMat.clone();
+    liftedBoiler.color.set('#5C6E86');
+    liftedBoiler.emissive.set('#1E2C40');
+    liftedBoiler.emissiveIntensity = 0.48;
+    const liftedCab = locoCabMat.clone();
+    liftedCab.color.set('#56677F');
+    liftedCab.emissive.set('#1C293B');
+    liftedCab.emissiveIntensity = 0.46;
+    const liftedTender = locoTenderMat.clone();
+    liftedTender.color.set('#64768E');
+    liftedTender.emissive.set('#202E42');
+    liftedTender.emissiveIntensity = 0.46;
+    created.push(liftedBoiler, liftedCab, liftedTender);
+
     c.traverse((obj) => {
-      if (obj instanceof THREE.Mesh) {
-        obj.castShadow = false;
-        obj.receiveShadow = false;
+      if (!(obj instanceof THREE.Mesh)) return;
+      obj.castShadow = false;
+      obj.receiveShadow = false;
+      const mn = ((obj.material as THREE.MeshStandardMaterial)?.name || '').toLowerCase();
+      if (mn.includes('iron_boiler') || mn.includes('iron_smokebox')) {
+        obj.material = liftedBoiler;
+      } else if (mn.includes('iron_cab')) {
+        obj.material = liftedCab;
+      } else if (mn.includes('iron_frame')) {
+        obj.material = liftedTender;
       }
     });
-    return c;
-  }, [locoModel]);
+    return { locoClone: c, locoCustomMats: created };
+  }, [locoModel, locoBoilerMat, locoCabMat, locoTenderMat]);
   useEffect(() => {
     preloadActFormaModels(3);
   }, []);
@@ -2321,10 +2343,10 @@ export const Floor10TolstoyWinter: React.FC = () => {
     const pines = rawPines.filter((p) => {
       const normA = (Math.atan2(p.position[2], p.position[0]) + Math.PI * 2) % (Math.PI * 2);
       const rad = Math.hypot(p.position[0], p.position[2]);
-      // Keep Pullman coach windows completely clear from foreground left trees
-      if (rad < 18 && normA > 2.20 && normA < 2.86) return false;
+      // Keep Pullman coach windows & bookcase sightline clear (removes awkward tiny snow-tree tip at x=620..680)
+      if (rad < 20 && normA > 1.95 && normA < 3.12) return false;
       // Keep locomotive, coal tender & forward headlight beam sky completely clear
-      if (rad > 20 && rad < 31 && normA > 1.85 && normA < 2.88) return false;
+      if (rad >= 20 && rad < 32 && normA > 1.72 && normA < 3.05) return false;
       return true;
     });
     const rawBirches: NatureInstanceTransform[] = Array.from({ length: 14 }, (_, i) => {
@@ -2405,6 +2427,7 @@ export const Floor10TolstoyWinter: React.FC = () => {
     locoKit.iron,
     locoKit.glass,
     locoKit.cowcatcher,
+    ...locoCustomMats,
   ]);
 
   const snowSpeeds = useMemo(
@@ -3025,7 +3048,8 @@ export const Floor11MarquezMacondo: React.FC = () => {
   const belfryA = 2.66;
 
   const { palmTransforms, macondoBushTransforms } = useMemo(() => {
-    const palms: NatureInstanceTransform[] = [1.82, 2.08, 2.98, 3.26, 4.45, 5.18, 5.75].map((a, i) => ({
+    // Removed floating right-edge palms (2.98, 3.26) that hung in empty white mist beneath stairs
+    const palms: NatureInstanceTransform[] = [1.82, 2.08, 4.45, 5.18, 5.75].map((a, i) => ({
       position: [Math.cos(a) * (17.2 + (i % 3) * 1.4), 0.2, Math.sin(a) * (17.2 + (i % 3) * 1.4)],
       height: 5.7 + (i % 3) * 0.72,
       scaleXZ: 0.96,
@@ -3650,6 +3674,22 @@ export const Floor12FitzgeraldDeco: React.FC = () => {
           scale={cr.s}
         />
       ))}
+
+      {/* Dark granite seawall & foundation skirt anchoring the far-right waterfront skyscraper base */}
+      <group position={[Math.cos(1.56) * 22.0, -1.65, Math.sin(1.56) * 22.0]} rotation={[0, -1.56, 0]}>
+        <mesh position={[0, 0.25, 0]}>
+          <boxGeometry args={[6.4, 1.5, 6.4]} />
+          <meshStandardMaterial color="#232B38" normalMap={pbr.basaltNormal} roughness={0.86} metalness={0.14} />
+        </mesh>
+        <mesh position={[0, 0.98, 0]}>
+          <boxGeometry args={[6.65, 0.20, 6.65]} />
+          <meshStandardMaterial color="#3A4454" roughness={0.80} metalness={0.18} />
+        </mesh>
+        <mesh position={[0, 0.06, 0]} rotation={[-Math.PI * 0.5, 0, 0]}>
+          <ringGeometry args={[3.4, 4.4, 24]} />
+          <meshBasicMaterial color="#6C84A4" transparent opacity={0.28} depthWrite={false} />
+        </mesh>
+      </group>
 
       {/* Grounded Gatsby timber trestle pier, X-braces, bollards, Forma 12f_green_lantern.glb beacon & seawall */}
       <group
