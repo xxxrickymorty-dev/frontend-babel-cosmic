@@ -61,9 +61,16 @@
 
 - **世界契约与数据**：`src/world/contracts.ts`（`SPIRAL_CONFIG`、`evaluateWorldBlend`、`pilgrimTelemetry`）、`src/world/literature20f.ts`（20 层、5 幕、60 本典籍与多段原文）
 - **状态管理**：`src/store/useWorldStore.ts`
-- **主场景与骨架**：`src/scene/CosmicLibraryScene.tsx`、`src/scene/ModularSpiralSpine.tsx`、`src/scene/ThresholdArch.tsx`、`src/scene/LanternPilgrim.tsx`、`src/scene/PilgrimCameraRig.tsx`、`src/scene/NatureAssets.tsx`、`src/scene/ParallaxBackdrop.tsx`、`src/scene/LiteraryStyleEffect.tsx`
+- **主场景与骨架**：`src/scene/CosmicLibraryScene.tsx`、`src/scene/ModularSpiralSpine.tsx`、`src/scene/ThresholdArch.tsx`、`src/scene/LanternPilgrim.tsx`、`src/scene/PilgrimCameraRig.tsx`、`src/scene/FormaAssets.tsx`、`src/scene/NatureAssets.tsx`、`src/scene/ParallaxBackdrop.tsx`、`src/scene/LiteraryStyleEffect.tsx`
 - **五幕生态组件**：`src/scene/biomes/Act1ClassicalBiomes.tsx`、`Act2HumanistBiomes.tsx`、`Act3ModernistBiomes.tsx`、`Act4SciFiBiomes.tsx`、`Act5InfiniteBiomes.tsx`
-- **无框博物馆 HUD**：`src/components/LiteraryHUD.tsx`、`src/components/LiteraryRuler.tsx`、`src/components/BookExcerptDrawer.tsx`、`src/components/DirectorDebugPanel.tsx`（仅 `?debug=1` 启用）
+- **无框博物馆 HUD 与导演工具**：`src/components/LiteraryHUD.tsx`、`src/components/LiteraryRuler.tsx`、`src/components/BookExcerptDrawer.tsx`、`src/components/DirectorDebugPanel.tsx`（仅 `?debug=1` 启用，含 5×4 `1F–20F` 机位网格、`Hero/Mid/Low/Late` 模式切换、4 座幕间门廊 `before/after`、可折叠大气/风格/镜头滑块及 **Copy Floor Patch**）
+- **WebXR 空间体验**：`src/xr/xrStore.ts`、`src/xr/XRExperienceRig.tsx`（支持 Vision Pro `transientPointer` 与手柄，非 XR 桌面优雅回退提示）
+
+### 3.1 水密 Forma 20F 英雄 `.glb` 资产清单（`public/models/20f/` · `FORMA_MODEL_PATHS`）
+全部 10 件模型由 Forma CLI 严格水密导出（总计 **723 KB**，单件 **32–158 KB**，`WT=ok NM=0`，底部枢轴 `y=0`），通过 `preloadActFormaModels` / `preloadFloorFormaModels` 按需懒加载：
+- **Act I–II & 幕间门廊**：`triremeHull1f`（`1f_trireme_hull.glb`, 37 KB）、`myojinTorii5f`（`5f_myojin_torii.glb`, 35 KB）、`lighthouseLantern8f`（`8f_lighthouse_lantern.glb`, 119 KB）、`portalArchRelief`（`portal_arch_relief.glb`, 44 KB）
+- **Act III**：`locomotive10f`（`10f_locomotive.glb`, 158 KB）、`artdecoCrown12f`（`12f_artdeco_crown.glb`, 65 KB）、`greenLantern12f`（`12f_green_lantern.glb`, 121 KB）
+- **Act IV–V**：`verneRocket14f`（`14f_verne_rocket.glb`, 68 KB）、`gothicTower17f`（`17f_gothic_tower.glb`, 69 KB）、`escherStair17f`（`17f_escher_stair.glb`, 32 KB）
 
 ---
 
@@ -80,3 +87,13 @@
 - `useFrame` 内严禁调用 React `setState`，高频动画通过 Three.js `ref` 与 `pilgrimTelemetry` / `useWorldStore.getState()` 驱动。
 - 严格执行单层/邻近层裁剪（`<CulledFloor>` 与 `isFloorNear`），书本、踏步、护栏、建筑与植被全面使用 `InstancedMesh` 与 `mergeGeometries`。
 - 校验脚本：`npm run build`（`tsc --noEmit && vite build`）与 `node scripts/verify_world.mjs`（确认 `totalFloors: 20`、`actsFound: 5`、`actPortals: 4`、`artStyles: 7/7`、`booksTotal: 60`）。
+- 视觉与回归采集（`scripts/capture_shots.py`）：配合 `PilgrimCameraRig.tsx` 的正则机位（`^(\d{1,2})f_(hero|mid|low|late)$` 与 `^portal_([1-4])_(before|after)$`），支持 `--transition-check`、`--hud-check`、`--mobile-check`、`--xr-check`、`--audit-crops` 与 `--update-gallery`（生成 `design/progress.html` 三列对比画廊：`Baseline | Latest | 20F Target`）。
+
+---
+
+## 6. `v7_final_20f` 终审认证摘要（`v7_r2` · 2026-12-30）
+
+- **结论**：**PASS GATE CLEARED**（报告见 `design/rounds/v7_final_20f/review.md`，评分见 `design/rounds/v7_r2/critic_scores.json`）。
+- **核心指标**：`0` 控制台/页面/404 错误、`0` clean 模式浮层、`0 P0`（20 层 + 4 座幕间门廊）；20 张 `*_hero` 均帧 **`60.6 FPS`**（`60.4–61.5`，`14F` 从 `51.8` 升至 `60.6`），9 张 `*_low` 均帧 `60.7 FPS`，4 张 1080p 特写裁剪均帧 `61.0 FPS`；Critic 均分 **`7.46 / 10`**（`v7_r1: 6.66 → v7_r2: 7.46`）。
+- **专项检查**：桌面 HUD / `?debug=1` / `?clean=1`、移动端 `390×844`、非 XR 桌面 WebXR 回退提示均 **PASS**。
+- **目标靶图**：`design/target_plates/20f/` 已落地 **`20 / 21`** 张（`1F–17F`、`19F–20F` + `7f_closeup_target.png`）；仅 `18f_hero_target.png` 触发 `429 RESOURCE_EXHAUSTED` 配额上限，按规范回退至 `v6_final_20f/18f_hero.png` + 本文件规范审校。

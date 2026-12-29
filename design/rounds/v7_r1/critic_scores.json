@@ -1,0 +1,32 @@
+{
+  "round": "v7_r1",
+  "summary": "Major visual leaps on 5F/7F/8F/10F/12F/14F/16F (zero console errors, zero 404s, HUD/mobile/XR checks pass, 7F beige pond disc gone). Blocked from release by global FPS regression (60.4 -> 41.1-52.8 FPS avg -15.4 FPS), ThresholdArch portalArchRelief keystone clipping, 18F polka-dot sea + zebra cliff + crude boulder, 17F pitch-black oversized spire cones hiding windows, 20F washed-out flat cream dome, 7F dotted wireframe wisteria arches, and 1F floating stone entablature beam.",
+  "fpsBaselineAvg": 60.0,
+  "fpsCurrentAvg": 45.2,
+  "floors": {
+    "1F": { "score": 6.5, "p0": 1, "p1": 1, "owner": "@biomes-act1-2", "note": "P0: floating horizontal stone entablature beam in 1f_low top-left. P1: trireme hull washes pale against white mist behind bow." },
+    "2F": { "score": 7.0, "p0": 0, "p1": 0, "owner": "@biomes-act1-2", "note": "Clean classical amphitheater baseline; global FPS drop only." },
+    "3F": { "score": 7.0, "p0": 0, "p1": 1, "owner": "@biomes-act1-2", "note": "Clean ink wash peaks; P1 minor overlapping cranes near top-center." },
+    "4F": { "score": 7.0, "p0": 0, "p1": 0, "owner": "@biomes-act1-2", "note": "Crisp celestial brass rings and dark rotunda silhouette." },
+    "5F": { "score": 6.8, "p0": 0, "p1": 3, "owner": "@biomes-act1-2", "note": "Strong upturned Myojin Torii & Fuji bands. P1: red bridge clips Torii left pillar; thin gold arc overlaps Fuji peak; flat blue pond lacks ripples." },
+    "6F": { "score": 6.5, "p0": 0, "p1": 3, "owner": "@biomes-act1-2", "note": "Crisp leaded gallery windows. P1: flat red pennant; hovering gold hoop under Heavens roof; dark uniform floor." },
+    "7F": { "score": 6.2, "p0": 1, "p1": 3, "owner": "@biomes-act1-2", "note": "Beige pond disc 100% gone! P0: dotted purple wireframe wisteria arches. P1: flat green oval lily pads; blocky far wisteria horizon edge; flat meadow turf." },
+    "8F": { "score": 6.8, "p0": 0, "p1": 3, "owner": "@biomes-act1-2", "note": "Stripe artifact gone, crisp cupola & beacon. P1: smoke puffs are 3 disconnected ovals; extra sloped roof under cottage wall; smooth flat storm clouds." },
+    "9F": { "score": 7.0, "p0": 0, "p1": 1, "owner": "@shaders-styles", "note": "Crisp Big Ben & Thames reflection. P1: halftone stippling slightly noisy in dark fog sky." },
+    "10F": { "score": 7.2, "p0": 0, "p1": 3, "owner": "@biomes-act3-5", "note": "Great riveted locomotive GLB & steam! P1: boiler & tender crushed jet-black; halftone noise in headlight cone; tiny snow-tree tip peeking behind bookcase rail." },
+    "11F": { "score": 6.2, "p0": 0, "p1": 1, "owner": "@biomes-act3-5", "note": "Warm Macondo airship & golden butterflies. P1: right-side palm tree trunk floats into empty white mist." },
+    "12F": { "score": 7.6, "p0": 0, "p1": 2, "owner": "@biomes-act3-5", "note": "Showcase floor! Stunning emerald mullioned beacon & Art Deco crowns. P1: distant right tower lacks pier skirt; harsh yellow-black water specular blobs." },
+    "13F": { "score": 7.0, "p0": 0, "p1": 1, "owner": "@biomes-act3-5", "note": "Clean B-612 rose & velvet sky; companion asteroid craters slightly flat." },
+    "14F": { "score": 7.8, "p0": 0, "p1": 2, "owner": "@biomes-act3-5", "note": "Showcase floor! Gorgeous copper Verne rocket & Earth (FPS 52.2, highest in v7_r1). P1: basalt observatory drum slightly crushed dark; nozzle clips bookcase rail." },
+    "15F": { "score": 7.2, "p0": 0, "p1": 0, "owner": "@biomes-act3-5", "note": "Clean Prime Radiant lattice & ringed Saturn." },
+    "16F": { "score": 7.4, "p0": 0, "p1": 2, "owner": "@biomes-act3-5", "note": "Strong layered solar coronas & mirror Droplet. P1: cyan wake reads as round detached orb; red sun sits too low behind rail." },
+    "17F": { "score": 5.5, "p0": 2, "p1": 1, "owner": "@biomes-act3-5", "note": "Escher balustrade stairs upgraded nicely. P0: gothicTower17f oversized pitch-black spire cones hide warm lancet windows; far-left turret floats in mist. P1: diagonal blue streak bottom-right." },
+    "18F": { "score": 5.0, "p0": 2, "p1": 1, "owner": "@biomes-act3-5", "note": "P0: repeating polka-dot white grid on noon sea; zebra-striped limestone cliff + crude flat-grey faceted Sisyphus boulder. P1: pure white flat lighthouse shaft." },
+    "19F": { "score": 7.0, "p0": 0, "p1": 1, "owner": "@biomes-act3-5", "note": "Beautiful giant pearl moon & silver ladder. P1: companion ringed planets look flat grey-blue with thin wireframe rings." },
+    "20F": { "score": 6.0, "p0": 1, "p1": 1, "owner": "@biomes-act3-5", "note": "P0: sanctuary stays flat washed-out cream with nearly invisible god-rays & weak plinth contact shadows. P1: dome coffers read as pasted horizontal bands." }
+  },
+  "crossCutting": {
+    "fps": "P0: Global drop from ~60.4 FPS (v6_final_20f) to 41.1-52.8 FPS (avg 45.2). Profile LiteraryStyleEffect.tsx & ThresholdArch portalArchRelief GLB.",
+    "portalArch": "P0 (@biomes-act1-2): portalArchRelief.glb inner keystone/voussoir blocks jut below dark bronze arch rim in portal_1..4_before.png."
+  }
+}

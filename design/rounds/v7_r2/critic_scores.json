@@ -1,0 +1,33 @@
+{
+  "round": "v7_r2",
+  "summary": "PASS GATE CLEARED (0 console/404 errors, 0 P0 across all 20 floors, 60.4-61.5 FPS avg 60.6 FPS across all 20 hero shots including 14F +8.8 FPS vs v6_final_20f). All 7 P0 defects from v7_r1 resolved: global FPS restored, ThresholdArch portalArchRelief flush & clean, 1F floating entablature beam gone, 7F lush cascading wisteria curtains + veined lily pads, 17F slate roofs/windows lifted + diagonal blue streak eliminated, 18F polka-dot sea & zebra cliff eliminated, 20F softer travertine gallery polish. Only modest P1/P2 art-direction polish opportunities remain.",
+  "fpsBaselineAvg": 60.0,
+  "fpsCurrentAvg": 60.6,
+  "floors": {
+    "1F": { "score": 7.4, "p0": 0, "p1": 1, "owner": "@biomes-act1-2", "note": "Floating stone beam in 1f_low fixed; crisp Doric cap. P1: trireme hull still slightly pale against bow mist." },
+    "2F": { "score": 7.2, "p0": 0, "p1": 0, "owner": "@biomes-act1-2", "note": "Clean classical amphitheater, 60.9 FPS." },
+    "3F": { "score": 7.2, "p0": 0, "p1": 1, "owner": "@biomes-act1-2", "note": "Clean ink wash peaks, 61.5 FPS; minor overlapping cranes." },
+    "4F": { "score": 7.2, "p0": 0, "p1": 0, "owner": "@biomes-act1-2", "note": "Crisp celestial brass rings and dark rotunda, 60.5 FPS." },
+    "5F": { "score": 7.8, "p0": 0, "p1": 0, "owner": "@biomes-act1-2", "note": "Woodblock postcard! Upturned Myojin Torii clean of red bridge, gold halo removed from Fuji, white ukiyo-e water ripples crisp." },
+    "6F": { "score": 7.3, "p0": 0, "p1": 1, "owner": "@biomes-act1-2", "note": "Textured Tudor banner/pennant, painted blue zodiac ceiling, warm floor lifted. Minor P1: Heavens roof could show richer timber grain." },
+    "7F": { "score": 7.6, "p0": 0, "p1": 1, "owner": "@biomes-act1-2", "note": "Beige disc gone & dense cascading wisteria curtains fixed! Veined lily pads & dappled turf. P1: far horizon wisteria hedge top edge slightly stepped." },
+    "8F": { "score": 7.7, "p0": 0, "p1": 0, "owner": "@biomes-act1-2", "note": "Vertical stripes gone, crisp Forma lantern cupola, continuous smoke ribbon, zero stray cottage roof, brooding storm clouds." },
+    "9F": { "score": 7.5, "p0": 0, "p1": 0, "owner": "@shaders-styles", "note": "Clean Big Ben & fog sky; halftone stipple cleanly removed from dark sky." },
+    "10F": { "score": 7.6, "p0": 0, "p1": 2, "owner": "@biomes-act3-5", "note": "Clean halftone-free headlight cone & silky red cloak! Great locomotive GLB. P1: boiler/tender iron still dark; tiny snow-tree tip behind rail." },
+    "11F": { "score": 7.1, "p0": 0, "p1": 0, "owner": "@biomes-act3-5", "note": "Warm Macondo airship & butterflies; floating right palm trunk removed." },
+    "12F": { "score": 8.0, "p0": 0, "p1": 1, "owner": "@biomes-act3-5", "note": "Best showcase floor! Emerald mullioned beacon, Art Deco setback crowns, calm bay water. P1: hard-edged white piling foam rings bottom-right." },
+    "13F": { "score": 7.2, "p0": 0, "p1": 1, "owner": "@biomes-act3-5", "note": "Clean B-612 rose & velvet cosmos; companion crater contrast subtle." },
+    "14F": { "score": 8.2, "p0": 0, "p1": 0, "owner": "@biomes-act3-5", "note": "Showcase star! Copper Verne rocket clears rail cleanly, rim-lit basalt observatory, Earth glow, 60.6 FPS (+8.8 vs v6)." },
+    "15F": { "score": 7.5, "p0": 0, "p1": 0, "owner": "@biomes-act3-5", "note": "Crisp Prime Radiant lattice & ringed Saturn, 60.4 FPS." },
+    "16F": { "score": 7.8, "p0": 0, "p1": 1, "owner": "@biomes-act3-5", "note": "Dramatic fiery layered coronas, mirror Droplet, red sun raised cleanly. P1: plasma wake hidden behind Droplet body from hero angle." },
+    "17F": { "score": 7.0, "p0": 0, "p1": 1, "owner": "@biomes-act3-5", "note": "Diagonal blue streak gone, moonlit slate spires & grounded masonry turrets, warm lancet tip visible. P1: lift towers slightly further for full lancet visibility." },
+    "18F": { "score": 7.0, "p0": 0, "p1": 1, "owner": "@biomes-act3-5", "note": "Polka-dot sea & zebra cliff 100% eliminated! Soft chalky strata & glittering azure sea. P1: Sisyphus boulder still shows flat triangle facets (needs smooth normals)." },
+    "19F": { "score": 7.7, "p0": 0, "p1": 0, "owner": "@biomes-act3-5", "note": "Pearl moon, silver ladder, and upgraded two-band translucent ice/cream companion planetary rings." },
+    "20F": { "score": 6.8, "p0": 0, "p1": 1, "owner": "@biomes-act3-5", "note": "Clean luminous white rotunda, zero blowouts, subtle oculus glow. P1: diagonal skylight pools & coffer contrast remain gentler than target plate." }
+  },
+  "crossCutting": {
+    "fps": "PASS: 60.4-61.5 FPS (avg 60.6 FPS) across all 20 *_hero, 60.5-61.0 FPS across all 9 *_low, 60.6-61.9 FPS across all 4 1080p audit crops.",
+    "portalArch": "PASS: ThresholdArch portalArchRelief.glb frames cleanly outside bronze archivolt in portal_1..4_before/after.",
+    "uiChecks": "PASS: hudVisible=True, debugDefault=False, debugMode=True, mobile scrubber=True/overflow=False, WebXR graceful fallback verified, 0 console/404 errors."
+  }
+}

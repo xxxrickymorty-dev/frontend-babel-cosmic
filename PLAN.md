@@ -15,7 +15,8 @@
 | **M3** | 步骤 2（并行 Subagents 施工）+ 步骤 5b | 3 条并行管线重塑 PBR、骨架、`.glb` 与 1F/2F/10F 地标 | `npm run build` 零报错 | 已完成 |
 | **M4** | 步骤 3（对抗式 Art Director Critic 闭环） | 4 视角自动截图 + Critic 挑刺打分循环 | `1F / 2F / 10F` 均 **≥ 9/10** | 已完成 |
 | **M5** | 全量推广与收尾 | `3F–9F` 分批升级 + 固化参数 + 清理调试入口 | 全 10 层验收通过且稳住 60fps | 已完成 |
-| **M6** | Route A 1.0 生产打磨 | WebP 纹理压缩、GLTF 缓存与分包、移动端滑块、弹窗无障碍、三格式法典与 JSON 备份、文档卫生与逻辑校验 | 零报错构建 + Round 23 全门禁 ≥ 9.3/10 | 进行中 |
+| **M6** | Route A 1.0 生产打磨 | WebP 纹理压缩、GLTF 缓存与分包、移动端滑块、弹窗无障碍、三格式法典与 JSON 备份、文档卫生与逻辑校验 | 零报错构建 + Round 23 全门禁 ≥ 9.3/10 | 已完成 |
+| **M7** | **20F v7 终版精修与验证** | 10 件水密 Forma `20f/*.glb` 资产 + 懒加载；20F 导演工具链（`*_low/*_late/portal_1..4`、Debug 面板与 Copy Floor Patch、`capture_shots.py` `--transition-check/--xr-check/--update-gallery`）；7 大画风锐化与 60 FPS 恢复；2 轮独立 Critic 闭环 | `0 P0`、全 20F `>= 55 FPS`、`0` err/404、均分 `>= 7.0` | **已完成 (`v7_r2`)** |
 
 ---
 
@@ -124,6 +125,19 @@
 4. **弹窗无障碍与 HUD 细节**：`BraunConsoleModal`、`MasterCodexModal`、`AuditoriumModal`、`SpotlightSearch` 完整支持 `role="dialog"` / `aria-modal` / `aria-labelledby`、遮罩点击关闭与焦点捕获/恢复；底部操作提示可收起为轻量按钮；Row 2 新增「下一待校准」直达入口。
 5. **学习闭环与法典导出**：扩展 `codexFmt` 至 `.cursorrules` / `CLAUDE.md` / `AGENTS.md` 三格式编译；新增 `flyToNextUncalibrated()` 与 `frontend-babel-progress.json` 严格校验导出/导入备份；安全化 Web Audio API 自动播放策略防护。
 6. **文档卫生与零依赖自检**：归档 `ANTIGRAVITY_STARTUP_PROMPT.txt`、同步 `.cursorrules` §2 十层生态色板、校准 `DESIGN.md` `floorHeight = 10.5m` 基线说明，新增 `scripts/verify_logic.mjs` 校验核心数据不变量。
+
+---
+
+## M7 · 20F v7 终版精修与验收结果（`v7_final_20f` / `v7_r2`）
+
+1. **10 件水密 Forma 英雄资产（`public/models/20f/*.glb`）**：总计 `723 KB`（单件 `32–158 KB`，`WT=ok NM=0`），已全部注册至 `FORMA_MODEL_PATHS` 并通过 `preloadActFormaModels` / `preloadFloorFormaModels` 按需懒加载接入 `1F / 5F / 8F / 10F / 12F / 14F / 17F` 与 4 座幕间门廊（`portalArchRelief`）。
+2. **20F 导演与自动化验收工具链**：
+   - `PilgrimCameraRig.tsx` 支持正则 `^(\d{1,2})f_(low|late)$` 与 `^portal_([1-4])_(before|after)$`；
+   - `DirectorDebugPanel.tsx`（Refactoring UI 规范）升级为 5×4 `1F–20F` 网格、`Hero/Mid/Low/Late` 模式切换、4 座门廊、可折叠大气/风格/镜头滑块及 **Copy Floor Patch**；
+   - `scripts/capture_shots.py` 新增 `--transition-check`、`--xr-check`、`--update-gallery`（输出 `design/progress.html` 三列对比画廊：`v6_baseline | Latest | 20F Target`）。
+3. **目标靶图与 Critic 终审**：
+   - `design/target_plates/20f/` 落地 **20 / 21** 张靶图（仅 `18f_hero_target.png` 因 `429 RESOURCE_EXHAUSTED` 配额上限回退至 `v6_final_20f/18f_hero.png` + `DESIGN.md`）；
+   - `v7_r2` **PASS GATE CLEARED**（报告：`design/rounds/v7_final_20f/review.md`）：`0` console/page/404 错误、`0 P0`、全 20 层 `*_hero` 均帧 **`60.6 FPS`**（`60.4–61.5`，`14F` 从 `51.8` 升至 `60.6`）、Critic 均分 **`7.46 / 10`**（`v7_r1: 6.66 → v7_r2: 7.46`），HUD / Mobile `390×844` / WebXR 桌面回退全部通过。
 
 ---
 
