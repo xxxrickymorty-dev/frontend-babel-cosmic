@@ -4,6 +4,7 @@ import { useGLTF } from '@react-three/drei';
 import { getProceduralPBRSuite } from './pbrTextures';
 
 export const FORMA_MODEL_PATHS = {
+  // Existing spiral spine & sanctuary assets
   sanctuaryDome: '/models/heaven_sanctuary_dome.glb',
   specimenA: '/models/armillary_specimen_a.glb',
   specimenB: '/models/armillary_specimen_b.glb',
@@ -11,7 +12,23 @@ export const FORMA_MODEL_PATHS = {
   observatory: '/models/celestial_observatory.glb',
   pavilion: '/models/travertine_pavilion.glb',
   satellite: '/models/orbital_satellite.glb',
+
+  // 20F Hero Assets — Batch 1 (10F / 12F / 17F detail cliff)
+  locomotive10f: '/models/20f/10f_locomotive.glb',
+  artdecoCrown12f: '/models/20f/12f_artdeco_crown.glb',
+  greenLantern12f: '/models/20f/12f_green_lantern.glb',
+  gothicTower17f: '/models/20f/17f_gothic_tower.glb',
+  escherStair17f: '/models/20f/17f_escher_stair.glb',
+
+  // 20F Hero Assets — Batch 2 (Act I / II / IV / Portal landmarks)
+  triremeHull1f: '/models/20f/1f_trireme_hull.glb',
+  myojinTorii5f: '/models/20f/5f_myojin_torii.glb',
+  lighthouseLantern8f: '/models/20f/8f_lighthouse_lantern.glb',
+  verneRocket14f: '/models/20f/14f_verne_rocket.glb',
+  portalArchRelief: '/models/20f/portal_arch_relief.glb',
 } as const;
+
+export type FormaModelKey = keyof typeof FORMA_MODEL_PATHS;
 
 const STARTUP_PRELOAD_PATHS = [
   FORMA_MODEL_PATHS.pavilion,
@@ -25,13 +42,62 @@ STARTUP_PRELOAD_PATHS.forEach((path) => {
   useGLTF.preload(path);
 });
 
-let upperModelsPreloaded = false;
+const preloadedGroups = new Set<string>();
+
+function preloadOnce(groupKey: string, paths: readonly string[]): void {
+  if (preloadedGroups.has(groupKey)) return;
+  preloadedGroups.add(groupKey);
+  paths.forEach((path) => {
+    useGLTF.preload(path);
+  });
+}
 
 export function preloadUpperFormaModels(): void {
-  if (upperModelsPreloaded) return;
-  upperModelsPreloaded = true;
-  useGLTF.preload(FORMA_MODEL_PATHS.sanctuaryDome);
-  useGLTF.preload(FORMA_MODEL_PATHS.satellite);
+  preloadOnce('upper', [
+    FORMA_MODEL_PATHS.sanctuaryDome,
+    FORMA_MODEL_PATHS.satellite,
+  ]);
+}
+
+/** Lazy tier-based preloading by Act (1..5) so initial startup stays lean. */
+export function preloadActFormaModels(act: 1 | 2 | 3 | 4 | 5): void {
+  switch (act) {
+    case 1:
+      preloadOnce('act1', [FORMA_MODEL_PATHS.triremeHull1f, FORMA_MODEL_PATHS.portalArchRelief]);
+      break;
+    case 2:
+      preloadOnce('act2', [
+        FORMA_MODEL_PATHS.myojinTorii5f,
+        FORMA_MODEL_PATHS.lighthouseLantern8f,
+        FORMA_MODEL_PATHS.portalArchRelief,
+      ]);
+      break;
+    case 3:
+      preloadOnce('act3', [
+        FORMA_MODEL_PATHS.locomotive10f,
+        FORMA_MODEL_PATHS.artdecoCrown12f,
+        FORMA_MODEL_PATHS.greenLantern12f,
+        FORMA_MODEL_PATHS.portalArchRelief,
+      ]);
+      break;
+    case 4:
+      preloadOnce('act4', [FORMA_MODEL_PATHS.verneRocket14f, FORMA_MODEL_PATHS.portalArchRelief]);
+      break;
+    case 5:
+      preloadOnce('act5', [
+        FORMA_MODEL_PATHS.gothicTower17f,
+        FORMA_MODEL_PATHS.escherStair17f,
+        FORMA_MODEL_PATHS.sanctuaryDome,
+      ]);
+      break;
+  }
+}
+
+/** Convenience helper to preload a floor's associated Act hero models lazily. */
+export function preloadFloorFormaModels(floorNumber: number): void {
+  const clamped = Math.max(1, Math.min(20, Math.round(floorNumber)));
+  const act = Math.ceil(clamped / 4) as 1 | 2 | 3 | 4 | 5;
+  preloadActFormaModels(act);
 }
 
 /**
@@ -112,6 +178,7 @@ function getOrBuildEnhancedTemplate(
 
   const isSanctuaryDome = url.includes('heaven_sanctuary_dome');
   const isObservatory = url.includes('celestial_observatory');
+  const is20fAsset = url.includes('/models/20f/');
   const template = scene.clone(true) as THREE.Group;
   const tint = tintHex ? new THREE.Color(tintHex) : null;
 
@@ -120,8 +187,9 @@ function getOrBuildEnhancedTemplate(
     const srcMat = obj.material;
     if (!srcMat) return;
 
-    // Force seam-free triplanar UVs (0.72 on hero pedestals/pavilions for crisp travertine veins; 0.36 on sanctuary dome)
-    obj.geometry = ensureBoxProjectedUVs(obj.geometry, isSanctuaryDome ? 0.36 : 0.72, true);
+    // Force seam-free triplanar UVs (0.72 on hero pedestals/pavilions; 0.36 on sanctuary dome; 0.55 on 20F landmarks)
+    const uvScale = isSanctuaryDome ? 0.36 : is20fAsset ? 0.55 : 0.72;
+    obj.geometry = ensureBoxProjectedUVs(obj.geometry, uvScale, true);
     const nodeName = (obj.name || '').toLowerCase();
     if (isObservatory && nodeName.includes('corbels')) {
       // Hide underside wedge bracket stub that peeks below terrace soffit on 1F & 9F overhead shots
@@ -139,10 +207,37 @@ function getOrBuildEnhancedTemplate(
       const mat = m.clone();
       if (mat instanceof THREE.MeshStandardMaterial) {
         const name = (mat.name || '').toLowerCase();
+        const isGlowSlot =
+          name.includes('oculus_glow') ||
+          name.includes('beacon_glow') ||
+          name.includes('window_glow') ||
+          name.includes('lantern_glow');
 
         if (name.includes('oculus_glow')) {
           mat.emissiveIntensity = 1.35;
           mat.toneMapped = false;
+          isTransparentOrGlow = true;
+        } else if (isGlowSlot) {
+          // Preserve authored emissive color (e.g. emerald green beacon, warm amber windows/headlight)
+          if (mat.emissive.getHex() === 0x000000) {
+            mat.emissive.copy(mat.color);
+          }
+          mat.emissiveIntensity = name.includes('beacon_glow') ? 2.1 : 1.55;
+          mat.roughness = 0.16;
+          mat.metalness = 0.05;
+          mat.toneMapped = false;
+          isTransparentOrGlow = true;
+        } else if (name.includes('green_glass')) {
+          mat.color.set('#A8F8C6');
+          mat.emissive.set('#14D86A');
+          mat.emissiveIntensity = 0.28;
+          mat.roughness = 0.05;
+          mat.metalness = 0.22;
+          mat.transparent = true;
+          mat.opacity = 0.28;
+          mat.depthWrite = false;
+          mat.side = THREE.DoubleSide;
+          mat.envMapIntensity = 2.6;
           isTransparentOrGlow = true;
         } else if (
           name.includes('quartz') ||
@@ -159,6 +254,28 @@ function getOrBuildEnhancedTemplate(
           mat.depthWrite = false;
           mat.envMapIntensity = 3.5;
           isTransparentOrGlow = true;
+        } else if (name.includes('vermilion')) {
+          // Preserve vermilion Torii lacquer tint while adding subtle oak grain relief
+          mat.normalMap = pbr.oakNormal;
+          mat.normalScale = new THREE.Vector2(0.24, 0.24);
+          mat.roughnessMap = pbr.plasterRoughness;
+          mat.roughness = 0.48;
+          mat.metalness = 0.06;
+          mat.envMapIntensity = 0.65;
+        } else if (name.includes('verdigris') || name.includes('copper')) {
+          mat.normalMap = pbr.plasterNormal;
+          mat.normalScale = new THREE.Vector2(0.32, 0.32);
+          mat.roughnessMap = pbr.brassRoughness;
+          mat.roughness = 0.46;
+          mat.metalness = 0.56;
+          mat.envMapIntensity = 0.95;
+        } else if (name.includes('iron') || name.includes('steel')) {
+          mat.normalMap = pbr.brassNormal;
+          mat.normalScale = new THREE.Vector2(0.22, 0.22);
+          mat.roughnessMap = pbr.basaltRoughness;
+          mat.roughness = name.includes('steel') ? 0.34 : 0.46;
+          mat.metalness = name.includes('steel') ? 0.86 : 0.72;
+          mat.envMapIntensity = name.includes('steel') ? 1.15 : 0.88;
         } else if (
           nodeName.includes('lectern_oak') ||
           name.includes('oak') ||
@@ -166,23 +283,26 @@ function getOrBuildEnhancedTemplate(
         ) {
           const isSanctuaryOak =
             isSanctuaryDome && (nodeName.includes('lectern_oak') || name.includes('oak_lectern'));
-          mat.map = pbr.oakAlbedo;
+          mat.map = is20fAsset ? null : pbr.oakAlbedo;
           mat.normalMap = pbr.oakNormal;
           mat.normalScale = new THREE.Vector2(isSanctuaryDome ? 0.55 : 0.85, isSanctuaryDome ? 0.55 : 0.85);
           mat.roughnessMap = pbr.oakRoughness;
-          mat.roughness = isSanctuaryOak ? 0.78 : 0.86;
+          mat.roughness = isSanctuaryOak ? 0.78 : 0.84;
           mat.metalness = 0.04;
           mat.envMapIntensity = isSanctuaryOak ? 0.55 : 0.68;
-          mat.color.set(isSanctuaryOak ? '#8B6239' : '#FFFFFF');
+          if (!is20fAsset) {
+            mat.color.set(isSanctuaryOak ? '#8B6239' : '#FFFFFF');
+          }
         } else if (
           name.includes('travertine') ||
+          name.includes('limestone') ||
           name.includes('marble') ||
           name.includes('alabaster') ||
           name.includes('rotunda_floor')
         ) {
           mat.map = pbr.travertineAlbedo;
           mat.normalMap = pbr.travertineNormal;
-          mat.normalScale = new THREE.Vector2(isSanctuaryDome ? 0.18 : 0.26, isSanctuaryDome ? 0.18 : 0.26);
+          mat.normalScale = new THREE.Vector2(isSanctuaryDome ? 0.18 : 0.32, isSanctuaryDome ? 0.18 : 0.32);
           mat.roughnessMap = pbr.travertineRoughness;
           mat.roughness = 1.0;
           mat.metalness = 0.02;
@@ -222,6 +342,10 @@ function getOrBuildEnhancedTemplate(
             mat.roughness = 0.92;
             mat.envMapIntensity = 0.16;
             mat.color.set('#E6E4DF');
+          } else if (is20fAsset) {
+            // Preserve each 20F landmark's authored stone value while layering travertine grain
+            mat.normalScale = new THREE.Vector2(0.42, 0.42);
+            mat.roughness = 0.88;
           } else {
             // Apply full porous Roman travertine uniformly across upper specimen pedestal tiers
             mat.normalScale = new THREE.Vector2(0.68, 0.68);
@@ -246,32 +370,42 @@ function getOrBuildEnhancedTemplate(
           mat.roughness = isSanctuaryDome ? 0.88 : 1.0;
           mat.metalness = 0.0;
           mat.envMapIntensity = 0.46;
-          mat.color.setHex(
-            isDomeRoof ? 0xcabfaa : isDrumWall ? 0xf2ede3 : isSanctuaryDome ? 0xf6f3ec : 0xffffff
-          );
-        } else if (name.includes('brass') || name.includes('gold')) {
-          // Omit directional albedo/normal UV streaking on sanctuary cylindrical brass collars & handrails
-          mat.map = isSanctuaryDome ? null : pbr.brassAlbedo;
-          mat.normalMap = isSanctuaryDome ? null : pbr.brassNormal;
+          if (!is20fAsset) {
+            mat.color.setHex(
+              isDomeRoof ? 0xcabfaa : isDrumWall ? 0xf2ede3 : isSanctuaryDome ? 0xf6f3ec : 0xffffff
+            );
+          }
+        } else if (name.includes('brass') || name.includes('gold') || name.includes('bronze')) {
+          // Omit directional albedo/normal UV streaking on sanctuary & 20F small turned brass/bronze fittings
+          const keepSmoothMetal = isSanctuaryDome || is20fAsset;
+          mat.map = keepSmoothMetal ? null : pbr.brassAlbedo;
+          mat.normalMap = keepSmoothMetal ? null : pbr.brassNormal;
           mat.normalScale = new THREE.Vector2(0.68, 0.68);
           mat.roughnessMap = pbr.brassRoughness;
-          mat.roughness = isSanctuaryDome ? 0.28 : 0.92;
-          mat.metalness = isSanctuaryDome ? 0.88 : 0.90;
+          mat.roughness = isSanctuaryDome ? 0.28 : is20fAsset ? 0.28 : 0.92;
+          mat.metalness = 0.90;
           mat.envMapIntensity = 1.25;
-          mat.color.set(isSanctuaryDome ? '#C9A255' : '#FFFFFF');
+          if (isSanctuaryDome) {
+            mat.color.set('#C9A255');
+          } else if (!is20fAsset) {
+            mat.color.set('#FFFFFF');
+          }
         } else if (
           name.includes('basalt') ||
           name.includes('slate') ||
-          name.includes('lunar')
+          name.includes('lunar') ||
+          name.includes('coal')
         ) {
-          mat.map = pbr.basaltAlbedo;
+          mat.map = is20fAsset ? null : pbr.basaltAlbedo;
           mat.normalMap = pbr.basaltNormal;
-          mat.normalScale = new THREE.Vector2(0.95, 0.95);
+          mat.normalScale = new THREE.Vector2(is20fAsset ? 0.48 : 0.95, is20fAsset ? 0.48 : 0.95);
           mat.roughnessMap = pbr.basaltRoughness;
-          mat.roughness = 1.0;
-          mat.metalness = name.includes('solar') ? 0.35 : 0.05;
-          mat.envMapIntensity = 0.55;
-          mat.color.setHex(name.includes('solar') ? 0x6f849c : 0xffffff);
+          mat.roughness = name.includes('lacquer') ? 0.42 : name.includes('roof') ? 0.58 : 0.92;
+          mat.metalness = name.includes('solar') ? 0.35 : name.includes('lacquer') ? 0.28 : name.includes('roof') ? 0.22 : 0.06;
+          mat.envMapIntensity = name.includes('lacquer') ? 0.72 : 0.55;
+          if (!is20fAsset) {
+            mat.color.setHex(name.includes('solar') ? 0x6f849c : 0xffffff);
+          }
         } else if (name.includes('codex_pages') || name.includes('paper')) {
           mat.map = pbr.printedPageAlbedo;
           mat.roughnessMap = pbr.plasterRoughness;
@@ -280,7 +414,7 @@ function getOrBuildEnhancedTemplate(
           mat.color.setHex(0xffffff);
         }
 
-        if (tint && !name.includes('oculus_glow')) {
+        if (tint && !isGlowSlot) {
           mat.color.lerp(tint, 0.58);
         }
 
