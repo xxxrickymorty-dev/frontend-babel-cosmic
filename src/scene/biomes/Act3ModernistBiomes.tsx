@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { useFrame } from '@react-three/fiber';
 import { getProceduralPBRSuite } from '../pbrTextures';
 import { InstancedNatureGLB, NATURE_MODEL_PATHS, type NatureInstanceTransform } from '../NatureAssets';
@@ -16,7 +17,6 @@ import {
   createClockFaceTexture,
   createMistBandTexture,
   createSoftGlowTexture,
-  createWaterRippleNormalTexture,
   isFloorNear,
   useDispose,
 } from './shared';
@@ -112,126 +112,999 @@ function getVictorianBrickTextures() {
   return cachedVicBrick;
 }
 
-let cachedArtDeco: { map: THREE.CanvasTexture; emissiveMap: THREE.CanvasTexture } | null = null;
-/** High-detail 512x512 1920s Art Deco limestone & bronze vertical setback skyscraper facade */
-function getArtDecoFacadeTextures() {
-  if (cachedArtDeco) return cachedArtDeco;
-  const w = 512;
-  const h = 512;
-  const cCanvas = document.createElement('canvas');
-  const eCanvas = document.createElement('canvas');
-  cCanvas.width = eCanvas.width = w;
-  cCanvas.height = eCanvas.height = h;
-  const c = cCanvas.getContext('2d')!;
-  const e = eCanvas.getContext('2d')!;
+// ============================================================================
+// 12F Private Procedural 3D Builders (Art Deco Towers, Pier, Beacon, Bay)
+// ============================================================================
 
-  // Rich twilight slate-limestone wall wash
-  const wallGrad = c.createLinearGradient(0, 0, 0, h);
-  wallGrad.addColorStop(0, '#2E3848');
-  wallGrad.addColorStop(0.5, '#202735');
-  wallGrad.addColorStop(1, '#141923');
-  c.fillStyle = wallGrad;
-  c.fillRect(0, 0, w, h);
-  e.fillStyle = '#000000';
-  e.fillRect(0, 0, w, h);
-
-  const bays = 8;
-  const bw = w / bays;
-
-  // Vertical fluted limestone & antique-bronze pilasters separating tall window shafts
-  for (let b = 0; b <= bays; b++) {
-    const x = b * bw;
-    c.fillStyle = '#475061';
-    c.fillRect(x - 7, 0, 14, h);
-    c.fillStyle = '#2A313E';
-    c.fillRect(x - 4, 0, 2, h);
-    c.fillRect(x + 2, 0, 2, h);
-    c.fillStyle = '#A88C54';
-    c.fillRect(x - 1, 0, 2, h);
+function mergeParts(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  if (parts.length === 0) {
+    const empty = new THREE.BoxGeometry(0.001, 0.001, 0.001);
+    const nonIdx = empty.toNonIndexed();
+    empty.dispose();
+    return nonIdx;
   }
-
-  // Ornate Art Deco horizontal chevron spandrel friezes
-  for (const fy of [0, 140, 280, 420]) {
-    c.fillStyle = '#3B4250';
-    c.fillRect(0, fy, w, 16);
-    c.fillStyle = '#B89858';
-    c.fillRect(0, fy, w, 3);
-    c.fillRect(0, fy + 13, w, 3);
-    c.strokeStyle = 'rgba(210, 178, 108, 0.55)';
-    c.lineWidth = 2;
-    for (let x = 0; x < w; x += 16) {
-      c.beginPath();
-      c.moveTo(x, fy + 12);
-      c.lineTo(x + 8, fy + 4);
-      c.lineTo(x + 16, fy + 12);
-      c.stroke();
+  const normalized: THREE.BufferGeometry[] = [];
+  for (const src of parts) {
+    const g = src.index ? src.toNonIndexed() : src.clone();
+    if (!g.getAttribute('normal')) g.computeVertexNormals();
+    if (!g.getAttribute('uv')) {
+      const count = g.getAttribute('position').count;
+      g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(count * 2), 2));
     }
-  }
-
-  // Tall recessed arched / multi-pane Art Deco skyscraper windows with varied warm interior pools
-  const rows = 16;
-  const rh = h / rows;
-  for (let r = 0; r < rows; r++) {
-    for (let b = 0; b < bays; b++) {
-      const wx = b * bw + 11;
-      const wy = r * rh + 4;
-      const ww = bw - 22;
-      const wh = rh - 8;
-      const seed = Math.sin(r * 37.3 + b * 23.7) * 43758.5453;
-      const f = seed - Math.floor(seed);
-
-      // Recessed dark window shaft
-      c.fillStyle = '#0D131F';
-      c.beginPath();
-      if (r % 4 === 0) {
-        c.moveTo(wx, wy + wh);
-        c.lineTo(wx, wy + ww * 0.42);
-        c.quadraticCurveTo(wx + ww * 0.5, wy - 3, wx + ww, wy + ww * 0.42);
-        c.lineTo(wx + ww, wy + wh);
-      } else {
-        c.rect(wx, wy, ww, wh);
+    for (const key of Object.keys(g.attributes)) {
+      if (key !== 'position' && key !== 'normal' && key !== 'uv') {
+        g.deleteAttribute(key);
       }
-      c.closePath();
-      c.fill();
+    }
+    normalized.push(g);
+    src.dispose();
+  }
+  const merged = mergeGeometries(normalized, false);
+  for (const g of normalized) g.dispose();
+  if (!merged) {
+    throw new Error('Failed to merge 12F procedural BufferGeometries.');
+  }
+  return merged;
+}
 
-      if (f > 0.56) {
-        const g = c.createLinearGradient(wx, wy, wx, wy + wh);
-        if (f > 0.84) {
-          g.addColorStop(0, '#FFF1C8');
-          g.addColorStop(1, '#E6A84C');
-          e.fillStyle = 'rgba(255, 224, 152, 0.90)';
-        } else if (f > 0.7) {
-          g.addColorStop(0, '#E8C074');
-          g.addColorStop(1, '#A66C2B');
-          e.fillStyle = 'rgba(220, 166, 82, 0.55)';
-        } else {
-          g.addColorStop(0, '#96A9C4');
-          g.addColorStop(1, '#4C5E78');
-          e.fillStyle = 'rgba(130, 156, 198, 0.28)';
+function pushBox(
+  list: THREE.BufferGeometry[],
+  w: number,
+  h: number,
+  d: number,
+  x: number,
+  y: number,
+  z: number,
+  rx = 0,
+  ry = 0,
+  rz = 0
+) {
+  const g = new THREE.BoxGeometry(w, h, d);
+  if (rx !== 0) g.rotateX(rx);
+  if (ry !== 0) g.rotateY(ry);
+  if (rz !== 0) g.rotateZ(rz);
+  g.translate(x, y, z);
+  list.push(g);
+}
+
+function pushCyl(
+  list: THREE.BufferGeometry[],
+  rt: number,
+  rb: number,
+  h: number,
+  seg: number,
+  x: number,
+  y: number,
+  z: number,
+  rx = 0,
+  ry = 0,
+  rz = 0
+) {
+  const g = new THREE.CylinderGeometry(rt, rb, h, seg);
+  if (rx !== 0) g.rotateX(rx);
+  if (ry !== 0) g.rotateY(ry);
+  if (rz !== 0) g.rotateZ(rz);
+  g.translate(x, y, z);
+  list.push(g);
+}
+
+function pushBeamBetween(
+  list: THREE.BufferGeometry[],
+  a: THREE.Vector3,
+  b: THREE.Vector3,
+  thicknessX: number,
+  thicknessZ: number
+) {
+  const dir = new THREE.Vector3().subVectors(b, a);
+  const len = dir.length();
+  if (len < 1e-4) return;
+  const g = new THREE.BoxGeometry(thicknessX, len, thicknessZ);
+  const quat = new THREE.Quaternion().setFromUnitVectors(
+    new THREE.Vector3(0, 1, 0),
+    dir.normalize()
+  );
+  const mid = new THREE.Vector3().addVectors(a, b).multiplyScalar(0.5);
+  const mat = new THREE.Matrix4().compose(mid, quat, new THREE.Vector3(1, 1, 1));
+  g.applyMatrix4(mat);
+  list.push(g);
+}
+
+function hash12f(n: number): number {
+  const s = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+  return s - Math.floor(s);
+}
+
+interface ArtDecoTowerKit {
+  stone: THREE.BufferGeometry;
+  frame: THREE.BufferGeometry;
+  crown: THREE.BufferGeometry;
+  glassDark: THREE.BufferGeometry;
+  glassWarm: THREE.BufferGeometry;
+  glassAmber: THREE.BufferGeometry;
+}
+
+/**
+ * Multi-tier Art Deco skyscraper geometry kit with genuine 3D recessed window reveals,
+ * vertical fluted pilasters, horizontal spandrel ledges, rooftop parapet walls,
+ * 4 distinct setbacks, and terraced Empire/Chrysler crowns (zero flat sticker windows, zero pyramid cones).
+ */
+function buildArtDecoTowerKit(variant: 'empire' | 'chrysler'): ArtDecoTowerKit {
+  const stone: THREE.BufferGeometry[] = [];
+  const frame: THREE.BufferGeometry[] = [];
+  const crown: THREE.BufferGeometry[] = [];
+  const glassDark: THREE.BufferGeometry[] = [];
+  const glassWarm: THREE.BufferGeometry[] = [];
+  const glassAmber: THREE.BufferGeometry[] = [];
+  const seedBase = variant === 'empire' ? 11 : 47;
+
+  // Helper to build a single setback tier with recessed 3D window bays, mullions, pilasters, cornice & parapet
+  const addSetbackTier = (
+    yBottom: number,
+    yTop: number,
+    width: number,
+    bays: number,
+    rows: number,
+    tierIdx: number,
+    addCornerFins: boolean
+  ) => {
+    const h = yTop - yBottom;
+    const half = width * 0.5;
+    const recessDepth = Math.min(0.068, width * 0.095);
+    const coreW = width - recessDepth * 2.0;
+
+    // Inner structural masonry core (sits behind the window glass planes)
+    pushBox(stone, coreW, h, coreW, 0, yBottom + h * 0.5, 0);
+
+    const bayW = (width * 0.88) / bays;
+    const pilasterW = bayW * 0.24;
+    const pilasterDepth = recessDepth * 1.15;
+    const rowH = h / rows;
+    const spandrelH = Math.min(rowH * 0.28, 0.24);
+    const glassH = rowH - spandrelH;
+    const cornerW = Math.max(0.055, width * 0.09);
+
+    // 4 heavy stepped corner piers anchoring the vertical silhouette
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        pushBox(
+          stone,
+          cornerW,
+          h + 0.08,
+          cornerW,
+          sx * (half - cornerW * 0.36),
+          yBottom + h * 0.5,
+          sz * (half - cornerW * 0.36)
+        );
+        if (addCornerFins) {
+          // Stepped Art Deco corner pinnacle fin rising above parapet
+          pushBox(
+            crown,
+            cornerW * 0.62,
+            0.34,
+            cornerW * 0.62,
+            sx * (half - cornerW * 0.36),
+            yTop + 0.22,
+            sz * (half - cornerW * 0.36)
+          );
         }
-        c.fillStyle = g;
-        c.fill();
-        e.fillRect(wx + 2, wy + 3, ww - 4, wh - 5);
+      }
+    }
+
+    // Build all 4 facades with true 3D protruding pilasters, recessed frames & interior glass
+    for (let f = 0; f < 4; f++) {
+      const ang = (f * Math.PI) / 2;
+      const cos = Math.cos(ang);
+      const sin = Math.sin(ang);
+      // Local facade coordinates: outward normal = (sin, 0, cos), tangent = (cos, 0, -sin)
+      const toWorld = (u: number, v: number, nOff: number): [number, number, number] => [
+        sin * nOff + cos * u,
+        v,
+        cos * nOff - sin * u,
+      ];
+      const ry = ang;
+
+      // Vertical fluted pilasters separating window bays
+      for (let b = 0; b <= bays; b++) {
+        const u = -width * 0.44 + b * bayW;
+        const [px, py, pz] = toWorld(u, yBottom + h * 0.5, half - pilasterDepth * 0.32);
+        pushBox(stone, pilasterW, h + 0.02, pilasterDepth * 1.1, px, py, pz, 0, ry, 0);
+        // Outer raised fluting rib for crisp moonlight highlight line
+        const [rx, ryP, rz] = toWorld(u, yBottom + h * 0.5, half + 0.012);
+        pushBox(
+          tierIdx >= 2 ? crown : stone,
+          pilasterW * 0.42,
+          h,
+          0.028,
+          rx,
+          ryP,
+          rz,
+          0,
+          ry,
+          0
+        );
       }
 
-      // Slender bronze vertical & horizontal window mullions
-      c.fillStyle = '#252B36';
-      c.fillRect(wx + ww * 0.5 - 1, wy, 2, wh);
-      c.fillRect(wx, wy + wh * 0.52, ww, 1.5);
+      // Horizontal spandrel ledges + sills + recessed window bays
+      for (let r = 0; r < rows; r++) {
+        const rBot = yBottom + r * rowH;
+        const spY = rBot + spandrelH * 0.5;
+        const [sx, sy, sz] = toWorld(0, spY, half - recessDepth * 0.45);
+        pushBox(stone, width * 0.9, spandrelH, recessDepth * 0.95, sx, sy, sz, 0, ry, 0);
+
+        // Projecting stone sill beneath each window row
+        const [sillX, sillY, sillZ] = toWorld(0, rBot + spandrelH, half - recessDepth * 0.12);
+        pushBox(stone, width * 0.92, 0.036, recessDepth * 0.65, sillX, sillY, sillZ, 0, ry, 0);
+
+        for (let b = 0; b < bays; b++) {
+          const u = -width * 0.44 + (b + 0.5) * bayW;
+          const winW = Math.max(0.04, bayW - pilasterW);
+          const winCenterY = rBot + spandrelH + glassH * 0.5;
+
+          // Recessed window glass pane (deep behind pilasters & mullions!)
+          const gOff = half - recessDepth * 0.92;
+          const [gx, gy, gz] = toWorld(u, winCenterY, gOff);
+          const rnd = hash12f(seedBase + tierIdx * 97 + f * 31 + r * 13 + b * 7);
+          const bucket =
+            rnd > 0.72 ? glassWarm : rnd > 0.50 ? glassAmber : glassDark;
+          pushBox(bucket, winW * 0.96, glassH * 0.96, 0.022, gx, gy, gz, 0, ry, 0);
+
+          // Recessed 3D bronze/iron window mullion frame (proud of glass, behind stone pilasters)
+          const fOff = half - recessDepth * 0.52;
+          // Center vertical mullion
+          const [mx, my, mz] = toWorld(u, winCenterY, fOff);
+          pushBox(frame, Math.max(0.014, winW * 0.12), glassH * 0.98, 0.026, mx, my, mz, 0, ry, 0);
+          // Mid horizontal transom bar
+          const [tx, ty, tz] = toWorld(u, winCenterY + glassH * 0.08, fOff);
+          pushBox(frame, winW * 0.98, Math.max(0.016, glassH * 0.09), 0.026, tx, ty, tz, 0, ry, 0);
+          // Upper headlintel frame bar
+          const [hx, hy, hz] = toWorld(u, rBot + rowH - 0.02, fOff + 0.008);
+          pushBox(frame, winW * 1.0, 0.024, 0.032, hx, hy, hz, 0, ry, 0);
+        }
+      }
+    }
+
+    // Projecting stepped rooftop cornice belt-course
+    pushBox(stone, width + 0.08, 0.12, width + 0.08, 0, yTop - 0.02, 0);
+    pushBox(crown, width + 0.10, 0.045, width + 0.10, 0, yTop + 0.055, 0);
+
+    // Raised hollow rooftop parapet wall + crenellated Art Deco merlons
+    const paraH = 0.24;
+    const paraT = 0.048;
+    const paraHalf = width * 0.5 + 0.01;
+    pushBox(stone, width + 0.06, paraH, paraT, 0, yTop + paraH * 0.5 + 0.04, paraHalf);
+    pushBox(stone, width + 0.06, paraH, paraT, 0, yTop + paraH * 0.5 + 0.04, -paraHalf);
+    pushBox(stone, paraT, paraH, width + 0.06, paraHalf, yTop + paraH * 0.5 + 0.04, 0);
+    pushBox(stone, paraT, paraH, width + 0.06, -paraHalf, yTop + paraH * 0.5 + 0.04, 0);
+
+    // Parapet center merlon pediments on all 4 facades
+    const merlonW = width * 0.28;
+    pushBox(stone, merlonW, 0.14, paraT + 0.02, 0, yTop + paraH + 0.08, paraHalf);
+    pushBox(stone, merlonW, 0.14, paraT + 0.02, 0, yTop + paraH + 0.08, -paraHalf);
+    pushBox(stone, paraT + 0.02, 0.14, merlonW, paraHalf, yTop + paraH + 0.08, 0);
+    pushBox(stone, paraT + 0.02, 0.14, merlonW, -paraHalf, yTop + paraH + 0.08, 0);
+  };
+
+  // --- Waterfront Granite Podium Foundation (extends down to y = -4.8 so bases ALWAYS plunge deeply below water) ---
+  pushBox(stone, 1.16, 6.2, 1.16, 0, -1.7, 0);
+  // Stepped water-table granite plinth ledges just above the waterline
+  pushBox(stone, 1.24, 0.22, 1.24, 0, -0.35, 0);
+  pushBox(stone, 1.20, 0.28, 1.20, 0, 1.48, 0);
+  pushBox(crown, 1.22, 0.05, 1.22, 0, 1.63, 0);
+  // Vertical waterfront arcade piers + subtle warm ground-floor lobby slits on the podium
+  for (let f = 0; f < 4; f++) {
+    const ang = (f * Math.PI) / 2;
+    const sin = Math.sin(ang);
+    const cos = Math.cos(ang);
+    for (let i = -2; i <= 2; i++) {
+      const u = i * 0.23;
+      pushBox(stone, 0.09, 2.8, 0.09, sin * 0.59 + cos * u, 0.15, cos * 0.59 - sin * u, 0, ang, 0);
+    }
+    // Recessed warm bronze waterfront colonnade windows near the bay level
+    for (let i = -1; i <= 1; i++) {
+      const u = i * 0.23 + 0.115;
+      pushBox(
+        i === 0 ? glassAmber : glassDark,
+        0.11,
+        0.72,
+        0.025,
+        sin * 0.57 + cos * u,
+        0.48,
+        cos * 0.57 - sin * u,
+        0,
+        ang,
+        0
+      );
+      pushBox(
+        frame,
+        0.018,
+        0.76,
+        0.032,
+        sin * 0.578 + cos * u,
+        0.48,
+        cos * 0.578 - sin * u,
+        0,
+        ang,
+        0
+      );
     }
   }
 
-  const mk = (canvas: HTMLCanvasElement) => {
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 8;
-    tex.needsUpdate = true;
-    return tex;
+  // --- 4 True Stepped Art Deco Tiers ---
+  // Tier 1: Main skyscraper shaft (y = 1.6 .. 7.8)
+  addSetbackTier(1.6, 7.8, 1.0, 4, 7, 0, true);
+  // Tier 2: First major setback (y = 7.8 .. 10.6)
+  addSetbackTier(7.8, 10.6, 0.74, 3, 4, 1, true);
+  // Tier 3: Second setback (y = 10.6 .. 12.6)
+  addSetbackTier(10.6, 12.6, 0.50, 2, 3, 2, false);
+  // Tier 4: Third setback / ribbed belfry lantern (y = 12.6 .. 13.75)
+  pushBox(stone, 0.34, 1.15, 0.34, 0, 13.175, 0);
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      pushBox(crown, 0.05, 1.24, 0.05, sx * 0.16, 13.2, sz * 0.16);
+    }
+  }
+  for (let f = 0; f < 4; f++) {
+    const ang = (f * Math.PI) / 2;
+    const sin = Math.sin(ang);
+    const cos = Math.cos(ang);
+    // Warm recessed vertical lancet slits on belfry
+    for (const u of [-0.075, 0, 0.075]) {
+      pushBox(
+        u === 0 ? glassWarm : glassAmber,
+        0.042,
+        0.78,
+        0.025,
+        sin * 0.166 + cos * u,
+        13.16,
+        cos * 0.166 - sin * u,
+        0,
+        ang,
+        0
+      );
+      pushBox(
+        frame,
+        0.012,
+        0.82,
+        0.032,
+        sin * 0.172 + cos * u,
+        13.16,
+        cos * 0.172 - sin * u,
+        0,
+        ang,
+        0
+      );
+    }
+  }
+  pushBox(crown, 0.39, 0.07, 0.39, 0, 13.76, 0);
+
+  // --- Tier 5: Sculpted Stepped Art Deco Crown & Spire (NO gold pyramid cone!) ---
+  if (variant === 'empire') {
+    // Empire State ziggurat stepped crown + ribbed mooring mast + tiered needle spire
+    const steps: Array<[number, number, number]> = [
+      [0.28, 0.44, 13.78],
+      [0.21, 0.42, 14.22],
+      [0.145, 0.38, 14.64],
+    ];
+    for (const [w, sh, yb] of steps) {
+      pushBox(stone, w, sh, w, 0, yb + sh * 0.5, 0);
+      pushBox(crown, w + 0.035, 0.055, w + 0.035, 0, yb + sh, 0);
+      // Thin vertical glowing slits recessed around the mast collar
+      for (let f = 0; f < 4; f++) {
+        const ang = (f * Math.PI) / 2;
+        pushBox(
+          glassWarm,
+          w * 0.28,
+          sh * 0.58,
+          0.022,
+          Math.sin(ang) * (w * 0.49),
+          yb + sh * 0.48,
+          Math.cos(ang) * (w * 0.49),
+          0,
+          ang,
+          0
+        );
+      }
+    }
+    // Ribbed cylindrical observation mast + stepped rings + needle spire
+    pushCyl(crown, 0.075, 0.095, 0.72, 12, 0, 15.38, 0);
+    pushCyl(crown, 0.11, 0.11, 0.06, 12, 0, 15.16, 0);
+    pushCyl(crown, 0.09, 0.09, 0.05, 12, 0, 15.56, 0);
+    pushCyl(glassWarm, 0.078, 0.078, 0.14, 12, 0, 15.38, 0);
+    pushCyl(crown, 0.012, 0.048, 1.38, 8, 0, 16.42, 0);
+    pushCyl(crown, 0.04, 0.04, 0.06, 8, 0, 15.92, 0);
+  } else {
+    // Chrysler-inspired terraced Art Deco metallic arch-crown with recessed warm sunburst windows
+    const tiers: Array<[number, number, number]> = [
+      [0.32, 0.42, 13.78],
+      [0.255, 0.40, 14.16],
+      [0.195, 0.38, 14.52],
+      [0.138, 0.34, 14.86],
+    ];
+    for (let ti = 0; ti < tiers.length; ti++) {
+      const [tw, th, yb] = tiers[ti];
+      // Chamfered 8-sided metallic terraced arch shell
+      pushCyl(crown, tw * 0.62, tw * 0.74, th, 8, 0, yb + th * 0.5, 0, 0, Math.PI / 8, 0);
+      // Horizontal terraced rim rib
+      pushCyl(stone, tw * 0.77, tw * 0.77, 0.05, 8, 0, yb + th * 0.94, 0, 0, Math.PI / 8, 0);
+      // Protruding chevron ribs & glowing triangular sunburst lancets on 4 cardinal faces
+      for (let f = 0; f < 4; f++) {
+        const ang = (f * Math.PI) / 2;
+        const sin = Math.sin(ang);
+        const cos = Math.cos(ang);
+        // Sunburst warm window slit peeking beneath each terraced arch
+        pushBox(
+          glassWarm,
+          tw * 0.42,
+          th * 0.42,
+          0.03,
+          sin * (tw * 0.58),
+          yb + th * 0.42,
+          cos * (tw * 0.58),
+          0,
+          ang,
+          0
+        );
+        // Vertical crown rib framing the sunburst
+        pushBox(
+          crown,
+          0.025,
+          th * 0.95,
+          0.04,
+          sin * (tw * 0.65),
+          yb + th * 0.5,
+          cos * (tw * 0.65),
+          0,
+          ang,
+          0
+        );
+      }
+    }
+    // Faceted Art Deco tapered stainless needle spire
+    pushCyl(crown, 0.042, 0.088, 0.52, 8, 0, 15.46, 0, 0, Math.PI / 8, 0);
+    pushCyl(crown, 0.010, 0.036, 1.32, 4, 0, 16.38, 0, 0, Math.PI / 4, 0);
+  }
+
+  return {
+    stone: mergeParts(stone),
+    frame: mergeParts(frame),
+    crown: mergeParts(crown),
+    glassDark: mergeParts(glassDark),
+    glassWarm: mergeParts(glassWarm),
+    glassAmber: mergeParts(glassAmber),
   };
-  cachedArtDeco = { map: mk(cCanvas), emissiveMap: mk(eCanvas) };
-  return cachedArtDeco;
+}
+
+interface GatsbyPierKit {
+  woodLight: THREE.BufferGeometry;
+  woodDark: THREE.BufferGeometry;
+  iron: THREE.BufferGeometry;
+  wetCollars: THREE.BufferGeometry;
+  rope: THREE.BufferGeometry;
+  brassTrim: THREE.BufferGeometry;
+  lanternBronze: THREE.BufferGeometry;
+  lanternGlass: THREE.BufferGeometry;
+  seawallStone: THREE.BufferGeometry;
+  seawallEarth: THREE.BufferGeometry;
+}
+
+/**
+ * Thick multi-part Gatsby pier with individual gapped timber planks, 2-bay diagonal X-bracing trusses,
+ * heavy submerged pilings with wet waterline collars, cast-iron mooring bollards with coiled hemp rope,
+ * sculpted granite seawall landing, and an ornate octagonal bronze-mullioned Art Deco beacon lantern.
+ */
+function buildGatsbyPierKit(): GatsbyPierKit {
+  const woodLight: THREE.BufferGeometry[] = [];
+  const woodDark: THREE.BufferGeometry[] = [];
+  const iron: THREE.BufferGeometry[] = [];
+  const wetCollars: THREE.BufferGeometry[] = [];
+  const rope: THREE.BufferGeometry[] = [];
+  const brassTrim: THREE.BufferGeometry[] = [];
+  const lanternBronze: THREE.BufferGeometry[] = [];
+  const lanternGlass: THREE.BufferGeometry[] = [];
+  const seawallStone: THREE.BufferGeometry[] = [];
+  const seawallEarth: THREE.BufferGeometry[] = [];
+
+  const deckTopY = 5.10;
+  const plankH = 0.085;
+  const plankCenterY = deckTopY - plankH * 0.5;
+
+  // 1. 28 Individual thick timber deck planks with crisp 0.035m physical air gaps!
+  const plankCount = 28;
+  const zStart = -2.55;
+  const pitch = 0.21;
+  for (let i = 0; i < plankCount; i++) {
+    const pz = zStart + i * pitch;
+    const jitterY = (hash12f(i * 19.3) - 0.5) * 0.012;
+    const jitterW = (hash12f(i * 7.1) - 0.5) * 0.04;
+    const target = i % 3 === 0 ? woodDark : woodLight;
+    pushBox(target, 2.38 + jitterW, plankH, 0.172, 0, plankCenterY + jitterY, pz);
+    // Subtle dark iron deck spike plates along outer stringers
+    if (i % 2 === 0) {
+      for (const sx of [-0.94, 0.94]) {
+        pushBox(iron, 0.06, 0.016, 0.06, sx, deckTopY + 0.004, pz);
+      }
+    }
+  }
+
+  // Edge bullnose curb beams framing the plank ends
+  for (const sx of [-1.18, 1.18]) {
+    pushBox(woodDark, 0.10, 0.14, 5.95, sx, deckTopY - 0.02, 0.30);
+  }
+
+  // 2. Heavy longitudinal stringers & transverse bent cap beams beneath the planks
+  for (const sx of [-0.94, 0, 0.94]) {
+    pushBox(woodDark, 0.16, 0.26, 6.08, sx, deckTopY - plankH - 0.13, 0.30);
+  }
+  const bentZs = [-2.28, -0.48, 1.32, 3.12];
+  for (const bz of bentZs) {
+    pushBox(woodDark, 2.54, 0.24, 0.26, 0, deckTopY - plankH - 0.38, bz);
+    // Heavy wrought-iron tie-straps wrapping cap-beam to pilings
+    for (const px of [-0.98, 0.98]) {
+      pushBox(iron, 0.34, 0.28, 0.30, px, deckTopY - plankH - 0.38, bz);
+    }
+  }
+
+  // 3. Heavy timber pilings plunging 3.6m BELOW water (y = -1.6m -> bottom -5.2m)
+  const capBottomY = deckTopY - plankH - 0.50; // ~4.52
+  const pileBotY = -5.2;
+  const pileH = capBottomY - pileBotY;
+  const pileMidY = (capBottomY + pileBotY) * 0.5;
+  const midLedgerY = 1.92;
+  const lowLedgerY = -0.52;
+
+  for (let bi = 0; bi < bentZs.length; bi++) {
+    const bz = bentZs[bi];
+    for (const px of [-0.98, 0.98]) {
+      pushCyl(woodDark, 0.155, 0.175, pileH, 10, px, pileMidY, bz);
+      // Glossy dark wet waterline collar wrapping piling where bay waves lap it
+      pushCyl(wetCollars, 0.184, 0.188, 1.15, 10, px, -1.55, bz);
+      // Iron band rings at ledger connections
+      pushCyl(iron, 0.18, 0.18, 0.08, 10, px, midLedgerY, bz);
+      pushCyl(iron, 0.18, 0.18, 0.08, 10, px, lowLedgerY, bz);
+    }
+
+    // Transverse horizontal waler tie beams at two stories
+    pushBox(woodLight, 2.34, 0.15, 0.13, 0, midLedgerY, bz + 0.19);
+    pushBox(woodLight, 2.34, 0.15, 0.13, 0, lowLedgerY, bz + 0.19);
+
+    // Transverse 3D diagonal X-bracing trusses (upper & lower bays)
+    pushBeamBetween(
+      woodLight,
+      new THREE.Vector3(-0.96, capBottomY - 0.08, bz + 0.18),
+      new THREE.Vector3(0.96, midLedgerY + 0.04, bz + 0.18),
+      0.11,
+      0.12
+    );
+    pushBeamBetween(
+      woodLight,
+      new THREE.Vector3(0.96, capBottomY - 0.08, bz - 0.18),
+      new THREE.Vector3(-0.96, midLedgerY + 0.04, bz - 0.18),
+      0.11,
+      0.12
+    );
+    pushBeamBetween(
+      woodLight,
+      new THREE.Vector3(-0.96, midLedgerY - 0.06, bz + 0.18),
+      new THREE.Vector3(0.96, lowLedgerY + 0.04, bz + 0.18),
+      0.11,
+      0.12
+    );
+    pushBeamBetween(
+      woodLight,
+      new THREE.Vector3(0.96, midLedgerY - 0.06, bz - 0.18),
+      new THREE.Vector3(-0.96, lowLedgerY + 0.04, bz - 0.18),
+      0.11,
+      0.12
+    );
+    // Iron center gusset bolt plates where X-braces cross
+    pushBox(iron, 0.18, 0.18, 0.44, 0, (capBottomY + midLedgerY) * 0.5, bz);
+    pushBox(iron, 0.18, 0.18, 0.44, 0, (midLedgerY + lowLedgerY) * 0.5, bz);
+
+    // Longitudinal outer stringer walers & diagonal X-braces between bents
+    if (bi < bentZs.length - 1) {
+      const bzNext = bentZs[bi + 1];
+      const zMid = (bz + bzNext) * 0.5;
+      const spanZ = bzNext - bz;
+      for (const px of [-0.98, 0.98]) {
+        const outX = px + Math.sign(px) * 0.19;
+        pushBox(woodDark, 0.11, 0.15, spanZ + 0.25, outX, midLedgerY, zMid);
+        pushBox(woodDark, 0.11, 0.15, spanZ + 0.25, outX, lowLedgerY, zMid);
+        // Upper longitudinal X-brace bay
+        pushBeamBetween(
+          woodLight,
+          new THREE.Vector3(outX, capBottomY - 0.12, bz),
+          new THREE.Vector3(outX, midLedgerY + 0.06, bzNext),
+          0.095,
+          0.11
+        );
+        pushBeamBetween(
+          woodLight,
+          new THREE.Vector3(outX, midLedgerY + 0.06, bz),
+          new THREE.Vector3(outX, capBottomY - 0.12, bzNext),
+          0.095,
+          0.11
+        );
+        // Lower longitudinal X-brace bay
+        pushBeamBetween(
+          woodLight,
+          new THREE.Vector3(outX, midLedgerY - 0.06, bz),
+          new THREE.Vector3(outX, lowLedgerY + 0.06, bzNext),
+          0.095,
+          0.11
+        );
+        pushBeamBetween(
+          woodLight,
+          new THREE.Vector3(outX, lowLedgerY + 0.06, bz),
+          new THREE.Vector3(outX, midLedgerY - 0.06, bzNext),
+          0.095,
+          0.11
+        );
+        pushBox(iron, 0.14, 0.16, 0.16, outX, (capBottomY + midLedgerY) * 0.5, zMid);
+        pushBox(iron, 0.14, 0.16, 0.16, outX, (midLedgerY + lowLedgerY) * 0.5, zMid);
+      }
+    }
+  }
+
+  // Timber fender bumpers flanking the pierhead
+  for (const px of [-1.22, 1.22]) {
+    pushCyl(woodDark, 0.12, 0.14, 6.2, 8, px, 1.2, -2.28);
+    pushCyl(wetCollars, 0.148, 0.152, 1.15, 8, px, -1.55, -2.28);
+  }
+
+  // 4. Timber handrails, chamfered posts with brass pyramidal caps & vertical balusters
+  const railPostZs = [-2.28, -0.48, 1.32, 3.12];
+  for (const rx of [-1.09, 1.09]) {
+    // Broad bevelled top rail & mid rail
+    pushBox(woodDark, 0.12, 0.085, 5.58, rx, deckTopY + 1.01, 0.42);
+    pushBox(woodLight, 0.08, 0.055, 5.52, rx, deckTopY + 0.54, 0.42);
+    // Brass handrail cap trim strip
+    pushBox(brassTrim, 0.06, 0.018, 5.54, rx, deckTopY + 1.06, 0.42);
+    for (const pz of railPostZs) {
+      pushBox(woodDark, 0.14, 1.12, 0.14, rx, deckTopY + 0.54, pz);
+      pushCyl(brassTrim, 0.02, 0.105, 0.09, 4, rx, deckTopY + 1.14, pz, 0, Math.PI / 4, 0);
+    }
+    // Vertical balusters between posts
+    for (let z = -2.0; z <= 2.9; z += 0.36) {
+      if (railPostZs.some((p) => Math.abs(p - z) < 0.15)) continue;
+      pushBox(woodLight, 0.045, 0.96, 0.045, rx, deckTopY + 0.50, z);
+    }
+  }
+  // Short seaward return rail wings flanking the beacon plinth (open vista in center!)
+  for (const side of [-1, 1]) {
+    pushBox(woodDark, 0.56, 0.08, 0.11, side * 0.80, deckTopY + 1.01, -2.28);
+    pushBox(woodLight, 0.56, 0.05, 0.075, side * 0.80, deckTopY + 0.54, -2.28);
+  }
+
+  // 5. Four heavy cast-iron mooring bollards with coiled 3D hemp rope loops
+  const bollardCoords: Array<[number, number]> = [
+    [-0.84, -1.78],
+    [0.84, -1.78],
+    [-0.84, 0.84],
+    [0.84, 0.84],
+  ];
+  for (const [bx, bz] of bollardCoords) {
+    // Bolted square iron base plate
+    pushBox(iron, 0.34, 0.055, 0.34, bx, deckTopY + 0.028, bz);
+    for (const dx of [-0.12, 0.12]) {
+      for (const dz of [-0.12, 0.12]) {
+        pushCyl(iron, 0.022, 0.022, 0.04, 6, bx + dx, deckTopY + 0.068, bz + dz);
+      }
+    }
+    // Waisted bollard drum + flared mushroom cap
+    pushCyl(iron, 0.095, 0.115, 0.34, 12, bx, deckTopY + 0.22, bz);
+    pushCyl(iron, 0.145, 0.115, 0.08, 12, bx, deckTopY + 0.42, bz);
+    pushCyl(iron, 0.135, 0.145, 0.035, 12, bx, deckTopY + 0.475, bz);
+    // 3 stacked coiled loops of braided hemp mooring rope
+    for (let li = 0; li < 3; li++) {
+      const t = new THREE.TorusGeometry(0.126, 0.024, 8, 18);
+      t.rotateX(Math.PI * 0.5 + (li - 1) * 0.06);
+      t.translate(bx, deckTopY + 0.16 + li * 0.048, bz);
+      rope.push(t);
+    }
+  }
+
+  // 6. Ornate Octagonal Bronze Art Deco Beacon Lantern at z = -2.18 (all real 3D mullioned grille!)
+  const lz = -2.18;
+  // 3-step octagonal granite & bronze plinth bolted to pier planks
+  pushCyl(seawallStone, 0.52, 0.56, 0.14, 8, 0, deckTopY + 0.07, lz, 0, Math.PI / 8, 0);
+  pushCyl(lanternBronze, 0.42, 0.46, 0.14, 8, 0, deckTopY + 0.21, lz, 0, Math.PI / 8, 0);
+  pushCyl(lanternBronze, 0.32, 0.36, 0.12, 8, 0, deckTopY + 0.34, lz, 0, Math.PI / 8, 0);
+
+  // Fluted cast-bronze pedestal column (y = 5.50 .. 6.72)
+  pushCyl(lanternBronze, 0.15, 0.23, 1.18, 8, 0, deckTopY + 0.99, lz, 0, Math.PI / 8, 0);
+  for (let m = 0; m < 8; m++) {
+    const ma = (m / 8) * Math.PI * 2;
+    pushBox(
+      brassTrim,
+      0.036,
+      1.08,
+      0.048,
+      Math.cos(ma) * 0.185,
+      deckTopY + 0.98,
+      lz + Math.sin(ma) * 0.185,
+      0,
+      -ma,
+      0
+    );
+  }
+  // Decorative mid-shaft bronze astragal collars
+  pushCyl(brassTrim, 0.24, 0.24, 0.06, 8, 0, deckTopY + 0.68, lz, 0, Math.PI / 8, 0);
+  pushCyl(brassTrim, 0.22, 0.22, 0.055, 8, 0, deckTopY + 1.32, lz, 0, Math.PI / 8, 0);
+
+  // Cantilevered octagonal gallery platform with miniature bronze safety rail
+  const galY = deckTopY + 1.58; // 6.68
+  pushCyl(lanternBronze, 0.46, 0.28, 0.14, 8, 0, galY, lz, 0, Math.PI / 8, 0);
+  pushCyl(brassTrim, 0.48, 0.48, 0.045, 8, 0, galY + 0.09, lz, 0, Math.PI / 8, 0);
+  // 8 gallery rail stanchions + upper ring
+  for (let m = 0; m < 8; m++) {
+    const ma = (m / 8) * Math.PI * 2;
+    pushCyl(
+      lanternBronze,
+      0.014,
+      0.016,
+      0.20,
+      6,
+      Math.cos(ma) * 0.44,
+      galY + 0.20,
+      lz + Math.sin(ma) * 0.44
+    );
+    const maNext = ((m + 1) / 8) * Math.PI * 2;
+    pushBeamBetween(
+      brassTrim,
+      new THREE.Vector3(Math.cos(ma) * 0.44, galY + 0.29, lz + Math.sin(ma) * 0.44),
+      new THREE.Vector3(Math.cos(maNext) * 0.44, galY + 0.29, lz + Math.sin(maNext) * 0.44),
+      0.018,
+      0.018
+    );
+  }
+
+  // Real 3D Octagonal Bronze Mullioned Lantern Housing & Diamond Grille (y = 6.77 .. 7.57)
+  const cageBotY = galY + 0.10;
+  const cageTopY = cageBotY + 0.80;
+  const cageMidY = (cageBotY + cageTopY) * 0.5;
+  const cageR = 0.36;
+
+  // Thick bronze base & cornice rings
+  pushCyl(lanternBronze, cageR + 0.05, cageR + 0.04, 0.075, 8, 0, cageBotY, lz, 0, Math.PI / 8, 0);
+  pushCyl(lanternBronze, cageR + 0.06, cageR + 0.05, 0.085, 8, 0, cageTopY, lz, 0, Math.PI / 8, 0);
+  pushCyl(brassTrim, cageR + 0.035, cageR + 0.035, 0.028, 8, 0, cageMidY, lz, 0, Math.PI / 8, 0);
+
+  for (let m = 0; m < 8; m++) {
+    const a0 = (m / 8) * Math.PI * 2 + Math.PI / 8;
+    const a1 = ((m + 1) / 8) * Math.PI * 2 + Math.PI / 8;
+    const p0x = Math.cos(a0) * cageR;
+    const p0z = lz + Math.sin(a0) * cageR;
+    const p1x = Math.cos(a1) * cageR;
+    const p1z = lz + Math.sin(a1) * cageR;
+
+    // Thick profiled corner bronze mullion
+    pushCyl(lanternBronze, 0.026, 0.028, 0.82, 6, p0x, cageMidY, p0z);
+    // Diagonal diamond lattice grille bars across EVERY glass face!
+    pushBeamBetween(
+      lanternBronze,
+      new THREE.Vector3(p0x, cageBotY + 0.04, p0z),
+      new THREE.Vector3(p1x, cageTopY - 0.04, p1z),
+      0.016,
+      0.016
+    );
+    pushBeamBetween(
+      lanternBronze,
+      new THREE.Vector3(p1x, cageBotY + 0.04, p1z),
+      new THREE.Vector3(p0x, cageTopY - 0.04, p0z),
+      0.016,
+      0.016
+    );
+    // Upper horizontal cornice eave rib
+    pushBeamBetween(
+      brassTrim,
+      new THREE.Vector3(p0x * 1.09, cageTopY + 0.03, lz + (p0z - lz) * 1.09),
+      new THREE.Vector3(p1x * 1.09, cageTopY + 0.03, lz + (p1z - lz) * 1.09),
+      0.022,
+      0.022
+    );
+  }
+
+  // Recessed octagonal beveled glass panes inside the bronze cage
+  pushCyl(lanternGlass, cageR - 0.045, cageR - 0.045, 0.72, 8, 0, cageMidY, lz, 0, Math.PI / 8, 0);
+
+  // Stepped tiered Art Deco bronze cupola cap + louvered vent drum + finial spike (NO smooth cone!)
+  pushCyl(lanternBronze, 0.36, 0.44, 0.14, 8, 0, cageTopY + 0.11, lz, 0, Math.PI / 8, 0);
+  pushCyl(brassTrim, 0.37, 0.37, 0.035, 8, 0, cageTopY + 0.19, lz, 0, Math.PI / 8, 0);
+  pushCyl(lanternBronze, 0.25, 0.33, 0.15, 8, 0, cageTopY + 0.28, lz, 0, Math.PI / 8, 0);
+  pushCyl(lanternBronze, 0.13, 0.19, 0.16, 8, 0, cageTopY + 0.43, lz, 0, Math.PI / 8, 0);
+  pushCyl(brassTrim, 0.07, 0.07, 0.08, 8, 0, cageTopY + 0.54, lz);
+  pushCyl(brassTrim, 0.01, 0.035, 0.36, 8, 0, cageTopY + 0.75, lz);
+
+  // 7. Sculpted Long Island East Egg Seawall, Abutment & Riprap Coastal Shoreline (strictly submerged below y = -1.6m)
+  // Pier landward granite abutment wall anchoring z = +3.1 .. +7.2
+  pushBox(seawallStone, 4.8, 9.6, 3.6, 0, 0.35, 5.1);
+  pushBox(seawallStone, 5.1, 0.28, 3.9, 0, 5.20, 5.1); // Ashlar coping slab
+  pushBox(seawallStone, 5.2, 0.22, 0.28, 0, 5.44, 3.3); // Pier-head stone parapet curb
+  // Flanking curving seawall wing walls plunging deeply into the bay
+  for (const side of [-1, 1]) {
+    pushBox(seawallStone, 5.4, 7.6, 2.8, side * 4.4, -0.6, 6.2, 0, -side * 0.32, 0);
+    pushBox(seawallStone, 5.7, 0.26, 3.1, side * 4.4, 3.3, 6.2, 0, -side * 0.32, 0);
+    // Low coastal parapet on seawall
+    pushBox(seawallStone, 5.4, 0.55, 0.42, side * 4.4, 3.68, 4.95, 0, -side * 0.32, 0);
+    // Faceted East Egg coastal riprap boulders along the waterline
+    for (let k = 0; k < 10; k++) {
+      const rx = side * (1.7 + k * 0.88 + (hash12f(k * 13 + side) - 0.5) * 0.35);
+      const rz = 3.55 + k * 0.26 + (hash12f(k * 23 - side) - 0.5) * 0.45;
+      const rad = 0.65 + hash12f(k * 31 + side * 7) * 0.55;
+      const rock = new THREE.DodecahedronGeometry(rad, 0);
+      rock.scale(1.15, 0.72, 1.05);
+      rock.rotateY(hash12f(k * 5) * Math.PI);
+      rock.translate(rx, -1.65 + rad * 0.28, rz);
+      seawallStone.push(rock);
+    }
+    // Dark nocturnal grassy East Egg bluff embankment behind the seawall
+    const bluff = new THREE.CylinderGeometry(3.8, 6.6, 7.2, 10);
+    bluff.scale(1.35, 1.0, 0.95);
+    bluff.translate(side * 5.8, -0.4, 10.6);
+    seawallEarth.push(bluff);
+  }
+  // Central East Egg estate bluff rising softly behind the abutment
+  const centerBluff = new THREE.CylinderGeometry(5.6, 9.2, 8.8, 12);
+  centerBluff.scale(1.4, 1.0, 0.85);
+  centerBluff.translate(0, 0.4, 11.4);
+  seawallEarth.push(centerBluff);
+
+  // Foreground riprap rocks nestled around pier's landward piles
+  for (const bx of [-1.4, 1.4, -2.1, 2.1]) {
+    const rock = new THREE.DodecahedronGeometry(0.62, 0);
+    rock.scale(1.25, 0.62, 1.1);
+    rock.rotateY(bx * 1.4);
+    rock.translate(bx, -1.52, 2.95 + Math.abs(bx) * 0.3);
+    seawallStone.push(rock);
+  }
+
+  return {
+    woodLight: mergeParts(woodLight),
+    woodDark: mergeParts(woodDark),
+    iron: mergeParts(iron),
+    wetCollars: mergeParts(wetCollars),
+    rope: mergeParts(rope),
+    brassTrim: mergeParts(brassTrim),
+    lanternBronze: mergeParts(lanternBronze),
+    lanternGlass: mergeParts(lanternGlass),
+    seawallStone: mergeParts(seawallStone),
+    seawallEarth: mergeParts(seawallEarth),
+  };
+}
+
+/**
+ * Animated Long Island Sound bay water with real vertex micro-wave undulation,
+ * Fresnel cool moonlight glints, broken golden Manhattan skyline reflections,
+ * and an animated shimmering emerald Green-Light reflection path under Gatsby's dock.
+ */
+function createLongIslandBayWaterMaterial(dockAngle: number): THREE.ShaderMaterial {
+  const dockX = Math.cos(dockAngle) * 14.0;
+  const dockZ = Math.sin(dockAngle) * 14.0;
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uDockPos: { value: new THREE.Vector2(dockX, dockZ) },
+      uDockDir: { value: new THREE.Vector2(Math.cos(dockAngle), Math.sin(dockAngle)) },
+      uFogColor: { value: new THREE.Color('#142238') },
+      uMoonDir: { value: new THREE.Vector3(0.84, 0.27, -0.46).normalize() },
+    },
+    vertexShader: `
+      uniform float uTime;
+      varying vec3 vLocalPos;
+      varying vec3 vWorldPos;
+      varying vec3 vWaveNorm;
+      varying float vWaveH;
+
+      float waveHeight(vec2 p, float t) {
+        float h = 0.0;
+        h += sin(p.x * 0.42 + p.y * 0.18 + t * 1.15) * 0.065;
+        h += sin(p.x * -0.27 + p.y * 0.56 - t * 0.92) * 0.048;
+        h += sin(p.x * 0.94 - p.y * 0.72 + t * 1.65) * 0.028;
+        h += cos(p.x * 1.52 + p.y * 1.18 - t * 2.05) * 0.016;
+        h += sin(length(p) * 0.85 - t * 1.40) * 0.022;
+        return h;
+      }
+
+      void main() {
+        // Mesh is rotated -PI/2 around X, so local (x, y) lies in world XZ plane and +z points world +Y
+        vec3 pos = position;
+        float h = waveHeight(pos.xy, uTime);
+        float eps = 0.22;
+        float hx = waveHeight(pos.xy + vec2(eps, 0.0), uTime);
+        float hy = waveHeight(pos.xy + vec2(0.0, eps), uTime);
+        pos.z += h;
+
+        vec4 worldPos = modelMatrix * vec4(pos, 1.0);
+        // Convert local XY gradient into world XZ normal (worldZ = -localY)
+        vec3 worldN = normalize(vec3(-(hx - h) / eps, 1.0, (hy - h) / eps));
+
+        vLocalPos = pos;
+        vWorldPos = worldPos.xyz;
+        vWaveNorm = worldN;
+        vWaveH = h;
+        gl_Position = projectionMatrix * viewMatrix * worldPos;
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      uniform vec2 uDockPos;
+      uniform vec2 uDockDir;
+      uniform vec3 uFogColor;
+      uniform vec3 uMoonDir;
+
+      varying vec3 vLocalPos;
+      varying vec3 vWorldPos;
+      varying vec3 vWaveNorm;
+      varying float vWaveH;
+
+      void main() {
+        vec2 xz = vLocalPos.xy;
+        float dist = length(xz);
+
+        // Layered high-frequency animated micro-ripples so close-ups look crisp & photographic
+        float r1 = sin(xz.x * 4.6 + xz.y * 2.9 + uTime * 2.0);
+        float r2 = cos(xz.x * -3.4 + xz.y * 5.3 - uTime * 2.4);
+        float r3 = sin(xz.x * 9.8 - xz.y * 7.6 + uTime * 3.1);
+        vec3 micro = vec3((r1 + r3 * 0.45) * 0.085, 0.0, (r2 - r3 * 0.42) * 0.085);
+        vec3 N = normalize(vWaveNorm + micro);
+        vec3 V = normalize(cameraPosition - vWorldPos);
+
+        // Fresnel curve & deep authentic midnight Atlantic indigo (no washed-out baby-blue plane!)
+        float ndotv = max(dot(N, V), 0.0);
+        float fresnel = pow(1.0 - ndotv, 3.8);
+        vec3 deepCol = vec3(0.010, 0.022, 0.048);
+        vec3 midCol = vec3(0.022, 0.052, 0.105);
+        vec3 skyRefl = vec3(0.075, 0.140, 0.235);
+        vec3 col = mix(deepCol, midCol, smoothstep(-0.08, 0.12, vWaveH) * 0.58 + fresnel * 0.48);
+        col = mix(col, skyRefl, fresnel * 0.46);
+
+        // Crisp cool-silver moonlight glints restricted tightly to wave crests
+        vec3 H = normalize(uMoonDir + V);
+        float moonSpec = pow(max(dot(N, H), 0.0), 110.0) * 1.45;
+        float moonBroad = pow(max(dot(N, H), 0.0), 22.0) * 0.14;
+        col += vec3(0.76, 0.86, 1.0) * (moonSpec + moonBroad);
+
+        // Broken golden Manhattan skyline reflection columns anchored beneath surrounding towers
+        float ang = atan(-xz.y, xz.x);
+        float towerBand = pow(max(0.0, sin(ang * 9.0 + 1.2) * 0.5 + 0.5), 3.6);
+        // Stronger golden pool directly aligned beneath lower-right waterfront tower (a = 1.56 rad)
+        float heroRefl = exp(-pow((ang - 1.56) / 0.28, 2.0)) * smoothstep(10.0, 15.5, dist) * (1.0 - smoothstep(23.5, 31.0, dist));
+        float rWaveA = sin(dist * 5.2 - uTime * 2.0 + N.x * 14.0);
+        float rWaveB = cos(ang * 38.0 + dist * 2.4 + uTime * 1.4 + N.z * 11.0);
+        float warmRipple = smoothstep(0.05, 0.92, (rWaveA * 0.62 + rWaveB * 0.38) * 0.5 + 0.5);
+        float skylineMask = smoothstep(10.0, 16.5, dist) * (1.0 - smoothstep(25.0, 42.0, dist));
+        col += vec3(0.92, 0.66, 0.28) * (towerBand * skylineMask * 0.28 + heroRefl * 0.44) * warmRipple;
+
+        // Subtle dark contact AO ring where waterfront podiums sit into the bay + faint wave-lap foam
+        float podiumRing = exp(-pow((dist - 21.8) / 2.6, 2.0));
+        col *= 1.0 - podiumRing * 0.38;
+        float lapFoam = exp(-pow((dist - 19.6) / 0.65, 2.0)) * (0.04 + 0.05 * sin(ang * 24.0 + uTime * 2.4));
+        col += vec3(0.32, 0.44, 0.60) * lapFoam;
+
+        // Animated emerald Green-Light reflection ribbon stretching seaward from Gatsby's beacon!
+        vec2 worldXZ = vec2(vLocalPos.x, -vLocalPos.y);
+        vec2 toWater = worldXZ - uDockPos;
+        float along = dot(toWater, -uDockDir); // positive toward origin / viewer
+        float across = dot(toWater, vec2(-uDockDir.y, uDockDir.x));
+        float emeraldWave = 0.50 + 0.50 * sin(along * 5.2 - uTime * 3.0 + N.x * 16.0);
+        float spread = mix(0.60, 2.9, clamp(along / 12.0, 0.0, 1.0));
+        float emeraldBeam = exp(-pow(across / spread, 2.0)) *
+          smoothstep(-1.4, 0.8, along) *
+          (1.0 - smoothstep(6.5, 16.5, along));
+        col += vec3(0.08, 0.86, 0.50) * emeraldBeam * emeraldWave * 0.80;
+
+        // Subtle shoreline wet-foam sheen around pilings & East Egg seawall
+        float wallEdge = exp(-pow((along + 3.4) / 0.85, 2.0)) * exp(-pow(across / 5.2, 2.0));
+        col += vec3(0.38, 0.52, 0.68) * wallEdge * (0.14 + 0.12 * sin(across * 3.2 + uTime * 2.0));
+
+        // Layered atmospheric distance fog blending cleanly into 12F's #142238 night horizon
+        float fogAmt = smoothstep(14.0, 68.0, dist);
+        col = mix(col, uFogColor, fogAmt * 0.90);
+
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `,
+  });
 }
 
 /** 9F · 狄更斯 · 雾都钟楼 (Victorian brick gabled skyline + Gothic Big Ben + grounded cast-iron Thames bridge & fog wisps) */
@@ -1342,237 +2215,344 @@ export const Floor11MarquezMacondo: React.FC = () => {
   );
 };
 
-/** 12F · 菲茨杰拉德 · 绿光 (Instanced stepped Art Deco Manhattan skyline + rippled Long Island Sound + shimmering Emerald Green Light beacon) */
+/** 12F · 菲茨杰拉德 · 绿光 (3D stepped Art Deco Chrysler/Empire skyline + X-braced timber Gatsby pier & bronze mullioned lantern + undulating Long Island Sound bay) */
 export const Floor12FitzgeraldDeco: React.FC = () => {
-  const deco = useMemo(() => getArtDecoFacadeTextures(), []);
-  const rippleNormal = useMemo(() => createWaterRippleNormalTexture(), []);
-  const waterNormalScale = useMemo(() => new THREE.Vector2(0.48, 0.48), []);
-  const beamMat = useMemo(() => createVolumetricBeamMaterial('#F7D894', 0.055, 2.5), []);
-  const emeraldGlowTex = useMemo(() => createSoftGlowTexture('#D4FFE8', '#14E080'), []);
-  const emeraldTrailMat = useMemo(
+  const dockA = 2.48;
+  const pbr = useMemo(() => getProceduralPBRSuite(), []);
+  const stoneNormalScale = useMemo(() => new THREE.Vector2(0.32, 0.32), []);
+  const beamMat = useMemo(() => createVolumetricBeamMaterial('#F7D894', 0.036, 2.6), []);
+  const emeraldGlowTex = useMemo(() => createSoftGlowTexture('#D8FFF0', '#16E888'), []);
+  const waterMat = useMemo(() => createLongIslandBayWaterMaterial(dockA), [dockA]);
+
+  const empireKit = useMemo(() => buildArtDecoTowerKit('empire'), []);
+  const chryslerKit = useMemo(() => buildArtDecoTowerKit('chrysler'), []);
+  const pierKit = useMemo(() => buildGatsbyPierKit(), []);
+
+  // Shared nocturnal-calibrated materials for the 3D Art Deco skyline
+  const stoneMat = useMemo(
     () =>
-      new THREE.ShaderMaterial({
-        uniforms: {
-          uTime: { value: 0 },
-          uColor: { value: new THREE.Color('#1CE88A') },
-        },
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        vertexShader: `
-          varying vec2 vUv;
-          void main() {
-            vUv = uv;
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-          }
-        `,
-        fragmentShader: `
-          uniform float uTime;
-          uniform vec3 uColor;
-          varying vec2 vUv;
-          void main() {
-            float wave = sin(vUv.y * 42.0 - uTime * 2.6) * 0.5 + 0.5;
-            float fine = sin(vUv.y * 88.0 + uTime * 3.8 + vUv.x * 16.0) * 0.5 + 0.5;
-            float xMask = exp(-pow((vUv.x - 0.5) / mix(0.14, 0.34, vUv.y), 2.0));
-            float yMask = smoothstep(0.0, 0.14, vUv.y) * (1.0 - smoothstep(0.68, 1.0, vUv.y));
-            float shimmer = mix(0.32, 1.0, wave * 0.65 + fine * 0.35);
-            vec3 col = mix(uColor, vec3(0.84, 1.0, 0.92), shimmer * 0.42);
-            gl_FragColor = vec4(col, xMask * yMask * shimmer * 0.52);
-          }
-        `,
+      new THREE.MeshStandardMaterial({
+        color: '#526074',
+        normalMap: pbr.travertineNormal,
+        normalScale: stoneNormalScale,
+        roughness: 0.72,
+        metalness: 0.14,
+      }),
+    [pbr.travertineNormal, stoneNormalScale]
+  );
+  const frameMat = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: '#1E2530',
+        roughness: 0.42,
+        metalness: 0.72,
+      }),
+    []
+  );
+  const empireCrownMat = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: '#C2A264',
+        emissive: '#3D2B10',
+        emissiveIntensity: 0.18,
+        roughness: 0.28,
+        metalness: 0.86,
+      }),
+    []
+  );
+  const chryslerCrownMat = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: '#B4BCC6',
+        emissive: '#342E24',
+        emissiveIntensity: 0.20,
+        roughness: 0.36,
+        metalness: 0.66,
+      }),
+    []
+  );
+  const glassDarkMat = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: '#101C2E',
+        emissive: '#091424',
+        emissiveIntensity: 0.16,
+        roughness: 0.14,
+        metalness: 0.82,
+      }),
+    []
+  );
+  const glassWarmMat = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: '#ECC886',
+        emissive: '#E5A64A',
+        emissiveIntensity: 0.72,
+        roughness: 0.24,
+        metalness: 0.25,
+      }),
+    []
+  );
+  const glassAmberMat = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: '#9A6F42',
+        emissive: '#B67632',
+        emissiveIntensity: 0.42,
+        roughness: 0.28,
+        metalness: 0.28,
       }),
     []
   );
 
+  // Curated Manhattan skyline placement (open bay channel around dockA = 2.48 rad)
+  const { empireTransforms, chryslerTransforms } = useMemo(() => {
+    interface TowerSpec {
+      a: number;
+      r: number;
+      w: number;
+      sy: number;
+      yOff: number;
+      yawOff?: number;
+    }
+    const empire: TowerSpec[] = [
+      // Right-center hero tower visible right above the climbing staircase in 12f_hero
+      { a: 2.16, r: 23.8, w: 4.5, sy: 0.90, yOff: -0.25, yawOff: 0.18 },
+      // Lower-right waterfront tower descending right into the waves under the stairs
+      { a: 1.56, r: 22.0, w: 4.2, sy: 0.78, yOff: -0.55, yawOff: -0.14 },
+      // Flanking midground & 360° skyline towers
+      { a: 3.16, r: 26.8, w: 4.6, sy: 0.88, yOff: -0.2 },
+      { a: 3.82, r: 27.6, w: 4.8, sy: 0.96, yOff: 0.0 },
+      { a: 4.54, r: 25.4, w: 4.3, sy: 0.82, yOff: -0.3 },
+      { a: 5.22, r: 28.2, w: 4.7, sy: 0.92, yOff: -0.1 },
+      { a: 5.88, r: 24.8, w: 4.4, sy: 0.84, yOff: -0.25 },
+      { a: 0.46, r: 26.2, w: 4.6, sy: 0.90, yOff: -0.2 },
+      { a: 1.12, r: 30.8, w: 4.8, sy: 0.98, yOff: 0.0 },
+    ];
+    const chrysler: TowerSpec[] = [
+      // Left foreground hero Chrysler tower framing Gatsby's pier cleanly below the top-left poem!
+      { a: 2.90, r: 24.6, w: 4.3, sy: 0.72, yOff: -0.35, yawOff: -0.18 },
+      // Tall upper-right Chrysler companion tower behind the Empire hero
+      { a: 1.92, r: 27.4, w: 4.3, sy: 0.96, yOff: -0.12, yawOff: 0.12 },
+      // Distant misty backdrop silhouettes catching the 12m layered fog
+      { a: 2.52, r: 44.5, w: 5.4, sy: 1.08, yOff: -0.35 },
+      { a: 3.48, r: 31.2, w: 4.5, sy: 0.92, yOff: -0.2 },
+      { a: 4.18, r: 24.6, w: 4.2, sy: 0.78, yOff: -0.4 },
+      { a: 4.88, r: 29.4, w: 4.6, sy: 0.94, yOff: -0.15 },
+      { a: 5.56, r: 26.0, w: 4.3, sy: 0.86, yOff: -0.25 },
+      { a: 0.14, r: 28.4, w: 4.6, sy: 0.92, yOff: -0.1 },
+      { a: 0.80, r: 25.2, w: 4.2, sy: 0.80, yOff: -0.35 },
+    ];
+    const toMats = (specs: TowerSpec[]) => {
+      const dummy = new THREE.Object3D();
+      return specs.map((s) => {
+        dummy.position.set(Math.cos(s.a) * s.r, s.yOff, Math.sin(s.a) * s.r);
+        dummy.rotation.set(0, -s.a + (s.yawOff ?? 0), 0);
+        dummy.scale.set(s.w, s.sy, s.w);
+        dummy.updateMatrix();
+        return dummy.matrix.clone();
+      });
+    };
+    return {
+      empireTransforms: toMats(empire),
+      chryslerTransforms: toMats(chrysler),
+    };
+  }, []);
+
   const searchRef = useRef<THREE.Group>(null);
   const greenOrbRef = useRef<THREE.Mesh>(null);
   const greenGlowRef = useRef<THREE.Sprite>(null);
-  const reflectRef = useRef<THREE.Mesh>(null);
+  const empireRefs = useRef<Array<THREE.InstancedMesh | null>>([]);
+  const chryslerRefs = useRef<Array<THREE.InstancedMesh | null>>([]);
 
-  const tier1Ref = useRef<THREE.InstancedMesh>(null);
-  const tier2Ref = useRef<THREE.InstancedMesh>(null);
-  const tier3Ref = useRef<THREE.InstancedMesh>(null);
-  const crownRef = useRef<THREE.InstancedMesh>(null);
-  const spireRef = useRef<THREE.InstancedMesh>(null);
-
-  const towerCount = 20;
-
-  useDispose([beamMat, emeraldTrailMat]);
+  useDispose([
+    beamMat,
+    waterMat,
+    emeraldGlowTex,
+    stoneMat,
+    frameMat,
+    empireCrownMat,
+    chryslerCrownMat,
+    glassDarkMat,
+    glassWarmMat,
+    glassAmberMat,
+    empireKit.stone,
+    empireKit.frame,
+    empireKit.crown,
+    empireKit.glassDark,
+    empireKit.glassWarm,
+    empireKit.glassAmber,
+    chryslerKit.stone,
+    chryslerKit.frame,
+    chryslerKit.crown,
+    chryslerKit.glassDark,
+    chryslerKit.glassWarm,
+    chryslerKit.glassAmber,
+    pierKit.woodLight,
+    pierKit.woodDark,
+    pierKit.iron,
+    pierKit.wetCollars,
+    pierKit.rope,
+    pierKit.brassTrim,
+    pierKit.lanternBronze,
+    pierKit.lanternGlass,
+    pierKit.seawallStone,
+    pierKit.seawallEarth,
+  ]);
 
   useEffect(() => {
-    const dummy = new THREE.Object3D();
-    if (!tier1Ref.current || !tier2Ref.current || !tier3Ref.current || !crownRef.current || !spireRef.current) return;
-    let idx = 0;
-    for (let i = 0; i < towerCount; i++) {
-      let a = (i / towerCount) * Math.PI * 2;
-      // Leave clean open bay channel around Gatsby's Green Light dock (dockA = 2.48 rad)!
-      if (Math.abs(a - 2.48) < 0.24) a += a >= 2.48 ? 0.26 : -0.26;
-      const r = 24.5 + (i % 3) * 4.4;
-      const h = 15.2 + (i % 4) * 2.8;
-      const w = 3.4 + (i % 3) * 0.72;
-      const baseY = -12.8;
-
-      dummy.position.set(Math.cos(a) * r, baseY + h * 0.5, Math.sin(a) * r);
-      dummy.rotation.set(0, -a, 0);
-      dummy.scale.set(w, h, w);
-      dummy.updateMatrix();
-      tier1Ref.current.setMatrixAt(idx, dummy.matrix);
-
-      dummy.position.set(Math.cos(a) * r, baseY + h + 1.35, Math.sin(a) * r);
-      dummy.scale.set(w * 0.72, 2.7, w * 0.72);
-      dummy.updateMatrix();
-      tier2Ref.current.setMatrixAt(idx, dummy.matrix);
-
-      dummy.position.set(Math.cos(a) * r, baseY + h + 3.4, Math.sin(a) * r);
-      dummy.scale.set(w * 0.46, 1.85, w * 0.46);
-      dummy.updateMatrix();
-      tier3Ref.current.setMatrixAt(idx, dummy.matrix);
-
-      dummy.position.set(Math.cos(a) * r, baseY + h + 5.0, Math.sin(a) * r);
-      dummy.scale.set(w * 0.3, 1.85, w * 0.3);
-      dummy.updateMatrix();
-      crownRef.current.setMatrixAt(idx, dummy.matrix);
-
-      dummy.position.set(Math.cos(a) * r, baseY + h + 6.9, Math.sin(a) * r);
-      dummy.scale.set(1, 1, 1);
-      dummy.updateMatrix();
-      spireRef.current.setMatrixAt(idx, dummy.matrix);
-      idx++;
+    for (const mesh of empireRefs.current) {
+      if (!mesh) continue;
+      empireTransforms.forEach((m, i) => mesh.setMatrixAt(i, m));
+      mesh.instanceMatrix.needsUpdate = true;
     }
-    tier1Ref.current.instanceMatrix.needsUpdate = true;
-    tier2Ref.current.instanceMatrix.needsUpdate = true;
-    tier3Ref.current.instanceMatrix.needsUpdate = true;
-    crownRef.current.instanceMatrix.needsUpdate = true;
-    spireRef.current.instanceMatrix.needsUpdate = true;
-  }, []);
+    for (const mesh of chryslerRefs.current) {
+      if (!mesh) continue;
+      chryslerTransforms.forEach((m, i) => mesh.setMatrixAt(i, m));
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+  }, [empireTransforms, chryslerTransforms]);
 
   useFrame((state) => {
     if (!isFloorNear(11, 0.85)) return;
     const t = state.clock.elapsedTime;
-    rippleNormal.offset.x = (t * 0.018) % 1;
-    rippleNormal.offset.y = (t * 0.012) % 1;
-    emeraldTrailMat.uniforms.uTime.value = t;
+    waterMat.uniforms.uTime.value = t;
     if (searchRef.current) {
-      searchRef.current.rotation.y = Math.sin(t * 0.32) * 0.22;
+      searchRef.current.rotation.y = Math.sin(t * 0.28) * 0.18;
     }
     if (greenOrbRef.current) {
-      greenOrbRef.current.scale.setScalar(1.0 + Math.sin(t * 2.1) * 0.09);
+      greenOrbRef.current.scale.setScalar(1.0 + Math.sin(t * 2.1) * 0.08);
     }
     if (greenGlowRef.current) {
-      const s = 1.75 + Math.sin(t * 2.1) * 0.24;
+      const s = 1.45 + Math.sin(t * 2.1) * 0.18;
       greenGlowRef.current.scale.set(s, s, 1);
     }
   });
 
-  const dockA = 2.48;
+  const empireLayers = [
+    { geo: empireKit.stone, mat: stoneMat },
+    { geo: empireKit.frame, mat: frameMat },
+    { geo: empireKit.crown, mat: empireCrownMat },
+    { geo: empireKit.glassDark, mat: glassDarkMat },
+    { geo: empireKit.glassWarm, mat: glassWarmMat },
+    { geo: empireKit.glassAmber, mat: glassAmberMat },
+  ];
+  const chryslerLayers = [
+    { geo: chryslerKit.stone, mat: stoneMat },
+    { geo: chryslerKit.frame, mat: frameMat },
+    { geo: chryslerKit.crown, mat: chryslerCrownMat },
+    { geo: chryslerKit.glassDark, mat: glassDarkMat },
+    { geo: chryslerKit.glassWarm, mat: glassWarmMat },
+    { geo: chryslerKit.glassAmber, mat: glassAmberMat },
+  ];
+
   return (
     <CulledFloor floorIdx={11}>
-      {/* Rippled midnight Long Island Sound water plane */}
-      <mesh position={[0, -5.0, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[8.5, 78, 64]} />
-        <meshStandardMaterial
-          color="#091528"
-          normalMap={rippleNormal}
-          normalScale={waterNormalScale}
-          roughness={0.16}
-          metalness={0.55}
-        />
+      {/* Animated undulating Long Island Sound bay water with Fresnel moonlight & skyline/green-light reflections */}
+      <mesh position={[0, -1.6, 0]} rotation={[-Math.PI / 2, 0, 0]} material={waterMat}>
+        <ringGeometry args={[0.1, 86, 128, 36]} />
       </mesh>
 
-      {/* Instanced 5-tier Art Deco skyline (90+ draw calls collapsed -> 5!) */}
-      <instancedMesh ref={tier1Ref} args={[undefined, undefined, towerCount]} frustumCulled={false}>
-        <boxGeometry args={[1, 1, 1]} />
-        <meshStandardMaterial
-          map={deco.map}
-          emissiveMap={deco.emissiveMap}
-          emissive="#FFCF7C"
-          emissiveIntensity={0.96}
-          color="#46566E"
-          roughness={0.54}
-          metalness={0.42}
+      {/* Instanced Empire State–inspired stepped Art Deco towers (6 draw calls for 9 towers!) */}
+      {empireLayers.map((layer, idx) => (
+        <instancedMesh
+          key={`emp-${idx}`}
+          ref={(el) => {
+            empireRefs.current[idx] = el;
+          }}
+          args={[layer.geo, layer.mat, empireTransforms.length]}
+          frustumCulled={false}
         />
-      </instancedMesh>
-      <instancedMesh ref={tier2Ref} args={[undefined, undefined, towerCount]} frustumCulled={false}>
-        <boxGeometry args={[1, 1, 1]} />
-        <meshStandardMaterial color="#58677E" emissive="#182234" emissiveIntensity={0.3} roughness={0.5} metalness={0.56} />
-      </instancedMesh>
-      <instancedMesh ref={tier3Ref} args={[undefined, undefined, towerCount]} frustumCulled={false}>
-        <boxGeometry args={[1, 1, 1]} />
-        <meshStandardMaterial color={BRUSHED_BRASS_HEX} emissive="#7A5A22" emissiveIntensity={0.32} roughness={0.32} metalness={0.86} />
-      </instancedMesh>
-      <instancedMesh ref={crownRef} args={[undefined, undefined, towerCount]} frustumCulled={false}>
-        <coneGeometry args={[0.92, 1, 4]} />
-        <meshStandardMaterial color="#FFE294" emissive="#D8A842" emissiveIntensity={0.62} roughness={0.22} metalness={0.94} />
-      </instancedMesh>
-      <instancedMesh ref={spireRef} args={[undefined, undefined, towerCount]} frustumCulled={false}>
-        <cylinderGeometry args={[0.04, 0.14, 2.4, 8]} />
-        <meshStandardMaterial color="#F2D27C" emissive="#B88B30" emissiveIntensity={0.36} roughness={0.2} metalness={0.96} />
-      </instancedMesh>
+      ))}
 
-      {/* Iconic Gatsby Pier & Crisp Emerald Green Beacon clearly visible above credenza rail */}
-      <group position={[Math.cos(dockA) * 16.0, 5.45, Math.sin(dockA) * 16.0]} rotation={[0, -dockA + Math.PI * 0.5, 0]}>
-        {/* Elevated timber pier deck, railings & mooring pilings */}
-        <mesh position={[0, -0.14, 0.8]}>
-          <boxGeometry args={[2.1, 0.28, 5.6]} />
-          <meshStandardMaterial color="#664A32" emissive="#1C140C" emissiveIntensity={0.22} roughness={0.86} />
+      {/* Instanced Chrysler-inspired terraced Art Deco arch-crown towers (6 draw calls for 9 towers!) */}
+      {chryslerLayers.map((layer, idx) => (
+        <instancedMesh
+          key={`chr-${idx}`}
+          ref={(el) => {
+            chryslerRefs.current[idx] = el;
+          }}
+          args={[layer.geo, layer.mat, chryslerTransforms.length]}
+          frustumCulled={false}
+        />
+      ))}
+
+      {/* Grounded Gatsby timber trestle pier, X-braces, bollards, bronze mullioned emerald beacon & Long Island seawall */}
+      <group
+        position={[Math.cos(dockA) * 15.8, 0, Math.sin(dockA) * 15.8]}
+        rotation={[0, -dockA + Math.PI * 0.5, 0]}
+      >
+        <mesh geometry={pierKit.woodLight}>
+          <meshStandardMaterial color="#806042" roughness={0.84} metalness={0.04} />
         </mesh>
-        {[-0.96, 0.96].map((rx) => (
-          <mesh key={`rail-${rx}`} position={[rx, 0.52, 0.8]}>
-            <boxGeometry args={[0.08, 0.08, 5.2]} />
-            <meshStandardMaterial color={BRUSHED_BRASS_HEX} roughness={0.36} metalness={0.82} />
+        <mesh geometry={pierKit.woodDark}>
+          <meshStandardMaterial color="#3E2C1E" roughness={0.90} metalness={0.04} />
+        </mesh>
+        <mesh geometry={pierKit.wetCollars}>
+          <meshStandardMaterial color="#1B1815" roughness={0.22} metalness={0.18} />
+        </mesh>
+        <mesh geometry={pierKit.iron}>
+          <meshStandardMaterial color="#232830" roughness={0.44} metalness={0.82} />
+        </mesh>
+        <mesh geometry={pierKit.rope}>
+          <meshStandardMaterial color="#9E8760" roughness={0.95} metalness={0.0} />
+        </mesh>
+        <mesh geometry={pierKit.brassTrim}>
+          <meshStandardMaterial color={BRUSHED_BRASS_HEX} roughness={0.28} metalness={0.88} />
+        </mesh>
+        <mesh geometry={pierKit.lanternBronze}>
+          <meshStandardMaterial color="#4E402E" emissive="#1A140C" emissiveIntensity={0.22} roughness={0.34} metalness={0.86} />
+        </mesh>
+        <mesh geometry={pierKit.lanternGlass}>
+          <meshStandardMaterial
+            color="#A8FFE4"
+            emissive="#1CE486"
+            emissiveIntensity={0.34}
+            transparent
+            opacity={0.36}
+            roughness={0.08}
+            metalness={0.15}
+            depthWrite={false}
+          />
+        </mesh>
+        <mesh geometry={pierKit.seawallStone}>
+          <meshStandardMaterial
+            color="#4C5664"
+            normalMap={pbr.basaltNormal}
+            normalScale={stoneNormalScale}
+            roughness={0.82}
+            metalness={0.08}
+          />
+        </mesh>
+        <mesh geometry={pierKit.seawallEarth}>
+          <meshStandardMaterial color="#1B2A26" roughness={0.96} metalness={0.02} />
+        </mesh>
+
+        {/* Inner Fresnel prism rings + softly pulsing emerald light core inside the bronze grille */}
+        {[7.02, 7.18, 7.34].map((ry) => (
+          <mesh key={`fresnel-${ry}`} position={[0, ry, -2.18]} rotation={[Math.PI * 0.5, 0, 0]}>
+            <torusGeometry args={[0.20, 0.024, 8, 18]} />
+            <meshStandardMaterial color="#D8FFF0" emissive="#1CEB88" emissiveIntensity={1.6} roughness={0.08} />
           </mesh>
         ))}
-        {[-0.86, 0.86].map((px) =>
-          [-1.4, 0.6, 2.6].map((pz) => (
-            <group key={`pile-${px}-${pz}`}>
-              <mesh position={[px, -5.2, pz]}>
-                <cylinderGeometry args={[0.12, 0.14, 10.6, 8]} />
-                <meshStandardMaterial color="#3B2B1E" roughness={0.92} />
-              </mesh>
-              <mesh position={[px, 0.34, pz]}>
-                <cylinderGeometry args={[0.14, 0.12, 0.72, 8]} />
-                <meshStandardMaterial color="#5A402A" roughness={0.88} />
-              </mesh>
-            </group>
-          ))
-        )}
-        {/* Ornate brass Art Deco nautical beacon with glass dome mullions */}
-        <mesh position={[0, 0.92, -1.55]}>
-          <cylinderGeometry args={[0.11, 0.22, 1.88, 12]} />
-          <meshStandardMaterial color={BRUSHED_BRASS_HEX} roughness={0.28} metalness={0.9} />
+        <mesh ref={greenOrbRef} position={[0, 7.18, -2.18]}>
+          <sphereGeometry args={[0.17, 20, 20]} />
+          <meshStandardMaterial color="#E6FFF4" emissive="#18EB86" emissiveIntensity={2.0} roughness={0.1} />
         </mesh>
-        <mesh position={[0, 1.78, -1.55]}>
-          <cylinderGeometry args={[0.32, 0.24, 0.12, 8]} />
-          <meshStandardMaterial color={BRUSHED_BRASS_HEX} roughness={0.28} metalness={0.92} />
-        </mesh>
-        {[0, 1, 2, 3, 4, 5].map((m) => {
-          const ma = (m / 6) * Math.PI * 2;
-          return (
-            <mesh key={`mul-${m}`} position={[Math.cos(ma) * 0.3, 2.02, -1.55 + Math.sin(ma) * 0.3]}>
-              <cylinderGeometry args={[0.016, 0.016, 0.48, 6]} />
-              <meshStandardMaterial color={BRUSHED_BRASS_HEX} roughness={0.3} metalness={0.9} />
-            </mesh>
-          );
-        })}
-        <mesh position={[0, 2.38, -1.55]}>
-          <coneGeometry args={[0.38, 0.28, 8]} />
-          <meshStandardMaterial color={BRUSHED_BRASS_HEX} roughness={0.28} metalness={0.92} />
-        </mesh>
-        <mesh ref={greenOrbRef} position={[0, 2.02, -1.55]}>
-          <sphereGeometry args={[0.24, 20, 20]} />
-          <meshStandardMaterial color="#C8FFE0" emissive="#18E082" emissiveIntensity={1.85} roughness={0.12} />
-        </mesh>
-        <sprite ref={greenGlowRef} position={[0, 2.02, -1.55]} scale={[1.55, 1.55, 1]}>
-          <spriteMaterial map={emeraldGlowTex} transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.48} />
+        <sprite ref={greenGlowRef} position={[0, 7.18, -2.18]} scale={[1.42, 1.42, 1]}>
+          <spriteMaterial
+            map={emeraldGlowTex}
+            transparent
+            blending={THREE.AdditiveBlending}
+            depthWrite={false}
+            opacity={0.34}
+          />
         </sprite>
-        <pointLight position={[0, 2.02, -1.2]} intensity={0.85} distance={8} color="#4AE89F" />
-        {/* Animated rippling emerald beacon reflection trail across Long Island Sound */}
-        <mesh ref={reflectRef} position={[0, -10.34, 4.9]} rotation={[-Math.PI * 0.5, 0, 0]}>
-          <planeGeometry args={[2.8, 15.0]} />
-          <primitive object={emeraldTrailMat} attach="material" />
-        </mesh>
+        {/* Warm-emerald beacon illumination revealing bronze cage, bollards & timber plank gaps */}
+        <pointLight position={[0, 7.18, -1.92]} intensity={1.85} distance={10.5} decay={2} color="#3CEB9A" />
       </group>
 
+      {/* Subtle jazz-age sweeping searchlights */}
       <group ref={searchRef}>
         {[0.8, 2.38, 4.4].map((a, idx) => (
           <mesh key={idx} position={[Math.cos(a) * 19, 6.5, Math.sin(a) * 19]} rotation={[0.4, -a, -0.28]}>
