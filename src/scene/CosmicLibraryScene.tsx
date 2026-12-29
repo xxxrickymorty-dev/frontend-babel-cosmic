@@ -30,6 +30,11 @@ import { PilgrimCameraRig } from './PilgrimCameraRig';
 
 const SANCTUARY_Y = SPIRAL_CONFIG.sanctuaryY;
 
+/** True for night/deep-space realms (strictly excludes 1F underwater daylight, 18F noon, and all light floors including 3F & 20F). */
+function isNocturnalFloor(floorIdx: number, isLightBg: boolean): boolean {
+  return !isLightBg && floorIdx !== 0 && floorIdx !== 17;
+}
+
 /**
  * Continuous 20-Realm Atmosphere & Lighting Controller (zero React setState inside useFrame).
  */
@@ -38,9 +43,10 @@ const AltitudeAtmosphere: React.FC<{
   dirRef: React.RefObject<THREE.DirectionalLight>;
   dirTarget: THREE.Object3D;
   rimRef: React.RefObject<THREE.DirectionalLight>;
+  pilgrimWarmLightRef: React.RefObject<THREE.PointLight>;
   starMatRef: React.RefObject<THREE.PointsMaterial>;
   dustMatRef: React.RefObject<THREE.PointsMaterial>;
-}> = ({ hemiRef, dirRef, dirTarget, rimRef, starMatRef, dustMatRef }) => {
+}> = ({ hemiRef, dirRef, dirTarget, rimRef, pilgrimWarmLightRef, starMatRef, dustMatRef }) => {
   const cBgA = useMemo(() => new THREE.Color(), []);
   const cBgB = useMemo(() => new THREE.Color(), []);
   const cFogA = useMemo(() => new THREE.Color(), []);
@@ -53,8 +59,12 @@ const AltitudeAtmosphere: React.FC<{
   const cDirB = useMemo(() => new THREE.Color(), []);
   const cRimA = useMemo(() => new THREE.Color(), []);
   const cRimB = useMemo(() => new THREE.Color(), []);
+  const cLanA = useMemo(() => new THREE.Color(), []);
+  const cLanB = useMemo(() => new THREE.Color(), []);
+  const expFog = useMemo(() => new THREE.FogExp2('#13253D', 0.014), []);
+  const linearFog = useMemo(() => new THREE.Fog('#101A2C', 12, 58), []);
 
-  useFrame(({ scene }) => {
+  useFrame(({ scene, clock }) => {
     const store = useWorldStore.getState();
     const floors = store.worldPack.floors;
     const { lowIdx, highIdx, alpha } = evaluateWorldBlend(pilgrimTelemetry.altitudeY);
@@ -62,23 +72,38 @@ const AltitudeAtmosphere: React.FC<{
     const fB = floors[highIdx].atmosphere;
     const d = store.debugSettings;
 
+    const nightA = isNocturnalFloor(lowIdx, fA.isLightBg) ? 1 : 0;
+    const nightB = isNocturnalFloor(highIdx, fB.isLightBg) ? 1 : 0;
+    const nightBlend = THREE.MathUtils.lerp(nightA, nightB, alpha);
+
     if (scene.background instanceof THREE.Color) {
       cBgA.set(fA.bg);
       cBgB.set(fB.bg);
       scene.background.copy(cBgA).lerp(cBgB, alpha);
     }
 
-    if (scene.fog instanceof THREE.FogExp2) {
-      cFogA.set(fA.fog);
-      cFogB.set(fB.fog);
-      scene.fog.color.copy(cFogA).lerp(cFogB, alpha);
-      scene.fog.density = THREE.MathUtils.lerp(fA.fogDensity, fB.fogDensity, alpha);
+    // Layered fog: nocturnal floors keep 0–12m crisp & blend >12m biomes smoothly into theme fog;
+    // 1F / 3F / 18F / 20F & daylight floors keep original FogExp2 unchanged.
+    cFogA.set(fA.fog);
+    cFogB.set(fB.fog);
+    const blendedDensity = THREE.MathUtils.lerp(fA.fogDensity, fB.fogDensity, alpha);
+    if (nightBlend > 0.5) {
+      linearFog.color.copy(cFogA).lerp(cFogB, alpha);
+      linearFog.near = 12;
+      linearFog.far = THREE.MathUtils.clamp(0.46 / Math.max(0.003, blendedDensity), 48, 86);
+      if (scene.fog !== linearFog) scene.fog = linearFog;
+    } else {
+      expFog.color.copy(cFogA).lerp(cFogB, alpha);
+      expFog.density = blendedDensity;
+      if (scene.fog !== expFog) scene.fog = expFog;
     }
 
     const envTarget = THREE.MathUtils.lerp(fA.envIntensity, fB.envIntensity, alpha);
     const envMultiplier = THREE.MathUtils.clamp(d.envIntensity / 0.78, 0.25, 2.0);
-    const nightEnvScale = THREE.MathUtils.lerp(fA.isLightBg ? 1.0 : 0.72, fB.isLightBg ? 1.0 : 0.72, alpha);
-    scene.environmentIntensity = envTarget * envMultiplier * nightEnvScale;
+    const nonNightScaleA = fA.isLightBg ? 1.0 : nightA ? 1.0 : 0.72;
+    const nonNightScaleB = fB.isLightBg ? 1.0 : nightB ? 1.0 : 0.72;
+    const envScale = THREE.MathUtils.lerp(nonNightScaleA, nonNightScaleB, alpha);
+    scene.environmentIntensity = envTarget * envMultiplier * envScale;
 
     if (hemiRef.current) {
       cSkyA.set(fA.hemiSky);
@@ -89,9 +114,9 @@ const AltitudeAtmosphere: React.FC<{
       cGndB.set(fB.hemiGround);
       hemiRef.current.groundColor.copy(cGndA).lerp(cGndB, alpha);
 
-      const isBrightA = fA.isLightBg ? 1.12 : 0.46;
-      const isBrightB = fB.isLightBg ? 1.12 : 0.46;
-      hemiRef.current.intensity = THREE.MathUtils.lerp(isBrightA, isBrightB, alpha);
+      const hemiA = fA.isLightBg ? 1.12 : nightA ? 0.34 : 0.46;
+      const hemiB = fB.isLightBg ? 1.12 : nightB ? 0.34 : 0.46;
+      hemiRef.current.intensity = THREE.MathUtils.lerp(hemiA, hemiB, alpha);
     }
 
     if (dirRef.current) {
@@ -109,7 +134,39 @@ const AltitudeAtmosphere: React.FC<{
       const pz = pilgrimTelemetry.pilgrimPos[2] * 0.38;
       dirTarget.position.set(px, shadowCenterY, pz);
       dirTarget.updateMatrixWorld();
-      dirRef.current.position.set(px + 14, shadowCenterY + 20, pz + 12);
+      // Day/1F/3F/20F keep overhead key [14, 20, 12]; nocturnal floors use low-angle ~15.2° moonlight side-key [22, 6.8, -12]
+      const ox = THREE.MathUtils.lerp(14, 22, nightBlend);
+      const oy = THREE.MathUtils.lerp(20, 6.8, nightBlend);
+      const oz = THREE.MathUtils.lerp(12, -12, nightBlend);
+      dirRef.current.position.set(px + ox, shadowCenterY + oy, pz + oz);
+    }
+
+    // Close-range warm lantern pool illuminating 2–3 treads & adjacent ~1.5m book spines on nocturnal floors only
+    if (pilgrimWarmLightRef.current) {
+      const active = nightBlend > 0.01;
+      pilgrimWarmLightRef.current.visible = active;
+      if (active) {
+        const [ppx, ppy, ppz] = pilgrimTelemetry.pilgrimPos;
+        const yaw = pilgrimTelemetry.pilgrimYaw;
+        const cosY = Math.cos(yaw);
+        const sinY = Math.sin(yaw);
+        const lx = -0.24;
+        const ly = 1.18;
+        const lz = 0.48;
+        pilgrimWarmLightRef.current.position.set(
+          ppx + (lx * cosY + lz * sinY),
+          ppy + ly,
+          ppz + (-lx * sinY + lz * cosY)
+        );
+        cLanA.set(fA.lanternColor);
+        cLanB.set(fB.lanternColor);
+        pilgrimWarmLightRef.current.color.copy(cLanA).lerp(cLanB, alpha);
+        const t = clock.elapsedTime;
+        const flicker = 1.0 + Math.sin(t * 7.3) * 0.035 + Math.cos(t * 13.1) * 0.02;
+        pilgrimWarmLightRef.current.intensity = nightBlend * 7.2 * flicker;
+      } else {
+        pilgrimWarmLightRef.current.intensity = 0;
+      }
     }
 
     if (rimRef.current) {
@@ -351,6 +408,7 @@ const CosmicLibrarySceneContent: React.FC = () => {
   const dirRef = useRef<THREE.DirectionalLight>(null);
   const dirTarget = useMemo(() => new THREE.Object3D(), []);
   const rimRef = useRef<THREE.DirectionalLight>(null);
+  const pilgrimWarmLightRef = useRef<THREE.PointLight>(null);
   const starMatRef = useRef<THREE.PointsMaterial>(null);
   const dustMatRef = useRef<THREE.PointsMaterial>(null);
 
@@ -376,6 +434,7 @@ const CosmicLibrarySceneContent: React.FC = () => {
         dirRef={dirRef}
         dirTarget={dirTarget}
         rimRef={rimRef}
+        pilgrimWarmLightRef={pilgrimWarmLightRef}
         starMatRef={starMatRef}
         dustMatRef={dustMatRef}
       />
@@ -402,7 +461,7 @@ const CosmicLibrarySceneContent: React.FC = () => {
         position={[16, 22, 14]}
         intensity={initialAtmo.dirIntensity}
         color={initialAtmo.dirColor}
-        shadow-mapSize={[2048, 2048]}
+        shadow-mapSize={[1024, 1024]}
         shadow-radius={2.4}
         shadow-bias={-0.0003}
         shadow-normalBias={0.018}
@@ -418,6 +477,14 @@ const CosmicLibrarySceneContent: React.FC = () => {
         position={[-16, 18, -14]}
         intensity={initialAtmo.rimIntensity}
         color={initialAtmo.rimColor}
+      />
+      <pointLight
+        ref={pilgrimWarmLightRef}
+        visible={false}
+        intensity={0}
+        distance={4.6}
+        decay={1.9}
+        color="#FFB85C"
       />
 
       <CosmicStarfield starMatRef={starMatRef} dustMatRef={dustMatRef} />
