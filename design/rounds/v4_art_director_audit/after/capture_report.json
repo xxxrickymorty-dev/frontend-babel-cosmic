@@ -1,0 +1,51 @@
+{
+  "round": "v4_audit_after",
+  "url": "http://127.0.0.1:4173",
+  "shots": {},
+  "auditCrops": {
+    "frames": {
+      "10f_hero": {
+        "path": "design\\rounds\\v4_art_director_audit\\after\\10f_hero_1080p.png",
+        "fps": 42,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failedUrls": []
+      },
+      "12f_hero": {
+        "path": "design\\rounds\\v4_art_director_audit\\after\\12f_hero_1080p.png",
+        "fps": 54.4,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failedUrls": []
+      },
+      "7f_closeup": {
+        "path": "design\\rounds\\v4_art_director_audit\\after\\7f_closeup_1080p.png",
+        "fps": 60.6,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failedUrls": []
+      },
+      "17f_hero": {
+        "path": "design\\rounds\\v4_art_director_audit\\after\\17f_hero_1080p.png",
+        "fps": 60.4,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failedUrls": []
+      }
+    },
+    "crops": {
+      "crop_10f_train_smoke.png": "design\\rounds\\v4_art_director_audit\\after\\crop_10f_train_smoke.png",
+      "crop_12f_tower_pier_water.png": "design\\rounds\\v4_art_director_audit\\after\\crop_12f_tower_pier_water.png",
+      "crop_7f_spines_canopy.png": "design\\rounds\\v4_art_director_audit\\after\\crop_7f_spines_canopy.png",
+      "crop_pilgrim_cloak_boots.png": "design\\rounds\\v4_art_director_audit\\after\\crop_pilgrim_cloak_boots.png",
+      "crop_17f_castle_stairs.png": "design\\rounds\\v4_art_director_audit\\after\\crop_17f_castle_stairs.png"
+    },
+    "comparisons": {
+      "crop_10f_train_smoke.png": "design\\rounds\\v4_art_director_audit\\after\\compare_crop_10f_train_smoke.png",
+      "crop_12f_tower_pier_water.png": "design\\rounds\\v4_art_director_audit\\after\\compare_crop_12f_tower_pier_water.png",
+      "crop_7f_spines_canopy.png": "design\\rounds\\v4_art_director_audit\\after\\compare_crop_7f_spines_canopy.png",
+      "crop_pilgrim_cloak_boots.png": "design\\rounds\\v4_art_director_audit\\after\\compare_crop_pilgrim_cloak_boots.png",
+      "crop_17f_castle_stairs.png": "design\\rounds\\v4_art_director_audit\\after\\compare_crop_17f_castle_stairs.png"
+    }
+  }
+}

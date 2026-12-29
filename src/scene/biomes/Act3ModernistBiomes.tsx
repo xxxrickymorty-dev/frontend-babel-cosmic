@@ -1393,21 +1393,290 @@ export const Floor09DickensLondon: React.FC = () => {
 };
 
 /** 10F · 托尔斯泰 · 冬铁道 (Instanced stone viaduct + continuous-glide Imperial Russian steam train + billowing steam plume + snow-laden pines) */
+// ============================================================================
+// 10F Private Builders (Sculpted Imperial Steam Train, Pullman Coach & Turbulent Steam)
+// ============================================================================
+
+/** Organic multi-octave fBm wispy smoke puff texture (torn cloud silhouette — ZERO smooth rubber ball!) */
+function createTurbulentSteamTexture(): THREE.CanvasTexture {
+  const S = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = S;
+  const ctx = canvas.getContext('2d')!;
+  const img = ctx.createImageData(S, S);
+
+  const vnoise = (x: number, y: number) => {
+    const xi = Math.floor(x);
+    const yi = Math.floor(y);
+    const xf = x - xi;
+    const yf = y - yi;
+    const u = xf * xf * (3 - 2 * xf);
+    const v = yf * yf * (3 - 2 * yf);
+    const h = (ix: number, iy: number) => {
+      let n = (Math.imul(ix, 374761393) + Math.imul(iy, 668265263)) | 0;
+      n = Math.imul(n ^ (n >>> 13), 1274126177);
+      return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+    };
+    const a = h(xi, yi);
+    const b = h(xi + 1, yi);
+    const c = h(xi, yi + 1);
+    const d = h(xi + 1, yi + 1);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  };
+  const fbm = (x: number, y: number) =>
+    vnoise(x, y) * 0.50 +
+    vnoise(x * 2.07 + 13.1, y * 2.07 + 7.4) * 0.28 +
+    vnoise(x * 4.19 + 29.7, y * 4.19 + 19.2) * 0.14 +
+    vnoise(x * 8.11 + 5.3, y * 8.11 + 41.8) * 0.08;
+
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      const nx = (x / S) * 2 - 1;
+      const ny = (y / S) * 2 - 1;
+      const dist = Math.hypot(nx * 0.92, ny * 1.10);
+      const n = fbm(x * 0.022 + 3.1, y * 0.022 + 1.7);
+      const wisp = fbm(x * 0.048 + n * 1.6, y * 0.048 - n * 1.2);
+      const radial = Math.max(0, 1 - dist / (0.68 + n * 0.42));
+      const alpha = Math.pow(radial, 1.55) * (0.35 + wisp * 0.95);
+      const shade = 0.72 + wisp * 0.28 - ny * 0.08;
+      const i = (y * S + x) * 4;
+      img.data[i] = Math.round(Math.min(255, 224 * shade));
+      img.data[i + 1] = Math.round(Math.min(255, 232 * shade));
+      img.data[i + 2] = Math.round(Math.min(255, 245 * shade));
+      img.data[i + 3] = Math.round(Math.max(0, Math.min(255, alpha * 235)));
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+interface TrainCoachKit {
+  body: THREE.BufferGeometry;
+  roof: THREE.BufferGeometry;
+  snow: THREE.BufferGeometry;
+  metal: THREE.BufferGeometry;
+  brass: THREE.BufferGeometry;
+  glass: THREE.BufferGeometry;
+}
+
+/** Multi-part Imperial Pullman passenger carriage with recessed 3D mullioned windows, pilasters, curved clerestory roof & snow drift */
+function buildPullmanCoachKit(): TrainCoachKit {
+  const body: THREE.BufferGeometry[] = [];
+  const roof: THREE.BufferGeometry[] = [];
+  const snow: THREE.BufferGeometry[] = [];
+  const metal: THREE.BufferGeometry[] = [];
+  const brass: THREE.BufferGeometry[] = [];
+  const glass: THREE.BufferGeometry[] = [];
+
+  // Recessed dark inner shell core behind window reveals
+  pushBox(body, 1.30, 1.22, 3.30, 0, 0.90, 0);
+  // Lower wainscoted skirt panelling below windows
+  pushBox(body, 1.44, 0.46, 3.34, 0, 0.52, 0);
+  // Upper frieze header above windows
+  pushBox(body, 1.46, 0.24, 3.36, 0, 1.40, 0);
+  // End vestibule bulkheads + accordion gangway bellows
+  for (const sz of [-1, 1]) {
+    pushBox(body, 1.44, 1.26, 0.14, 0, 0.92, sz * 1.66);
+    pushBox(metal, 0.92, 1.12, 0.20, 0, 0.92, sz * 1.79);
+    // Boarding corner steps + brass grab rails
+    for (const sx of [-1, 1]) {
+      pushBox(metal, 0.14, 0.05, 0.30, sx * 0.68, 0.20, sz * 1.60);
+      pushBox(metal, 0.14, 0.05, 0.30, sx * 0.68, 0.34, sz * 1.60);
+      pushCyl(brass, 0.014, 0.014, 0.72, 6, sx * 0.74, 0.78, sz * 1.66);
+    }
+  }
+  // Horizontal brass waist-band molding & window sill trim along both sides
+  for (const sx of [-1, 1]) {
+    pushBox(brass, 0.04, 0.045, 3.38, sx * 0.73, 0.73, 0);
+    pushBox(brass, 0.04, 0.032, 3.38, sx * 0.73, 1.29, 0);
+    // 5 Vertical framing pilasters carving genuine recessed window bays
+    for (const pz of [-1.48, -0.74, 0.0, 0.74, 1.48]) {
+      pushBox(body, 0.10, 0.62, 0.16, sx * 0.69, 1.02, pz);
+      pushBox(brass, 0.025, 0.56, 0.04, sx * 0.745, 1.02, pz);
+    }
+    // 4 Recessed 3D mullioned amber windows per side
+    for (const wz of [-1.11, -0.37, 0.37, 1.11]) {
+      // Recessed warm interior glass pane sitting -0.07m behind pilasters!
+      pushBox(glass, 0.022, 0.46, 0.54, sx * 0.655, 1.02, wz);
+      // Center vertical mullion & upper transom bar proud of glass
+      pushBox(brass, 0.032, 0.48, 0.036, sx * 0.685, 1.02, wz);
+      pushBox(brass, 0.032, 0.032, 0.56, sx * 0.685, 1.13, wz);
+      // Beveled projecting sill ledge
+      pushBox(body, 0.07, 0.038, 0.60, sx * 0.72, 0.77, wz);
+    }
+  }
+
+  // Curved upper-only arched clerestory roof (strictly ABOVE windows y >= 1.48!) + vent windows + contoured snow drift
+  const coachArch = new THREE.CylinderGeometry(0.79, 0.79, 3.52, 18);
+  coachArch.rotateX(Math.PI * 0.5);
+  coachArch.scale(1.0, 0.30, 1.0);
+  coachArch.translate(0, 1.49, 0);
+  roof.push(coachArch);
+  pushBox(roof, 0.86, 0.22, 3.16, 0, 1.72, 0);
+  pushBox(brass, 0.90, 0.03, 3.20, 0, 1.84, 0);
+  // Subtle warm clerestory transom slits
+  for (const sx of [-1, 1]) {
+    for (const wz of [-1.1, -0.37, 0.37, 1.1]) {
+      pushBox(glass, 0.025, 0.085, 0.42, sx * 0.435, 1.73, wz);
+    }
+  }
+  // Curved snow blanket hugging arched clerestory crown (NOT a flat slab!)
+  const snowCrown = new THREE.CylinderGeometry(0.49, 0.49, 3.18, 12);
+  snowCrown.rotateX(Math.PI * 0.5);
+  snowCrown.scale(1.0, 0.24, 1.0);
+  snowCrown.translate(0, 1.85, 0);
+  snow.push(snowCrown);
+  for (const sx of [-1, 1]) {
+    pushBox(snow, 0.34, 0.06, 3.44, sx * 0.56, 1.66, 0, 0, 0, -sx * 0.26);
+  }
+
+  // Underframe steel chassis + twin 4-wheel bogie trucks
+  pushBox(metal, 1.24, 0.16, 3.52, 0, 0.30, 0);
+  for (const tz of [-1.06, 1.06]) {
+    pushBox(metal, 1.54, 0.14, 0.92, 0, 0.24, tz);
+    for (const az of [-0.28, 0.28]) {
+      pushCyl(metal, 0.23, 0.23, 1.62, 12, 0, 0.21, tz + az, 0, 0, Math.PI * 0.5);
+    }
+  }
+
+  return {
+    body: mergeParts(body),
+    roof: mergeParts(roof),
+    snow: mergeParts(snow),
+    metal: mergeParts(metal),
+    brass: mergeParts(brass),
+    glass: mergeParts(glass),
+  };
+}
+
+interface SteamLocoKit {
+  boiler: THREE.BufferGeometry;
+  cab: THREE.BufferGeometry;
+  snow: THREE.BufferGeometry;
+  brass: THREE.BufferGeometry;
+  iron: THREE.BufferGeometry;
+  glass: THREE.BufferGeometry;
+  cowcatcher: THREE.BufferGeometry;
+}
+
+function buildSteamLocoKit(): SteamLocoKit {
+  const boiler: THREE.BufferGeometry[] = [];
+  const cab: THREE.BufferGeometry[] = [];
+  const snow: THREE.BufferGeometry[] = [];
+  const brass: THREE.BufferGeometry[] = [];
+  const iron: THREE.BufferGeometry[] = [];
+  const glass: THREE.BufferGeometry[] = [];
+  const cowcatcher: THREE.BufferGeometry[] = [];
+
+  // Underframe chassis + driving wheels + side piston cylinders + connecting rods
+  pushBox(iron, 1.38, 0.28, 4.46, 0, 0.44, 0.08);
+  for (const wz of [-1.42, -0.58, 0.32, 1.26]) {
+    const r = wz < 0.8 ? 0.34 : 0.24;
+    pushCyl(iron, r, r, 1.56, 16, 0, r * 0.85, wz, 0, 0, Math.PI * 0.5);
+    pushCyl(brass, 0.06, 0.06, 1.66, 8, 0, r * 0.85, wz, 0, 0, Math.PI * 0.5);
+  }
+  for (const sx of [-1, 1]) {
+    pushBox(iron, 0.26, 0.06, 3.05, sx * 0.72, 0.78, 0.48); // Running-board catwalk
+    pushBox(brass, 0.04, 0.075, 2.72, sx * 0.82, 0.30, -0.10); // Coupling rod
+    pushCyl(iron, 0.19, 0.19, 0.68, 12, sx * 0.76, 0.40, 1.48, Math.PI * 0.5, 0, 0); // Piston cylinder
+    // Brass boiler handrails
+    pushCyl(brass, 0.018, 0.018, 2.68, 6, sx * 0.70, 1.28, 0.56, Math.PI * 0.5, 0, 0);
+  }
+
+  // Riveted steel boiler barrel + smokebox door front + 4 brass straps
+  pushCyl(boiler, 0.66, 0.68, 2.88, 24, 0, 1.12, 0.56, Math.PI * 0.5, 0, 0);
+  pushCyl(iron, 0.54, 0.64, 0.14, 18, 0, 1.12, 2.02, Math.PI * 0.5, 0, 0);
+  for (const bz of [-0.55, 0.12, 0.80, 1.52]) {
+    const t = new THREE.TorusGeometry(0.682, 0.028, 8, 24);
+    t.translate(0, 1.12, bz);
+    brass.push(t);
+  }
+
+  // Brass steam dome, sand dome & flanged tall smokestack
+  pushCyl(brass, 0.24, 0.31, 0.46, 16, 0, 1.88, 0.26);
+  const dCap = new THREE.SphereGeometry(0.24, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5);
+  dCap.translate(0, 2.11, 0.26);
+  brass.push(dCap);
+  pushCyl(boiler, 0.22, 0.27, 0.38, 14, 0, 1.84, 0.94);
+  pushCyl(iron, 0.28, 0.19, 0.94, 14, 0, 2.02, 1.48);
+  const stackRim = new THREE.TorusGeometry(0.26, 0.042, 8, 18);
+  stackRim.rotateX(Math.PI * 0.5);
+  stackRim.translate(0, 2.48, 1.48);
+  brass.push(stackRim);
+
+  // Sculpted engineer cab with upper-only arched roof (clear of side windows!), snow drift & recessed 3D mullioned windows
+  pushBox(cab, 1.48, 1.46, 1.48, 0, 1.24, -1.36);
+  const cabRoofArch = new THREE.CylinderGeometry(0.86, 0.86, 1.66, 18);
+  cabRoofArch.rotateX(Math.PI * 0.5);
+  cabRoofArch.scale(1.0, 0.26, 1.0);
+  cabRoofArch.translate(0, 1.94, -1.36);
+  boiler.push(cabRoofArch);
+  const cabSnowCap = new THREE.CylinderGeometry(0.76, 0.76, 1.62, 14);
+  cabSnowCap.rotateX(Math.PI * 0.5);
+  cabSnowCap.scale(1.0, 0.16, 1.0);
+  cabSnowCap.translate(0, 2.10, -1.36);
+  snow.push(cabSnowCap);
+  for (const sx of [-1, 1]) {
+    // Cab recessed side window + brass frame & center mullion
+    pushBox(glass, 0.025, 0.42, 0.54, sx * 0.745, 1.38, -1.34);
+    pushBox(brass, 0.04, 0.036, 0.62, sx * 0.76, 1.60, -1.34);
+    pushBox(brass, 0.04, 0.036, 0.62, sx * 0.76, 1.16, -1.34);
+    pushBox(brass, 0.04, 0.44, 0.036, sx * 0.76, 1.38, -1.34);
+    pushBox(brass, 0.04, 0.46, 0.036, sx * 0.76, 1.38, -1.62);
+    pushBox(brass, 0.04, 0.46, 0.036, sx * 0.76, 1.38, -1.06);
+  }
+
+  // Real slatted crimson-iron cowcatcher grille (NO plain pyramid cone!)
+  pushBox(cowcatcher, 1.42, 0.10, 0.16, 0, 0.56, 2.16);
+  pushBox(cowcatcher, 1.46, 0.08, 0.10, 0, 0.12, 2.66);
+  for (let i = -5; i <= 5; i++) {
+    const xBot = i * 0.135;
+    const xTop = i * 0.115;
+    pushBeamBetween(
+      cowcatcher,
+      new THREE.Vector3(xTop, 0.56, 2.16),
+      new THREE.Vector3(xBot, 0.12, 2.68 - Math.abs(i) * 0.055),
+      0.038,
+      0.038
+    );
+  }
+
+  // Headlamp brass housing
+  pushCyl(brass, 0.24, 0.22, 0.30, 14, 0, 1.62, 1.98, Math.PI * 0.5, 0, 0);
+
+  return {
+    boiler: mergeParts(boiler),
+    cab: mergeParts(cab),
+    snow: mergeParts(snow),
+    brass: mergeParts(brass),
+    iron: mergeParts(iron),
+    glass: mergeParts(glass),
+    cowcatcher: mergeParts(cowcatcher),
+  };
+}
+
 export const Floor10TolstoyWinter: React.FC = () => {
   const pbr = useMemo(() => getProceduralPBRSuite(), []);
-  const mistTex = useMemo(() => createMistBandTexture(), []);
+  const steamTex = useMemo(() => createTurbulentSteamTexture(), []);
   const snowDotTex = useMemo(() => createSoftGlowTexture('#FFFFFF', '#D8ECFF'), []);
   const headlampGlowTex = useMemo(() => createSoftGlowTexture('#FFF8DC', '#FFBF5E'), []);
-  const beamMat = useMemo(() => createVolumetricBeamMaterial('#FFE8B0', 0.11, 2.2), []);
+  const beamMat = useMemo(() => createVolumetricBeamMaterial('#FFE8B0', 0.10, 2.2), []);
+  const coachKit = useMemo(() => buildPullmanCoachKit(), []);
+  const locoKit = useMemo(() => buildSteamLocoKit(), []);
 
   const snowRef = useRef<THREE.Points>(null);
   const pierRef = useRef<THREE.InstancedMesh>(null);
+  const pierCapRef = useRef<THREE.InstancedMesh>(null);
   const deckRef = useRef<THREE.InstancedMesh>(null);
   const archRef = useRef<THREE.InstancedMesh>(null);
   const parapetRef = useRef<THREE.InstancedMesh>(null);
   const lampRef = useRef<THREE.InstancedMesh>(null);
   const trainRef = useRef<THREE.Group>(null);
   const steamRefs = useRef<Array<THREE.Sprite | null>>([]);
+  const steamCount = 14;
 
   const snowCount = 180;
   const spanCount = 12;
@@ -1463,7 +1732,24 @@ export const Floor10TolstoyWinter: React.FC = () => {
     return { snowGeo: sGeo, snowSpruceTransforms: spruces, birchTransforms: birches, snowRockTransforms: rocks };
   }, []);
 
-  useDispose([snowGeo, beamMat]);
+  useDispose([
+    snowGeo,
+    beamMat,
+    steamTex,
+    coachKit.body,
+    coachKit.roof,
+    coachKit.snow,
+    coachKit.metal,
+    coachKit.brass,
+    coachKit.glass,
+    locoKit.boiler,
+    locoKit.cab,
+    locoKit.snow,
+    locoKit.brass,
+    locoKit.iron,
+    locoKit.glass,
+    locoKit.cowcatcher,
+  ]);
 
   const snowSpeeds = useMemo(
     () => Array.from({ length: snowCount }, (_, i) => 0.45 + (i % 5) * 0.14),
@@ -1474,21 +1760,34 @@ export const Floor10TolstoyWinter: React.FC = () => {
     const dummy = new THREE.Object3D();
 
     // Instanced arched stone railway viaduct (r = 19.2, rail deck top at y = 4.86)
-    if (pierRef.current && deckRef.current && archRef.current && parapetRef.current && lampRef.current) {
+    if (
+      pierRef.current &&
+      pierCapRef.current &&
+      deckRef.current &&
+      archRef.current &&
+      parapetRef.current &&
+      lampRef.current
+    ) {
       for (let i = 0; i < spanCount; i++) {
         const a = (i / spanCount) * Math.PI * 2;
         const midA = ((i + 0.5) / spanCount) * Math.PI * 2;
         const r = 19.2;
 
-        dummy.position.set(Math.cos(a) * r, 1.5, Math.sin(a) * r);
+        dummy.position.set(Math.cos(a) * r, 1.45, Math.sin(a) * r);
         dummy.rotation.set(0, -a + Math.PI * 0.5, 0);
-        dummy.scale.set(1.5, 6.2, 2.2);
+        dummy.scale.set(1.48, 6.0, 2.25);
         dummy.updateMatrix();
         pierRef.current.setMatrixAt(i, dummy.matrix);
 
+        // Stepped chamfered masonry cap crown on each viaduct pier
+        dummy.position.set(Math.cos(a) * r, 4.02, Math.sin(a) * r);
+        dummy.scale.set(1.78, 0.34, 2.52);
+        dummy.updateMatrix();
+        pierCapRef.current.setMatrixAt(i, dummy.matrix);
+
         dummy.position.set(Math.cos(midA) * r, 4.46, Math.sin(midA) * r);
         dummy.rotation.set(0, -midA + Math.PI * 0.5, 0);
-        dummy.scale.set(10.5, 0.78, 2.35);
+        dummy.scale.set(10.5, 0.78, 2.38);
         dummy.updateMatrix();
         deckRef.current.setMatrixAt(i, dummy.matrix);
 
@@ -1501,16 +1800,18 @@ export const Floor10TolstoyWinter: React.FC = () => {
         // Snow-capped inner viaduct parapet ledge
         dummy.position.set(Math.cos(midA) * (r - 1.06), 4.94, Math.sin(midA) * (r - 1.06));
         dummy.rotation.set(0, -midA + Math.PI * 0.5, 0);
-        dummy.scale.set(10.5, 0.24, 0.34);
+        dummy.scale.set(10.5, 0.22, 0.34);
         dummy.updateMatrix();
         parapetRef.current.setMatrixAt(i, dummy.matrix);
 
-        dummy.position.set(Math.cos(a) * (r - 1.02), 5.38, Math.sin(a) * (r - 1.02));
+        // Mounted cleanly OUTSIDE & BELOW parapet ledge so zero glowing globe ever clips a passing carriage!
+        dummy.position.set(Math.cos(a) * (r - 1.28), 4.38, Math.sin(a) * (r - 1.28));
         dummy.scale.set(1, 1, 1);
         dummy.updateMatrix();
         lampRef.current.setMatrixAt(i, dummy.matrix);
       }
       pierRef.current.instanceMatrix.needsUpdate = true;
+      pierCapRef.current.instanceMatrix.needsUpdate = true;
       deckRef.current.instanceMatrix.needsUpdate = true;
       archRef.current.instanceMatrix.needsUpdate = true;
       parapetRef.current.instanceMatrix.needsUpdate = true;
@@ -1523,23 +1824,32 @@ export const Floor10TolstoyWinter: React.FC = () => {
     const dt = Math.min(delta, 0.05);
     const t = state.clock.elapsedTime;
 
-    // Continuous smooth forward glide crossing hero vista (locomotive & headlamp framed cleanly left-of-center!)
+    // Continuous smooth forward glide crossing hero vista
     if (trainRef.current) {
-      trainRef.current.rotation.y = -2.42 + Math.sin(t * 0.08) * 0.015 - (t * 0.014);
+      trainRef.current.rotation.y = -2.42 + Math.sin(t * 0.08) * 0.015 - t * 0.014;
     }
 
-    // Billowing steam plume puffs rising & trailing smoothly behind locomotive stack
-    for (let i = 0; i < 6; i++) {
+    // Turbulent curling 14-layer wispy fBm steam plume (warm amber ember glow at stack mouth -> cool moonlit mist aloft)
+    for (let i = 0; i < steamCount; i++) {
       const sp = steamRefs.current[i];
       if (!sp) continue;
-      const phase = ((t * 0.55 + i / 6) % 1);
-      const lift = phase * 3.8;
-      const trail = phase * 5.2;
-      sp.position.set(0.0, 2.55 + lift, 1.42 - trail);
-      const sc = 1.05 + phase * 3.4;
-      sp.scale.set(sc, sc * 0.72, 1);
+      const phase = (t * 0.42 + i / steamCount) % 1;
+      const easeUp = Math.pow(phase, 0.78);
+      const lift = easeUp * 4.4;
+      const trail = Math.pow(phase, 1.18) * 6.8;
+      const curlX = Math.sin(phase * 7.5 + i * 1.9 + t * 0.8) * (0.14 + phase * 0.48);
+      const curlY = Math.cos(phase * 5.2 + i * 2.3) * 0.16 * phase;
+      sp.position.set(curlX, 2.52 + lift + curlY, 1.48 - trail);
+      const sc = 0.72 + phase * 3.85;
+      sp.scale.set(sc * (1.12 + (i % 3) * 0.12), sc * (0.68 + (i % 2) * 0.14), 1);
       const mat = sp.material as THREE.SpriteMaterial;
-      mat.opacity = Math.sin(phase * Math.PI) * 0.52;
+      mat.rotation = i * 0.78 + phase * (i % 2 === 0 ? 1.4 : -1.1);
+      mat.opacity = Math.sin(phase * Math.PI) * (0.34 - phase * 0.10);
+      if (phase < 0.22) {
+        mat.color.set('#E2CEB8');
+      } else {
+        mat.color.set('#BACAE0');
+      }
     }
 
     // Gentle wind-curled snowfall
@@ -1577,31 +1887,43 @@ export const Floor10TolstoyWinter: React.FC = () => {
         <meshStandardMaterial map={pbr.lunarAlbedo} color="#DCE7F3" roughness={0.94} />
       </mesh>
 
-      {/* Instanced arched stone viaduct + snow-capped parapet + amber lanterns (lighter weathered stone reads clearly vs snow) */}
+      {/* Instanced arched stone viaduct with chamfered pier caps & exterior corbel lanterns */}
       <instancedMesh ref={pierRef} args={[undefined, undefined, spanCount]} frustumCulled={false}>
         <boxGeometry args={[1, 1, 1]} />
-        <meshStandardMaterial map={pbr.travertineAlbedo} color="#8D9BAE" emissive="#1E2632" emissiveIntensity={0.28} roughness={0.9} />
+        <meshStandardMaterial
+          map={pbr.travertineAlbedo}
+          normalMap={pbr.travertineNormal}
+          normalScale={new THREE.Vector2(0.35, 0.35)}
+          color="#7F8EA3"
+          emissive="#18202C"
+          emissiveIntensity={0.22}
+          roughness={0.92}
+        />
+      </instancedMesh>
+      <instancedMesh ref={pierCapRef} args={[undefined, undefined, spanCount]} frustumCulled={false}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color="#8E9DB2" emissive="#1A222E" emissiveIntensity={0.20} roughness={0.88} />
       </instancedMesh>
       <instancedMesh ref={deckRef} args={[undefined, undefined, spanCount]} frustumCulled={false}>
         <boxGeometry args={[1, 1, 1]} />
-        <meshStandardMaterial color="#8A98AB" emissive="#1C2430" emissiveIntensity={0.22} roughness={0.86} />
+        <meshStandardMaterial color="#7C8A9E" emissive="#18202C" emissiveIntensity={0.18} roughness={0.88} />
       </instancedMesh>
       <instancedMesh ref={archRef} args={[undefined, undefined, spanCount]} frustumCulled={false}>
         <torusGeometry args={[3.9, 0.44, 6, 14, Math.PI]} />
-        <meshStandardMaterial color="#7B899C" emissive="#1A222E" emissiveIntensity={0.22} roughness={0.9} />
+        <meshStandardMaterial color="#707E92" emissive="#161E2A" emissiveIntensity={0.18} roughness={0.9} />
       </instancedMesh>
       <instancedMesh ref={parapetRef} args={[undefined, undefined, spanCount]} frustumCulled={false}>
         <boxGeometry args={[1, 1, 1]} />
-        <meshStandardMaterial color="#EBF2FA" roughness={0.92} />
+        <meshStandardMaterial color="#E2ECF6" roughness={0.94} />
       </instancedMesh>
       <instancedMesh ref={lampRef} args={[undefined, undefined, spanCount]} frustumCulled={false}>
-        <sphereGeometry args={[0.2, 10, 8]} />
-        <meshStandardMaterial color="#FFE6B8" emissive="#FFAE42" emissiveIntensity={1.55} />
+        <sphereGeometry args={[0.11, 10, 8]} />
+        <meshStandardMaterial color="#FFE6B8" emissive="#FFAE42" emissiveIntensity={1.25} />
       </instancedMesh>
-      {/* Subtle golden viaduct lantern bounce halos along hero stone arches */}
+      {/* Subtle warm bounce accents below parapet arches (clear of coach walls!) */}
       {[2.09, 2.62, 3.14, 3.66].map((a, idx) => (
-        <sprite key={`vl-${idx}`} position={[Math.cos(a) * 18.18, 5.38, Math.sin(a) * 18.18]} scale={[2.4, 2.4, 1]}>
-          <spriteMaterial map={headlampGlowTex} color="#FFB852" transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.38} />
+        <sprite key={`vl-${idx}`} position={[Math.cos(a) * 17.88, 4.38, Math.sin(a) * 17.88]} scale={[1.35, 1.35, 1]}>
+          <spriteMaterial map={headlampGlowTex} color="#FFB852" transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.24} />
         </sprite>
       ))}
 
@@ -1613,7 +1935,7 @@ export const Floor10TolstoyWinter: React.FC = () => {
         </mesh>
       ))}
 
-      {/* Sculpted Imperial Russian Steam Locomotive + Coal Tender + Warm Pullman Coaches */}
+      {/* Sculpted Multi-Part Imperial Russian Steam Locomotive + Coal Tender + Recessed-Window Pullman Coaches */}
       <group ref={trainRef} position={[0, 4.88, 0]}>
         {cars.map((car, idx) => {
           const r = 19.2;
@@ -1621,102 +1943,53 @@ export const Floor10TolstoyWinter: React.FC = () => {
             <group key={idx} position={[Math.cos(car.ang) * r, 0, Math.sin(car.ang) * r]} rotation={[0, -car.ang, 0]}>
               {car.kind === 'loco' && (
                 <>
-                  {/* Chassis frame + wheel bogies */}
-                  <mesh position={[0, 0.42, 0]}>
-                    <boxGeometry args={[1.42, 0.34, 4.4]} />
-                    <meshStandardMaterial color="#181D24" roughness={0.62} metalness={0.65} />
+                  <mesh geometry={locoKit.boiler}>
+                    <meshStandardMaterial color="#344254" emissive="#121822" emissiveIntensity={0.22} roughness={0.44} metalness={0.66} />
                   </mesh>
-                  {[-1.4, -0.55, 0.45, 1.35].map((wz) => (
-                    <mesh key={wz} position={[0, 0.24, wz]} rotation={[0, 0, Math.PI * 0.5]}>
-                      <cylinderGeometry args={[0.32, 0.32, 1.56, 14]} />
-                      <meshStandardMaterial color="#252A32" metalness={0.78} roughness={0.42} />
-                    </mesh>
-                  ))}
-                  {/* Brass coupling rods & piston cylinders flanking wheel bogies */}
-                  {[-0.81, 0.81].map((rx) => (
-                    <group key={`rod-${rx}`}>
-                      <mesh position={[rx, 0.26, -0.05]}>
-                        <boxGeometry args={[0.05, 0.08, 2.85]} />
-                        <meshStandardMaterial color={BRUSHED_BRASS_HEX} roughness={0.28} metalness={0.92} />
-                      </mesh>
-                      <mesh position={[rx, 0.34, 1.52]} rotation={[Math.PI * 0.5, 0, 0]}>
-                        <cylinderGeometry args={[0.16, 0.16, 0.55, 10]} />
-                        <meshStandardMaterial color="#28303A" roughness={0.48} metalness={0.74} />
-                      </mesh>
-                    </group>
-                  ))}
-                  {/* Warm firebox ember glow beneath engineer cab */}
-                  <mesh position={[-0.45, 0.46, -1.32]}>
-                    <boxGeometry args={[0.62, 0.22, 0.82]} />
-                    <meshBasicMaterial color="#FF6E24" transparent opacity={0.85} />
+                  <mesh geometry={locoKit.cab}>
+                    <meshStandardMaterial color="#3C4A5C" emissive="#141C26" emissiveIntensity={0.24} roughness={0.58} metalness={0.38} />
                   </mesh>
-                  <sprite position={[-0.82, 0.52, -1.32]} scale={[1.9, 1.15, 1]}>
-                    <spriteMaterial map={headlampGlowTex} color="#FF7A28" transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.58} />
+                  <mesh geometry={locoKit.snow}>
+                    <meshStandardMaterial color="#DCE6F2" roughness={0.94} />
+                  </mesh>
+                  <mesh geometry={locoKit.brass}>
+                    <meshStandardMaterial color={BRUSHED_BRASS_HEX} emissive="#423012" emissiveIntensity={0.18} roughness={0.30} metalness={0.88} />
+                  </mesh>
+                  <mesh geometry={locoKit.iron}>
+                    <meshStandardMaterial color="#2C3542" roughness={0.52} metalness={0.68} />
+                  </mesh>
+                  <mesh geometry={locoKit.cowcatcher}>
+                    <meshStandardMaterial color="#7C2D2A" roughness={0.58} metalness={0.38} />
+                  </mesh>
+                  <mesh geometry={locoKit.glass}>
+                    <meshStandardMaterial color="#FFE4A8" emissive="#E89A3C" emissiveIntensity={1.25} roughness={0.22} />
+                  </mesh>
+                  {/* Restrained firebox ember under cab grate */}
+                  <sprite position={[-0.78, 0.56, -1.28]} scale={[1.15, 0.72, 1]}>
+                    <spriteMaterial map={headlampGlowTex} color="#FF7A28" transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.36} />
                   </sprite>
-                  {/* Cylindrical riveted steam boiler + brass bands */}
-                  <mesh position={[0, 1.12, 0.52]} rotation={[Math.PI * 0.5, 0, 0]}>
-                    <cylinderGeometry args={[0.66, 0.66, 2.85, 22]} />
-                    <meshStandardMaterial color="#1E252E" roughness={0.48} metalness={0.72} />
-                  </mesh>
-                  {[-0.2, 0.65, 1.45].map((bz) => (
-                    <mesh key={bz} position={[0, 1.12, bz]}>
-                      <torusGeometry args={[0.675, 0.032, 8, 24]} />
-                      <meshStandardMaterial color={BRUSHED_BRASS_HEX} roughness={0.3} metalness={0.9} />
-                    </mesh>
-                  ))}
-                  {/* Steam dome & tall flanged smokestack */}
-                  <mesh position={[0, 1.88, 0.25]}>
-                    <sphereGeometry args={[0.32, 14, 12]} />
-                    <meshStandardMaterial color={BRUSHED_BRASS_HEX} roughness={0.32} metalness={0.88} />
-                  </mesh>
-                  <mesh position={[0, 2.02, 1.42]}>
-                    <cylinderGeometry args={[0.26, 0.19, 0.92, 12]} />
-                    <meshStandardMaterial color="#161A20" roughness={0.46} metalness={0.72} />
-                  </mesh>
-                  <mesh position={[0, 2.48, 1.42]} rotation={[Math.PI * 0.5, 0, 0]}>
-                    <torusGeometry args={[0.25, 0.045, 8, 16]} />
-                    <meshStandardMaterial color={BRUSHED_BRASS_HEX} roughness={0.3} metalness={0.9} />
-                  </mesh>
-                  {/* Crimson cowcatcher */}
-                  <mesh position={[0, 0.34, 2.38]} rotation={[0.45, 0, 0]}>
-                    <coneGeometry args={[0.76, 0.68, 4]} />
-                    <meshStandardMaterial color="#8A2828" roughness={0.62} metalness={0.35} />
-                  </mesh>
-                  {/* Warm engineer cab + firebox windows */}
-                  <mesh position={[0, 1.24, -1.35]}>
-                    <boxGeometry args={[1.56, 1.5, 1.48]} />
-                    <meshStandardMaterial color="#23303E" roughness={0.66} metalness={0.38} />
-                  </mesh>
-                  <mesh position={[0, 2.04, -1.35]}>
-                    <boxGeometry args={[1.72, 0.14, 1.66]} />
-                    <meshStandardMaterial color="#DCE6F0" roughness={0.9} />
-                  </mesh>
-                  <mesh position={[-0.79, 1.38, -1.32]}>
-                    <boxGeometry args={[0.04, 0.44, 0.58]} />
-                    <meshStandardMaterial color="#FFE2A0" emissive="#FF9E38" emissiveIntensity={1.65} />
-                  </mesh>
                   {/* Blazing headlamp + warm volumetric cone */}
-                  <mesh position={[0, 1.18, 2.02]}>
-                    <sphereGeometry args={[0.22, 12, 10]} />
-                    <meshStandardMaterial color="#FFF6D8" emissive="#FFD070" emissiveIntensity={2.0} />
+                  <mesh position={[0, 1.62, 2.12]}>
+                    <sphereGeometry args={[0.17, 12, 10]} />
+                    <meshStandardMaterial color="#FFF6D8" emissive="#FFD070" emissiveIntensity={1.85} />
                   </mesh>
-                  <sprite position={[0, 1.18, 2.18]} scale={[2.4, 2.4, 1]}>
-                    <spriteMaterial map={headlampGlowTex} transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.78} />
+                  <sprite position={[0, 1.62, 2.26]} scale={[2.0, 2.0, 1]}>
+                    <spriteMaterial map={headlampGlowTex} transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.62} />
                   </sprite>
-                  <mesh position={[0, 1.12, 5.2]} rotation={[-Math.PI * 0.5, 0, 0]}>
-                    <cylinderGeometry args={[0.18, 1.65, 6.2, 16, 1, true]} />
+                  <mesh position={[0, 1.48, 5.2]} rotation={[-Math.PI * 0.5, 0, 0]}>
+                    <cylinderGeometry args={[0.16, 1.55, 6.0, 16, 1, true]} />
                     <primitive object={beamMat} attach="material" />
                   </mesh>
-                  {/* Animated billowing steam plume sprites */}
-                  {[0, 1, 2, 3, 4, 5].map((si) => (
+                  {/* Organic 14-layer turbulent curling steam plume */}
+                  {Array.from({ length: steamCount }).map((_, si) => (
                     <sprite
                       key={`st-${si}`}
                       ref={(el) => {
                         steamRefs.current[si] = el;
                       }}
-                      position={[0, 2.6 + si * 0.5, 1.2 - si * 0.7]}
+                      position={[0, 2.55 + si * 0.28, 1.48 - si * 0.42]}
                     >
-                      <spriteMaterial map={mistTex} color="#EBF2FA" transparent opacity={0.4} depthWrite={false} />
+                      <spriteMaterial map={steamTex} color="#BACAE0" transparent opacity={0.26} depthWrite={false} />
                     </sprite>
                   ))}
                 </>
@@ -1724,51 +1997,52 @@ export const Floor10TolstoyWinter: React.FC = () => {
 
               {car.kind === 'tender' && (
                 <>
-                  <mesh position={[0, 0.72, 0]}>
-                    <boxGeometry args={[1.42, 0.92, 2.65]} />
-                    <meshStandardMaterial color="#1F2832" roughness={0.62} metalness={0.48} />
+                  {/* Riveted beveled steel tender body + brass stripe + faceted coal mound + twin axles */}
+                  <mesh position={[0, 0.74, 0]}>
+                    <boxGeometry args={[1.44, 0.90, 2.68]} />
+                    <meshStandardMaterial color="#344052" emissive="#121822" emissiveIntensity={0.22} roughness={0.56} metalness={0.52} />
                   </mesh>
-                  <mesh position={[0, 1.28, 0]} scale={[1.15, 0.42, 1.8]}>
-                    <dodecahedronGeometry args={[0.55, 0]} />
-                    <meshStandardMaterial color="#1A1B1E" roughness={0.95} />
+                  <mesh position={[0, 1.22, 0]}>
+                    <boxGeometry args={[1.54, 0.12, 2.76]} />
+                    <meshStandardMaterial color="#404D60" roughness={0.52} metalness={0.56} />
                   </mesh>
+                  <mesh position={[0, 1.15, 0]}>
+                    <boxGeometry args={[1.48, 0.04, 2.70]} />
+                    <meshStandardMaterial color={BRUSHED_BRASS_HEX} roughness={0.34} metalness={0.86} />
+                  </mesh>
+                  <mesh position={[0, 1.32, 0]} scale={[1.18, 0.40, 1.85]}>
+                    <dodecahedronGeometry args={[0.56, 0]} />
+                    <meshStandardMaterial color="#1E2024" roughness={0.94} />
+                  </mesh>
+                  {[-0.78, 0.78].map((az) => (
+                    <mesh key={`ta-${az}`} position={[0, 0.22, az]} rotation={[0, 0, Math.PI * 0.5]}>
+                      <cylinderGeometry args={[0.23, 0.23, 1.56, 12]} />
+                      <meshStandardMaterial color="#2C3542" metalness={0.74} roughness={0.44} />
+                    </mesh>
+                  ))}
                 </>
               )}
 
               {car.kind === 'coach' && (
                 <>
-                  {/* Mahogany Pullman carriage body + snow-dusted clerestory roof */}
-                  <mesh position={[0, 0.88, 0]}>
-                    <boxGeometry args={[1.44, 1.28, 3.35]} />
-                    <meshStandardMaterial color="#4A2B26" roughness={0.68} metalness={0.22} />
+                  <mesh geometry={coachKit.body}>
+                    <meshStandardMaterial color="#623832" emissive="#1E100E" emissiveIntensity={0.26} roughness={0.62} metalness={0.14} />
                   </mesh>
-                  <mesh position={[0, 1.56, 0]}>
-                    <boxGeometry args={[1.56, 0.16, 3.48]} />
-                    <meshStandardMaterial color="#242C36" roughness={0.72} />
+                  <mesh geometry={coachKit.roof}>
+                    <meshStandardMaterial color="#364152" emissive="#121822" emissiveIntensity={0.20} roughness={0.72} metalness={0.28} />
                   </mesh>
-                  <mesh position={[0, 1.7, 0]}>
-                    <boxGeometry args={[1.05, 0.18, 3.15]} />
-                    <meshStandardMaterial color="#E6EEF6" roughness={0.92} />
+                  <mesh geometry={coachKit.snow}>
+                    <meshStandardMaterial color="#DCE6F2" roughness={0.94} />
                   </mesh>
-                  {/* Warm glowing brass-framed windows on both sides */}
-                  {[-1.08, -0.36, 0.36, 1.08].map((wz) => (
-                    <React.Fragment key={wz}>
-                      <mesh position={[-0.73, 0.98, wz]}>
-                        <boxGeometry args={[0.04, 0.42, 0.46]} />
-                        <meshStandardMaterial color="#FFE6A8" emissive="#FFA63E" emissiveIntensity={1.45} />
-                      </mesh>
-                      <mesh position={[0.73, 0.98, wz]}>
-                        <boxGeometry args={[0.04, 0.42, 0.46]} />
-                        <meshStandardMaterial color="#FFE6A8" emissive="#FFA63E" emissiveIntensity={1.45} />
-                      </mesh>
-                    </React.Fragment>
-                  ))}
-                  {[-1.1, 1.1].map((wz) => (
-                    <mesh key={`w-${wz}`} position={[0, 0.24, wz]} rotation={[0, 0, Math.PI * 0.5]}>
-                      <cylinderGeometry args={[0.24, 0.24, 1.52, 10]} />
-                      <meshStandardMaterial color="#22262C" metalness={0.75} roughness={0.42} />
-                    </mesh>
-                  ))}
+                  <mesh geometry={coachKit.metal}>
+                    <meshStandardMaterial color="#2F3946" roughness={0.54} metalness={0.66} />
+                  </mesh>
+                  <mesh geometry={coachKit.brass}>
+                    <meshStandardMaterial color={BRUSHED_BRASS_HEX} emissive="#3B2B10" emissiveIntensity={0.18} roughness={0.32} metalness={0.86} />
+                  </mesh>
+                  <mesh geometry={coachKit.glass}>
+                    <meshStandardMaterial color="#F4CB82" emissive="#E4963A" emissiveIntensity={1.08} roughness={0.24} />
+                  </mesh>
                 </>
               )}
             </group>

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { useFrame } from '@react-three/fiber';
 import { getProceduralPBRSuite } from '../pbrTextures';
 import { InstancedNatureGLB, NATURE_MODEL_PATHS, type NatureInstanceTransform } from '../NatureAssets';
@@ -1051,16 +1052,189 @@ function createWisteriaCurtainTexture(): THREE.CanvasTexture {
 }
 
 /** 7F · 普鲁斯特 · 花园 (Giverny Monet lily pond + sage arched footbridge + CC0 weeping willows, shrubs & flowers + 2.5D Monet parallax horizon) */
+// ============================================================================
+// 7F Private Botanical Helpers (Painterly Impressionist Willow Canopies & Shrubs)
+// ============================================================================
+
+/** Painterly 512×512 weeping-willow branchlet & lance-leaf alpha curtain texture (zero Play-Doh blobs!) */
+function createWillowFrondTexture(): THREE.CanvasTexture {
+  const S = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = S;
+  const ctx = canvas.getContext('2d')!;
+  ctx.clearRect(0, 0, S, S);
+
+  const rand = (seed: number) => {
+    const s = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
+    return s - Math.floor(s);
+  };
+
+  // Draw 18 graceful hanging willow shoots with alternating sunlit & cool-olive tapered lance leaves
+  const strands = 18;
+  for (let i = 0; i < strands; i++) {
+    const x0 = 28 + (i / (strands - 1)) * (S - 56) + (rand(i * 11.3) - 0.5) * 18;
+    const len = 290 + rand(i * 17.7) * 205;
+    const sway = (rand(i * 23.1) - 0.5) * 44;
+
+    ctx.strokeStyle = 'rgba(72, 92, 58, 0.72)';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(x0, 0);
+    ctx.quadraticCurveTo(x0 + sway * 0.45, len * 0.48, x0 + sway, len);
+    ctx.stroke();
+
+    const leafCount = 24 + Math.floor(rand(i * 31.7) * 12);
+    for (let j = 0; j < leafCount; j++) {
+      const t = 0.04 + (j / leafCount) * 0.94;
+      const it = 1 - t;
+      const px = it * it * x0 + 2 * it * t * (x0 + sway * 0.45) + t * t * (x0 + sway);
+      const py = 2 * it * t * (len * 0.48) + t * t * len;
+      const side = j % 2 === 0 ? -1 : 1;
+      const ang = side * (0.38 + rand(i * 7 + j * 13) * 0.52) + Math.PI * 0.5;
+      const lw = 6.5 + rand(i * 19 + j * 5) * 5.0;
+      const ll = 28 + rand(i * 29 + j * 7) * 22 * (1 - t * 0.35);
+
+      const tone = rand(i * 41 + j * 17);
+      if (tone > 0.72) ctx.fillStyle = 'rgba(162, 192, 128, 0.94)'; // Sunlit chartreuse tip
+      else if (tone > 0.38) ctx.fillStyle = 'rgba(116, 150, 102, 0.96)'; // Mid Monet sage
+      else ctx.fillStyle = 'rgba(78, 112, 82, 0.96)'; // Cool blue-green shadow
+
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(ang);
+      ctx.beginPath();
+      ctx.ellipse(ll * 0.45, 0, ll * 0.55, lw * 0.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/** Painterly 256×256 Monet garden shrub & lavender/blush hydrangea cluster alpha card */
+function createGivernyShrubTexture(): THREE.CanvasTexture {
+  const S = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = S;
+  const ctx = canvas.getContext('2d')!;
+  ctx.clearRect(0, 0, S, S);
+
+  const rand = (seed: number) => {
+    const s = Math.sin(seed * 91.7 + 193.3) * 43758.5453;
+    return s - Math.floor(s);
+  };
+
+  for (let i = 0; i < 165; i++) {
+    const a = rand(i * 3.7) * Math.PI * 2;
+    const rad = Math.pow(rand(i * 7.3), 0.65) * 96;
+    const px = S * 0.5 + Math.cos(a) * rad * 1.15;
+    const py = S * 0.64 + Math.sin(a) * rad * 0.72;
+    if (py > S - 6 || py < 14) continue;
+    const t = rand(i * 19.1);
+    const rw = 10 + rand(i * 11.3) * 14;
+    const rh = 6 + rand(i * 13.7) * 9;
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate((rand(i * 5.9) - 0.5) * 2.4);
+    if (py < S * 0.42 && t > 0.78) {
+      ctx.fillStyle = t > 0.90 ? 'rgba(226, 198, 224, 0.92)' : 'rgba(176, 186, 226, 0.92)';
+    } else if (t > 0.55) {
+      ctx.fillStyle = 'rgba(116, 152, 102, 0.95)';
+    } else if (t > 0.25) {
+      ctx.fillStyle = 'rgba(84, 120, 78, 0.95)';
+    } else {
+      ctx.fillStyle = 'rgba(58, 92, 64, 0.95)';
+    }
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rw, rh, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/** Sculpted gnarled Giverny willow trunk + 5 arching weeping primary boughs (normalized height ≈ 1.0, min.y = 0) */
+function buildGivernyWillowTrunkGeo(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  const norm = (g: THREE.BufferGeometry) => {
+    const out = g.index ? g.toNonIndexed() : g.clone();
+    if (!out.getAttribute('normal')) out.computeVertexNormals();
+    if (!out.getAttribute('uv')) {
+      out.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(out.getAttribute('position').count * 2), 2));
+    }
+    for (const k of Object.keys(out.attributes)) {
+      if (k !== 'position' && k !== 'normal' && k !== 'uv') out.deleteAttribute(k);
+    }
+    g.dispose();
+    return out;
+  };
+
+  // Gnarled curved root trunk rising to fork at y = 0.52
+  const trunkCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0.0, 0.0, 0.0),
+    new THREE.Vector3(0.025, 0.18, -0.015),
+    new THREE.Vector3(-0.02, 0.38, 0.02),
+    new THREE.Vector3(0.0, 0.54, 0.0),
+  ]);
+  parts.push(norm(new THREE.TubeGeometry(trunkCurve, 12, 0.058, 8, false)));
+
+  // Flared root buttresses grounding cleanly into the garden soil
+  for (let r = 0; r < 4; r++) {
+    const a = (r / 4) * Math.PI * 2 + 0.3;
+    const rc = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(Math.cos(a) * 0.02, 0.14, Math.sin(a) * 0.02),
+      new THREE.Vector3(Math.cos(a) * 0.09, 0.03, Math.sin(a) * 0.09),
+      new THREE.Vector3(Math.cos(a) * 0.14, 0.0, Math.sin(a) * 0.14),
+    ]);
+    parts.push(norm(new THREE.TubeGeometry(rc, 6, 0.024, 6, false)));
+  }
+
+  // 5 graceful arching weeping primary boughs
+  for (let b = 0; b < 5; b++) {
+    const a = (b / 5) * Math.PI * 2 + (b % 2) * 0.18;
+    const reach = 0.34 + (b % 2) * 0.07;
+    const peak = 0.84 + (b % 3) * 0.05;
+    const bc = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0.50, 0),
+      new THREE.Vector3(Math.cos(a) * reach * 0.35, 0.72, Math.sin(a) * reach * 0.35),
+      new THREE.Vector3(Math.cos(a) * reach * 0.78, peak, Math.sin(a) * reach * 0.78),
+      new THREE.Vector3(Math.cos(a) * reach * 1.12, peak - 0.16, Math.sin(a) * reach * 1.12),
+    ]);
+    parts.push(norm(new THREE.TubeGeometry(bc, 10, 0.024, 6, false)));
+  }
+
+  const merged = mergeGeometries(parts, false) ?? parts[0];
+  for (const p of parts) {
+    if (p !== merged) p.dispose();
+  }
+  return merged;
+}
+
 export const Floor07ProustGarden: React.FC = () => {
   const pbr = useMemo(() => getProceduralPBRSuite(), []);
   const rippleNormal = useMemo(() => createWaterRippleNormalTexture(), []);
   const pondNormalScale = useMemo(() => new THREE.Vector2(0.35, 0.35), []);
   const petalTex = useMemo(() => createPetalAlphaTexture(), []);
   const wisteriaTex = useMemo(() => createWisteriaCurtainTexture(), []);
+  const willowFrondTex = useMemo(() => createWillowFrondTexture(), []);
+  const shrubCardTex = useMemo(() => createGivernyShrubTexture(), []);
 
   const lilyPadsRef = useRef<THREE.InstancedMesh>(null);
   const lilyBloomsRef = useRef<THREE.InstancedMesh>(null);
   const petalsRef = useRef<THREE.InstancedMesh>(null);
+  const willowTrunksRef = useRef<THREE.InstancedMesh>(null);
+  const willowCurtainsRef = useRef<THREE.InstancedMesh>(null);
+  const shrubCardsRef = useRef<THREE.InstancedMesh>(null);
 
   const lilyCount = 56;
   const bloomCount = 20;
@@ -1071,11 +1245,15 @@ export const Floor07ProustGarden: React.FC = () => {
     lilyPadGeo,
     lotusGeo,
     petalGeo,
+    willowTrunkGeo,
+    willowCurtainGeo,
+    shrubCardGeo,
     pavTransforms,
-    willow1Transforms,
-    willow2Transforms,
-    bgTreeTransforms,
-    bushTransforms,
+    willowSpecs,
+    willowCurtainMats,
+    willowCurtainColors,
+    shrubCardMats,
+    shrubCardColors,
     flowerTransforms,
   } = useMemo(() => {
     // Classic notched Monet lily pad silhouette
@@ -1086,41 +1264,98 @@ export const Floor07ProustGarden: React.FC = () => {
     const lpGeo = new THREE.ShapeGeometry(lp, 16);
     lpGeo.rotateX(-Math.PI * 0.5);
 
-    // 6 sweeping Giverny weeping willows (Willow_1) + 5 alternating (Willow_2) pulled back to reveal bridge & Monet horizon
-    const w1: NatureInstanceTransform[] = [1.66, 2.08, 2.94, 3.74, 4.78, 5.62].map((a, i) => ({
-      position: [Math.cos(a) * (18.0 + (i % 2) * 1.4), -0.25, Math.sin(a) * (18.0 + (i % 2) * 1.4)],
-      height: 5.8 + (i % 3) * 0.65,
-      scaleXZ: 0.96,
-      rotationY: -a + i * 0.9,
-    }));
-    const w2: NatureInstanceTransform[] = [1.92, 3.24, 4.22, 5.18, 6.02].map((a, i) => ({
-      position: [Math.cos(a) * (18.6 + (i % 2) * 1.2), -0.25, Math.sin(a) * (18.6 + (i % 2) * 1.2)],
-      height: 5.4 + (i % 3) * 0.58,
-      scaleXZ: 0.94,
-      rotationY: a + i * 1.1,
-    }));
-    // 7 lush background Impressionist canopy trees framing the outer pond
-    const bgs: NatureInstanceTransform[] = Array.from({ length: 7 }, (_, i) => {
-      const a = (i / 7) * Math.PI * 2 + 0.35;
-      const r = 22.4 + (i % 3) * 1.65;
-      return {
-        position: [Math.cos(a) * r, -0.25, Math.sin(a) * r],
-        height: 6.4 + (i % 3) * 0.85,
-        scaleXZ: 0.98,
-        rotationY: i * 1.35,
-      };
+    // Curved arched drooping weeping-willow frond curtain card (zero stiff flat billboards!)
+    const wcGeo = new THREE.PlaneGeometry(1.45, 2.55, 4, 5);
+    const wcPos = wcGeo.attributes.position;
+    for (let i = 0; i < wcPos.count; i++) {
+      const x = wcPos.getX(i);
+      const y = wcPos.getY(i);
+      const normY = 0.5 - y / 2.55; // 0 at top -> 1 at bottom tips
+      wcPos.setZ(i, Math.sin((x / 0.725) * Math.PI * 0.5) * -0.18 + normY * normY * 0.26);
+    }
+    wcGeo.computeVertexNormals();
+
+    // Gently cupped Monet garden shrub alpha card
+    const scGeo = new THREE.PlaneGeometry(1.38, 1.15, 3, 2);
+    const scPos = scGeo.attributes.position;
+    for (let i = 0; i < scPos.count; i++) {
+      const x = scPos.getX(i);
+      scPos.setZ(i, -(x * x) * 0.16);
+    }
+    scGeo.computeVertexNormals();
+
+    // 14 Giverny weeping willow positions around outer pond & background vista (NO Play-Doh glb blobs!)
+    const wAngles = [
+      { a: 1.66, r: 17.6, h: 5.8 },
+      { a: 1.92, r: 18.4, h: 5.5 },
+      { a: 2.08, r: 18.2, h: 6.1 },
+      { a: 2.94, r: 18.2, h: 5.9 },
+      { a: 3.24, r: 18.8, h: 5.5 },
+      { a: 3.74, r: 18.0, h: 6.0 },
+      { a: 4.22, r: 18.4, h: 5.6 },
+      { a: 4.78, r: 18.2, h: 6.0 },
+      { a: 5.18, r: 18.8, h: 5.4 },
+      { a: 5.62, r: 18.2, h: 5.9 },
+      { a: 6.02, r: 18.6, h: 5.5 },
+      { a: 0.35, r: 22.8, h: 6.6 },
+      { a: 1.25, r: 23.4, h: 6.4 },
+      { a: 2.52, r: 24.4, h: 6.8 },
+    ];
+
+    const cMats: THREE.Matrix4[] = [];
+    const cCols: THREE.Color[] = [];
+    const frondPalette = [
+      new THREE.Color('#E8F2D6'), // Sunlit warm-sage frond
+      new THREE.Color('#D4E6C4'),
+      new THREE.Color('#B8D0B2'), // Mid olive-sage
+      new THREE.Color('#9ABAA0'), // Cool shadow inner curtain
+    ];
+    const dObj = new THREE.Object3D();
+
+    wAngles.forEach((ws, ti) => {
+      const tx = Math.cos(ws.a) * ws.r;
+      const tz = Math.sin(ws.a) * ws.r;
+      const curtainsPerTree = 22;
+      for (let ci = 0; ci < curtainsPerTree; ci++) {
+        const ringFrac = ci < 8 ? 0.52 : ci < 16 ? 0.88 : 1.18;
+        const ang = (ci / curtainsPerTree) * Math.PI * 2 + ti * 0.7;
+        const rad = ws.h * 0.34 * ringFrac;
+        const cy = -0.25 + ws.h * (ci < 8 ? 0.72 : 0.62) - (ci % 3) * 0.24;
+        dObj.position.set(tx + Math.cos(ang) * rad, cy, tz + Math.sin(ang) * rad);
+        dObj.rotation.set(0.08 + (ci % 3) * 0.04, -ang + Math.PI * 0.5, (ci % 2 === 0 ? 1 : -1) * 0.06);
+        const sc = (ws.h / 5.6) * (0.86 + (ci % 4) * 0.14);
+        dObj.scale.set(sc * (0.9 + (ci % 2) * 0.18), sc, 1);
+        dObj.updateMatrix();
+        cMats.push(dObj.matrix.clone());
+        cCols.push(frondPalette[ci < 6 ? 3 : (ci + ti) % 3]);
+      }
     });
-    // 22 sculpted shrubs lining the outer travertine planter curb
-    const bushes: NatureInstanceTransform[] = Array.from({ length: 22 }, (_, i) => {
-      const a = (i / 22) * Math.PI * 2 + 0.05;
-      const r = 14.35 + (i % 3) * 0.45;
-      return {
-        position: [Math.cos(a) * r, -0.18, Math.sin(a) * r],
-        height: 1.02 + (i % 3) * 0.24,
-        scaleXZ: 1.2,
-        rotationY: -a + i * 0.7,
-      };
-    });
+
+    // Crossed painterly Monet hydrangea & garden shrub clusters lining the planter curb
+    const sMats: THREE.Matrix4[] = [];
+    const sCols: THREE.Color[] = [];
+    const shrubPalette = [
+      new THREE.Color('#E6EDE0'),
+      new THREE.Color('#DCE6D4'),
+      new THREE.Color('#C8DAC0'),
+      new THREE.Color('#CFD6E2'),
+    ];
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2 + 0.05;
+      const r = 14.32 + (i % 3) * 0.38;
+      const sx = Math.cos(a) * r;
+      const sz = Math.sin(a) * r;
+      const sc = 0.88 + (i % 3) * 0.18;
+      for (const yawOff of [0, 1.05, 2.09]) {
+        dObj.position.set(sx, 0.30 * sc, sz);
+        dObj.rotation.set(-0.08, -a + yawOff, 0);
+        dObj.scale.setScalar(sc);
+        dObj.updateMatrix();
+        sMats.push(dObj.matrix.clone());
+        sCols.push(shrubPalette[(i + Math.round(yawOff)) % shrubPalette.length]);
+      }
+    }
+
     // 28 Monet pastel lavender/rose flower clusters tucked along the curb
     const flowers: NatureInstanceTransform[] = Array.from({ length: 28 }, (_, i) => {
       const a = (i / 28) * Math.PI * 2 + 0.11;
@@ -1138,6 +1373,9 @@ export const Floor07ProustGarden: React.FC = () => {
       lilyPadGeo: lpGeo,
       lotusGeo: buildLotusBlossomGeo(),
       petalGeo: new THREE.PlaneGeometry(0.16, 0.14),
+      willowTrunkGeo: buildGivernyWillowTrunkGeo(),
+      willowCurtainGeo: wcGeo,
+      shrubCardGeo: scGeo,
       pavTransforms: [42, 145, 225, 315].map((deg) => {
         const a = (deg * Math.PI) / 180;
         return {
@@ -1146,10 +1384,11 @@ export const Floor07ProustGarden: React.FC = () => {
           scale: 1.15,
         };
       }) as PavilionTransform[],
-      willow1Transforms: w1,
-      willow2Transforms: w2,
-      bgTreeTransforms: bgs,
-      bushTransforms: bushes,
+      willowSpecs: wAngles,
+      willowCurtainMats: cMats,
+      willowCurtainColors: cCols,
+      shrubCardMats: sMats,
+      shrubCardColors: sCols,
       flowerTransforms: flowers,
     };
   }, []);
@@ -1160,6 +1399,11 @@ export const Floor07ProustGarden: React.FC = () => {
     lotusGeo,
     petalGeo,
     wisteriaTex,
+    willowFrondTex,
+    shrubCardTex,
+    willowTrunkGeo,
+    willowCurtainGeo,
+    shrubCardGeo,
   ]);
 
   const petalSeeds = useMemo(
@@ -1176,6 +1420,32 @@ export const Floor07ProustGarden: React.FC = () => {
   const dummy = useMemo(() => new THREE.Object3D(), []);
 
   useEffect(() => {
+    if (willowTrunksRef.current) {
+      willowSpecs.forEach((ws, i) => {
+        dummy.position.set(Math.cos(ws.a) * ws.r, -0.25, Math.sin(ws.a) * ws.r);
+        dummy.rotation.set(0, -ws.a + i * 0.95, 0);
+        dummy.scale.set(ws.h * 0.98, ws.h, ws.h * 0.98);
+        dummy.updateMatrix();
+        willowTrunksRef.current!.setMatrixAt(i, dummy.matrix);
+      });
+      willowTrunksRef.current.instanceMatrix.needsUpdate = true;
+    }
+    if (willowCurtainsRef.current) {
+      willowCurtainMats.forEach((m, i) => {
+        willowCurtainsRef.current!.setMatrixAt(i, m);
+        willowCurtainsRef.current!.setColorAt(i, willowCurtainColors[i]);
+      });
+      willowCurtainsRef.current.instanceMatrix.needsUpdate = true;
+      if (willowCurtainsRef.current.instanceColor) willowCurtainsRef.current.instanceColor.needsUpdate = true;
+    }
+    if (shrubCardsRef.current) {
+      shrubCardMats.forEach((m, i) => {
+        shrubCardsRef.current!.setMatrixAt(i, m);
+        shrubCardsRef.current!.setColorAt(i, shrubCardColors[i]);
+      });
+      shrubCardsRef.current.instanceMatrix.needsUpdate = true;
+      if (shrubCardsRef.current.instanceColor) shrubCardsRef.current.instanceColor.needsUpdate = true;
+    }
     // Monet lily pads floating on turquoise pond
     if (lilyPadsRef.current) {
       const cols = [new THREE.Color('#476F4E'), new THREE.Color('#5A845C'), new THREE.Color('#3F6248')];
@@ -1207,7 +1477,7 @@ export const Floor07ProustGarden: React.FC = () => {
       lilyBloomsRef.current.instanceMatrix.needsUpdate = true;
       if (lilyBloomsRef.current.instanceColor) lilyBloomsRef.current.instanceColor.needsUpdate = true;
     }
-  }, [dummy]);
+  }, [dummy, willowSpecs, willowCurtainMats, willowCurtainColors, shrubCardMats, shrubCardColors]);
 
   useFrame((state, delta) => {
     if (!isFloorNear(6, 0.85)) return;
@@ -1309,21 +1579,39 @@ export const Floor07ProustGarden: React.FC = () => {
         ))}
       </group>
 
-      {/* Flanking wrought-iron rose & cascading wisteria pergolas (zero pink icosahedron lollipops!) */}
+      {/* Flanking wrought-iron rose & cascading wisteria pergolas with stone plinths, collars & knee-brackets */}
       {[1.92, 2.26, 2.9, 3.28].map((a, idx) => (
         <group key={`pergola-${idx}`} position={[Math.cos(a) * 14.3, 0.2, Math.sin(a) * 14.3]} rotation={[0, -a + Math.PI * 0.5, 0]}>
           <mesh position={[0, 3.6, 0]}>
             <torusGeometry args={[2.1, 0.075, 8, 28, Math.PI]} />
-            <meshStandardMaterial color="#364C40" roughness={0.62} metalness={0.52} />
+            <meshStandardMaterial color="#304438" roughness={0.56} metalness={0.58} />
           </mesh>
-          <mesh position={[-2.1, 1.8, 0]}>
-            <cylinderGeometry args={[0.075, 0.085, 3.6, 8]} />
-            <meshStandardMaterial color="#364C40" roughness={0.62} metalness={0.52} />
-          </mesh>
-          <mesh position={[2.1, 1.8, 0]}>
-            <cylinderGeometry args={[0.075, 0.085, 3.6, 8]} />
-            <meshStandardMaterial color="#364C40" roughness={0.62} metalness={0.52} />
-          </mesh>
+          {[-2.1, 2.1].map((px) => (
+            <group key={`post-${px}`} position={[px, 0, 0]}>
+              {/* Moulded stone plinth base grounding pergola post */}
+              <mesh position={[0, -0.04, 0]}>
+                <boxGeometry args={[0.34, 0.36, 0.34]} />
+                <meshStandardMaterial color="#D8CEBC" roughness={0.92} />
+              </mesh>
+              <mesh position={[0, 0.17, 0]}>
+                <boxGeometry args={[0.26, 0.10, 0.26]} />
+                <meshStandardMaterial color="#E2D9C8" roughness={0.90} />
+              </mesh>
+              {/* Wrought-iron post with decorative collar rings & arch springing bracket */}
+              <mesh position={[0, 1.88, 0]}>
+                <cylinderGeometry args={[0.068, 0.078, 3.44, 10]} />
+                <meshStandardMaterial color="#304438" roughness={0.56} metalness={0.58} />
+              </mesh>
+              <mesh position={[0, 3.35, 0]} rotation={[Math.PI * 0.5, 0, 0]}>
+                <torusGeometry args={[0.095, 0.018, 6, 14]} />
+                <meshStandardMaterial color="#25362C" roughness={0.48} metalness={0.68} />
+              </mesh>
+              <mesh position={[px < 0 ? 0.22 : -0.22, 3.32, 0]} rotation={[0, 0, px < 0 ? -0.78 : 0.78]}>
+                <boxGeometry args={[0.04, 0.56, 0.04]} />
+                <meshStandardMaterial color="#2B3E33" roughness={0.52} metalness={0.62} />
+              </mesh>
+            </group>
+          ))}
           {/* Layered alpha-feathered hanging Giverny wisteria curtains draped along wrought-iron arch */}
           {[0.48, 1.02, 1.57, 2.12, 2.66].map((ga, gi) => (
             <group
@@ -1360,30 +1648,35 @@ export const Floor07ProustGarden: React.FC = () => {
       ))}
 
       <InstancedFormaPavilions transforms={pavTransforms} tintHex="#F2E4CC" hideStele />
-      <InstancedNatureGLB
-        url={NATURE_MODEL_PATHS.willow1}
-        transforms={willow1Transforms}
-        smoothNormals
-        materialOverride={{ foliageColor: '#5F8258', trunkColor: '#5A4838', roughness: 0.9 }}
-      />
-      <InstancedNatureGLB
-        url={NATURE_MODEL_PATHS.willow2}
-        transforms={willow2Transforms}
-        smoothNormals
-        materialOverride={{ foliageColor: '#709464', trunkColor: '#5A4838', roughness: 0.9 }}
-      />
-      <InstancedNatureGLB
-        url={NATURE_MODEL_PATHS.commonTree1}
-        transforms={bgTreeTransforms}
-        smoothNormals
-        materialOverride={{ foliageColor: '#537B50', trunkColor: '#584636', roughness: 0.91 }}
-      />
-      <InstancedNatureGLB
-        url={NATURE_MODEL_PATHS.bush1}
-        transforms={bushTransforms}
-        smoothNormals
-        materialOverride={{ foliageColor: '#4E764C', roughness: 0.92 }}
-      />
+      {/* Gnarled willow trunks + arching boughs + airy alpha-leaf weeping willow curtains (ZERO Play-Doh green blobs!) */}
+      <instancedMesh ref={willowTrunksRef} args={[willowTrunkGeo, undefined, willowSpecs.length]} frustumCulled={false}>
+        <meshStandardMaterial
+          map={pbr.oakAlbedo}
+          normalMap={pbr.oakNormal}
+          normalScale={new THREE.Vector2(0.45, 0.45)}
+          color="#6C5846"
+          roughness={0.92}
+        />
+      </instancedMesh>
+      <instancedMesh ref={willowCurtainsRef} args={[willowCurtainGeo, undefined, willowCurtainMats.length]} frustumCulled={false}>
+        <meshStandardMaterial
+          map={willowFrondTex}
+          alphaTest={0.28}
+          roughness={0.88}
+          metalness={0.0}
+          side={THREE.DoubleSide}
+        />
+      </instancedMesh>
+      {/* Painterly Monet garden shrub clusters lining the travertine planter curb */}
+      <instancedMesh ref={shrubCardsRef} args={[shrubCardGeo, undefined, shrubCardMats.length]} frustumCulled={false}>
+        <meshStandardMaterial
+          map={shrubCardTex}
+          alphaTest={0.30}
+          roughness={0.90}
+          metalness={0.0}
+          side={THREE.DoubleSide}
+        />
+      </instancedMesh>
       <InstancedNatureGLB
         url={NATURE_MODEL_PATHS.flowers}
         transforms={flowerTransforms}

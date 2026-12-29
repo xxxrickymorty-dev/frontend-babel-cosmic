@@ -113,16 +113,23 @@ def main() -> int:
     parser.add_argument("--out", default="design/rounds/round1", help="Output directory")
     parser.add_argument(
         "--presets",
-        default=",".join(DEFAULT_PRESETS),
+        default=None,
         help="Comma-separated camera presets",
     )
     parser.add_argument("--hud-check", action="store_true", help="Capture default HUD view and check ?clean=1 and ?debug=1")
     parser.add_argument("--mobile-check", action="store_true", help="Capture mobile 390x844 view and check responsive controls")
+    parser.add_argument("--audit-crops", action="store_true", help="Capture 1920x1080 frames for 10F/12F/7F/17F and generate 5 magnified art-director audit crops")
+    parser.add_argument("--compare-before", default="", help="Optional BEFORE directory to stitch side-by-side BEFORE|AFTER comparison strips for audit crops")
     args = parser.parse_args()
 
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
-    presets = [p.strip() for p in args.presets.split(",") if p.strip()]
+    if args.presets is not None:
+        presets = [p.strip() for p in args.presets.split(",") if p.strip()]
+    elif args.audit_crops:
+        presets = []
+    else:
+        presets = list(DEFAULT_PRESETS)
 
     report = {
         "round": args.round,
@@ -301,6 +308,132 @@ def main() -> int:
             )
             m_page.close()
             m_ctx.close()
+
+        if args.audit_crops:
+            from PIL import Image, ImageDraw
+
+            audit_ctx = browser.new_context(viewport={"width": 1920, "height": 1080}, device_scale_factor=1)
+            audit_cams = ["10f_hero", "12f_hero", "7f_closeup", "17f_hero"]
+            captured_frames = {}
+            report["auditCrops"] = {"frames": {}, "crops": {}, "comparisons": {}}
+
+            for cam_id in audit_cams:
+                apage = audit_ctx.new_page()
+                c_errs = []
+                p_errs = []
+                f_urls = []
+                apage.on("console", lambda msg: c_errs.append(msg.text) if msg.type == "error" else None)
+                apage.on("pageerror", lambda exc: p_errs.append(str(exc)))
+                apage.on("response", lambda res: f_urls.append(f"{res.status} {res.url}") if res.status >= 400 else None)
+
+                target_url = f"{args.url}/?clean=1&cam={cam_id}"
+                apage.goto(target_url, wait_until="domcontentloaded", timeout=30000)
+                wait_for_webgl_settle(apage, 2600)
+                fps = measure_fps(apage, 900)
+                frame_path = out_dir / f"{cam_id}_1080p.png"
+                apage.screenshot(path=str(frame_path), timeout=30000)
+                captured_frames[cam_id] = frame_path
+                report["auditCrops"]["frames"][cam_id] = {
+                    "path": str(frame_path),
+                    "fps": fps,
+                    "consoleErrors": c_errs,
+                    "pageErrors": p_errs,
+                    "failedUrls": f_urls,
+                }
+                print(f"[audit {cam_id}] fps={fps} console_err={len(c_errs)} failed={f_urls} -> {frame_path}")
+                apage.close()
+
+            audit_ctx.close()
+
+            def save_single_crop(src_path: Path, box: tuple[int, int, int, int], dest_name: str, scale: float = 1.0) -> Path:
+                im = Image.open(src_path).convert("RGB").crop(box)
+                if scale != 1.0:
+                    im = im.resize((int(im.width * scale), int(im.height * scale)), Image.Resampling.LANCZOS)
+                dest = out_dir / dest_name
+                im.save(dest)
+                report["auditCrops"]["crops"][dest_name] = str(dest)
+                return dest
+
+            def save_pair_crop(
+                src_path: Path,
+                box_l: tuple[int, int, int, int],
+                box_r: tuple[int, int, int, int],
+                label_l: str,
+                label_r: str,
+                dest_name: str,
+            ) -> Path:
+                base = Image.open(src_path).convert("RGB")
+                il = base.crop(box_l)
+                ir = base.crop(box_r)
+                target_h = max(il.height, ir.height)
+                if il.height != target_h:
+                    il = il.resize((int(il.width * target_h / il.height), target_h), Image.Resampling.LANCZOS)
+                if ir.height != target_h:
+                    ir = ir.resize((int(ir.width * target_h / ir.height), target_h), Image.Resampling.LANCZOS)
+                bar_h = 30
+                gap = 6
+                canvas = Image.new("RGB", (il.width + gap + ir.width, target_h + bar_h), (24, 24, 28))
+                draw = ImageDraw.Draw(canvas)
+                draw.text((12, 8), label_l, fill=(235, 228, 210))
+                draw.text((il.width + gap + 12, 8), label_r, fill=(235, 228, 210))
+                canvas.paste(il, (0, bar_h))
+                canvas.paste(ir, (il.width + gap, bar_h))
+                dest = out_dir / dest_name
+                canvas.save(dest)
+                report["auditCrops"]["crops"][dest_name] = str(dest)
+                return dest
+
+            crop_names = [
+                save_single_crop(captured_frames["10f_hero"], (120, 10, 1180, 580), "crop_10f_train_smoke.png", 1.25).name,
+                save_pair_crop(
+                    captured_frames["12f_hero"],
+                    (580, 40, 1460, 520),
+                    (1240, 420, 1920, 900),
+                    "12F Pier Lantern & Art Deco Crowns",
+                    "12F Waterfront Plinth & Bay Waves",
+                    "crop_12f_tower_pier_water.png",
+                ).name,
+                save_pair_crop(
+                    captured_frames["7f_closeup"],
+                    (40, 350, 680, 890),
+                    (1340, 340, 1920, 880),
+                    "7F Book Spines & Oak Top Beam",
+                    "7F Tree Canopy, Wisteria & Pond",
+                    "crop_7f_spines_canopy.png",
+                ).name,
+                save_single_crop(captured_frames["7f_closeup"], (660, 160, 1240, 920), "crop_pilgrim_cloak_boots.png", 1.25).name,
+                save_single_crop(captured_frames["17f_hero"], (220, 0, 1420, 660), "crop_17f_castle_stairs.png", 1.2).name,
+            ]
+            print(f"[audit crops] generated {len(crop_names)} crops in {out_dir}")
+
+            if args.compare_before:
+                before_dir = Path(args.compare_before)
+                for cname in crop_names:
+                    bp = before_dir / cname
+                    ap = out_dir / cname
+                    if not bp.exists() or not ap.exists():
+                        continue
+                    bim = Image.open(bp).convert("RGB")
+                    aim = Image.open(ap).convert("RGB")
+                    th = max(bim.height, aim.height)
+                    if bim.height != th:
+                        bim = bim.resize((int(bim.width * th / bim.height), th), Image.Resampling.LANCZOS)
+                    if aim.height != th:
+                        aim = aim.resize((int(aim.width * th / aim.height), th), Image.Resampling.LANCZOS)
+                    banner_h = 34
+                    div_w = 6
+                    comp = Image.new("RGB", (bim.width + div_w + aim.width, th + banner_h), (18, 20, 24))
+                    draw = ImageDraw.Draw(comp)
+                    draw.rectangle([0, 0, bim.width, banner_h], fill=(56, 30, 30))
+                    draw.rectangle([bim.width + div_w, 0, comp.width, banner_h], fill=(24, 52, 38))
+                    draw.text((14, 10), f"BEFORE  |  {cname}", fill=(255, 224, 220))
+                    draw.text((bim.width + div_w + 14, 10), f"AFTER  |  {cname}", fill=(216, 255, 232))
+                    comp.paste(bim, (0, banner_h))
+                    comp.paste(aim, (bim.width + div_w, banner_h))
+                    cpath = out_dir / f"compare_{cname}"
+                    comp.save(cpath)
+                    report["auditCrops"]["comparisons"][cname] = str(cpath)
+                    print(f"[compare] saved {cpath}")
 
         browser.close()
 
