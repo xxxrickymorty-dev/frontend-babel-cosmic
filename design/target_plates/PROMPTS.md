@@ -1,64 +1,108 @@
-# M1 · 2K Architectural Photography Target Plates — Prompt Spec
+# BABEL 20F Target Plates Suite (`design/target_plates/20f/`)
 
-> **使用说明**：当生图算力恢复或你在 Google AI Studio 中使用 Nano Banana（图像生成/编辑）时，将对应的基线截图（`../baseline/<id>.png`）作为**参考底图**上传，并配合下列提示词生成 **2K（16:9 横屏）** 目标靶图，保存为 `./<id>.png`（即 `design/target_plates/<id>.png`）。  
-> 保存后刷新 `../m0_m1_review.html` 即可自动渲染四组并排对照视图。
+> **目的**：为 20 层螺旋文学图书馆（Act I–V）提供 **1:1 机位锁定的美术目标靶图**，供 `scripts/capture_shots.py --update-gallery` 生成 `design/progress.html` 三列对照视图（**Baseline `v6_baseline` | Latest Round | 20F Target Plate**）及 Critic 逐像素审查。
+
+## 目录规范
+- **目标靶图路径**：`frontend-babel-cosmic/design/target_plates/20f/<id>.png`
+- **参考底图路径**：`frontend-babel-cosmic/design/rounds/v6_final_20f/<Nf>_hero.png`（锁定螺旋楼梯、低橡木书架、黄铜扶手与红衣提灯旅人 1:1 构图）
+- **历史 M1 归档**：旧版 10F 时代提示词仍保存在本目录根目录 `1f_hero.png` / `2f_hero.png` / `10f_hero.png` 等文件旁边，不参与 20F 画廊自动匹配。
+
+## 1. 全量 20F 目标靶图状态清单
+
+| 楼层 | 幕次 | 目标文件名 | 状态 | 文学主题 / 画风 |
+|---|---|---|---|---|
+| 01F | Act I | `20f/1f_hero_target.png` | ✅ 已生成 | 荷马 · 爱琴深海（水墨蓝图 `ink_blueprint`） |
+| 02F | Act I | `20f/2f_hero_target.png` | ✅ 已生成 | 索福克勒斯 · 剧场（水墨蓝图 `ink_blueprint`） |
+| 03F | Act I | `20f/3f_hero_target.png` | ✅ 已生成 | 但丁 · 神曲地狱/星河（水墨蓝图 `ink_blueprint`） |
+| 04F | Act I | `20f/4f_hero_target.png` | ✅ 已生成 | 屈原 · 楚辞天问（水墨蓝图 `ink_blueprint`） |
+| 05F | Act II | `20f/5f_hero_target.png` | ✅ 已生成 | 松尾芭蕉 · 浮世绘鸟居与富士（浮世绘 `ukiyoe`） |
+| 06F | Act II | `20f/6f_hero_target.png` | ✅ 已生成 | 莎士比亚 · 环球剧场（浮世绘/戏剧光影） |
+| 07F | Act II | `20f/7f_hero_target.png` | ✅ 已生成 | 普鲁斯特 · 吉维尼睡莲花园（印象派 `impressionist`） |
+| 07F 特写 | Act II | `20f/7f_closeup_target.png` | ✅ 已生成 | 普鲁斯特书脊、垂柳紫藤与旅人材质特写 |
+| 08F | Act II | `20f/8f_hero_target.png` | ✅ 已生成 | 伍尔夫 · 灯塔与风暴海岸（印象派 `impressionist`） |
+| 09F | Act III | `20f/9f_hero_target.png` | ✅ 已生成 | 狄更斯 · 维多利亚雾都伦敦（现代主义网点 `bauhaus_halftone`） |
+| 10F | Act III | `20f/10f_hero_target.png` | ✅ 已生成 | 托尔斯泰 · 蒸汽列车与雪原（现代主义网点 `bauhaus_halftone`） |
+| 11F | Act III | `20f/11f_hero_target.png` | ✅ 已生成 | 马尔克斯 · 马孔多与金蝶薄雾（现代主义网点） |
+| 12F | Act III | `20f/12f_hero_target.png` | ✅ 已生成 | 菲茨杰拉德 · 装饰艺术绿灯长湾（现代主义网点） |
+| 13F | Act IV | `20f/13f_hero_target.png` | ✅ 已生成 | 圣埃克苏佩里 · B-612 小行星与玫瑰（电影写实 `cinematic_pbr`） |
+| 14F | Act IV | `20f/14f_hero_target.png` | ✅ 已生成 | 凡尔纳 · 月球天文台与铆接火箭（电影写实 `cinematic_pbr`） |
+| 15F | Act IV | `20f/15f_hero_target.png` | ✅ 已生成 | 阿西莫夫 · 银河基地与土星光环（电影写实 `cinematic_pbr`） |
+| 16F | Act IV | `20f/16f_hero_target.png` | ✅ 已生成 | 刘慈欣 · 三体乱纪元与水滴（电影写实 `cinematic_pbr`） |
+| 17F | Act V | `20f/17f_hero_target.png` | ✅ 已生成 | 卡夫卡 · 哥特城堡与错位石阶（立体棱镜 `cubist_prism`） |
+| 18F | Act V | `20f/18f_hero_target.png` | ⚠️ 429 配额上限（回退 `v6_final_20f/18f_hero.png` + `DESIGN.md`） | 加缪 · 地中海正午石灰岩悬崖与灯塔（立体棱镜） |
+| 19F | Act V | `20f/19f_hero_target.png` | ✅ 已生成 | 卡尔维诺 · 巨月与金色轨道梯（立体棱镜） |
+| 20F | Act V | `20f/20f_hero_target.png` | ✅ 已生成 | 博尔赫斯 · 巴别纯白穹顶圣殿（纯白圣殿 `pure_sanctuary`） |
+
+> 统计：**20 / 21 已落地**（19 个 Hero + `7f_closeup_target.png`）；仅 `18f_hero_target.png` 触发 `429 RESOURCE_EXHAUSTED`（配额约 5h 后重置），当前回退使用 `design/rounds/v6_final_20f/18f_hero.png` + `DESIGN.md` 规范审校。
 
 ---
 
-## 01 · `1f_hero`（1F 深海海床）
-- **输入参考图**：`../baseline/1f_hero.png`
-- **输出目标路径**：`./1f_hero.png`
+## 2. 通用构图锁定约束（所有 20F 目标板必须遵循）
 
 ```text
-Edit/transform the reference 3D viewport screenshot (1f_hero.png) into a 2K (16:9 widescreen) photorealistic Cinematic Architectural Photography target plate.
-
-1. Preserve the exact camera angle, composition, spiral staircase sweep from bottom-center curving up-right, and overall layout 1:1.
-2. Apply M0 Monumental Proportions: Upgrade the right-hand spiral bookcase into a monumental 3.8-meter tall, 3-tier quarter-sawn natural light oak bookcase with thick chamfered cornices, vertical brass hardware brackets, subtle warm recessed shelf lighting, and realistic bound books. Add cantilevered honed travertine stone bridges tying the spiral staircase cleanly to the bookcase and to a grounded travertine plinth supporting the detailed machined brass armillary sphere on the left (remove any purple plastic capsules/blobs).
-3. Biome & Materials (1F Abyssal Seabed): Deep abyssal turquoise-teal ocean (#092D3A) with a sunlit Snell's window and soft volumetric Tyndall light shafts descending from above; realistic refracted water caustics dancing across sculpted sandy seabed terraces and weathered sunken classical Carlo Scarpa-style travertine colonnade ruins half-buried naturally into the sand (no floating rocks), natural swaying kelp fronds, and physically grounded shadows.
-4. Zero plastic toy sheen, zero neon/cyberpunk purple glow, zero UI buttons or text overlays.
+Preserve the exact camera angle, spiral staircase sweep, low quarter-sawn oak bookcase, brushed brass handrail, and the red-cloaked Pilgrim holding a glowing warm lantern 1:1 from the reference screenshot (design/rounds/v6_final_20f/<Nf>_hero.png). Zero UI buttons, text overlays, watermarks, or neon plastic gloss.
 ```
 
 ---
 
-## 02 · `2f_hero`（2F 大地广场全景）
-- **输入参考图**：`../baseline/2f_hero.png`
-- **输出目标路径**：`./2f_hero.png`
+## 3. 待补齐的 10 张 20F 目标靶图提示词
 
+### 07F · `20f/7f_hero_target.png`（普鲁斯特 · 吉维尼睡莲）
+- 参考底图：`design/rounds/v6_final_20f/7f_hero.png`
 ```text
-Edit/transform the reference 3D viewport screenshot (2f_hero.png) into a 2K (16:9 widescreen) photorealistic Cinematic Architectural Photography target plate.
-
-1. Preserve the exact camera angle, wide atrium framing, spiral staircase sweeping up-right, and spatial layout 1:1 (remove any floating blocky boxes hovering in the upper sky or replace upper background hints with soft atmospheric daylight depth).
-2. Apply M0 Monumental Proportions: Upgrade the spiral bookcase into a monumental 3.8-meter tall, 3-tier quarter-sawn natural light oak architectural bookcase with beveled cornices, brass structural brackets, warm recessed shelf wash, and varied linen-bound books. Add cantilevered honed travertine bridges tying the ivory travertine spiral staircase (with turned brushed brass handrail and balusters) directly to the bookcase and grounded stone specimen plinths holding intricate machined brass armillary spheres (no purple plastic blobs).
-3. Biome & Materials (2F Travertine Plaza): Warm architectural daylight (#E6E2D8), crisp soft directional sunlight casting realistic grounded shadows across a grand Carlo Scarpa honed porous travertine stone plaza with stepped plinths, finely detailed classical travertine colonnade pavilions grounded flush on the stone floor, and crisp tactile wood/stone/brass micro-detail.
-4. Zero plastic toy sheen, zero blurry depth-of-field smear, zero neon haze, zero UI overlays or text.
+Edit the reference screenshot (7f_hero.png) into an Impressionist painted architectural showcase target plate (16:9). Preserve the spiral staircase, oak bookcase, brass rail, and lantern Pilgrim 1:1. Transform the right-hand foreground water basin into a clear Giverny lily pond reflecting willow fronds and warm sunlit clouds (zero flat beige disc), crossed by a delicate sage-green arched wooden bridge. Surround the terrace with lush weeping willows, overhanging violet wisteria clusters, and dappled Renoir/Monet sunlight with crisp cool-violet shadows.
 ```
 
----
-
-## 03 · `2f_closeup`（2F 书带与材质特写）
-- **输入参考图**：`../baseline/2f_closeup.png`
-- **输出目标路径**：`./2f_closeup.png`
-
+### 09F · `20f/9f_hero_target.png`（狄更斯 · 雾都伦敦）
+- 参考底图：`design/rounds/v6_final_20f/9f_hero.png`
 ```text
-Edit/transform the reference 3D viewport screenshot (2f_closeup.png) into a 2K (16:9 widescreen) photorealistic Cinematic Architectural Photography target plate.
-
-1. Preserve the exact camera angle, diagonal sweep of the oak bookcase across the frame, and background travertine plaza with classical colonnade pavilions 1:1.
-2. Apply M0 Monumental Proportions & Tactile Material Proof: Upgrade the bookcase into a substantial, deeply detailed 3-tier quarter-sawn light oak bookcase with chamfered cornices, mortised vertical dividers, brushed brass brackets, subtle warm recessed shelf-wash strip lighting, and rich tactile cloth/linen/leather-bound books of varied heights, thicknesses, and subtle lean (with delicate drifting printed manuscript pages in warm sunlight). Add a cantilevered honed travertine connecting bridge/underside rib tying the bookcase into the plaza architecture.
-3. Upgrade the background travertine pavilions into finely carved Carlo Scarpa honed porous travertine stone with crisp architectural capitals, stepped bases, and grounded soft contact shadows on the travertine plaza floor below.
-4. Architectural documentary photography lighting with crisp micro-contrast, real wood grain, stone pores, and brushed brass speculars—zero plastic gloss, zero blur, zero UI overlays or text.
+Edit the reference screenshot (9f_hero.png) into a cinematic Victorian architectural illustration target plate (16:9). Preserve the spiral staircase, oak bookcase, brass rail, and lantern Pilgrim 1:1. Fill the horizon with atmospheric golden-amber Thames fog, wrought-iron gas streetlamps casting soft halos, the silhouetted Gothic spire of Big Ben glowing softly in the mist, and cool slate-blue river reflections. Tasteful subtle halftone print texture in deep shadow bands only.
 ```
 
----
-
-## 04 · `10f_hero`（10F 天堂圣殿）
-- **输入参考图**：`../baseline/10f_hero.png`
-- **输出目标路径**：`./10f_hero.png`
-
+### 11F · `20f/11f_hero_target.png`（马尔克斯 · 马孔多）
+- 参考底图：`design/rounds/v6_final_20f/11f_hero.png`
 ```text
-Edit/transform the reference 3D viewport screenshot (10f_hero.png) into a 2K (16:9 widescreen) photorealistic Cinematic Architectural Photography target plate.
+Edit the reference screenshot (11f_hero.png) into a magical-realist sunset architectural target plate (16:9). Preserve the spiral staircase, oak bookcase, brass rail, and lantern Pilgrim 1:1. Stage warm terracotta-roofed Macondo village silhouettes drifting through golden tropical twilight mist, streams of luminous amber butterflies curving gracefully across the air, palm silhouettes, and rich ochre-to-indigo dusk atmospheric depth.
+```
 
-1. Preserve the exact camera angle, monumental white rotunda symmetry, arched windows, ring of pedestals, central lectern/altar, and foreground curved brass handrail 1:1.
-2. Apply M0 Monumental Sanctuary Detailing: Transform the flat white dome into a breathtaking classical/modernist coffered ribbed white stone & Venetian plaster rotunda dome with crisp architectural ribs, recessed coffers, and triple luminous white-gold oculus rings overhead pouring soft natural volumetric daylight beams into the sanctuary.
-3. Materials & Grounding (10F Heaven Sanctuary): Honed cream-white travertine and matte Venetian plaster (#FFFFFF / #F6F5F0) with subtle porous stone texture, crisp architectural pilasters and chamfered arches, finely turned brushed brass railing in the foreground, a sculpted stone & light-oak central lectern, and the ring of carved stone pedestals topped with open/bound architectural codices and brass trim—all firmly grounded with soft ambient occlusion and natural daylight shadows (no washed-out flat white blowouts).
-4. Zero plastic toy sheen, zero neon/cyberpunk colors, zero UI overlays or text.
+### 13F · `20f/13f_hero_target.png`（圣埃克苏佩里 · B-612）
+- 参考底图：`design/rounds/v6_final_20f/13f_hero.png`
+```text
+Edit the reference screenshot (13f_hero.png) into a poetic cinematic PBR nightscape target plate (16:9). Preserve the spiral staircase, oak bookcase, brass rail, and lantern Pilgrim 1:1. Place a sculpted miniature volcanic asteroid B-612 floating beside the helix, crowned with a glowing red rose beneath a delicate glass cloche dome, a small antique brass lamplighter post, and deep velvet-indigo cosmos dusted with crisp pinprick stars and subtle Milky Way glow.
+```
+
+### 14F · `20f/14f_hero_target.png`（凡尔纳 · 月球天文台）
+- 参考底图：`design/rounds/v6_final_20f/14f_hero.png`
+```text
+Edit the reference screenshot (14f_hero.png) into a cinematic hard-surface sci-fi PBR target plate (16:9). Preserve the spiral staircase, oak bookcase, brass rail, and lantern Pilgrim 1:1. Render weathered dark lunar basalt crater ridges, a cast-iron and aged-brass Victorian lunar observatory dome (no glossy white plastic drum), and a retro Jules Verne riveted cannon-shell moonship with circular brass portholes silhouetted sharply against a glowing blue-white crescent Earth hanging in ink-black space.
+```
+
+### 15F · `20f/15f_hero_target.png`（阿西莫夫 · 银河基地）
+- 参考底图：`design/rounds/v6_final_20f/15f_hero.png`
+```text
+Edit the reference screenshot (15f_hero.png) into a cinematic deep-space architectural target plate (16:9). Preserve the spiral staircase, oak bookcase, brass rail, and lantern Pilgrim 1:1. Display a luminous golden geometric Prime Radiant hologram hovering in crisp orbital symmetry beside the terrace, backed by a majestic high-contrast ringed Saturn catching crisp directional rim light against a clean, non-muddy starfield.
+```
+
+### 16F · `20f/16f_hero_target.png`（刘慈欣 · 三体与水滴）
+- 参考底图：`design/rounds/v6_final_20f/16f_hero.png`
+```text
+Edit the reference screenshot (16f_hero.png) into an awe-inspiring cinematic sci-fi PBR target plate (16:9). Preserve the spiral staircase, oak bookcase, brass rail, and lantern Pilgrim 1:1. Frame three chaotic suns at staggered distances with fiery layered plasma corona shaders, illuminating a flawless mirror-chrome teardrop probe ("Droplet") streaking past with a feathered volumetric cyan-white plasma wake (no hard-edged cone).
+```
+
+### 18F · `20f/18f_hero_target.png`（加缪 · 地中海悬崖）
+- 参考底图：`design/rounds/v6_final_20f/18f_hero.png`
+```text
+Edit the reference screenshot (18f_hero.png) into a sunlit Mediterranean architectural target plate (16:9). Preserve the spiral staircase, oak bookcase, brass rail, and lantern Pilgrim 1:1. Sculpt rugged, striated pale-ochre limestone cliffs (not smooth flat grey polygons) overlooking a glittering azure sea under a stark zenith noon sun, accented by a crisp whitewashed coastal lighthouse and restrained crystalline prism highlights along sharp shadow edges.
+```
+
+### 19F · `20f/19f_hero_target.png`（卡尔维诺 · 宇宙奇趣）
+- 参考底图：`design/rounds/v6_final_20f/19f_hero.png`
+```text
+Edit the reference screenshot (19f_hero.png) into a surreal nocturnal architectural target plate (16:9). Preserve the spiral staircase, oak bookcase, brass rail, and lantern Pilgrim 1:1. Suspend an enormous pearl-cratered silver moon dominating the deep indigo night sky, crossed by delicate gilded brass orbital rings and a slender ascending wooden-and-brass ladder reaching toward the lunar rim.
+```
+
+### 20F · `20f/20f_hero_target.png`（博尔赫斯 · 巴别圣殿）
+- 参考底图：`design/rounds/v6_final_20f/20f_hero.png`
+```text
+Edit the reference screenshot (20f_hero.png) into a luminous museum-grade architectural photography target plate (16:9). Preserve the exact inside-rotunda camera angle, Pilgrim with glowing lantern, foreground brass rail, and central lectern 1:1. Sculpt a crisp white travertine & Venetian plaster coffered dome with 64 recessed coffers, triple luminous oculus rings casting restrained warm diagonal volumetric god-rays across the floor, and firmly grounded stone codex plinths with soft ambient occlusion and subtle shadow contrast (zero blown-out flat white).
 ```

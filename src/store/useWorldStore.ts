@@ -24,6 +24,15 @@ export interface WorldDebugSettings {
   bloomEnabled: boolean;
   envIntensity: number;
   styleEnabled: boolean;
+  linearFogNear: number;
+  linearFogFar: number;
+  lanternIntensity: number;
+  moonlightIntensity: number;
+  outlineStrengthMul: number;
+  painterlyRadiusMul: number;
+  halftoneScaleMul: number;
+  prismStrengthMul: number;
+  paperGrainMul: number;
 }
 
 interface WorldState {
@@ -89,6 +98,15 @@ export const useWorldStore = create<WorldState>((set, get) => ({
     bloomEnabled: true,
     envIntensity: 0.72,
     styleEnabled: true,
+    linearFogNear: 12,
+    linearFogFar: 58,
+    lanternIntensity: 3.6,
+    moonlightIntensity: 1.0,
+    outlineStrengthMul: 1.0,
+    painterlyRadiusMul: 1.0,
+    halftoneScaleMul: 1.0,
+    prismStrengthMul: 1.0,
+    paperGrainMul: 1.0,
   },
   cameraJumpRequest: null,
 

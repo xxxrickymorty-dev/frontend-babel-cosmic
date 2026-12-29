@@ -92,8 +92,10 @@ const AltitudeAtmosphere: React.FC<{
     const blendedDensity = THREE.MathUtils.lerp(fA.fogDensity, fB.fogDensity, alpha);
     if (nightBlend > 0.5) {
       linearFog.color.copy(cFogA).lerp(cFogB, alpha);
-      linearFog.near = 12;
-      linearFog.far = THREE.MathUtils.clamp(0.46 / Math.max(0.003, blendedDensity), 48, 86);
+      const baseFar = THREE.MathUtils.clamp(0.46 / Math.max(0.003, blendedDensity), 48, 86);
+      const farScale = THREE.MathUtils.clamp(d.linearFogFar, 12, 200) / 58;
+      linearFog.near = THREE.MathUtils.clamp(d.linearFogNear, 0, 120);
+      linearFog.far = Math.max(linearFog.near + 4, baseFar * farScale);
       if (scene.fog !== linearFog) scene.fog = linearFog;
     } else {
       expFog.color.copy(cFogA).lerp(cFogB, alpha);
@@ -127,7 +129,8 @@ const AltitudeAtmosphere: React.FC<{
       cDirA.set(fA.dirColor);
       cDirB.set(fB.dirColor);
       dirRef.current.color.copy(cDirA).lerp(cDirB, alpha);
-      dirRef.current.intensity = THREE.MathUtils.lerp(fA.dirIntensity, fB.dirIntensity, alpha);
+      const moonMul = THREE.MathUtils.lerp(1.0, THREE.MathUtils.clamp(d.moonlightIntensity, 0, 3), nightBlend);
+      dirRef.current.intensity = THREE.MathUtils.lerp(fA.dirIntensity, fB.dirIntensity, alpha) * moonMul;
       // Let 20F Sanctuary oculus spotlight own shadows cleanly inside the dome
       dirRef.current.castShadow = idx !== SPIRAL_CONFIG.totalFloors - 1;
 
@@ -166,7 +169,7 @@ const AltitudeAtmosphere: React.FC<{
         pilgrimWarmLightRef.current.color.copy(cLanA).lerp(cLanB, alpha);
         const t = clock.elapsedTime;
         const flicker = 1.0 + Math.sin(t * 7.3) * 0.035 + Math.cos(t * 13.1) * 0.02;
-        pilgrimWarmLightRef.current.intensity = nightBlend * 3.6 * flicker;
+        pilgrimWarmLightRef.current.intensity = nightBlend * Math.max(0, d.lanternIntensity) * flicker;
       } else {
         pilgrimWarmLightRef.current.intensity = 0;
       }

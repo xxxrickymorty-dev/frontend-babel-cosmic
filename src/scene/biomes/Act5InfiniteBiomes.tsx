@@ -15,7 +15,6 @@ import {
   createGlareNodeTexture,
   createSeaFoamRingTexture,
   createSoftGlowTexture,
-  createWaterRippleNormalTexture,
   isFloorNear,
   useDispose,
 } from './shared';
@@ -890,94 +889,333 @@ export const Floor17KafkaCastle: React.FC = () => {
   );
 };
 
-/** 18F · 加缪 · 荒诞灯塔 (Soft golden Mediterranean noon sun, rippled cobalt sea, masonry lighthouse w/ rotating Fresnel beam & foam ring, Sisyphus boulder) */
+/** 512x512 striated Mediterranean coastal limestone PBR suite (warm buff/ochre strata, dark bedding seams, chalky matte finish) */
+function createMediterraneanLimestoneTextures(): {
+  albedo: THREE.CanvasTexture;
+  normal: THREE.CanvasTexture;
+  roughness: THREE.CanvasTexture;
+} {
+  const S = 512;
+  const cCanvas = document.createElement('canvas');
+  const rCanvas = document.createElement('canvas');
+  cCanvas.width = cCanvas.height = rCanvas.width = rCanvas.height = S;
+  const cCtx = cCanvas.getContext('2d')!;
+  const rCtx = rCanvas.getContext('2d')!;
+  const heights = new Float32Array(S * S);
+
+  const hash = (x: number, y: number) => {
+    const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+    return s - Math.floor(s);
+  };
+  const vnoise = (x: number, y: number) => {
+    const xi = Math.floor(x);
+    const yi = Math.floor(y);
+    const xf = x - xi;
+    const yf = y - yi;
+    const u = xf * xf * (3 - 2 * xf);
+    const v = yf * yf * (3 - 2 * yf);
+    const a = hash(xi, yi);
+    const b = hash(xi + 1, yi);
+    const c = hash(xi, yi + 1);
+    const d = hash(xi + 1, yi + 1);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  };
+
+  const cImg = cCtx.createImageData(S, S);
+  const rImg = rCtx.createImageData(S, S);
+
+  for (let y = 0; y < S; y++) {
+    const v = y / S;
+    for (let x = 0; x < S; x++) {
+      const u = x / S;
+      // Gently warped horizontal sedimentary bedding planes
+      const warp =
+        vnoise(u * 6.0, v * 4.0) * 0.045 +
+        vnoise(u * 14.0 + 3.1, v * 8.0 + 1.7) * 0.018;
+      const sy = (v + warp) * 18.0;
+      const bandA = Math.sin(sy * Math.PI * 2) * 0.5 + 0.5;
+      const bandB = Math.sin((sy * 2.4 + 0.8) * Math.PI) * 0.5 + 0.5;
+      const seam = Math.pow(Math.max(0, 1 - Math.abs(Math.sin(sy * Math.PI))), 9.0);
+      const crackV = Math.pow(Math.max(0, 1 - Math.abs(Math.sin((u * 9.0 + warp * 5.2 + vnoise(u * 3.0, v * 10.0) * 0.5) * Math.PI))), 14.0);
+      const grit = vnoise(u * 42.0, v * 42.0) * 0.5 + vnoise(u * 88.0 + 7.2, v * 88.0) * 0.5;
+      const rust = Math.max(0, vnoise(u * 8.0 + 4.5, v * 12.0 + 2.2) - 0.58) * 1.8;
+
+      const h = Math.max(0, Math.min(1, 0.56 + bandA * 0.24 + bandB * 0.12 - seam * 0.44 - crackV * 0.34 + (grit - 0.5) * 0.16));
+      heights[y * S + x] = h;
+
+      // Warm Mediterranean buff / golden-ochre / pale cream bands with cool slate crevices
+      const baseR = 178 + (bandA - 0.5) * 44 + (grit - 0.5) * 20 + rust * 18;
+      const baseG = 166 + (bandA - 0.5) * 38 + (grit - 0.5) * 18 - rust * 4;
+      const baseB = 146 + (bandA - 0.5) * 28 + (grit - 0.5) * 16 - rust * 20;
+      const occ = 1.0 - seam * 0.52 - crackV * 0.42;
+      const seaWet = v > 0.80 ? 1.0 - ((v - 0.80) / 0.20) * 0.32 : 1.0;
+
+      const idx = (y * S + x) * 4;
+      cImg.data[idx] = Math.round(Math.max(20, Math.min(255, baseR * occ * seaWet)));
+      cImg.data[idx + 1] = Math.round(Math.max(20, Math.min(255, baseG * occ * seaWet)));
+      cImg.data[idx + 2] = Math.round(Math.max(20, Math.min(255, (baseB + seam * 18) * occ * seaWet)));
+      cImg.data[idx + 3] = 255;
+
+      const rough = Math.round(Math.max(198, Math.min(250, 224 + seam * 22 + (grit - 0.5) * 18 - (1 - seaWet) * 48)));
+      rImg.data[idx] = rImg.data[idx + 1] = rImg.data[idx + 2] = rough;
+      rImg.data[idx + 3] = 255;
+    }
+  }
+  cCtx.putImageData(cImg, 0, 0);
+  rCtx.putImageData(rImg, 0, 0);
+  const nCanvas = createCastleHeightNormalCanvas(heights, S, 5.2);
+
+  const mk = (canvas: HTMLCanvasElement, isColor: boolean) => {
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.anisotropy = 8;
+    tex.needsUpdate = true;
+    return tex;
+  };
+  return {
+    albedo: mk(cCanvas, true),
+    normal: mk(nCanvas, false),
+    roughness: mk(rCanvas, false),
+  };
+}
+
+/** Layered, terraced striated Mediterranean limestone headland geometry with crevice AO vertex colors */
+function buildStratifiedLimestoneCliffGeo(
+  widthX: number,
+  heightY: number,
+  depthZ: number,
+  seed: number
+): THREE.BufferGeometry {
+  const geo = new THREE.CylinderGeometry(0.62, 1.18, 1.0, 28, 14, false);
+  const pos = geo.attributes.position;
+  const cols = new Float32Array(pos.count * 3);
+  const tmpCol = new THREE.Color();
+
+  for (let i = 0; i < pos.count; i++) {
+    let x = pos.getX(i);
+    const yNorm = pos.getY(i) + 0.5; // 0 = base, 1 = plateau cap
+    let z = pos.getZ(i);
+    const r = Math.hypot(x, z);
+    const ang = Math.atan2(z, x);
+
+    // Distinct horizontal sedimentary limestone ledges + stepped overhangs
+    const strataFreq = 6.5;
+    const strataWave = Math.sin(yNorm * strataFreq * Math.PI * 2 + seed) * 0.11;
+    const ledgeStep = Math.floor(yNorm * 6.0) / 6.0;
+    const shelfOut = Math.sin((yNorm - ledgeStep) * 6.0 * Math.PI) * 0.08;
+    // Angular vertical rock fracture planes
+    const crag =
+      Math.cos(ang * 5.0 + seed * 1.7) * 0.14 +
+      Math.sin(ang * 9.0 - yNorm * 4.2 + seed) * 0.08 +
+      Math.cos(ang * 13.0 + yNorm * 7.0) * 0.04;
+    // Flatten & slant crown plateau for Sisyphus boulder
+    const slopeTop = yNorm > 0.85 ? (x * 0.18 + z * 0.08) : 0;
+
+    if (r > 0.02) {
+      const radialMul = 1.0 + strataWave + shelfOut + crag * (1.0 - yNorm * 0.25);
+      x *= radialMul;
+      z *= radialMul;
+    }
+
+    pos.setXYZ(i, x * widthX, yNorm * heightY + slopeTop, z * depthZ);
+
+    // Crevice AO & sunlit cap vertex tinting
+    const ledgeShade = 0.78 + 0.22 * (Math.sin(yNorm * strataFreq * Math.PI * 2 + seed) * 0.5 + 0.5);
+    const topSun = yNorm > 0.88 ? 1.08 : 0.72 + yNorm * 0.30;
+    const seaDark = yNorm < 0.18 ? 0.56 + (yNorm / 0.18) * 0.44 : 1.0;
+    const shade = Math.max(0.38, Math.min(1.12, ledgeShade * topSun * seaDark));
+    tmpCol.setRGB(shade * 1.02, shade * 0.99, shade * 0.93);
+    cols[i * 3] = tmpCol.r;
+    cols[i * 3 + 1] = tmpCol.g;
+    cols[i * 3 + 2] = tmpCol.b;
+  }
+
+  geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+  geo.computeVertexNormals();
+  return applyWorldBoxUVs(geo, 0.24);
+}
+
+/** Animated shimmering Mediterranean noon sea with glittering sun-path sparkles & seamless horizon haze blend */
+function createMediterraneanNoonSeaMaterial(sunDir: THREE.Vector3): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uSunDir: { value: sunDir.clone().normalize() },
+      uDeep: { value: new THREE.Color('#0B3B72') },
+      uMid: { value: new THREE.Color('#1964A4') },
+      uCrest: { value: new THREE.Color('#3B92C4') },
+      uHorizon: { value: new THREE.Color('#9EC7E6') },
+      uSunCol: { value: new THREE.Color('#FFF5D6') },
+    },
+    vertexShader: /* glsl */ `
+      varying vec3 vWorldPos;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform vec3 uSunDir;
+      uniform vec3 uDeep;
+      uniform vec3 uMid;
+      uniform vec3 uCrest;
+      uniform vec3 uHorizon;
+      uniform vec3 uSunCol;
+      varying vec3 vWorldPos;
+
+      float sWave(vec2 p, float t) {
+        float w = 0.0;
+        w += sin(dot(p, vec2(0.42, 0.26)) + t * 1.15) * 0.34;
+        w += sin(dot(p, vec2(-0.28, 0.52)) + t * 1.48) * 0.26;
+        w += sin(dot(p, vec2(0.76, -0.58)) + t * 2.15) * 0.14;
+        w += cos(dot(p, vec2(-0.92, -0.44)) + t * 2.65) * 0.10;
+        w += sin(dot(p, vec2(1.48, 1.12)) + t * 3.45) * 0.05;
+        return w;
+      }
+
+      void main() {
+        vec2 p = vWorldPos.xz;
+        float eps = 0.16;
+        float h0 = sWave(p, uTime);
+        float hx = sWave(p + vec2(eps, 0.0), uTime);
+        float hz = sWave(p + vec2(0.0, eps), uTime);
+        vec3 n = normalize(vec3(-(hx - h0) * 0.92, 1.0, -(hz - h0) * 0.92));
+
+        vec3 V = normalize(cameraPosition - vWorldPos);
+        float ndv = clamp(dot(n, V), 0.0, 1.0);
+        float fresnel = pow(1.0 - ndv, 3.2);
+
+        // Rich Mediterranean depth & slope color ramp
+        float crestMask = smoothstep(-0.35, 0.55, h0);
+        vec3 waterCol = mix(uDeep, uMid, crestMask);
+        waterCol = mix(waterCol, uCrest, smoothstep(0.32, 0.85, h0) * 0.65);
+
+        // Sky Fresnel reflection
+        waterCol = mix(waterCol, uHorizon * 0.92, fresnel * 0.62);
+
+        // Crisp glittering noon sun-path sparkle
+        vec3 H = normalize(uSunDir + V);
+        float specBroad = pow(max(dot(n, H), 0.0), 42.0) * 0.42;
+        float specSharp = pow(max(dot(n, H), 0.0), 320.0) * 1.65;
+        // High-frequency capillary diamond glints dancing across sunlit wave facets
+        float glint = pow(max(0.0, sin(p.x * 4.8 + uTime * 2.4) * cos(p.y * 5.2 - uTime * 2.1)), 12.0);
+        float sunPath = pow(max(dot(normalize(vec3(V.x, -0.05, V.z)), normalize(vec3(-uSunDir.x, -0.05, -uSunDir.z))), 0.0), 10.0);
+        waterCol += uSunCol * (specBroad + specSharp + glint * sunPath * 0.85);
+
+        // Smooth atmospheric coastal horizon shimmer erasing the razor-sharp dark edge
+        float dist = length(p);
+        float haze = smoothstep(26.0, 74.0, dist);
+        waterCol = mix(waterCol, uHorizon, haze * 0.88);
+
+        gl_FragColor = vec4(waterCol, 1.0);
+      }
+    `,
+    side: THREE.FrontSide,
+  });
+}
+
+/** 18F · 加缪 · 荒诞灯塔 (Golden Mediterranean noon sun, sparkling azure sea, layered limestone headland w/ Sisyphus boulder, lighthouse w/ Fresnel beam) */
 export const Floor18CamusLighthouse: React.FC = () => {
   const pbr = useMemo(() => getProceduralPBRSuite(), []);
+  const limestonePBR = useMemo(() => createMediterraneanLimestoneTextures(), []);
   const noonBeamMat = useMemo(() => createVolumetricBeamMaterial('#FFF4CC', 0.055, 2.6), []);
   const sunGlow = useMemo(() => createSoftGlowTexture('#FFFCF0', '#FFD87E'), []);
   const foamTex = useMemo(() => createSeaFoamRingTexture(), []);
-  const rippleNormal = useMemo(() => createWaterRippleNormalTexture(), []);
   const beamRef = useRef<THREE.Group>(null);
-  const rippleScale = useMemo(() => new THREE.Vector2(0.45, 0.45), []);
-  const cragGeo = useMemo(() => {
-    const g = new THREE.IcosahedronGeometry(1.12, 2);
-    const pos = g.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i);
-      const y = pos.getY(i);
-      const z = pos.getZ(i);
-      const n = 1.0 + 0.18 * Math.sin(x * 3.8 + y * 2.4) * Math.cos(z * 3.3 - x * 1.9) + 0.08 * Math.sin(y * 6.2 + z * 5.1);
-      pos.setXYZ(i, x * n * 1.12, y * n * 0.88, z * n * 0.96);
-    }
-    g.computeVertexNormals();
-    return g;
-  }, []);
-
-  useDispose([noonBeamMat, cragGeo]);
-
-  useFrame((state, delta) => {
-    if (!isFloorNear(17, 0.85)) return;
-    if (beamRef.current) {
-      beamRef.current.rotation.y += Math.min(delta, 0.05) * 0.35;
-    }
-    rippleNormal.offset.x = (state.clock.elapsedTime * 0.015) % 1;
-    rippleNormal.offset.y = (state.clock.elapsedTime * 0.008) % 1;
-  });
-
   const lhA = 2.68;
   const rockA = 2.24;
 
-  // Rugged Mediterranean limestone cliff ridge built from real sculpted CC0 rock GLBs (zero floating boulder!)
-  const { cliffRocks1, cliffRocks4, sisyphusBoulder, oliveShrubs } = useMemo(() => {
-    const cr1: NatureInstanceTransform[] = [
-      { position: [Math.cos(rockA - 0.14) * 16.8, -2.5, Math.sin(rockA - 0.14) * 16.8], height: 5.4, scaleXZ: 1.15, rotationY: 0.4 },
-      { position: [Math.cos(rockA + 0.08) * 16.4, -2.4, Math.sin(rockA + 0.08) * 16.4], height: 6.2, scaleXZ: 1.22, rotationY: 1.7 },
-      { position: [Math.cos(rockA + 0.24) * 17.5, -2.5, Math.sin(rockA + 0.24) * 17.5], height: 4.8, scaleXZ: 1.1, rotationY: 2.8 },
-    ];
-    const cr4: NatureInstanceTransform[] = [
-      { position: [Math.cos(rockA - 0.02) * 16.1, -2.4, Math.sin(rockA - 0.02) * 16.1], height: 6.8, scaleXZ: 1.25, rotationY: -0.6 },
-      { position: [Math.cos(rockA + 0.14) * 17.0, -2.4, Math.sin(rockA + 0.14) * 17.0], height: 5.6, scaleXZ: 1.2, rotationY: 2.1 },
-    ];
-    // Firmly seated INTO the limestone ridge slope (min.y = 3.15 overlaps cliff top y = 4.4 with zero air gap!)
+  const sunDir = useMemo(
+    () => new THREE.Vector3(Math.cos(2.54) * 44, 15.8, Math.sin(2.54) * 44).normalize(),
+    []
+  );
+  const seaMat = useMemo(() => createMediterraneanNoonSeaMaterial(sunDir), [sunDir]);
+  const horizonShimmerMat = useMemo(() => buildFeatheredMistBandMaterial('#B8D8EE', 0.28), []);
+
+  const cliffGeoMain = useMemo(() => buildStratifiedLimestoneCliffGeo(4.2, 7.6, 3.6, 1.1), []);
+  const cliffGeoLeft = useMemo(() => buildStratifiedLimestoneCliffGeo(3.4, 5.8, 3.0, 3.7), []);
+  const cliffGeoRight = useMemo(() => buildStratifiedLimestoneCliffGeo(2.9, 4.9, 2.7, 5.9), []);
+  const cliffMat = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        map: limestonePBR.albedo,
+        normalMap: limestonePBR.normal,
+        normalScale: new THREE.Vector2(1.05, 1.05),
+        roughnessMap: limestonePBR.roughness,
+        vertexColors: true,
+        color: '#E6DBC6',
+        roughness: 0.94,
+        metalness: 0.02,
+      }),
+    [limestonePBR]
+  );
+
+  useDispose([
+    noonBeamMat,
+    seaMat,
+    horizonShimmerMat,
+    limestonePBR.albedo,
+    limestonePBR.normal,
+    limestonePBR.roughness,
+    cliffGeoMain,
+    cliffGeoLeft,
+    cliffGeoRight,
+    cliffMat,
+  ]);
+
+  useFrame((state, delta) => {
+    if (!isFloorNear(17, 0.85)) return;
+    const t = state.clock.elapsedTime;
+    seaMat.uniforms.uTime.value = t;
+    horizonShimmerMat.uniforms.uTime.value = t;
+    if (beamRef.current) {
+      beamRef.current.rotation.y += Math.min(delta, 0.05) * 0.35;
+    }
+  });
+
+  // Sisyphus boulder firmly seated on striated headland slope + Mediterranean olive maquis shrubs tucked into ledges
+  const { sisyphusBoulder, talusRocks, oliveShrubs } = useMemo(() => {
     const boulder: NatureInstanceTransform[] = [
-      { position: [Math.cos(rockA - 0.02) * 16.1, 3.15, Math.sin(rockA - 0.02) * 16.1], height: 2.15, scaleXZ: 1.05, rotationY: 1.2 },
+      { position: [Math.cos(rockA - 0.02) * 16.0, 4.25, Math.sin(rockA - 0.02) * 16.0], height: 2.05, scaleXZ: 1.08, rotationY: 1.2 },
+    ];
+    const talus: NatureInstanceTransform[] = [
+      { position: [Math.cos(rockA - 0.17) * 15.2, -2.3, Math.sin(rockA - 0.17) * 15.2], height: 1.85, scaleXZ: 1.35, rotationY: 0.9 },
+      { position: [Math.cos(rockA + 0.16) * 15.6, -2.3, Math.sin(rockA + 0.16) * 15.6], height: 1.65, scaleXZ: 1.25, rotationY: 2.4 },
     ];
     const shrubs: NatureInstanceTransform[] = [
-      { position: [Math.cos(rockA - 0.13) * 16.45, 1.95, Math.sin(rockA - 0.13) * 16.45], height: 1.15, scaleXZ: 1.15, rotationY: 0.3 },
-      { position: [Math.cos(rockA + 0.09) * 16.25, 2.75, Math.sin(rockA + 0.09) * 16.25], height: 1.0, scaleXZ: 1.2, rotationY: 1.8 },
-      { position: [Math.cos(rockA + 0.2) * 17.2, 1.55, Math.sin(rockA + 0.2) * 17.2], height: 0.92, scaleXZ: 1.15, rotationY: 2.6 },
+      { position: [Math.cos(rockA - 0.14) * 16.1, 2.35, Math.sin(rockA - 0.14) * 16.1], height: 1.15, scaleXZ: 1.18, rotationY: 0.3 },
+      { position: [Math.cos(rockA + 0.09) * 15.9, 3.05, Math.sin(rockA + 0.09) * 15.9], height: 1.05, scaleXZ: 1.22, rotationY: 1.8 },
+      { position: [Math.cos(rockA + 0.18) * 17.0, 1.85, Math.sin(rockA + 0.18) * 17.0], height: 0.95, scaleXZ: 1.15, rotationY: 2.6 },
     ];
-    return { cliffRocks1: cr1, cliffRocks4: cr4, sisyphusBoulder: boulder, oliveShrubs: shrubs };
+    return { sisyphusBoulder: boulder, talusRocks: talus, oliveShrubs: shrubs };
   }, []);
 
   return (
     <CulledFloor floorIdx={17}>
-      {/* Rippled shimmering deep-cobalt Mediterranean sea */}
+      {/* Sparkling animated Mediterranean noon sea with atmospheric horizon haze blend */}
       <mesh position={[0, -2.2, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[8.5, 76, 48]} />
-        <meshStandardMaterial
-          color="#10427D"
-          normalMap={rippleNormal}
-          normalScale={rippleScale}
-          roughness={0.18}
-          metalness={0.44}
-        />
+        <ringGeometry args={[8.5, 78, 56, 8]} />
+        <primitive object={seaMat} attach="material" />
       </mesh>
-      {/* Subtle noon sun reflection shimmer on sea (zero harsh floating slab!) */}
-      <mesh position={[Math.cos(2.58) * 26, -2.14, Math.sin(2.58) * 26]} rotation={[-Math.PI * 0.5, 0, -2.58 + Math.PI * 0.5]}>
-        <planeGeometry args={[5.5, 28]} />
-        <meshBasicMaterial map={foamTex} color="#FFEAB8" transparent opacity={0.14} blending={THREE.AdditiveBlending} depthWrite={false} />
+      {/* Subtle atmospheric heat-shimmer mist veil resting along distant horizon */}
+      <mesh position={[0, 1.2, 0]}>
+        <cylinderGeometry args={[68, 68, 6.8, 40, 1, true]} />
+        <primitive object={horizonShimmerMat} attach="material" />
       </mesh>
-      {/* Realistic multi-layered atmospheric Mediterranean solar scatter glow (toned down flat white blob) */}
+      {/* Multi-layered atmospheric Mediterranean noon sun flare */}
       <group position={[Math.cos(2.54) * 44, 15.8, Math.sin(2.54) * 44]}>
-        <sprite scale={[22.0, 22.0, 1]}>
-          <spriteMaterial map={sunGlow} color="#FFE4A4" transparent blending={THREE.AdditiveBlending} depthWrite={false} fog={false} opacity={0.34} />
+        <sprite scale={[24.0, 24.0, 1]}>
+          <spriteMaterial map={sunGlow} color="#FFE8B2" transparent blending={THREE.AdditiveBlending} depthWrite={false} fog={false} opacity={0.34} />
         </sprite>
-        <sprite scale={[10.5, 10.5, 1]}>
-          <spriteMaterial map={sunGlow} color="#FFF4D0" transparent blending={THREE.AdditiveBlending} depthWrite={false} fog={false} opacity={0.56} />
+        <sprite scale={[11.2, 11.2, 1]}>
+          <spriteMaterial map={sunGlow} color="#FFF6D6" transparent blending={THREE.AdditiveBlending} depthWrite={false} fog={false} opacity={0.58} />
         </sprite>
-        <sprite scale={[3.8, 3.8, 1]}>
-          <spriteMaterial map={sunGlow} color="#FFFFFF" transparent blending={THREE.AdditiveBlending} depthWrite={false} fog={false} opacity={0.72} />
+        <sprite scale={[4.2, 4.2, 1]}>
+          <spriteMaterial map={sunGlow} color="#FFFFFF" transparent blending={THREE.AdditiveBlending} depthWrite={false} fog={false} opacity={0.78} />
         </sprite>
       </group>
 
@@ -985,12 +1223,12 @@ export const Floor18CamusLighthouse: React.FC = () => {
       <group position={[Math.cos(lhA) * 19.2, -1.6, Math.sin(lhA) * 19.2]}>
         {/* Surf foam lace ring around rocky reef base */}
         <mesh position={[0, -0.52, 0]} rotation={[-Math.PI * 0.5, 0, 0]}>
-          <planeGeometry args={[10.6, 10.6]} />
-          <meshBasicMaterial map={foamTex} transparent opacity={0.68} depthWrite={false} />
+          <planeGeometry args={[10.8, 10.8]} />
+          <meshBasicMaterial map={foamTex} transparent opacity={0.72} depthWrite={false} />
         </mesh>
         <mesh position={[0, 1.8, 0]}>
           <cylinderGeometry args={[3.1, 4.4, 3.8, 16]} />
-          <meshStandardMaterial map={pbr.basaltAlbedo} color="#4A5260" roughness={0.94} />
+          <meshStandardMaterial map={limestonePBR.albedo} normalMap={limestonePBR.normal} color="#787A7C" roughness={0.94} />
         </mesh>
         <mesh position={[0, 6.2, 0]}>
           <cylinderGeometry args={[1.38, 1.98, 6.8, 22]} />
@@ -1038,34 +1276,49 @@ export const Floor18CamusLighthouse: React.FC = () => {
         </group>
       </group>
 
-      {/* Rugged shaded Mediterranean limestone cliff promontory (no washed-out smooth white blob!) */}
-      <InstancedNatureGLB
-        url={NATURE_MODEL_PATHS.rock1}
-        transforms={cliffRocks1}
-        smoothNormals
-        materialOverride={{ tintAll: '#9A9080', roughness: 0.94 }}
-      />
-      <InstancedNatureGLB
-        url={NATURE_MODEL_PATHS.rock4}
-        transforms={cliffRocks4}
-        smoothNormals
-        materialOverride={{ tintAll: '#8E8474', roughness: 0.94 }}
-      />
+      {/* Layered striated Mediterranean limestone coastal headland cliff (warm buff sedimentary strata + sharp vertical fractures!) */}
+      <group>
+        <mesh
+          geometry={cliffGeoMain}
+          material={cliffMat}
+          position={[Math.cos(rockA - 0.02) * 16.4, -2.6, Math.sin(rockA - 0.02) * 16.4]}
+          rotation={[0, -rockA + 0.5, 0]}
+          receiveShadow
+        />
+        <mesh
+          geometry={cliffGeoLeft}
+          material={cliffMat}
+          position={[Math.cos(rockA - 0.16) * 17.0, -2.6, Math.sin(rockA - 0.16) * 17.0]}
+          rotation={[0, -rockA - 0.8, 0]}
+          receiveShadow
+        />
+        <mesh
+          geometry={cliffGeoRight}
+          material={cliffMat}
+          position={[Math.cos(rockA + 0.14) * 17.2, -2.6, Math.sin(rockA + 0.14) * 17.2]}
+          rotation={[0, -rockA + 1.4, 0]}
+          receiveShadow
+        />
+      </group>
       <InstancedNatureGLB
         url={NATURE_MODEL_PATHS.rock4}
         transforms={sisyphusBoulder}
-        smoothNormals
-        materialOverride={{ tintAll: '#6E665C', roughness: 0.92 }}
+        materialOverride={{ tintAll: '#7A7064', roughness: 0.96 }}
+      />
+      <InstancedNatureGLB
+        url={NATURE_MODEL_PATHS.rock1}
+        transforms={talusRocks}
+        materialOverride={{ tintAll: '#B5A892', roughness: 0.95 }}
       />
       <InstancedNatureGLB
         url={NATURE_MODEL_PATHS.bush2}
         transforms={oliveShrubs}
         smoothNormals
-        materialOverride={{ tintAll: '#556D4E', roughness: 0.92 }}
+        materialOverride={{ tintAll: '#566E4E', roughness: 0.92 }}
       />
-      <mesh position={[Math.cos(rockA) * 16.5, -2.14, Math.sin(rockA) * 16.5]} rotation={[-Math.PI * 0.5, 0, 0]}>
-        <planeGeometry args={[12.5, 12.5]} />
-        <meshBasicMaterial map={foamTex} transparent opacity={0.54} depthWrite={false} />
+      <mesh position={[Math.cos(rockA) * 16.2, -2.14, Math.sin(rockA) * 16.2]} rotation={[-Math.PI * 0.5, 0, 0]}>
+        <planeGeometry args={[14.0, 14.0]} />
+        <meshBasicMaterial map={foamTex} transparent opacity={0.62} depthWrite={false} />
       </mesh>
     </CulledFloor>
   );
@@ -1169,26 +1422,115 @@ export const Floor19CalvinoCosmicomics: React.FC = () => {
   );
 };
 
-/** 20F · 博尔赫斯 · 巴别穹顶 (Borges Infinite Babel Sanctuary Dome — preserved 9.4/10 flagship) */
+/** Soft radial ambient occlusion contact-shadow texture for grounding architectural plinths on bright travertine */
+function createContactShadowTexture(): THREE.CanvasTexture {
+  const S = 256;
+  const c = document.createElement('canvas');
+  c.width = c.height = S;
+  const ctx = c.getContext('2d')!;
+  const half = S * 0.5;
+  const g = ctx.createRadialGradient(half, half, S * 0.14, half, half, half);
+  g.addColorStop(0.0, 'rgba(42, 34, 24, 0.58)');
+  g.addColorStop(0.45, 'rgba(54, 44, 32, 0.30)');
+  g.addColorStop(0.75, 'rgba(72, 60, 44, 0.10)');
+  g.addColorStop(1.0, 'rgba(80, 68, 52, 0.0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, S, S);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/** Soft outer-rim AO ring texture hugging stepped cylindrical dais edges */
+function createDaisRimAOTexture(): THREE.CanvasTexture {
+  const S = 256;
+  const c = document.createElement('canvas');
+  c.width = c.height = S;
+  const ctx = c.getContext('2d')!;
+  const half = S * 0.5;
+  const g = ctx.createRadialGradient(half, half, S * 0.37, half, half, half);
+  g.addColorStop(0.0, 'rgba(42, 34, 24, 0.0)');
+  g.addColorStop(0.18, 'rgba(42, 34, 24, 0.42)');
+  g.addColorStop(0.52, 'rgba(64, 52, 38, 0.16)');
+  g.addColorStop(1.0, 'rgba(80, 68, 52, 0.0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, S, S);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/** Restrained golden skylight god-ray shaft visible against bright cream rotunda walls (NormalBlending!) */
+function createSanctuarySunShaftMaterial(colorHex: string, opacity: number, fresnelPower = 2.4): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uColor: { value: new THREE.Color(colorHex) },
+      uOpacity: { value: opacity },
+      uFresnelPower: { value: fresnelPower },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      varying vec3 vNormalView;
+      varying vec3 vViewPos;
+      void main() {
+        vUv = uv;
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        vViewPos = -mvPos.xyz;
+        vNormalView = normalize(normalMatrix * normal);
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uColor;
+      uniform float uOpacity;
+      uniform float uFresnelPower;
+      varying vec2 vUv;
+      varying vec3 vNormalView;
+      varying vec3 vViewPos;
+      void main() {
+        vec3 viewDir = normalize(vViewPos);
+        float fresnel = pow(abs(dot(normalize(vNormalView), viewDir)), uFresnelPower);
+        // Subtle vertical dust-shaft striations
+        float flutes = 0.78 + 0.22 * sin(vUv.x * 37.699 + sin(vUv.x * 12.566) * 0.8);
+        float verticalFade = smoothstep(0.02, 0.34, vUv.y) * (1.0 - smoothstep(0.68, 0.99, vUv.y));
+        float alpha = fresnel * verticalFade * flutes * uOpacity;
+        gl_FragColor = vec4(uColor, clamp(alpha, 0.0, 0.55));
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.NormalBlending,
+  });
+}
+
+/** 20F · 博尔赫斯 · 巴别穹顶 (Borges Infinite Babel Sanctuary Dome — sculptural diagonal sunlit shafts + grounded contact AO) */
 export const Floor20BorgesSanctuary: React.FC = () => {
   const domeModel = useEnhancedGLTF(FORMA_MODEL_PATHS.sanctuaryDome);
   const pbr = useMemo(() => getProceduralPBRSuite(), []);
   const wedgeNormalScale = useMemo(() => new THREE.Vector2(0.42, 0.42), []);
-  const plasterNormalScale = useMemo(() => new THREE.Vector2(0.18, 0.18), []);
-  const coneMatOuter = useMemo(() => createVolumetricBeamMaterial('#FFF9EC', 0.085, 2.5), []);
-  const coneMatInner = useMemo(() => createVolumetricBeamMaterial('#FFFFFF', 0.115, 2.2), []);
+  const plasterNormalScale = useMemo(() => new THREE.Vector2(0.22, 0.22), []);
+  // Use both restrained golden NormalBlending shafts (visible against bright ivory!) and whisper-soft inner bloom shaft
+  const shaftMatWarm = useMemo(() => createSanctuarySunShaftMaterial('#F6DCA2', 0.20, 2.35), []);
+  const shaftMatInner = useMemo(() => createSanctuarySunShaftMaterial('#FFF0C8', 0.24, 2.0), []);
+  const coneMatAdd = useMemo(() => createVolumetricBeamMaterial('#FFF4D6', 0.14, 2.4), []);
+  const contactShadowTex = useMemo(() => createContactShadowTexture(), []);
+  const daisRimAOTex = useMemo(() => createDaisRimAOTexture(), []);
+  const sunPoolTex = useMemo(() => createSoftGlowTexture('#FFF7E0', '#F5D692'), []);
   const moteGlowTex = useMemo(() => createSoftGlowTexture('#FFFBF0', '#FFE8C2'), []);
   const moteRef = useRef<THREE.Points>(null);
   const spotTarget = useMemo(() => new THREE.Object3D(), []);
   const slopeAngle = useMemo(() => Math.atan2(0.15, 0.33), []);
   const moteGeo = useMemo(() => {
-    const count = 52;
+    const count = 56;
     const arr = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
       const a = (i * 2.39996) % (Math.PI * 2);
-      const r = 0.25 + ((i * 19) % 100) * 0.022;
-      arr[i * 3] = 0.35 + Math.cos(a) * r;
-      arr[i * 3 + 1] = 1.6 + ((i * 37) % 100) * 0.072;
+      const r = 0.35 + ((i * 19) % 100) * 0.028;
+      arr[i * 3] = 0.85 + Math.cos(a) * r;
+      arr[i * 3 + 1] = 1.4 + ((i * 37) % 100) * 0.078;
       arr[i * 3 + 2] = 0.25 + Math.sin(a) * r;
     }
     const g = new THREE.BufferGeometry();
@@ -1211,6 +1553,7 @@ export const Floor20BorgesSanctuary: React.FC = () => {
   const instCoffersRef = useRef<THREE.InstancedMesh>(null);
   const instCodexCoverRef = useRef<THREE.InstancedMesh>(null);
   const instCodexPagesRef = useRef<THREE.InstancedMesh>(null);
+  const instPlinthAORef = useRef<THREE.InstancedMesh>(null);
 
   const windowSkyShaderArgs = useMemo(
     () => ({
@@ -1347,9 +1690,9 @@ export const Floor20BorgesSanctuary: React.FC = () => {
 
     const recessBack = new THREE.BoxGeometry(1.06, 0.54, 0.01);
     recessBack.translate(0, 0, -0.02);
-    const outerPaint = paintGeo(outerRim, '#F4F0E8');
-    const innerPaint = paintGeo(innerStep, '#D3CBBC');
-    const backPaint = paintGeo(recessBack, '#BBB2A1');
+    const outerPaint = paintGeo(outerRim, '#EFE9DE');
+    const innerPaint = paintGeo(innerStep, '#C1B7A4');
+    const backPaint = paintGeo(recessBack, '#9C917E');
     const cFrameGeo = mergeGeometries([outerPaint, innerPaint, backPaint])!;
     outerPaint.dispose();
     innerPaint.dispose();
@@ -1369,8 +1712,11 @@ export const Floor20BorgesSanctuary: React.FC = () => {
   }, []);
 
   useDispose([
-    coneMatOuter,
-    coneMatInner,
+    shaftMatWarm,
+    shaftMatInner,
+    coneMatAdd,
+    contactShadowTex,
+    daisRimAOTex,
     archSurroundGeo,
     windowMullionGeo,
     extEntablatureGeo,
@@ -1455,32 +1801,63 @@ export const Floor20BorgesSanctuary: React.FC = () => {
         instCodexCoverRef.current.setMatrixAt(i, dummy.matrix);
         instCodexCoverRef.current.setColorAt(i, palette[i % palette.length]);
         instCodexPagesRef.current.setMatrixAt(i, dummy.matrix);
+
+        if (instPlinthAORef.current) {
+          // Grounded contact shadow disc right at rotunda_floor top (y = 0.42) under each pedestal
+          dummy.position.set(px, 0.428, pz);
+          dummy.rotation.set(-Math.PI / 2, 0, 0);
+          dummy.scale.set(1.22, 1.22, 1);
+          dummy.updateMatrix();
+          instPlinthAORef.current.setMatrixAt(i, dummy.matrix);
+        }
       }
       instCodexCoverRef.current.instanceMatrix.needsUpdate = true;
       instCodexPagesRef.current.instanceMatrix.needsUpdate = true;
       if (instCodexCoverRef.current.instanceColor) instCodexCoverRef.current.instanceColor.needsUpdate = true;
+      if (instPlinthAORef.current) instPlinthAORef.current.instanceMatrix.needsUpdate = true;
     }
   }, [slopeAngle]);
 
   return (
     <CulledFloor floorIdx={19} minFloorFloat={18.65}>
-      <primitive object={spotTarget} position={[0, 0.42, 0]} />
+      <primitive object={spotTarget} position={[-0.25, 0.42, 0]} />
       <spotLight
-        position={[0.65, 10.6, 0.5]}
+        position={[2.4, 10.6, 1.2]}
         target={spotTarget}
-        intensity={64}
-        angle={0.46}
-        penumbra={0.62}
+        intensity={68}
+        angle={0.44}
+        penumbra={0.58}
         distance={30}
         decay={1.25}
         castShadow
         shadow-mapSize={[1024, 1024]}
         shadow-bias={-0.00018}
         shadow-normalBias={0.028}
-        color="#FFE8C2"
+        color="#FFE4B4"
       />
-      <pointLight position={[0, 2.0, 0]} intensity={2.4} distance={26} decay={1.5} color="#FFF0D6" />
+      <pointLight position={[0, 2.0, 0]} intensity={1.9} distance={26} decay={1.5} color="#FFF0D6" />
       <primitive object={domeModel} />
+
+      {/* Grounded contact AO shadows beneath all 27 perimeter codex plinths (rotunda_floor top = 0.42) */}
+      <instancedMesh ref={instPlinthAORef} args={[undefined, undefined, 27]} frustumCulled={false}>
+        <planeGeometry args={[1.28, 1.28]} />
+        <meshBasicMaterial map={contactShadowTex} transparent opacity={0.62} depthWrite={false} polygonOffset polygonOffsetFactor={-1} />
+      </instancedMesh>
+      {/* Contact AO ring hugging central lectern dais outer rim (r = 2.25 on rotunda_floor y = 0.42) */}
+      <mesh position={[0, 0.426, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[5.4, 5.4]} />
+        <meshBasicMaterial map={daisRimAOTex} transparent opacity={0.58} depthWrite={false} polygonOffset polygonOffsetFactor={-1} />
+      </mesh>
+      {/* Contact AO disc hugging central lectern pillar base (r = 0.58 on lectern_dais top y = 0.64) */}
+      <mesh position={[0, 0.646, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[1.92, 1.92]} />
+        <meshBasicMaterial map={contactShadowTex} transparent opacity={0.58} depthWrite={false} polygonOffset polygonOffsetFactor={-1} />
+      </mesh>
+      {/* Soft warm sunlit floor pool spilled diagonally across the central lectern dais */}
+      <mesh position={[0.45, 0.429, 0.15]} rotation={[-Math.PI / 2, 0, -0.18]} scale={[1.32, 0.92, 1]}>
+        <planeGeometry args={[5.6, 5.6]} />
+        <meshBasicMaterial map={sunPoolTex} transparent opacity={0.28} blending={THREE.AdditiveBlending} depthWrite={false} />
+      </mesh>
 
       <mesh position={[0, 3.2, 0]}>
         <cylinderGeometry args={[12.5, 12.5, 6.2, 32, 1, true]} />
@@ -1525,14 +1902,26 @@ export const Floor20BorgesSanctuary: React.FC = () => {
       <instancedMesh ref={instCoffersRef} args={[cofferFrameGeo, undefined, 64]} receiveShadow frustumCulled={false}>
         <meshStandardMaterial normalMap={pbr.plasterNormal} normalScale={plasterNormalScale} color="#FFFFFF" vertexColors roughness={0.9} />
       </instancedMesh>
-      <group position={[0.45, 5.4, 0.35]} rotation={[0.12, 0, -0.14]}>
+      {/* Restrained diagonal sunlit skylight shafts pouring from oculus across rotunda toward central lectern */}
+      <group position={[1.15, 5.15, 0.42]} rotation={[0.14, 0, -0.30]}>
         <mesh>
-          <cylinderGeometry args={[2.1, 3.3, 8.4, 24, 1, true]} />
-          <primitive object={coneMatOuter} attach="material" />
+          <cylinderGeometry args={[1.95, 3.35, 9.0, 28, 1, true]} />
+          <primitive object={shaftMatWarm} attach="material" />
         </mesh>
         <mesh>
-          <cylinderGeometry args={[1.1, 1.95, 8.4, 18, 1, true]} />
-          <primitive object={coneMatInner} attach="material" />
+          <cylinderGeometry args={[1.05, 1.98, 9.0, 22, 1, true]} />
+          <primitive object={shaftMatInner} attach="material" />
+        </mesh>
+        <mesh>
+          <cylinderGeometry args={[1.35, 2.5, 8.8, 22, 1, true]} />
+          <primitive object={coneMatAdd} attach="material" />
+        </mesh>
+      </group>
+      {/* Secondary soft diagonal counter-shaft kissing the right perimeter codex plinths */}
+      <group position={[-0.65, 5.55, 0.85]} rotation={[0.08, 0.15, -0.22]}>
+        <mesh>
+          <cylinderGeometry args={[0.85, 1.85, 8.2, 20, 1, true]} />
+          <primitive object={shaftMatWarm} attach="material" />
         </mesh>
       </group>
       <points ref={moteRef} geometry={moteGeo} frustumCulled={false}>

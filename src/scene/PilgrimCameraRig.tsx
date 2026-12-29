@@ -54,6 +54,39 @@ function buildLowGroundingPose(floorFloat: number): PresetPose {
   };
 }
 
+function buildActPortalPose(portalNum: number, side: 'before' | 'after'): PresetPose {
+  const boundaryFloor = portalNum * 4; // 1->4 (4F->5F), 2->8 (8F->9F), 3->12 (12F->13F), 4->16 (16F->17F)
+  const boundaryAngle = boundaryFloor * SPIRAL_CONFIG.turnsPerFloor * Math.PI * 2;
+  if (side === 'before') {
+    const prog = boundaryFloor - 0.08;
+    const p = getStepSurfacePose(prog * STEPS_PER_FLOOR);
+    const camA = p.angleRad - 0.50;
+    const camR = 3.72;
+    // Matches the original 4F->5F portal_arch framing across all 4 Act Portals
+    const targetA = boundaryAngle + 0.252;
+    const targetR = 5.42;
+    return {
+      progressFloors: prog,
+      floorIdx: boundaryFloor - 1,
+      camPos: [Math.cos(camA) * camR, p.treadTopY + 1.66, Math.sin(camA) * camR],
+      target: [Math.cos(targetA) * targetR, boundaryFloor * FH + 1.92, Math.sin(targetA) * targetR],
+    };
+  }
+  const prog = boundaryFloor + 0.08;
+  const p = getStepSurfacePose(prog * STEPS_PER_FLOOR);
+  // Positioned right along the stair centerline inside the open arch vault (r=4.8, clear [3.76..5.84])
+  const camA = p.angleRad - 0.50;
+  const camR = 4.82;
+  const lookA = p.angleRad + 0.38;
+  const lookR = 5.32;
+  return {
+    progressFloors: prog,
+    floorIdx: boundaryFloor,
+    camPos: [Math.cos(camA) * camR, p.treadTopY + 1.68, Math.sin(camA) * camR],
+    target: [Math.cos(lookA) * lookR, p.treadTopY + 1.70, Math.sin(lookA) * lookR],
+  };
+}
+
 function resolveCameraPreset(presetId: string | null): PresetPose | null {
   if (!presetId) return null;
   if (presetId === '20f_hero') {
@@ -65,6 +98,15 @@ function resolveCameraPreset(presetId: string | null): PresetPose | null {
       target: [2.25, SANCTUARY_Y + 2.08, 0.0],
     };
   }
+  if (presetId === '20f_low') {
+    // Strictly inside 20F inner ring verifying Pilgrim boots & lectern sit flush on rotunda travertine floor
+    return {
+      progressFloors: 19.0,
+      floorIdx: 19,
+      camPos: [2.85, SANCTUARY_Y + 0.62, -4.25],
+      target: [2.1, SANCTUARY_Y + 0.92, 0.0],
+    };
+  }
   const heroMatch = /^(\d{1,2})f_hero$/.exec(presetId);
   if (heroMatch) {
     const n = Number(heroMatch[1]);
@@ -74,6 +116,21 @@ function resolveCameraPreset(presetId: string | null): PresetPose | null {
   if (midMatch) {
     const n = Number(midMatch[1]);
     if (n >= 1 && n <= 19) return buildFollowHeroPose(n - 1 + 0.55);
+  }
+  const lateMatch = /^(\d{1,2})f_late$/.exec(presetId);
+  if (lateMatch) {
+    const n = Number(lateMatch[1]);
+    if (n >= 1 && n <= 19) return buildFollowHeroPose(n - 1 + 0.85);
+    if (n === 20) return resolveCameraPreset('20f_hero');
+  }
+  const lowMatch = /^(\d{1,2})f_low$/.exec(presetId);
+  if (lowMatch) {
+    const n = Number(lowMatch[1]);
+    if (n >= 1 && n <= 19) return buildLowGroundingPose(n - 1 + 0.22);
+  }
+  const portalMatch = /^portal_([1-4])_(before|after)$/.exec(presetId);
+  if (portalMatch) {
+    return buildActPortalPose(Number(portalMatch[1]), portalMatch[2] as 'before' | 'after');
   }
   switch (presetId) {
     case '7f_closeup': {
@@ -89,31 +146,9 @@ function resolveCameraPreset(presetId: string | null): PresetPose | null {
         target: [p.x, p.treadTopY + 0.86, p.z],
       };
     }
-    case 'portal_arch': {
+    case 'portal_arch':
       // Balanced hero framing: Pilgrim poised before BOTH carved sandstone piers of 4F->5F Act II Portal veil opening toward the Ukiyo-e world!
-      const p = getStepSurfacePose(3.92 * STEPS_PER_FLOOR);
-      const camA = p.angleRad - 0.50;
-      const camR = 3.72;
-      return {
-        progressFloors: 3.92,
-        floorIdx: 3,
-        camPos: [Math.cos(camA) * camR, p.treadTopY + 1.66, Math.sin(camA) * camR],
-        target: [5.25, 4 * FH + 1.92, 1.35],
-      };
-    }
-    case '1f_low':
-      return buildLowGroundingPose(0.22);
-    case '7f_low':
-      return buildLowGroundingPose(6.22);
-    case '20f_low': {
-      // Strictly inside 20F inner ring verifying Pilgrim boots & lectern sit flush on rotunda travertine floor
-      return {
-        progressFloors: 19.0,
-        floorIdx: 19,
-        camPos: [2.85, SANCTUARY_Y + 0.62, -4.25],
-        target: [2.1, SANCTUARY_Y + 0.92, 0.0],
-      };
-    }
+      return buildActPortalPose(1, 'before');
     default:
       return null;
   }

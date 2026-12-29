@@ -1,1215 +1,432 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Frontend Babel · Multi-Round Visual Progress Gallery</title>
-  <style>
-    :root {
-      --canvas: #F5F4F0;
-      --surface: #FFFFFF;
-      --ink-1: #18181B;
-      --ink-2: #52525B;
-      --ink-3: #71717A;
-      --red: #DC2626;
-      --red-soft: #FEF2F2;
-      --red-ink: #991B1B;
-      --green: #15803D;
-      --green-soft: #ECFDF5;
-      --green-ink: #065F46;
-      --hairline: rgba(24, 24, 27, 0.08);
-      --shadow: 0 4px 12px rgba(24, 24, 27, 0.06), 0 1px 3px rgba(24, 24, 27, 0.04);
-    }
-
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      margin: 0;
-      background: var(--canvas);
-      color: var(--ink-1);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, "PingFang SC", "Microsoft YaHei", sans-serif;
-      font-variant-numeric: tabular-nums;
-      line-height: 1.5;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    .container {
-      max-width: 1520px;
-      margin: 0 auto;
-      padding: 28px 24px 64px;
-    }
-
-    .header-card {
-      background: var(--surface);
-      border-radius: 10px;
-      box-shadow: var(--shadow);
-      border-top: 4px solid var(--ink-1);
-      padding: 20px 24px;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 18px;
-      margin-bottom: 20px;
-    }
-
-    .eyebrow {
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--ink-3);
-      margin-bottom: 4px;
-    }
-
-    h1 {
-      margin: 0;
-      font-size: 20px;
-      font-weight: 700;
-      color: var(--ink-1);
-    }
-
-    .subtitle {
-      margin: 4px 0 0;
-      font-size: 13px;
-      color: var(--ink-2);
-    }
-
-    .nav-links {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .nav-link {
-      text-decoration: none;
-      background: var(--canvas);
-      color: var(--ink-1);
-      font-size: 12px;
-      font-weight: 600;
-      padding: 8px 14px;
-      border-radius: 6px;
-    }
-
-    .nav-link:hover {
-      background: #E7E4DC;
-    }
-
-    .round-bar {
-      background: var(--surface);
-      border-radius: 10px;
-      box-shadow: var(--shadow);
-      padding: 14px 18px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 22px;
-    }
-
-    .round-tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .round-tab {
-      border: none;
-      background: var(--canvas);
-      color: var(--ink-2);
-      font-size: 12px;
-      font-weight: 600;
-      padding: 7px 14px;
-      border-radius: 6px;
-      cursor: pointer;
-    }
-
-    .round-tab.active {
-      background: var(--ink-1);
-      color: #FFFFFF;
-    }
-
-    .round-summary {
-      font-size: 12px;
-      color: var(--ink-2);
-    }
-
-    .shot-list {
-      display: flex;
-      flex-direction: column;
-      gap: 22px;
-    }
-
-    .shot-card {
-      background: var(--surface);
-      border-radius: 10px;
-      box-shadow: var(--shadow);
-      padding: 18px 20px;
-    }
-
-    .shot-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-      padding-bottom: 12px;
-      border-bottom: 1px solid var(--hairline);
-      margin-bottom: 14px;
-    }
-
-    .shot-id {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--ink-1);
-    }
-
-    .shot-title {
-      font-size: 15px;
-      font-weight: 600;
-      color: var(--ink-1);
-      margin-left: 10px;
-    }
-
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      font-size: 11px;
-      font-weight: 600;
-      padding: 4px 10px;
-      border-radius: 999px;
-    }
-
-    .badge-pass {
-      background: var(--green-soft);
-      color: var(--green-ink);
-    }
-
-    .badge-fail {
-      background: var(--red-soft);
-      color: var(--red-ink);
-    }
-
-    .badge-neutral {
-      background: var(--canvas);
-      color: var(--ink-2);
-    }
-
-    .tri-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 14px;
-    }
-
-    @media (max-width: 1100px) {
-      .tri-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .col-label {
-      font-size: 11px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--ink-3);
-      margin-bottom: 6px;
-      display: flex;
-      justify-content: space-between;
-    }
-
-    .frame {
-      background: var(--canvas);
-      border-radius: 8px;
-      overflow: hidden;
-      aspect-ratio: 16 / 10;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .frame img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-
-    .placeholder {
-      padding: 18px;
-      text-align: center;
-      font-size: 12px;
-      color: var(--ink-2);
-    }
-
-    .defects-box {
-      margin-top: 14px;
-      background: var(--canvas);
-      border-left: 3px solid var(--red);
-      border-radius: 6px;
-      padding: 12px 14px;
-    }
-
-    .defects-box.pass {
-      border-left-color: var(--green);
-    }
-
-    .defects-title {
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--ink-1);
-      margin-bottom: 6px;
-    }
-
-    .defects-list {
-      margin: 0;
-      padding-left: 18px;
-      font-size: 12px;
-      color: var(--ink-2);
-    }
-  </style>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>BABEL 20F Progress · v6_final_20f</title>
+<style>
+  :root {
+    --bg: #F1F5F9;
+    --surface: #FFFFFF;
+    --ink-1: #0F172A;
+    --ink-2: #475569;
+    --ink-3: #64748B;
+    --accent: #DC2626;
+    --shadow: 0 4px 12px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink-1);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap {
+    max-width: 1520px;
+    margin: 0 auto;
+    padding: 24px 24px 56px;
+  }
+  .hero {
+    background: var(--surface);
+    border-top: 4px solid var(--accent);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    padding: 20px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #991B1B;
+  }
+  h1 {
+    margin: 4px 0 0;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .meta-line {
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--ink-3);
+  }
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(112px, 1fr));
+    gap: 12px;
+  }
+  .kpi {
+    background: #F8FAFC;
+    border-radius: 8px;
+    padding: 10px 14px;
+    text-align: right;
+  }
+  .kpi-anchor {
+    background: #ECFDF5;
+    color: #065F46;
+  }
+  .kpi-err {
+    background: #FEF2F2;
+    color: #991B1B;
+  }
+  .kpi-ok {
+    background: #ECFDF5;
+    color: #065F46;
+  }
+  .kpi-lbl {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    opacity: 0.82;
+  }
+  .kpi-val {
+    font-size: 20px;
+    font-weight: 700;
+    margin-top: 2px;
+  }
+  .checks-strip {
+    margin-top: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .check-item {
+    background: var(--surface);
+    border-radius: 8px;
+    padding: 8px 12px;
+    box-shadow: var(--shadow);
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+  }
+  .check-lbl { font-weight: 600; color: var(--ink-2); }
+  .filters {
+    margin-top: 18px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .filter-btn {
+    border: 0;
+    border-radius: 8px;
+    padding: 7px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--surface);
+    color: var(--ink-2);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  .filter-btn.active {
+    background: var(--ink-1);
+    color: #FFFFFF;
+  }
+  .floor-list {
+    margin-top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .floor-card {
+    background: var(--surface);
+    border-left: 4px solid var(--act-accent, #0F172A);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    padding: 14px 16px 16px;
+  }
+  .card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .head-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .floor-num {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--act-accent, #0F172A);
+    background: #F1F5F9;
+    padding: 5px 9px;
+    border-radius: 6px;
+  }
+  .floor-meta h3 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink-1);
+  }
+  .sub-line {
+    font-size: 11px;
+    color: var(--ink-3);
+    margin-top: 2px;
+  }
+  .sub-line code {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 10.5px;
+    color: var(--ink-2);
+  }
+  .badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+    padding: 3px 9px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .badge-ok { background: #ECFDF5; color: #065F46; }
+  .badge-warn { background: #FFFBEB; color: #92400E; }
+  .badge-err { background: #FEF2F2; color: #991B1B; }
+  .badge-muted { background: #F1F5F9; color: #475569; }
+  .trio-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .img-slot {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    background: #0F172A;
+    border-radius: 8px;
+    overflow: hidden;
+    position: relative;
+    cursor: zoom-in;
+    aspect-ratio: 16 / 9;
+    display: block;
+  }
+  .img-slot img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .slot-cap {
+    position: absolute;
+    left: 8px;
+    bottom: 8px;
+    background: rgba(15, 23, 42, 0.80);
+    color: #F8FAFC;
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 5px;
+  }
+  .img-empty {
+    aspect-ratio: 16 / 9;
+    border-radius: 8px;
+    background: #F1F5F9;
+    color: var(--ink-3);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .critic-note {
+    margin: 10px 0 0;
+    padding: 8px 12px;
+    background: #F8FAFC;
+    border-radius: 6px;
+    font-size: 12px;
+    color: var(--ink-2);
+    line-height: 1.5;
+  }
+  .appendix {
+    margin-top: 28px;
+  }
+  .appendix h2 {
+    font-size: 16px;
+    margin: 0 0 12px;
+    color: var(--ink-1);
+  }
+  .mini-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 12px;
+  }
+  .mini-tile {
+    border: 0;
+    padding: 0;
+    background: var(--surface);
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    cursor: zoom-in;
+    text-align: left;
+  }
+  .mini-tile img {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    display: block;
+    background: #0F172A;
+  }
+  .mini-tile span {
+    display: block;
+    padding: 7px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-2);
+  }
+  dialog.lightbox {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    max-width: 96vw;
+    max-height: 94vh;
+  }
+  dialog.lightbox::backdrop {
+    background: rgba(15, 23, 42, 0.86);
+  }
+  .lb-box {
+    background: #0F172A;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  }
+  .lb-bar {
+    padding: 10px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: #F8FAFC;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .lb-close {
+    border: 0;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.14);
+    color: #FFFFFF;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .lb-box img {
+    display: block;
+    max-width: 94vw;
+    max-height: 82vh;
+    margin: 0 auto;
+  }
+  @media (max-width: 900px) {
+    .trio-grid { grid-template-columns: 1fr; }
+    .kpis { grid-template-columns: repeat(2, 1fr); width: 100%; }
+  }
+</style>
 </head>
 <body>
-  <div class="container">
-    <header class="header-card">
-      <div>
-        <div class="eyebrow">Frontend Babel · M2 Visual Diff &amp; Critic Tracker</div>
-        <h1>多轮迭代视觉对照画廊 (`progress.html`)</h1>
-        <p class="subtitle">三列并排对照：Baseline（Round 0） · 当前轮次渲染与 Critic 评分 · 2K 目标靶图</p>
-      </div>
-      <div class="nav-links">
-        <a class="nav-link" href="./proportions_blueprint.svg" target="_blank">M0 比例蓝图 (SVG)</a>
-        <a class="nav-link" href="./m0_m1_review.html">M0/M1 靶图审阅台</a>
-      </div>
-    </header>
-
-    <div class="round-bar">
-      <div class="round-tabs" id="round-tabs"></div>
-      <div class="round-summary" id="round-summary"></div>
+<div class="wrap">
+  <section class="hero">
+    <div>
+      <div class="eyebrow">BABEL 20F Visual Review</div>
+      <h1>v6_final_20f · Baseline / Latest / Target</h1>
+      <div class="meta-line">Generated 2026-12-29 23:24 UTC · Source <code>rounds/v6_final_20f</code></div>
     </div>
+    <div class="kpis">
+      <div class="kpi kpi-anchor">
+        <div class="kpi-lbl">Avg FPS</div>
+        <div class="kpi-val">60.0</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">≥58 FPS</div>
+        <div class="kpi-val">19/20</div>
+      </div>
+      <div class="kpi kpi-ok">
+        <div class="kpi-lbl">Err / 404</div>
+        <div class="kpi-val">0/0</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">Targets</div>
+        <div class="kpi-val">19/20</div>
+      </div>
+    </div>
+  </section>
 
-    <div class="shot-list" id="shot-list"></div>
+  
+
+  <nav class="filters" aria-label="Filter floors">
+    <button type="button" class="filter-btn active" data-filter="all">All 20F</button>
+    <button type="button" class="filter-btn" data-filter="act-1">Act I (1–4F)</button>
+    <button type="button" class="filter-btn" data-filter="act-2">Act II (5–8F)</button>
+    <button type="button" class="filter-btn" data-filter="act-3">Act III (9–12F)</button>
+    <button type="button" class="filter-btn" data-filter="act-4">Act IV (13–16F)</button>
+    <button type="button" class="filter-btn" data-filter="act-5">Act V (17–20F)</button>
+    <button type="button" class="filter-btn" data-filter="issues">Issues Only</button>
+  </nav>
+
+  <main class="floor-list">
+    <article class="floor-card" data-act="1" data-issue="false" style="--act-accent:#1D4ED8"><header class="card-head"><div class="head-left"><span class="floor-num">01F</span><div class="floor-meta"><h3>荷马 · 爱琴深海</h3><div class="sub-line">Act I · 古典 · <code>ink_blueprint</code></div></div></div><div class="badges"><span class="badge badge-ok">60.5 FPS</span><span class="badge badge-ok">0 err</span></div></header><div class="trio-grid"><button type="button" class="img-slot" data-src="rounds/v6_baseline/1f_hero.png" data-title="01F · Baseline (v6)"><img src="rounds/v6_baseline/1f_hero.png" alt="01F Baseline (v6)" loading="lazy" /><span class="slot-cap">Baseline (v6)</span></button><button type="button" class="img-slot" data-src="rounds/v6_final_20f/1f_hero.png" data-title="01F · Latest (v6_final_20f)"><img src="rounds/v6_final_20f/1f_hero.png" alt="01F Latest (v6_final_20f)" loading="lazy" /><span class="slot-cap">Latest (v6_final_20f)</span></button><button type="button" class="img-slot" data-src="target_plates/20f/1f_hero_target.png" data-title="01F · 20F Target"><img src="target_plates/20f/1f_hero_target.png" alt="01F 20F Target" loading="lazy" /><span class="slot-cap">20F Target</span></button></div></article><article class="floor-card" data-act="1" data-issue="false" style="--act-accent:#1D4ED8"><header class="card-head"><div class="head-left"><span class="floor-num">02F</span><div class="floor-meta"><h3>索福克勒斯 · 剧场</h3><div class="sub-line">Act I · 古典 · <code>ink_blueprint</code></div></div></div><div class="badges"><span class="badge badge-ok">60.5 FPS</span><span class="badge badge-ok">0 err</span></div></header><div class="trio-grid"><button type="button" class="img-slot" data-src="rounds/v6_baseline/2f_hero.png" data-title="02F · Baseline (v6)"><img src="rounds/v6_baseline/2f_hero.png" alt="02F Baseline (v6)" loading="lazy" /><span class="slot-cap">Baseline (v6)</span></button><button type="button" class="img-slot" data-src="rounds/v6_final_20f/2f_hero.png" data-title="02F · Latest (v6_final_20f)"><img src="rounds/v6_final_20f/2f_hero.png" alt="02F Latest (v6_final_20f)" loading="lazy" /><span class="slot-cap">Latest (v6_final_20f)</span></button><button type="button" class="img-slot" data-src="target_plates/20f/2f_hero_target.png" data-title="02F · 20F Target"><img src="target_plates/20f/2f_hero_target.png" alt="02F 20F Target" loading="lazy" /><span class="slot-cap">20F Target</span></button></div></article><article class="floor-card" data-act="1" data-issue="false" style="--act-accent:#1D4ED8"><header class="card-head"><div class="head-left"><span class="floor-num">03F</span><div class="floor-meta"><h3>但丁 · 神曲</h3><div class="sub-line">Act I · 古典 · <code>ink_blueprint</code></div></div></div><div class="badges"><span class="badge badge-ok">60.6 FPS</span><span class="badge badge-ok">0 err</span></div></header><div class="trio-grid"><button type="button" class="img-slot" data-src="rounds/v6_baseline/3f_hero.png" data-title="03F · Baseline (v6)"><img src="rounds/v6_baseline/3f_hero.png" alt="03F Baseline (v6)" loading="lazy" /><span class="slot-cap">Baseline (v6)</span></button><button type="button" class="img-slot" data-src="rounds/v6_final_20f/3f_hero.png" data-title="03F · Latest (v6_final_20f)"><img src="rounds/v6_final_20f/3f_hero.png" alt="03F Latest (v6_final_20f)" loading="lazy" /><span class="slot-cap">Latest (v6_final_20f)</span></button><button type="button" class="img-slot" data-src="target_plates/20f/3f_hero_target.png" data-title="03F · 20F Target"><img src="target_plates/20f/3f_hero_target.png" alt="03F 20F Target" loading="lazy" /><span class="slot-cap">20F Target</span></button></div></article><article class="floor-card" data-act="1" data-issue="false" style="--act-accent:#1D4ED8"><header class="card-head"><div class="head-left"><span class="floor-num">04F</span><div class="floor-meta"><h3>屈原 · 楚辞</h3><div class="sub-line">Act I · 古典 · <code>ink_blueprint</code></div></div></div><div class="badges"><span class="badge badge-ok">60.4 FPS</span><span class="badge badge-ok">0 err</span></div></header><div class="trio-grid"><button type="button" class="img-slot" data-src="rounds/v6_baseline/4f_hero.png" data-title="04F · Baseline (v6)"><img src="rounds/v6_baseline/4f_hero.png" alt="04F Baseline (v6)" loading="lazy" /><span class="slot-cap">Baseline (v6)</span></button><button type="button" class="img-slot" data-src="rounds/v6_final_20f/4f_hero.png" data-title="04F · Latest (v6_final_20f)"><img src="rounds/v6_final_20f/4f_hero.png" alt="04F Latest (v6_final_20f)" loading="lazy" /><span class="slot-cap">Latest (v6_final_20f)</span></button><button type="button" class="img-slot" data-src="target_plates/20f/4f_hero_target.png" data-title="04F · 20F Target"><img src="target_plates/20f/4f_hero_target.png" alt="04F 20F Target" loading="lazy" /><span class="slot-cap">20F Target</span></button></div></article><article class="floor-card" data-act="2" data-issue="false" style="--act-accent:#0F766E"><header class="card-head"><div class="head-left"><span class="floor-num">05F</span><div class="floor-meta"><h3>松尾芭蕉 · 浮世绘</h3><div class="sub-line">Act II · 人文 · <code>ukiyoe</code></div></div></div><div class="badges"><span class="badge badge-ok">60.5 FPS</span><span class="badge badge-ok">0 err</span></div></header><div class="trio-grid"><button type="button" class="img-slot" data-src="rounds/v6_baseline/5f_hero.png" data-title="05F · Baseline (v6)"><img src="rounds/v6_baseline/5f_hero.png" alt="05F Baseline (v6)" loading="lazy" /><span class="slot-cap">Baseline (v6)</span></button><button type="button" class="img-slot" data-src="rounds/v6_final_20f/5f_hero.png" data-title="05F · Latest (v6_final_20f)"><img src="rounds/v6_final_20f/5f_hero.png" alt="05F Latest (v6_final_20f)" loading="lazy" /><span class="slot-cap">Latest (v6_final_20f)</span></button><button type="button" class="img-slot" data-src="target_plates/20f/5f_hero_target.png" data-title="05F · 20F Target"><img src="target_plates/20f/5f_hero_target.png" alt="05F 20F Target" loading="lazy" /><span class="slot-cap">20F Target</span></button></div></article><article class="floor-card" data-act="2" data-issue="false" style="--act-accent:#0F766E"><header class="card-head"><div class="head-left"><span class="floor-num">06F</span><div class="floor-meta"><h3>莎士比亚 · 环球剧场</h3><div class="sub-line">Act II · 人文 · <code>ukiyoe</code></div></div></div><div class="badges"><span class="badge badge-ok">60.4 FPS</span><span class="badge badge-ok">0 err</span></div></header><div class="trio-grid"><button type="button" class="img-slot" data-src="rounds/v6_baseline/6f_hero.png" data-title="06F · Baseline (v6)"><img src="rounds/v6_baseline/6f_hero.png" alt="06F Baseline (v6)" loading="lazy" /><span class="slot-cap">Baseline (v6)</span></button><button type="button" class="img-slot" data-src="rounds/v6_final_20f/6f_hero.png" data-title="06F · Latest (v6_final_20f)"><img src="rounds/v6_final_20f/6f_hero.png" alt="06F Latest (v6_final_20f)" loading="lazy" /><span class="slot-cap">Latest (v6_final_20f)</span></button><button type="button" class="img-slot" data-src="target_plates/20f/6f_hero_target.png" data-title="06F · 20F Target"><img src="target_plates/20f/6f_hero_target.png" alt="06F 20F Target" loading="lazy" /><span class="slot-cap">20F Target</span></button></div></article><article class="floor-card" data-act="2" data-issue="false" style="--act-accent:#0F766E"><header class="card-head"><div class="head-left"><span class="floor-num">07F</span><div class="floor-meta"><h3>普鲁斯特 · 吉维尼</h3><div class="sub-line">Act II · 人文 · <code>impressionist</code></div></div></div><div class="badges"><span class="badge badge-ok">60.5 FPS</span><span class="badge badge-ok">0 err</span></div></header><div class="trio-grid"><button type="button" class="img-slot" data-src="rounds/v6_baseline/7f_hero.png" data-title="07F · Baseline (v6)"><img src="rounds/v6_baseline/7f_hero.png" alt="07F Baseline (v6)" loading="lazy" /><span class="slot-cap">Baseline (v6)</span></button><button type="button" class="img-slot" data-src="rounds/v6_final_20f/7f_hero.png" data-title="07F · Latest (v6_final_20f)"><img src="rounds/v6_final_20f/7f_hero.png" alt="07F Latest (v6_final_20f)" loading="lazy" /><span class="slot-cap">Latest (v6_final_20f)</span></button><button type="button" class="img-slot" data-src="target_plates/20f/7f_hero_target.png" data-title="07F · 20F Target"><img src="target_plates/20f/7f_hero_target.png" alt="07F 20F Target" loading="lazy" /><span class="slot-cap">20F Target</span></button></div></article><article class="floor-card" data-act="2" data-issue="false" style="--act-accent:#0F766E"><header class="card-head"><div class="head-left"><span class="floor-num">08F</span><div class="floor-meta"><h3>伍尔夫 · 灯塔海岸</h3><div class="sub-line">Act II · 人文 · <code>impressionist</code></div></div></div><div class="badges"><span class="badge badge-ok">60.3 FPS</span><span class="badge badge-ok">0 err</span></div></header><div class="trio-grid"><button type="button" class="img-slot" data-src="rounds/v6_baseline/8f_hero.png" data-title="08F · Baseline (v6)"><img src="rounds/v6_baseline/8f_hero.png" alt="08F Baseline (v6)" loading="lazy" /><span class="slot-cap">Baseline (v6)</span></button><button type="button" class="img-slot" data-src="rounds/v6_final_20f/8f_hero.png" data-title="08F · Latest (v6_final_20f)"><img src="rounds/v6_final_20f/8f_hero.png" alt="08F Latest (v6_final_20f)" loading="lazy" /><span class="slot-cap">Latest (v6_final_20f)</span></button><button type="button" class="img-slot" data-src="target_plates/20f/8f_hero_target.png" data-title="08F · 20F Target"><img src="target_plates/20f/8f_hero_target.png" alt="08F 20F Target" loading="lazy" /><span class="slot-cap">20F Target</span></button></div></article><article class="floor-card" data-act="3" data-issue="false" style="--act-accent:#B45309"><header class="card-head"><div class="head-left"><span class="floor-num">09F</span><div class="floor-meta"><h3>狄更斯 · 雾都伦敦</h3><div class="sub-line">Act III · 现代 · <code>bauhaus_halftone</code></div></div></div><div class="badges"><span class="badge badge-ok">60.4 FPS</span><span class="badge badge-ok">0 err</span></div></header><div class="trio-grid"><button type="button" class="img-slot" data-src="rounds/v6_baseline/9f_hero.png" data-title="09F · Baseline (v6)"><img src="rounds/v6_baseline/9f_hero.png" alt="09F Baseline (v6)" loading="lazy" /><span class="slot-cap">Baseline (v6)</span></button><button type="button" class="img-slot" data-src="rounds/v6_final_20f/9f_hero.png" data-title="09F · Latest (v6_final_20f)"><img src="rounds/v6_final_20f/9f_hero.png" alt="09F Latest (v6_final_20f)" loading="lazy" /><span class="slot-cap">Latest (v6_final_20f)</span></button><button type="button" class="img-slot" data-src="target_plates/20f/9f_hero_target.png" data-title="09F · 20F Target"><img src="target_plates/20f/9f_hero_target.png" alt="09F 20F Target" loading="lazy" /><span class="slot-cap">20F Target</span></button></div></article><article class="floor-card" data-act="3" data-issue="false" style="--act-accent:#B45309"><header class="card-head"><div class="head-left"><span class="floor-num">10F</span><div class="floor-meta"><h3>托尔斯泰 · 蒸汽列车</h3><div class="sub-line">Act III · 现代 · <code>bauhaus_halftone</code></div></div></div><div class="badges"><span class="badge badge-ok">60.4 FPS</span><span class="badge badge-ok">0 err</span></div></header><div class="trio-grid"><div class="img-empty"><span>Baseline (v6)</span><small>Missing</small></div><button type="button" class="img-slot" data-src="rounds/v6_final_20f/10f_hero.png" data-title="10F · Latest (v6_final_20f)"><img src="rounds/v6_final_20f/10f_hero.png" alt="10F Latest (v6_final_20f)" loading="lazy" /><span class="slot-cap">Latest (v6_final_20f)</span></button><button type="button" class="img-slot" data-src="target_plates/20f/10f_hero_target.png" data-title="10F · 20F Target"><img src="target_plates/20f/10f_hero_target.png" alt="10F 20F Target" loading="lazy" /><span class="slot-cap">20F Target</span></button></div></article><article class="floor-card" data-act="3" data-issue="false" style="--act-accent:#B45309"><header class="card-head"><div class="head-left"><span class="floor-num">11F</span><div class="floor-meta"><h3>马尔克斯 · 马孔多</h3><div class="sub-line">Act III · 现代 · <code>bauhaus_halftone</code></div></div></div><div class="badges"><span class="badge badge-ok">60.4 FPS</span><span class="badge badge-ok">0 err</span></div></header><div class="trio-grid"><button type="button" class="img-slot" data-src="rounds/v6_baseline/11f_hero.png" data-title="11F · Baseline (v6)"><img src="rounds/v6_baseline/11f_hero.png" alt="11F Baseline (v6)" loading="lazy" /><span class="slot-cap">Baseline (v6)</span></button><button type="button" class="img-slot" data-src="rounds/v6_final_20f/11f_hero.png" data-title="11F · Latest (v6_final_20f)"><img src="rounds/v6_final_20f/11f_hero.png" alt="11F Latest (v6_final_20f)" loading="lazy" /><span class="slot-cap">Latest (v6_final_20f)</span></button><button type="button" class="img-slot" data-src="target_plates/20f/11f_hero_target.png" data-title="11F · 20F Target"><img src="target_plates/20f/11f_hero_target.png" alt="11F 20F Target" loading="lazy" /><span class="slot-cap">20F Target</span></button></div></article><article class="floor-card" data-act="3" data-issue="false" style="--act-accent:#B45309"><header class="card-head"><div class="head-left"><span class="floor-num">12F</span><div class="floor-meta"><h3>菲茨杰拉德 · 绿灯长湾</h3><div class="sub-line">Act III · 现代 · <code>bauhaus_halftone</code></div></div></div><div class="badges"><span class="badge badge-ok">60.5 FPS</span><span class="badge badge-ok">0 err</span></div></header><div class="trio-grid"><div class="img-empty"><span>Baseline (v6)</span><small>Missing</small></div><button type="button" class="img-slot" data-src="rounds/v6_final_20f/12f_hero.png" data-title="12F · Latest (v6_final_20f)"><img src="rounds/v6_final_20f/12f_hero.png" alt="12F Latest (v6_final_20f)" loading="lazy" /><span class="slot-cap">Latest (v6_final_20f)</span></button><button type="button" class="img-slot" data-src="target_plates/20f/12f_hero_target.png" data-title="12F · 20F Target"><img src="target_plates/20f/12f_hero_target.png" alt="12F 20F Target" loading="lazy" /><span class="slot-cap">20F Target</span></button></div></article><article class="floor-card" data-act="4" data-issue="false" style="--act-accent:#6D28D9"><header class="card-head"><div class="head-left"><span class="floor-num">13F</span><div class="floor-meta"><h3>圣埃克苏佩里 · B-612</h3><div class="sub-line">Act IV · 科幻 · <code>cinematic_pbr</code></div></div></div><div class="badges"><span class="badge badge-ok">60.5 FPS</span><span class="badge badge-ok">0 err</span></div></header><div class="trio-grid"><button type="button" class="img-slot" data-src="rounds/v6_baseline/13f_hero.png" data-title="13F · Baseline (v6)"><img src="rounds/v6_baseline/13f_hero.png" alt="13F Baseline (v6)" loading="lazy" /><span class="slot-cap">Baseline (v6)</span></button><button type="button" class="img-slot" data-src="rounds/v6_final_20f/13f_hero.png" data-title="13F · Latest (v6_final_20f)"><img src="rounds/v6_final_20f/13f_hero.png" alt="13F Latest (v6_final_20f)" loading="lazy" /><span class="slot-cap">Latest (v6_final_20f)</span></button><button type="button" class="img-slot" data-src="target_plates/20f/13f_hero_target.png" data-title="13F · 20F Target"><img src="target_plates/20f/13f_hero_target.png" alt="13F 20F Target" loading="lazy" /><span class="slot-cap">20F Target</span></button></div></article><article class="floor-card" data-act="4" data-issue="true" style="--act-accent:#6D28D9"><header class="card-head"><div class="head-left"><span class="floor-num">14F</span><div class="floor-meta"><h3>凡尔纳 · 月球天文台</h3><div class="sub-line">Act IV · 科幻 · <code>cinematic_pbr</code></div></div></div><div class="badges"><span class="badge badge-warn">51.8 FPS</span><span class="badge badge-ok">0 err</span></div></header><div class="trio-grid"><button type="button" class="img-slot" data-src="rounds/v6_baseline/14f_hero.png" data-title="14F · Baseline (v6)"><img src="rounds/v6_baseline/14f_hero.png" alt="14F Baseline (v6)" loading="lazy" /><span class="slot-cap">Baseline (v6)</span></button><button type="button" class="img-slot" data-src="rounds/v6_final_20f/14f_hero.png" data-title="14F · Latest (v6_final_20f)"><img src="rounds/v6_final_20f/14f_hero.png" alt="14F Latest (v6_final_20f)" loading="lazy" /><span class="slot-cap">Latest (v6_final_20f)</span></button><button type="button" class="img-slot" data-src="target_plates/20f/14f_hero_target.png" data-title="14F · 20F Target"><img src="target_plates/20f/14f_hero_target.png" alt="14F 20F Target" loading="lazy" /><span class="slot-cap">20F Target</span></button></div></article><article class="floor-card" data-act="4" data-issue="false" style="--act-accent:#6D28D9"><header class="card-head"><div class="head-left"><span class="floor-num">15F</span><div class="floor-meta"><h3>阿西莫夫 · 银河基地</h3><div class="sub-line">Act IV · 科幻 · <code>cinematic_pbr</code></div></div></div><div class="badges"><span class="badge badge-ok">60.4 FPS</span><span class="badge badge-ok">0 err</span></div></header><div class="trio-grid"><button type="button" class="img-slot" data-src="rounds/v6_baseline/15f_hero.png" data-title="15F · Baseline (v6)"><img src="rounds/v6_baseline/15f_hero.png" alt="15F Baseline (v6)" loading="lazy" /><span class="slot-cap">Baseline (v6)</span></button><button type="button" class="img-slot" data-src="rounds/v6_final_20f/15f_hero.png" data-title="15F · Latest (v6_final_20f)"><img src="rounds/v6_final_20f/15f_hero.png" alt="15F Latest (v6_final_20f)" loading="lazy" /><span class="slot-cap">Latest (v6_final_20f)</span></button><button type="button" class="img-slot" data-src="target_plates/20f/15f_hero_target.png" data-title="15F · 20F Target"><img src="target_plates/20f/15f_hero_target.png" alt="15F 20F Target" loading="lazy" /><span class="slot-cap">20F Target</span></button></div></article><article class="floor-card" data-act="4" data-issue="false" style="--act-accent:#6D28D9"><header class="card-head"><div class="head-left"><span class="floor-num">16F</span><div class="floor-meta"><h3>刘慈欣 · 三体水滴</h3><div class="sub-line">Act IV · 科幻 · <code>cinematic_pbr</code></div></div></div><div class="badges"><span class="badge badge-ok">60.4 FPS</span><span class="badge badge-ok">0 err</span></div></header><div class="trio-grid"><button type="button" class="img-slot" data-src="rounds/v6_baseline/16f_hero.png" data-title="16F · Baseline (v6)"><img src="rounds/v6_baseline/16f_hero.png" alt="16F Baseline (v6)" loading="lazy" /><span class="slot-cap">Baseline (v6)</span></button><button type="button" class="img-slot" data-src="rounds/v6_final_20f/16f_hero.png" data-title="16F · Latest (v6_final_20f)"><img src="rounds/v6_final_20f/16f_hero.png" alt="16F Latest (v6_final_20f)" loading="lazy" /><span class="slot-cap">Latest (v6_final_20f)</span></button><button type="button" class="img-slot" data-src="target_plates/20f/16f_hero_target.png" data-title="16F · 20F Target"><img src="target_plates/20f/16f_hero_target.png" alt="16F 20F Target" loading="lazy" /><span class="slot-cap">20F Target</span></button></div></article><article class="floor-card" data-act="5" data-issue="false" style="--act-accent:#991B1B"><header class="card-head"><div class="head-left"><span class="floor-num">17F</span><div class="floor-meta"><h3>卡夫卡 · 哥特城堡</h3><div class="sub-line">Act V · 无限 · <code>cubist_prism</code></div></div></div><div class="badges"><span class="badge badge-ok">60.4 FPS</span><span class="badge badge-ok">0 err</span></div></header><div class="trio-grid"><div class="img-empty"><span>Baseline (v6)</span><small>Missing</small></div><button type="button" class="img-slot" data-src="rounds/v6_final_20f/17f_hero.png" data-title="17F · Latest (v6_final_20f)"><img src="rounds/v6_final_20f/17f_hero.png" alt="17F Latest (v6_final_20f)" loading="lazy" /><span class="slot-cap">Latest (v6_final_20f)</span></button><button type="button" class="img-slot" data-src="target_plates/20f/17f_hero_target.png" data-title="17F · 20F Target"><img src="target_plates/20f/17f_hero_target.png" alt="17F 20F Target" loading="lazy" /><span class="slot-cap">20F Target</span></button></div></article><article class="floor-card" data-act="5" data-issue="false" style="--act-accent:#991B1B"><header class="card-head"><div class="head-left"><span class="floor-num">18F</span><div class="floor-meta"><h3>加缪 · 地中海悬崖</h3><div class="sub-line">Act V · 无限 · <code>cubist_prism</code></div></div></div><div class="badges"><span class="badge badge-ok">60.4 FPS</span><span class="badge badge-ok">0 err</span></div></header><div class="trio-grid"><button type="button" class="img-slot" data-src="rounds/v6_baseline/18f_hero.png" data-title="18F · Baseline (v6)"><img src="rounds/v6_baseline/18f_hero.png" alt="18F Baseline (v6)" loading="lazy" /><span class="slot-cap">Baseline (v6)</span></button><button type="button" class="img-slot" data-src="rounds/v6_final_20f/18f_hero.png" data-title="18F · Latest (v6_final_20f)"><img src="rounds/v6_final_20f/18f_hero.png" alt="18F Latest (v6_final_20f)" loading="lazy" /><span class="slot-cap">Latest (v6_final_20f)</span></button><div class="img-empty"><span>20F Target</span><small>Missing</small></div></div></article><article class="floor-card" data-act="5" data-issue="false" style="--act-accent:#991B1B"><header class="card-head"><div class="head-left"><span class="floor-num">19F</span><div class="floor-meta"><h3>卡尔维诺 · 宇宙奇趣</h3><div class="sub-line">Act V · 无限 · <code>cubist_prism</code></div></div></div><div class="badges"><span class="badge badge-ok">60.4 FPS</span><span class="badge badge-ok">0 err</span></div></header><div class="trio-grid"><button type="button" class="img-slot" data-src="rounds/v6_baseline/19f_hero.png" data-title="19F · Baseline (v6)"><img src="rounds/v6_baseline/19f_hero.png" alt="19F Baseline (v6)" loading="lazy" /><span class="slot-cap">Baseline (v6)</span></button><button type="button" class="img-slot" data-src="rounds/v6_final_20f/19f_hero.png" data-title="19F · Latest (v6_final_20f)"><img src="rounds/v6_final_20f/19f_hero.png" alt="19F Latest (v6_final_20f)" loading="lazy" /><span class="slot-cap">Latest (v6_final_20f)</span></button><button type="button" class="img-slot" data-src="target_plates/20f/19f_hero_target.png" data-title="19F · 20F Target"><img src="target_plates/20f/19f_hero_target.png" alt="19F 20F Target" loading="lazy" /><span class="slot-cap">20F Target</span></button></div></article><article class="floor-card" data-act="5" data-issue="false" style="--act-accent:#991B1B"><header class="card-head"><div class="head-left"><span class="floor-num">20F</span><div class="floor-meta"><h3>博尔赫斯 · 巴别圣殿</h3><div class="sub-line">Act V · 无限 · <code>pure_sanctuary</code></div></div></div><div class="badges"><span class="badge badge-ok">60.3 FPS</span><span class="badge badge-ok">0 err</span></div></header><div class="trio-grid"><button type="button" class="img-slot" data-src="rounds/v6_baseline/20f_hero.png" data-title="20F · Baseline (v6)"><img src="rounds/v6_baseline/20f_hero.png" alt="20F Baseline (v6)" loading="lazy" /><span class="slot-cap">Baseline (v6)</span></button><button type="button" class="img-slot" data-src="rounds/v6_final_20f/20f_hero.png" data-title="20F · Latest (v6_final_20f)"><img src="rounds/v6_final_20f/20f_hero.png" alt="20F Latest (v6_final_20f)" loading="lazy" /><span class="slot-cap">Latest (v6_final_20f)</span></button><button type="button" class="img-slot" data-src="target_plates/20f/20f_hero_target.png" data-title="20F · 20F Target"><img src="target_plates/20f/20f_hero_target.png" alt="20F 20F Target" loading="lazy" /><span class="slot-cap">20F Target</span></button></div></article>
+  </main>
+
+  <section class="appendix"><h2>Transitions, Portals &amp; Diagnostics</h2><div class="mini-grid"><button type="button" class="mini-tile" data-src="target_plates/20f/7f_closeup_target.png" data-title="7F Closeup · Target"><img src="target_plates/20f/7f_closeup_target.png" alt="7F Closeup · Target" loading="lazy" /><span>7F Closeup · Target</span></button></div></section>
+</div>
+
+<dialog class="lightbox" id="lb">
+  <div class="lb-box">
+    <div class="lb-bar">
+      <span id="lb-title"></span>
+      <button type="button" class="lb-close" id="lb-close">Close</button>
+    </div>
+    <img id="lb-img" alt="" />
   </div>
+</dialog>
 
-  <script>
-    /**
-     * PROGRESS_MANIFEST Schema:
-     * During M3/M4 iterations, append new round objects to `rounds`:
-     * {
-     *   id: 'round-1',
-     *   label: 'Round 1 · M3 PBR + Beveled Spine',
-     *   status: 'in_review', // 'baseline' | 'in_review' | 'approved'
-     *   notes: 'Replaced procedural stripes with CC0 PBR + soft shadows',
-     *   images: {
-     *     '1f_hero': './rounds/round-1/1f_hero.png',
-     *     '2f_hero': './rounds/round-1/2f_hero.png',
-     *     '2f_closeup': './rounds/round-1/2f_closeup.png',
-     *     '10f_hero': './rounds/round-1/10f_hero.png'
-     *   },
-     *   criticScores: { '1f_hero': 7.5, '2f_hero': 8.0, '2f_closeup': 8.2, '10f_hero': 7.8 },
-     *   defects: {
-     *     '1f_hero': ['Sunken colonnade base still hovers 0.1m above sand', '...'],
-     *     ...
-     *   }
-     * }
-     */
-    const PROGRESS_MANIFEST = {
-      presets: [
-        { id: '1f_hero', title: '1F · Abyssal Seabed（深海海床）' },
-        { id: '2f_hero', title: '2F · Travertine Plaza（大地广场全景）' },
-        { id: '2f_closeup', title: '2F · Bookcase & Material Proof（书带与材质特写）' },
-        { id: '10f_hero', title: '10F · Heaven Sanctuary（天堂圣殿穹顶）' }
-      ],
-      rounds: [
-        {
-          id: 'round-0',
-          label: 'Round 0 · Baseline',
-          status: 'baseline',
-          notes: 'M1 初始无 HUD 基线截图（尚未启动 M3 PBR 与英雄几何改造）',
-          images: {
-            '1f_hero': './baseline/1f_hero.png',
-            '2f_hero': './baseline/2f_hero.png',
-            '2f_closeup': './baseline/2f_closeup.png',
-            '10f_hero': './baseline/10f_hero.png'
-          },
-          criticScores: {
-            '1f_hero': null,
-            '2f_hero': null,
-            '2f_closeup': null,
-            '10f_hero': null
-          },
-          defects: {
-            '1f_hero': [
-              'Canvas 条纹程序纹理 + 关闭阴影导致整体塑料感重',
-              '书带仅 2.24m 悬空偏细，岩石为低面数基本体块'
-            ],
-            '2f_hero': [
-              '3F 方块建筑悬浮于天际，缺少与地面衔接',
-              '全局低分 DepthOfField (360p) 模糊了石材与木纹细节'
-            ],
-            '2f_closeup': [
-              '书架棱角无倒角，书籍呈单调平直色块',
-              '缺乏真实凹凸法线与接地接触阴影'
-            ],
-            '10f_hero': [
-              '穹顶缺乏藻井肋拱与高光层次，白色区域局部过曝',
-              '基座与讲台缺少阴影咬合'
-            ]
-          }
-        },
-        {
-          id: 'round-1',
-          label: 'Round 1 · M3 Initial',
-          status: 'fail',
-          notes: 'M3 首轮并行改造（1024px PBR + HDRI + 7 套 Forma .glb + 3.80m 书架与 27 悬挑连桥），出现跨层漏光、方向光 target 未入场景树无阴影与 10F sunMesh 遮挡。',
-          images: {
-            '1f_hero': './rounds/round1/1f_hero.png',
-            '2f_hero': './rounds/round1/2f_hero.png',
-            '2f_closeup': './rounds/round1/2f_closeup.png',
-            '10f_hero': './rounds/round1/10f_hero.png'
-          },
-          criticScores: {
-            '1f_hero': 4.2,
-            '2f_hero': 3.8,
-            '2f_closeup': 4.5,
-            '10f_hero': 3.6
-          },
-          defects: {
-            '1f_hero': [
-              '2F 楼板与柱廊从顶部视野穿帮，水体偏浅粉青色',
-              '岩石多面体棱角明显，缺少落地阴影与 404 favicon 报错'
-            ],
-            '2f_hero': [
-              '1F 海洋与焦散通过中庭空洞严重透穿至 2F',
-              '缺少方向光投影，2f_hero 帧率降至 20.7 fps'
-            ],
-            '2f_closeup': [
-              '书架书籍过稀像保龄球瓶，背板 UV 横向拉伸',
-              '紫蓝塑料菱形与红环过大抢镜，黄铜底座分面明显'
-            ],
-            '10f_hero': [
-              '巨型白色 sunMesh 与飞页挡住画面与天窗，雾气灰白过曝',
-              '穹顶凹槽内残留条形灯管且右侧出现 9F 标本穿出地面'
-            ]
-          }
-        },
-        {
-          id: 'round-2',
-          label: 'Round 2 · Grounding & GLB',
-          status: 'fail',
-          notes: '修复跨层遮挡、新增 2F 下沉石材水庭、重建平滑 64 段 Forma 资产、加密 5400 本书并清零控制台报错；仍存在木纹偏花、方向光阴影偏弱、10F 地板过曝与 9F 黄铜环穿入 10F 问题。',
-          images: {
-            '1f_hero': './rounds/round2/1f_hero.png',
-            '2f_hero': './rounds/round2/2f_hero.png',
-            '2f_closeup': './rounds/round2/2f_closeup.png',
-            '10f_hero': './rounds/round2/10f_hero.png'
-          },
-          criticScores: {
-            '1f_hero': 4.8,
-            '2f_hero': 5.4,
-            '2f_closeup': 5.2,
-            '10f_hero': 5.0
-          },
-          defects: {
-            '1f_hero': [
-              '冷启动首帧测得 1.6 fps，左侧书架端头悬空且中右出现白方块',
-              '岩石呈平直分面且背景水下罩出现接缝折痕'
-            ],
-            '2f_hero': [
-              '方向光投影仍过弱，下沉水庭深灰环带质感偏平',
-              '地面残留红色定位线、天空细线与左下角穿出地面的 1F 标本'
-            ],
-            '2f_closeup': [
-              '橡木背板呈云团迷彩纹理且书架缺倒角与黄铜角码/洗墙灯感',
-              '底座与书架隔板仍偏素白缺乏微孔质感，红环与紫圈抢镜'
-            ],
-            '10f_hero': [
-              '地板仍泛白过曝缺少阴影，三环天窗顶部被裁切',
-              '9F 引力透镜黄铜环穿入 10F 右侧，穹顶肋拱有折线段感'
-            ]
-          }
-        },
-        {
-          id: 'round-3',
-          label: 'Round 3 · PBR & Smooth GLB',
-          status: 'fail',
-          notes: '升级直线白橡木与多孔洞石贴图、重构 64 段 10F 穹顶并消除 9F 穿模、加厚 2F 广场接缝与方尖碑，因 2F 方向光阴影偏弱及地面噪点未达 9 分门禁。',
-          images: {
-            '1f_hero': './rounds/round3/1f_hero.png',
-            '2f_hero': './rounds/round3/2f_hero.png',
-            '2f_closeup': './rounds/round3/2f_closeup.png',
-            '10f_hero': './rounds/round3/10f_hero.png'
-          },
-          criticScores: {
-            '1f_hero': 6.1,
-            '2f_hero': 5.9,
-            '2f_closeup': 6.4,
-            '10f_hero': 6.2
-          },
-          defects: {
-            '1f_hero': [
-              '海底半径偏小导致远景地平线接缝与顶部海水过亮',
-              '丁达尔光束对比度弱，海藻呈片状漂浮'
-            ],
-            '2f_hero': [
-              '天空与外围广场过渡过平，广场边缘缺少建筑矮墙围合'
-            ],
-            '2f_closeup': [
-              '隔板与橡木背板仍有接缝噪点，书籍与展架局部遮挡'
-            ],
-            '10f_hero': [
-              '窗洞背景灰暗单调，缺少径向地面石材接缝与中央讲台经卷'
-            ]
-          }
-        },
-        {
-          id: 'round-4',
-          label: 'Round 4 · Plaza & Codex',
-          status: 'fail',
-          notes: '重塑 2F 下沉水庭与 10F 经卷讲台，大幅降低 10F 地板高光过曝，但 Critic 指出 2f_wireframe 黑屏、海床远景黑边及 2F 互动书穿插问题（均分 6.80）。',
-          images: {
-            '1f_hero': './rounds/round4/1f_hero.png',
-            '2f_hero': './rounds/round4/2f_hero.png',
-            '2f_closeup': './rounds/round4/2f_closeup.png',
-            '10f_hero': './rounds/round4/10f_hero.png'
-          },
-          criticScores: {
-            '1f_hero': 6.6,
-            '2f_hero': 6.8,
-            '2f_closeup': 7.1,
-            '10f_hero': 6.7
-          },
-          defects: {
-            '1f_hero': [
-              '28m 海床外缘可见深黑海平线断层，丁达尔光柱偏弱'
-            ],
-            '2f_hero': [
-              '2f_wireframe 诊断渲染黑屏，外围柱廊缺少远景石质矮墙界定'
-            ],
-            '2f_closeup': [
-              '特写处橡木背板纹理略糊，交互书位置偏出搁板唇缘'
-            ],
-            '10f_hero': [
-              '弧窗缺乏暖阳渐变天空衬托，中央讲台缺展开主经卷'
-            ]
-          }
-        },
-        {
-          id: 'round-5',
-          label: 'Round 5 · Wireframe Recovery',
-          status: 'fail',
-          notes: '修复 2f_wireframe 黑屏、拓展 52m 海床、加筑 2F 远景围墙与 10F 中央主经卷；Critic 揪出 getBookPlacement 双倍 0.895 系数致 2F 多本交互书悬空、10F 窗背分层线及 38fps 性能告警（均分 6.25）。',
-          images: {
-            '1f_hero': './rounds/round5/1f_hero.png',
-            '2f_hero': './rounds/round5/2f_hero.png',
-            '2f_closeup': './rounds/round5/2f_closeup.png',
-            '10f_hero': './rounds/round5/10f_hero.png'
-          },
-          criticScores: {
-            '1f_hero': 6.2,
-            '2f_hero': 5.8,
-            '2f_closeup': 7.1,
-            '10f_hero': 5.9
-          },
-          defects: {
-            '1f_hero': [
-              '前景自发光海藻叶片挡住阶梯且缺阴影，水顶偏白焦散过宽'
-            ],
-            '2f_hero': [
-              'getBookPlacement 双倍 0.895 导致 2F/3F 交互书悬空，楼梯口与书柜入地生硬，2f_hero 仅 38.0 fps'
-            ],
-            '2f_closeup': [
-              '橡木背板仍有云雾噪斑，灯槽光带锯齿闪烁，黄铜环缺多变'
-            ],
-            '10f_hero': [
-              '双圆柱天窗背景存在硬水平分界线，拱顶起脚处透光且缺前景黄铜护栏与实体投射阴影'
-            ]
-          }
-        },
-        {
-          id: 'round-6',
-          label: 'Round 6 · Book Seat & Sky Seam Fix',
-          status: 'fail',
-          notes: '修复 getBookPlacement 双倍 0.895 悬空书、10F 渐变窗背与拱顶密闭、以及直线白橡木与玻璃水晶材质；Critic 指出 N8AO 导致 38–49fps 未达 60fps、10F 前景护栏超出视野下沿及壁面阴影锯齿（均分 6.03）。',
-          images: {
-            '1f_hero': './rounds/round6/1f_hero.png',
-            '2f_hero': './rounds/round6/2f_hero.png',
-            '2f_closeup': './rounds/round6/2f_closeup.png',
-            '10f_hero': './rounds/round6/10f_hero.png'
-          },
-          criticScores: {
-            '1f_hero': 5.4,
-            '2f_hero': 6.2,
-            '2f_closeup': 5.8,
-            '10f_hero': 6.7
-          },
-          defects: {
-            '1f_hero': [
-              '右上浑天仪被画框裁切、左上角露出上方悬挑底板，焦散穿透阶梯阴影'
-            ],
-            '2f_hero': [
-              '地平线天空偏灰白，底层左书湾因跨层裁切仅剩单本书，楼梯扶手缺落地柱头，帧率 47.1 fps'
-            ],
-            '2f_closeup': [
-              'N8AO 后处理拖累至 38.6 fps，偶发书籍穿入垂直隔板且展台孔洞感不足'
-            ],
-            '10f_hero': [
-              '壁面平行光阴影呈现锯齿阶梯，藻井缺乏深度嵌框，前景 r=8.15m 护栏低于底边而基座出现石膏噪斑'
-            ]
-          }
-        },
-        {
-          id: 'round-7',
-          label: 'Round 7 · Gallery Rail & Stone Kickplate',
-          status: 'fail',
-          notes: '新增 10F 前景抬升观景廊护栏、2F 蓝天梯度与外墙洞石踢脚线；因 EffectComposer multisampling=4 拖慢至 38–45fps 且穹顶肋拱曲线未贴合内壁（均分 6.75）。',
-          images: {
-            '1f_hero': './rounds/round7/1f_hero.png',
-            '2f_hero': './rounds/round7/2f_hero.png',
-            '2f_closeup': './rounds/round7/2f_closeup.png',
-            '10f_hero': './rounds/round7/10f_hero.png'
-          },
-          criticScores: {
-            '1f_hero': 6.4,
-            '2f_hero': 6.8,
-            '2f_closeup': 7.3,
-            '10f_hero': 6.5
-          },
-          defects: {
-            '1f_hero': [
-              '浑天仪左上被裁、连桥下悬黑色斜撑、1f_low 书架端头仍微悬沙面'
-            ],
-            '2f_hero': [
-              '楼梯扶手与石 curb 咬合尚生硬，跨层边界首湾单本红书、连桥下黑杆穿帮'
-            ],
-            '2f_closeup': [
-              '展台上方三阶套环退化为光滑素白，下两层缺暖光洗墙，橡木接缝微现重复'
-            ],
-            '10f_hero': [
-              '穹顶肋拱偏出壳体仅留小块凸点，前景护栏照射墙面产生多边形投影锯齿'
-            ]
-          }
-        },
-        {
-          id: 'round-8',
-          label: 'Round 8 · True Coffered Dome & Pure MSAA',
-          status: 'fail',
-          notes: '彻底释放原生 MSAA（1f_hero 达 57.9fps/1f_low 59.1fps），重建完整 64 格穹顶深嵌藻井与消除墙面锯齿；Critic 给出 2f_closeup 8.1 / 10f_hero 7.8（均分 7.68），待消减 10F/2F Draw Calls 提速至 60fps 并修正 1F/2F 接缝。',
-          images: {
-            '1f_hero': './rounds/round8/1f_hero.png',
-            '2f_hero': './rounds/round8/2f_hero.png',
-            '2f_closeup': './rounds/round8/2f_closeup.png',
-            '10f_hero': './rounds/round8/10f_hero.png'
-          },
-          criticScores: {
-            '1f_hero': 7.2,
-            '2f_hero': 7.6,
-            '2f_closeup': 8.1,
-            '10f_hero': 7.8
-          },
-          defects: {
-            '1f_hero': [
-              '1f_low 斜向书柜护脚浮于沙面、右端悬空支腿、顶部肋骨连桥过低且缺明显丁达尔光束'
-            ],
-            '2f_hero': [
-              '38.4 fps 偏低、左下角仍余单本红书、2f_low 远景楔块漂浮与楼梯口方坑接缝'
-            ],
-            '2f_closeup': [
-              '飘落书页半透明、书籍纹理与页边微细节待增、下层缺暖光渐变（8.1 / 10）'
-            ],
-            '10f_hero': [
-              '459 独立经卷网格拖低至 38.5 fps、光锥切穿肋拱及地面中心过亮、窗洞缺石台'
-            ]
-          }
-        },
-        {
-          id: 'round-9',
-          label: 'Round 9 · Instanced Codices & Grounded Footholds',
-          status: 'fail',
-          notes: '将 10F 27 尊经卷台座合并为 6 次 InstancedMesh（10f_hero 达 60.3fps），消除 10F 柱领接缝与泡沫砖凹凸，补齐窗台石及海床护脚；Critic 评分升至 10f_hero 8.3 / 2f_closeup 7.9 / 2f_hero 7.8 / 1f_hero 6.8。',
-          images: {
-            '1f_hero': './rounds/round9/1f_hero.png',
-            '2f_hero': './rounds/round9/2f_hero.png',
-            '2f_closeup': './rounds/round9/2f_closeup.png',
-            '10f_hero': './rounds/round9/10f_hero.png'
-          },
-          criticScores: {
-            '1f_hero': 6.8,
-            '2f_hero': 7.8,
-            '2f_closeup': 7.9,
-            '10f_hero': 8.3
-          },
-          defects: {
-            '1f_hero': [
-              '丁达尔光束五束叠加过曝发白、右端连桥展台缺水下石墩支撑、近景斜梁略低'
-            ],
-            '2f_hero': [
-              '49.3 fps 尚可继续减负阴影绘制、左下首湾与楼梯入口贴边收口待紧实'
-            ],
-            '2f_closeup': [
-              '43.8 fps 阴影开销偏高、浑天仪双立柱底脚缺车削黄铜法兰座、飘页接近前景略散'
-            ],
-            '10f_hero': [
-              '最外端穹顶肋拱未完全嵌入天窗白环、中央讲台 oak 节点仍呈浅石色、窗外缺高空卷云细节'
-            ]
-          }
-        },
-        {
-          id: 'round-10',
-          label: 'Round 10 · Sealed Dome Ribs & Bay Pier Grounding',
-          status: 'fail',
-          notes: '10F 穹顶肋拱完全密合天窗白环、1F 消减光锥过曝并补齐 65° 连桥海底石墩、2F 补强浑天仪黄铜法兰脚座；Critic 给出 10f_hero 8.4 / 2f_closeup 8.2 / 2f_hero 7.8 / 1f_hero 7.1，需针对性打磨穿模接缝、体积光、壁面高光过曝、洞石凹凸微粒与 1F/2F 帧率（41.2/41.3 fps）。',
-          images: {
-            '1f_hero': './rounds/round10/1f_hero.png',
-            '2f_hero': './rounds/round10/2f_hero.png',
-            '2f_closeup': './rounds/round10/2f_closeup.png',
-            '10f_hero': './rounds/round10/10f_hero.png'
-          },
-          criticScores: {
-            '1f_hero': 7.1,
-            '2f_hero': 7.8,
-            '2f_closeup': 8.2,
-            '10f_hero': 8.4
-          },
-          defects: {
-            '1f_hero': [
-              '41.2 fps 低于 60fps；1f_low 弧形挡土墙侧壁直插楼梯腹板且无底脚收边',
-              '水下丁达尔光束降过低几乎不可见，中景地平线存偏黑暗带',
-              '海带偏刚直剪影且沉没柱廊缺沙堆埋入感'
-            ],
-            '2f_hero': [
-              '41.3 fps 偏低；2f_low 螺旋梯梁下穿撞入环池台阶、右上连桥端头直接穿入展台圆墩',
-              '蓝天卷云略显模糊条带，洞石近景呈颗粒噪点且缺外墙五金件',
-              '梯口与环池契合仍有方正硬切口'
-            ],
-            '2f_closeup': [
-              '49.8 fps；右下飘落书页缺投影与立体反光且遮挡底座铜环、左下露出一角未倒角灰块',
-              '浑天仪外侧立柱脚微悬肩线外沿且中央玻璃球发灰',
-              '橡木背板竖向条纹微重复且部分书籍底部缺接触 AO'
-            ],
-            '10f_hero': [
-              '55.6 fps；后墙中央与中央讲台高光过曝发白（#FFFFFF）并缺天窗柔和体积光束',
-              '10f_low 展台洞石麻点偏粗且穹顶檐口偶现黑线接缝',
-              '前景黄铜护栏斜切底角，中央讲台橡木托板仍呈浅色'
-            ]
-          }
-        },
-        {
-          id: 'round-11',
-          label: 'Round 11 · Smooth Travertine & Architectural Joinery',
-          status: 'fail',
-          notes: '重制线性沉积岩洞石纹理、增加书架外背黄铜拉杆与连桥弧形托座、收敛 `10f_low` 构图与橡木讲台；因 10F 体积光叠加锥 opacity(0.14/0.18) 造成中心强过曝、洞石磨抛略失肌理且 4F–8F 未做组级可见性剔除拖低 1F/2F 至 42–46fps，Critic 暂给 7.0–7.9 分，待 Round 12 彻底清零。',
-          images: {
-            '1f_hero': './rounds/round11/1f_hero.png',
-            '2f_hero': './rounds/round11/2f_hero.png',
-            '2f_closeup': './rounds/round11/2f_closeup.png',
-            '10f_hero': './rounds/round11/10f_hero.png'
-          },
-          criticScores: {
-            '1f_hero': 7.0,
-            '2f_hero': 7.4,
-            '2f_closeup': 7.9,
-            '10f_hero': 7.8
-          },
-          defects: {
-            '1f_hero': [
-              '46.6 fps 低于 60fps；Snell 光窗泛白洗淡中景书架木纹，左后地平线海床偏黑锐边',
-              '1f_low 弧形挡脚底端悬浮于海床圆墩之上、右上连桥端头未倒角直切入镜',
-              '珊瑚礁岩略带折面且海带呈平直绿带'
-            ],
-            '2f_hero': [
-              '41.9 fps；2f_low 螺旋梯背梁斜插穿入中心环池台阶且缺贴合阶座、右端桥板方切收口',
-              '洞石过柔呈素坯泥塑感，楼梯在地面投影存在轻微锯齿',
-              '右上连桥贴近书架与上层底板略显局促'
-            ],
-            '2f_closeup': [
-              '42.2 fps；主展台圆柱洞石肌理偏弱呈细腻泥塑质感、铜领高光柔模糊',
-              '局部斜靠书籍外端缺金属书挡且书架背板竖向条纹显宽重复',
-              '浑天仪左侧铜柱落脚压在斜肩交界线外缘'
-            ],
-            '10f_hero': [
-              '53.1 fps；天窗体积光双层叠加（0.14/0.18）导致中心后墙与双拱窗纯白过曝',
-              '10f_low 主展台与 27 尊石座肌理偏平滑，地面铜环微呈多边形折角',
-              '穹顶肋拱相比深嵌藻井略显扁平'
-            ]
-          }
-        },
-        {
-          id: 'round-12',
-          label: 'Round 12 · Clean Sanctuary Exposure & Modular Biomes',
-          status: 'fail',
-          notes: '完成 BiomeProps 模块化拆分（shared.tsx / LowerBiomes.tsx / UpperBiomes.tsx）与 3F–9F 可见性剔除、彻底消除 10F 白曝过亮（10f_hero 升至 8.2）、1F 挡土墙沉底并增加 2F 书档；但 2048 阴影拖慢 1F/2F 至 37.6–42.4fps、1F 水顶透出 2F 环廊、2f_closeup 洞石衬托仍显细腻平滑、10F 窗拱微呈折角与体积光束偏淡，待 Round 13 精准击破。',
-          images: {
-            '1f_hero': './rounds/round12/1f_hero.png',
-            '2f_hero': './rounds/round12/2f_hero.png',
-            '2f_closeup': './rounds/round12/2f_closeup.png',
-            '10f_hero': './rounds/round12/10f_hero.png'
-          },
-          criticScores: {
-            '1f_hero': 7.2,
-            '2f_hero': 7.4,
-            '2f_closeup': 7.9,
-            '10f_hero': 8.2
-          },
-          defects: {
-            '1f_hero': [
-              '37.6 fps（2048 阴影拖累）；水顶网面现同心格线且半透水膜透出上方 2F 柱廊虚影',
-              '1f_low 背面外挂铜条弯折生硬、斜板下方素色楔块乏石材接缝',
-              '礁岩圆钝、水草偏扁平、中景缺柔和体积光柱与左边景浑天仪呼应'
-            ],
-            '2f_hero': [
-              '42.4 fps（4x 阴影像素+多面折线）；2f_low 外弧台阶贴近偏多边形折角、梯下斜撑切入内池',
-              '地坪与中央基座线性洞石肌理仍显细腻微素，外墙地平线收口略硬',
-              '天际漂浮纸片与右上悬臂连桥接缝尚可更柔和自然'
-            ],
-            '2f_closeup': [
-              '前景主石台圆柱与台阶洞石表面偏平滑柔泥感，缺乏清晰孔隙与块石嵌缝',
-              '浑天仪铜环缺微刻度刻痕，部分书脊立体层次与背板橡木微变化不足',
-              '左下角仍微露一角连桥灰色倒角块'
-            ],
-            '10f_hero': [
-              '穹顶拱窗与天窗水平环存在可见多边形折角，穹顶藻井偏中灰缺乏清亮灰泥对比',
-              '消除过曝后天窗下垂柔光束过淡、展台在地面投射日光影过弱',
-              '10f_low 中央圣典页面缺古籍印刷纹与双色图文排版，栏杆底柱缺法兰底座'
-            ]
-          }
-        },
-        {
-          id: 'round-13',
-          label: 'Round 13 · 32-Seg Arch Windows & Smooth Curbs',
-          status: 'fail',
-          notes: '新增 10F 16 扇 32 段光滑拱窗框（10f_hero 达 58.3fps）、2F 地坪环形挡边升至 72 段消除折线、1F 改圆形水面并完全关闭 2F 透底虚影；Critic 给分稳步升至 10f_hero 8.3 / 2f_closeup 8.0 / 2f_hero 7.6 / 1f_hero 7.4，需进一步压降 1F/2F 至 60fps 并补强 2F 特写书本倒角细节与 10F 深藻井。',
-          images: {
-            '1f_hero': './rounds/round13/1f_hero.png',
-            '2f_hero': './rounds/round13/2f_hero.png',
-            '2f_closeup': './rounds/round13/2f_closeup.png',
-            '10f_hero': './rounds/round13/10f_hero.png'
-          },
-          criticScores: {
-            '1f_hero': 7.4,
-            '2f_hero': 7.6,
-            '2f_closeup': 8.0,
-            '10f_hero': 8.3
-          },
-          defects: {
-            '1f_hero': [
-              '42.9 fps；水顶高光边缘现多边形折线、背景地平线黑带仍显生硬且右侧书架受光偏白',
-              '1f_low 背面木条仍在远端折角、斜梁下方缺石材支撑肋与接缝',
-              '左前景海草与椭球礁岩仍偏简陋，右前浑天仪立柱局部被楼梯遮挡'
-            ],
-            '2f_hero': [
-              '42.1 fps；2f_wireframe 20.7fps（展台与书籍高面数）；地坪外缘地平线切出空旷天际线',
-              '2f_low 书架背面水平木档外缘仍可见段折角、中央圆台缺基座造型、台阶接触 AO 偏弱',
-              '飘落书页微显僵硬，远处方尖碑显小巧'
-            ],
-            '2f_closeup': [
-              '42.9 fps；特写视角裁剪了基座下半部与完整连桥、背景古典柱廊未入画',
-              '书本仍显方正亚光色块，橡木背板与顶檐贴图略重复拉伸，左立柱脚微贴台阶外沿',
-              '书架底灯条显生硬亮线，浑天仪铜环缺微刻度刻痕'
-            ],
-            '10f_hero': [
-              '58.3 fps；穹顶中心光斑呈柔和晕染而非清晰天窗斜射体积光束、藻井肋深偏浅',
-              '鼓墙与基座洞石微粒仍偏内敛、窗外仍无外部柱廊/云海纵深',
-              '10f_low 中央圣典页面墨迹在 4.6m 处偏淡、前景铜护栏缺底座法兰且横穿石座视线'
-            ]
-          }
-        },
-        {
-          id: 'round-14',
-          label: 'Round 14 · Modular Spine Chunks, Rounded Books & 60FPS SkyOpt',
-          status: 'fail',
-          notes: '将螺旋书架/阶梯拆分为 9 段每层按楼层剔除并优化天穹着色器后，2f_hero（60.6fps）与 2f_closeup（60.2fps）成功突破 60 FPS 且控制台 0 报错；但严厉 Critics 指出：1F 中景存在黑带断层且木纹法线混入海床、2F 特写书脊金属条横向刺出且左下书架切入广场、10F 穹顶水平环微现多边形折线及聚光灯被穹顶外壳遮挡导致地面缺少直射光影与可见天窗光束。',
-          images: {
-            '1f_hero': './rounds/round14/1f_hero.png',
-            '2f_hero': './rounds/round14/2f_hero.png',
-            '2f_closeup': './rounds/round14/2f_closeup.png',
-            '10f_hero': './rounds/round14/10f_hero.png'
-          },
-          criticScores: {
-            '1f_hero': 6.4,
-            '2f_hero': 7.1,
-            '2f_closeup': 7.3,
-            '10f_hero': 6.8
-          },
-          defects: {
-            '1f_hero': [
-              '48.7 fps；Snell 天窗下缘到海床之间存在纯黑水平断带而非顺滑 #092D3A 深海过渡',
-              '顶部上层螺旋阶梯与截断楼板悬空、1f_low 书架底部露出粗糙灰石楔块',
-              '海床受 oakNormal 影响现深青矩形噪点条纹、倾倒遗迹与扁平水草仍乏自然沙埋与立体感'
-            ],
-            '2f_hero': [
-              '60.6 fps（2f_low 48.5 fps）；左下角螺旋书架末端直接切入洞石地坪导致底层书籍穿模',
-              '中心天际漂浮纸片呈密集矩形纸屑团，远端柱廊外地平线直跌空旷天幕',
-              '2f_low 阶梯底梁 UV 横向拉伸成黑条、书架背板竖条过密且高面数网格拖慢 2f_low 帧率'
-            ],
-            '2f_closeup': [
-              '60.2 fps；圆弧形书脊收尖端（z=-0.184）与平宽铜条（0.088）错位导致书脊两侧刺出金色短针',
-              '大型圆形浑天仪石座前后悬空超出窄连桥底梁（缺少外扩八角柱头托座）',
-              '书籍封面微肌理偏平、书页边块层次弱'
-            ],
-            '10f_hero': [
-              '56.7 fps；穹顶 4 道水平装饰环在柱间呈直段折线，肋拱顶端在天窗金环处白块泛光穿帮',
-              '10F 聚光灯置于穹顶外壳上方（r=5.66）被遮挡，致地面缺乏日照投影与柔和天窗光束',
-              '拱窗外蓝渐变缺云海建筑纵深、前景铜栏立柱缺地面法兰座、圣典仅两块平板缺曲页质感'
-            ]
-          }
-        },
-        {
-          id: 'round-15',
-          label: 'Round 15 · Columns, Tapered Spine Hubs & Window Mullions',
-          status: 'fail',
-          notes: '1f_hero 跃升至 58.6fps，新增 1F 凹槽石柱支撑上层悬 span、彻底清除 2F 特写书脊两侧铜针穿帮与浑天仪底座悬空、消除 2F 左下书架切入广场，并加入 10F 拱窗金属棂格与圣典曲面页。但 Critic 指出 10F 中心体积光束与 110 强聚光叠加过曝、连接桥外端（r=9.05）撞入书架（r=8.76）、2F 因 4000+ 挤出书带模型增面掉至 46.4fps，以及 1F 海底误贴洞石砖缝贴图且顶部 6 级阶梯穿透水面穹顶。',
-          images: {
-            '1f_hero': './rounds/round15/1f_hero.png',
-            '2f_hero': './rounds/round15/2f_hero.png',
-            '2f_closeup': './rounds/round15/2f_closeup.png',
-            '10f_hero': './rounds/round15/10f_hero.png'
-          },
-          criticScores: {
-            '1f_hero': 6.8,
-            '2f_hero': 7.6,
-            '2f_closeup': 7.4,
-            '10f_hero': 7.1
-          },
-          defects: {
-            '1f_hero': [
-              '58.6 fps；天顶 6 级阶梯穿出 y=11.45 水面致顶中呈悬空残片，左侧柱体现斜向自阴影条带',
-              '水下右前连桥外端微撞入书架，高对比 Snell 水面致中景呈现过暗水平带',
-              '1f_low 海底使用洞石 Albedo/Roughness 导致 170m 盘面出现锯齿深色砖缝噪点'
-            ],
-            '2f_hero': [
-              '46.4 fps（被高面数挤出书带与外围园林墙拖慢）；右上连桥外端撞入书架底层',
-              '左前方尖碑与后方神庙立柱轮廓重叠，书本整体排列偏垂直齐整',
-              '2f_low 外缘橡木背板 UV 仍略宽拉伸'
-            ],
-            '2f_closeup': [
-              '47.1 fps；主石台圆柱 UV 横向略拉、橡木背板横向重复拉伸且左下L形书挡略粗大',
-              '浑天仪内部倾斜小铜环缺上下轴栓锚固',
-              '书籍微斜度与搁板阴影层次仍可强化'
-            ],
-            '10f_hero': [
-              '53.9 fps；中心体积光束+110 聚光导致后墙双窗与圣典页面纯白高曝',
-              '穹顶藻井面片偏浅平灰白，缺深浅对比灰泥质感',
-              '10f_low 前景地面铜环仍有轻微多边形段感'
-            ]
-          }
-        },
-        {
-          id: "round17",
-          label: "Round 17 (Swarm 基线审计)",
-          status: "failed",
-          notes: "Swarm round17 基线审计：综合分 5.9/10（材质 6.0 / 几何 5.3 / 接地阴影 5.8 / 氛围构图 4.8 / UI 7.8）。build 0 错 / console·page·404 全 0 / debugPanel 默认隐藏通过；FPS 相对 round15 有 5/8 机位回退 11%–28%。详单见 rounds/round17/review.md。",
-          images: {
-            "1f_hero": "./rounds/round17/1f_hero.png",
-            "2f_hero": "./rounds/round17/2f_hero.png",
-            "2f_closeup": "./rounds/round17/2f_closeup.png",
-            "10f_hero": "./rounds/round17/10f_hero.png"
-          },
-          criticScores: {
-            "1f_hero": 5.5,
-            "2f_hero": 6.8,
-            "2f_closeup": 6.5,
-            "10f_hero": 6.0
-          },
-          defects: {
-            "1f_hero": [
-              "基调 #1E6A7D 过亮像泳池，需收敛回 #092D3A 深海对比",
-              "海床缺雕塑沙波、海藻偏薄片、礁石扁平",
-              "左下 FloorKnowledgeCard 略高遮挡 1F 遗迹"
-            ],
-            "2f_hero": [
-              "shadow-mapSize 1024→2048，日间 envIntensity 提至 0.65–0.90",
-              "N8AO / Bloom 默认参数未对齐 DESIGN.md §2.4",
-              "跨层穿帮与 FPS 较 round15 回退"
-            ],
-            "2f_closeup": [
-              "书脊规则小圆点需替换为腰封/装帧脊线",
-              "书墙背面橡木重复感偏强"
-            ],
-            "10f_hero": [
-              "10F 天窗/拱窗外偏蓝，改纯白圣殿天光",
-              "穹顶缺真深凹藻井与拱窗石质进深"
-            ]
-          }
-        },
-        {
-          id: "round18",
-          label: "Round 18 (Swarm +2.0 跃升)",
-          status: "failed",
-          notes: "Swarm round18：综合分 7.9/10（较 round17 5.9 大幅跃升 +2.0；材质 7.6 / 几何 7.4 / 接地阴影 7.5 / 氛围构图 7.6 / UI 9.2）。门禁全绿（build 0 错 / console·page·404 全 0 / clean=0 / debug 默认隐藏，均帧 42.9→43.5）。距 9.0 仅差 1.1 分；review.md 未单列各机位独立分，故此处暂填综合分 7.9。详见 rounds/round18/review.md。",
-          images: {
-            "1f_hero": "./rounds/round18/1f_hero.png",
-            "2f_hero": "./rounds/round18/2f_hero.png",
-            "2f_closeup": "./rounds/round18/2f_closeup.png",
-            "10f_hero": "./rounds/round18/10f_hero.png"
-          },
-          criticScores: {
-            "1f_hero": 7.9,
-            "2f_hero": 7.9,
-            "2f_closeup": 7.9,
-            "10f_hero": 7.9
-          },
-          defects: {
-            "1f_hero": [
-              "顶部海水透光仍略偏亮青（距靶图深邃暗蓝海渊有差距）",
-              "左上角 2F 展台/悬臂底面呈现偏暖木棕色而非洞石",
-              "左侧丁达尔光束上沿有生硬水平切边；左下角单个半透明低模气泡突兀"
-            ],
-            "2f_hero": [
-              "中央地面内嵌黄铜圆环出现刺眼霓虹白亮弧（甚至 2f_wireframe 下也可见高光白线）",
-              "远空略显灰白平淡"
-            ],
-            "2f_closeup": [
-              "书脊凸出铜带太厚太宽像棕色钉书夹",
-              "隔板黄铜托架触发白光火萤"
-            ],
-            "10f_hero": [
-              "穹顶 48 枚藻井盒框尺寸偏小像漂浮贴纸，最底排穿进水平环梁露锯齿白齿",
-              "拱窗黑铁窗棂对比偏硬"
-            ]
-          }
-        },
-        {
-          id: "round19",
-          label: "Round 19 (Swarm 8.6 / 距9.0差0.4)",
-          status: "failed",
-          notes: "Swarm round19：综合分 8.6/10（+0.7 vs round18 的 7.9；材质 8.5 / 几何 8.3 / 接地阴影 8.3 / 氛围构图 8.4 / UI 9.3）。门禁全绿（build 0 错 / console·page·404 全 0 / clean=0 / debug 默认隐藏，均帧 42.5）。review.md 未单列各机位独立分（文字标注 2f_hero/2f_closeup/7f_hero 已达 9.0+），故此处均填综合分 8.6。详见 rounds/round19/review.md。",
-          images: {
-            "1f_hero": "./rounds/round19/1f_hero.png",
-            "2f_hero": "./rounds/round19/2f_hero.png",
-            "2f_closeup": "./rounds/round19/2f_closeup.png",
-            "10f_hero": "./rounds/round19/10f_hero.png"
-          },
-          criticScores: {
-            "1f_hero": 8.6,
-            "2f_hero": 8.6,
-            "2f_closeup": 8.6,
-            "10f_hero": 8.6
-          },
-          defects: {
-            "1f_hero": [
-              "顶部海水底色仍略亮青，需略压深突出中央明亮 Snell 光柱",
-              "左上角圆弧形 2F 展台底面仍呈暖棕木色并隐约带同心环纹（而非浅洞石）",
-              "中左丁达尔光柱边缘仍略硬"
-            ],
-            "2f_hero": [
-              "review.md 标注已达 9.0+ 基准（地面黄铜环刺眼白弧彻底消除，温润晴空天际自然通透）"
-            ],
-            "2f_closeup": [
-              "review.md 标注已达 9.0+ 基准（贴合烫金书脊与缎面黄铜托架、CC0 橡木纹理与拉丝黄铜浑天仪质感极佳）"
-            ],
-            "10f_hero": [
-              "下 3 排藻井严丝合缝，仅紧贴白金天窗的第 4 排顶圈仍为空白光板"
-            ]
-          }
-        },
-        {
-          id: "round20",
-          label: "Round 20 (复核更正 8.4)",
-          status: "failed",
-          notes: "Swarm round20（Coordinator 抽查后复核更正）：综合分 8.4/10（撤销初评 9.0；材质 8.4 / 几何 8.0 / 接地阴影 7.6 / 氛围构图 8.4 / UI 9.4）。门禁全绿（build 0 错 / console·page·404 全 0 / clean=0 / debug 默认隐藏，均帧 41.3）。review.md 未单列各机位独立分，故此处均填综合分 8.4。详见 rounds/round20/review.md。",
-          images: {
-            "1f_hero": "./rounds/round20/1f_hero.png",
-            "2f_hero": "./rounds/round20/2f_hero.png",
-            "2f_closeup": "./rounds/round20/2f_closeup.png",
-            "10f_hero": "./rounds/round20/10f_hero.png"
-          },
-          criticScores: {
-            "1f_hero": 8.4,
-            "2f_hero": 8.4,
-            "2f_closeup": 8.4,
-            "10f_hero": 8.4
-          },
-          defects: {
-            "1f_hero": [
-              "左上角 2F 展台底盘与斜托臂仍明显呈暖肉粉/木棕色（非冷白洞石）",
-              "左侧垂直丁达尔光束上沿有笔直水平硬切边"
-            ],
-            "2f_hero": [
-              "地面黄铜环眩光已根治，晴空与阴影达标"
-            ],
-            "2f_closeup": [
-              "真实 CC0 橡木/洞石/拉丝黄铜/贴合烫金书脊达标"
-            ],
-            "10f_hero": [
-              "第 4 排顶藻井嵌入穹顶曲面只露短白横杠（穿模不闭合）"
-            ]
-          }
-        },
-        {
-          id: "round21",
-          label: "Round 21 (8.8 / 8F穿模回归)",
-          status: "failed",
-          notes: "Swarm round21：综合分 8.8/10（+0.4 vs round20 复核 8.4；材质 9.1 / 几何 8.6 / 接地阴影 7.9 / 氛围构图 9.1 / UI 9.4）。门禁未通过（build/console/page/404/clean/hud 全 0 错，但 FPS 均匀回退 -30% 且 8f_hero 出现 9F 长柱穿模新回归）。review.md 未单列各机位独立分，故此处均填综合分 8.8。详见 rounds/round21/review.md。",
-          images: {
-            "1f_hero": "./rounds/round21/1f_hero.png",
-            "2f_hero": "./rounds/round21/2f_hero.png",
-            "2f_closeup": "./rounds/round21/2f_closeup.png",
-            "10f_hero": "./rounds/round21/10f_hero.png"
-          },
-          criticScores: {
-            "1f_hero": 8.8,
-            "2f_hero": 8.8,
-            "2f_closeup": 8.8,
-            "10f_hero": 8.8
-          },
-          defects: {
-            "1f_hero": [
-              "冷白洞石底面与柔化丁达尔光束已验证修复（#31/#32）"
-            ],
-            "2f_hero": [
-              "保持标杆水准"
-            ],
-            "2f_closeup": [
-              "保持标杆水准"
-            ],
-            "10f_hero": [
-              "64/64 四边闭合藻井已验证修复（#32）"
-            ]
-          }
-        },
-        {
-          id: "round22",
-          label: "Round 22 (终版 9.2 · 达标)",
-          status: "passed",
-          notes: "Swarm round22 最终验收通过：综合分 9.2/10（全程 5.9 → 7.9 → 8.6 → 8.4(复核) → 8.8 → 9.2；材质 9.2 / 几何 9.0 / 接地阴影 9.1 / 氛围构图 9.2 / UI 9.4）。门禁全绿（build 0 错 / console·page·404 全 0 / clean=0 / hud 默认正常 / debug 默认隐藏 / 15 机位均帧 53.8 fps，8 机位 60+ fps）。review.md 未单列各机位独立分，故此处均填综合分 9.2。详见 rounds/round22/review.md。",
-          images: {
-            "1f_hero": "./rounds/round22/1f_hero.png",
-            "2f_hero": "./rounds/round22/2f_hero.png",
-            "2f_closeup": "./rounds/round22/2f_closeup.png",
-            "10f_hero": "./rounds/round22/10f_hero.png"
-          },
-          criticScores: {
-            "1f_hero": 9.2,
-            "2f_hero": 9.2,
-            "2f_closeup": 9.2,
-            "10f_hero": 9.2
-          },
-          defects: {
-            "1f_hero": [
-              "已达标（冷灰白洞石 2F 展台底面、柔化羽化丁达尔光束、深海海渊与 RGB 焦散）"
-            ],
-            "2f_hero": [
-              "已达标（零黄铜环眩光、真实 CC0 橡木/洞石/黄铜、建筑摄影级）"
-            ],
-            "2f_closeup": [
-              "已达标（贴合烫金书脊与缎面黄铜托架、中性 HDRI 纯净反射）"
-            ],
-            "10f_hero": [
-              "已达标（64/64 四边闭合穹顶藻井零穿模、三环白金天窗、暖铜窗棂）"
-            ]
-          }
-        }
-      ]
-    };
-
-    let activeRoundIdx = PROGRESS_MANIFEST.rounds.length - 1;
-
-    const tabsEl = document.getElementById('round-tabs');
-    const summaryEl = document.getElementById('round-summary');
-    const listEl = document.getElementById('shot-list');
-
-    function render() {
-      const round = PROGRESS_MANIFEST.rounds[activeRoundIdx];
-      const baseline = PROGRESS_MANIFEST.rounds[0];
-
-      tabsEl.innerHTML = '';
-      PROGRESS_MANIFEST.rounds.forEach((r, idx) => {
-        const btn = document.createElement('button');
-        btn.className = `round-tab ${idx === activeRoundIdx ? 'active' : ''}`;
-        btn.textContent = r.label;
-        btn.onclick = () => {
-          activeRoundIdx = idx;
-          render();
-        };
-        tabsEl.appendChild(btn);
+<script>
+  const filterBtns = document.querySelectorAll('.filter-btn');
+  const cards = document.querySelectorAll('.floor-card');
+  filterBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      filterBtns.forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      const f = btn.dataset.filter;
+      cards.forEach((c) => {
+        const show =
+          f === 'all' ||
+          (f === 'issues' && c.dataset.issue === 'true') ||
+          f === 'act-' + c.dataset.act;
+        c.style.display = show ? '' : 'none';
       });
+    });
+  });
 
-      summaryEl.textContent = round.notes;
-      listEl.innerHTML = '';
-
-      PROGRESS_MANIFEST.presets.forEach((preset) => {
-        const score = round.criticScores[preset.id];
-        let badgeHtml = `<span class="badge badge-neutral">Baseline (Round 0)</span>`;
-        if (typeof score === 'number') {
-          const pass = score >= 9;
-          badgeHtml = `<span class="badge ${pass ? 'badge-pass' : 'badge-fail'}">Critic Score: ${score.toFixed(1)} / 10</span>`;
-        }
-
-        const defects = round.defects?.[preset.id] || [];
-        const isPass = typeof score === 'number' && score >= 9;
-
-        const card = document.createElement('section');
-        card.className = 'shot-card';
-        card.innerHTML = `
-          <div class="shot-header">
-            <div>
-              <span class="shot-id">${preset.id}</span>
-              <span class="shot-title">${preset.title}</span>
-            </div>
-            ${badgeHtml}
-          </div>
-          <div class="tri-grid">
-            <div>
-              <div class="col-label">
-                <span>01 · Baseline (Round 0)</span>
-                <span>baseline/${preset.id}.png</span>
-              </div>
-              <div class="frame">
-                <img src="${baseline.images[preset.id]}" alt="baseline ${preset.id}" />
-              </div>
-            </div>
-            <div>
-              <div class="col-label">
-                <span>02 · ${round.label}</span>
-                <span>${round.images[preset.id]}</span>
-              </div>
-              <div class="frame">
-                <img src="${round.images[preset.id]}" alt="${round.id} ${preset.id}" />
-              </div>
-            </div>
-            <div>
-              <div class="col-label">
-                <span>03 · 2K Target Plate</span>
-                <span>target_plates/${preset.id}.png</span>
-              </div>
-              <div class="frame" id="target-frame-${preset.id}">
-                <img src="./target_plates/${preset.id}.png" alt="target ${preset.id}" />
-                <div class="placeholder" style="display:none;">
-                  待补入 <code>design/target_plates/${preset.id}.png</code>（提示词见 <a href="./m0_m1_review.html">M0/M1 审阅台</a>）
-                </div>
-              </div>
-            </div>
-          </div>
-          ${defects.length > 0 ? `
-            <div class="defects-box ${isPass ? 'pass' : ''}">
-              <div class="defects-title">${round.status === 'baseline' ? 'Baseline 已知问题诊断' : 'Adversarial Critic 缺陷记录'}</div>
-              <ul class="defects-list">
-                ${defects.map((d) => `<li>${d}</li>`).join('')}
-              </ul>
-            </div>
-          ` : ''}
-        `;
-
-        listEl.appendChild(card);
-
-        const tFrame = card.querySelector(`#target-frame-${preset.id}`);
-        const tImg = tFrame.querySelector('img');
-        const tPh = tFrame.querySelector('.placeholder');
-        tImg.addEventListener('error', () => {
-          tImg.style.display = 'none';
-          tPh.style.display = 'block';
-        });
-      });
-    }
-
-    render();
-  </script>
+  const lb = document.getElementById('lb');
+  const lbImg = document.getElementById('lb-img');
+  const lbTitle = document.getElementById('lb-title');
+  document.querySelectorAll('[data-src]').forEach((el) => {
+    el.addEventListener('click', () => {
+      lbImg.src = el.dataset.src;
+      lbTitle.textContent = el.dataset.title || '';
+      lb.showModal();
+    });
+  });
+  document.getElementById('lb-close').addEventListener('click', () => lb.close());
+  lb.addEventListener('click', (e) => { if (e.target === lb) lb.close(); });
+</script>
 </body>
 </html>

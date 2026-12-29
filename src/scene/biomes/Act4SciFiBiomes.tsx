@@ -289,21 +289,245 @@ export const Floor13LittlePrinceB612: React.FC = () => {
   );
 };
 
-/** 14F · 凡尔纳 · 飞向月球 (Lunar Mare + Apollo-8 Earthrise + riveted brass Columbiad projectile + trajectory arc + observatory & dish) */
+/** Layered animated polar solar corona plasma billboard shader (rendered on a camera-facing PlaneGeometry, zero sprite UV distortion!) */
+function createLayeredPlasmaCoronaMaterial(
+  coreHex: string,
+  midHex: string,
+  outerHex: string,
+  speed: number,
+  seed: number,
+  opacity = 0.72,
+  streamerAmp = 0.42
+): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uCore: { value: new THREE.Color(coreHex) },
+      uMid: { value: new THREE.Color(midHex) },
+      uOuter: { value: new THREE.Color(outerHex) },
+      uSpeed: { value: speed },
+      uSeed: { value: seed },
+      uOpacity: { value: opacity },
+      uStreamerAmp: { value: streamerAmp },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform vec3 uCore;
+      uniform vec3 uMid;
+      uniform vec3 uOuter;
+      uniform float uSpeed;
+      uniform float uSeed;
+      uniform float uOpacity;
+      uniform float uStreamerAmp;
+      varying vec2 vUv;
+
+      float cHash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+      }
+      float cNoise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(cHash(i), cHash(i + vec2(1.0, 0.0)), f.x),
+          mix(cHash(i + vec2(0.0, 1.0)), cHash(i + vec2(1.0, 1.0)), f.x),
+          f.y
+        );
+      }
+      float cFbm(vec2 p) {
+        float v = 0.0;
+        float a = 0.55;
+        for (int i = 0; i < 4; i++) {
+          v += a * cNoise(p);
+          p *= 2.06;
+          a *= 0.48;
+        }
+        return v;
+      }
+
+      void main() {
+        vec2 p = (vUv - 0.5) * 2.0;
+        float r = length(p);
+        if (r > 1.0) discard;
+        float ang = atan(p.y, p.x);
+        vec2 dir = normalize(p + vec2(1e-5));
+
+        // Seamless periodic angular domain (zero seam at atan ±PI!)
+        float t = uTime * uSpeed + uSeed;
+        float n1 = cFbm(dir * 3.8 + vec2(r * 2.4 - t * 0.55, uSeed));
+        float n2 = cFbm(dir * 7.6 - vec2(r * 3.8 - t * 0.85, -uSeed * 1.3));
+        float rays = pow(clamp(0.45 + 0.55 * sin(ang * 5.0 + n1 * 4.2 + uSeed), 0.0, 1.0), 2.2) * 0.55
+                   + pow(clamp(0.45 + 0.55 * cos(ang * 9.0 - n2 * 3.6 - uSeed), 0.0, 1.0), 3.0) * 0.45;
+        float streamers = mix(1.0, 0.62 + rays * 0.92 + (n1 - 0.45) * 0.55, uStreamerAmp);
+
+        // Hot chromosphere rim + sweeping soft outer corona + prominence arcs near limb
+        float innerGlow = exp(-pow(max(r - 0.16, 0.0) * 4.2, 1.55)) * 0.92;
+        float outerVeil = exp(-r * r * 3.2) * streamers * 0.68;
+        float prominence = exp(-pow((r - 0.34 - (n2 - 0.5) * 0.08) * 14.0, 2.0)) * smoothstep(0.48, 0.82, n1) * 0.58;
+        float edgeFade = (1.0 - smoothstep(0.62, 0.99, r)) * (1.0 - smoothstep(0.88, 1.0, r));
+
+        float intensity = clamp((innerGlow + outerVeil + prominence) * edgeFade, 0.0, 1.2);
+        vec3 col = mix(uOuter, uMid, smoothstep(0.86, 0.34, r));
+        col = mix(col, uCore, clamp(smoothstep(0.46, 0.18, r) + prominence * 0.55, 0.0, 1.0));
+        gl_FragColor = vec4(col * (0.95 + intensity * 0.35), clamp(intensity * uOpacity, 0.0, 0.92));
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    fog: false,
+  });
+}
+
+/** Feathered volumetric plasma wake shader for the 16F Droplet probe & 14F Verne exhaust plume */
+function createDropletPlasmaWakeMaterial(
+  coreHex = '#F2FCFF',
+  midHex = '#68CCFF',
+  outerHex = '#1A62C8',
+  opacity = 0.68
+): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uCore: { value: new THREE.Color(coreHex) },
+      uMid: { value: new THREE.Color(midHex) },
+      uOuter: { value: new THREE.Color(outerHex) },
+      uOpacity: { value: opacity },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      varying vec3 vNormalView;
+      varying vec3 vViewPos;
+      void main() {
+        vUv = uv;
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        vViewPos = -mv.xyz;
+        vNormalView = normalize(normalMatrix * normal);
+        gl_Position = projectionMatrix * mv;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform vec3 uCore;
+      uniform vec3 uMid;
+      uniform vec3 uOuter;
+      uniform float uOpacity;
+      varying vec2 vUv;
+      varying vec3 vNormalView;
+      varying vec3 vViewPos;
+
+      float wHash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+      }
+      float wNoise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(wHash(i), wHash(i + vec2(1.0, 0.0)), f.x),
+          mix(wHash(i + vec2(0.0, 1.0)), wHash(i + vec2(1.0, 1.0)), f.x),
+          f.y
+        );
+      }
+
+      void main() {
+        // vUv.y = 1.0 at nozzle throat, 0.0 at trailing far tip
+        float ax = 1.0 - vUv.y;
+        float ndv = abs(dot(normalize(vNormalView), normalize(vViewPos)));
+        // Aggressive Fresnel edge feathering completely erases hard cone silhouettes!
+        float edgeSoft = pow(clamp(ndv, 0.0, 1.0), 2.85);
+        float streak1 = wNoise(vec2(vUv.x * 12.0, ax * 5.2 - uTime * 3.8));
+        float streak2 = wNoise(vec2(vUv.x * 24.0 + 3.1, ax * 9.5 - uTime * 5.6));
+        float plasma = 0.62 + 0.38 * (streak1 * 0.65 + streak2 * 0.35);
+        // Smooth nose ramp + long exponential trailing fade
+        float axialFade = smoothstep(0.0, 0.14, ax) * pow(max(0.0, 1.0 - ax), 1.65);
+        vec3 col = mix(uOuter, uMid, smoothstep(0.85, 0.22, ax));
+        col = mix(col, uCore, clamp(pow(max(0.0, 1.0 - ax), 2.6) * edgeSoft * 1.3, 0.0, 1.0));
+        float alpha = edgeSoft * axialFade * plasma * uOpacity;
+        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.92));
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+  });
+}
+
+/** 14F · 凡尔纳 · 飞向月球 (Lunar Mare + Apollo-8 Earthrise + riveted brass Columbiad projectile + basalt/iron observatory & dish) */
 export const Floor14VerneLunar: React.FC = () => {
   const pbr = useMemo(() => getProceduralPBRSuite(), []);
   const observatoryModel = useEnhancedGLTF(FORMA_MODEL_PATHS.observatory);
   const earthGlowTex = useMemo(() => createSoftGlowTexture('#CFE8FF', '#4FA0F0'), []);
   const starDotTex = useMemo(() => createSoftGlowTexture('#FFFFFF', '#B8D4F8'), []);
   const plumeGlowTex = useMemo(() => createSoftGlowTexture('#FFF6CC', '#FF9838'), []);
-  const basaltNormalScale = useMemo(() => new THREE.Vector2(0.68, 0.68), []);
+  const basaltNormalScale = useMemo(() => new THREE.Vector2(0.72, 0.72), []);
   const rocksRef = useRef<THREE.InstancedMesh>(null);
   const earthRef = useRef<THREE.Mesh>(null);
   const earthCloudRef = useRef<THREE.Mesh>(null);
   const projRef = useRef<THREE.Group>(null);
   const dishHeadRef = useRef<THREE.Group>(null);
   const dustRef = useRef<THREE.Points>(null);
-  const rockCount = 52;
+  const rockCount = 46;
+
+  // Replace pale limestone/alabaster on the cloned observatory upper drum with weathered lunar basalt & cast-iron PBR
+  const { obsLunarClone, obsCustomMats } = useMemo(() => {
+    const clone = observatoryModel.clone(true);
+    const created: THREE.Material[] = [];
+    const drumBasaltMat = new THREE.MeshStandardMaterial({
+      map: pbr.basaltAlbedo,
+      normalMap: pbr.basaltNormal,
+      normalScale: new THREE.Vector2(0.78, 0.78),
+      roughnessMap: pbr.basaltRoughness,
+      color: '#5A616D',
+      roughness: 0.88,
+      metalness: 0.22,
+      envMapIntensity: 0.44,
+    });
+    const deckIronMat = new THREE.MeshStandardMaterial({
+      map: pbr.basaltAlbedo,
+      normalMap: pbr.basaltNormal,
+      normalScale: new THREE.Vector2(0.62, 0.62),
+      roughnessMap: pbr.basaltRoughness,
+      color: '#3F454F',
+      roughness: 0.78,
+      metalness: 0.42,
+      envMapIntensity: 0.52,
+    });
+    const trimBrassMat = new THREE.MeshStandardMaterial({
+      color: BRUSHED_BRASS_HEX,
+      normalMap: pbr.brassNormal,
+      roughnessMap: pbr.brassRoughness,
+      roughness: 0.30,
+      metalness: 0.90,
+      envMapIntensity: 1.05,
+    });
+    created.push(drumBasaltMat, deckIronMat, trimBrassMat);
+
+    clone.traverse((obj) => {
+      if (!(obj instanceof THREE.Mesh)) return;
+      // Distant observatory does not need to cast into the stair shadow box (helps 14F stay >= 60 FPS)
+      obj.castShadow = false;
+      obj.receiveShadow = false;
+      const nName = (obj.name || '').toLowerCase();
+      if (nName.includes('parapet') || nName.includes('meridian_plinth')) {
+        obj.material = drumBasaltMat;
+      } else if (nName.includes('terrace_deck')) {
+        obj.material = deckIronMat;
+      } else if (nName.includes('brass') || nName.includes('telescope_brass')) {
+        obj.material = trimBrassMat;
+      }
+    });
+    return { obsLunarClone: clone, obsCustomMats: created };
+  }, [observatoryModel, pbr]);
 
   const {
     lunarTerrainGeo,
@@ -314,8 +538,9 @@ export const Floor14VerneLunar: React.FC = () => {
     dustGeo,
     atmoMat,
     brassRimMat,
+    exhaustWakeMat,
   } = useMemo(() => {
-    const tGeo = new THREE.RingGeometry(0.001, 78, 72, 36);
+    const tGeo = new THREE.RingGeometry(0.001, 78, 56, 24);
     tGeo.rotateX(-Math.PI / 2);
     const pos = tGeo.attributes.position;
     const uv = tGeo.attributes.uv;
@@ -328,7 +553,8 @@ export const Floor14VerneLunar: React.FC = () => {
     uv.needsUpdate = true;
     tGeo.computeVertexNormals();
 
-    const bGeo = new THREE.IcosahedronGeometry(1, 2);
+    // Detail 1 (80 tris) keeps sculpted faceted boulders while cutting 75% of vertex cost vs detail 2
+    const bGeo = new THREE.IcosahedronGeometry(1, 1);
     const bPos = bGeo.attributes.position;
     for (let i = 0; i < bPos.count; i++) {
       const x = bPos.getX(i);
@@ -340,15 +566,15 @@ export const Floor14VerneLunar: React.FC = () => {
     bGeo.computeVertexNormals();
 
     const dishPts: THREE.Vector2[] = [];
-    for (let i = 0; i <= 14; i++) {
-      const u = i / 14;
+    for (let i = 0; i <= 12; i++) {
+      const u = i / 12;
       dishPts.push(new THREE.Vector2(u * 2.6, u * u * 1.15));
     }
 
     // Authentic ogive-nosed Victorian Columbiad bullet shell
     const hullPts: THREE.Vector2[] = [];
-    for (let i = 0; i <= 26; i++) {
-      const t = i / 26;
+    for (let i = 0; i <= 20; i++) {
+      const t = i / 20;
       const y = (t - 0.5) * 4.8;
       let r: number;
       if (t < 0.06) {
@@ -361,14 +587,14 @@ export const Floor14VerneLunar: React.FC = () => {
       }
       hullPts.push(new THREE.Vector2(r, y));
     }
-    const hull = new THREE.LatheGeometry(hullPts, 32);
+    const hull = new THREE.LatheGeometry(hullPts, 24);
 
-    // Subtle brass dashed launch-trajectory curve from lunar rim past projectile toward Earthrise
-    const startPt = new THREE.Vector3(Math.cos(2.12) * 16.8, 3.2, Math.sin(2.12) * 16.8);
-    const midPt = new THREE.Vector3(Math.cos(2.40) * 15.8, 6.2, Math.sin(2.40) * 15.8);
-    const endPt = new THREE.Vector3(Math.cos(2.68) * 32.0, 9.8, Math.sin(2.68) * 32.0);
+    // Subtle brass dashed launch-trajectory curve sweeping from observatory cannon past rocket toward Earthrise limb
+    const startPt = new THREE.Vector3(Math.cos(2.14) * 18.2, 4.9, Math.sin(2.14) * 18.2);
+    const midPt = new THREE.Vector3(Math.cos(2.36) * 14.8, 7.6, Math.sin(2.36) * 14.8);
+    const endPt = new THREE.Vector3(Math.cos(2.74) * 34.5, 11.4, Math.sin(2.74) * 34.5);
     const curve = new THREE.QuadraticBezierCurve3(startPt, midPt, endPt);
-    const ptsArr = curve.getPoints(48);
+    const ptsArr = curve.getPoints(44);
     const trGeo = new THREE.BufferGeometry().setFromPoints(ptsArr);
     const lineDists = new Float32Array(ptsArr.length);
     for (let i = 1; i < ptsArr.length; i++) {
@@ -377,7 +603,7 @@ export const Floor14VerneLunar: React.FC = () => {
     trGeo.setAttribute('lineDistance', new THREE.BufferAttribute(lineDists, 1));
 
     // Floating lunar dust & micro-star depth motes
-    const dCount = 120;
+    const dCount = 100;
     const dPos = new Float32Array(dCount * 3);
     for (let i = 0; i < dCount; i++) {
       const a = 1.9 + ((i * 37) % 100) * 0.019;
@@ -392,7 +618,7 @@ export const Floor14VerneLunar: React.FC = () => {
 
     const atmosphere = new THREE.ShaderMaterial({
       uniforms: {
-        uColor: { value: new THREE.Color('#64BEFF') },
+        uColor: { value: new THREE.Color('#68C2FF') },
       },
       vertexShader: /* glsl */ `
         varying vec3 vNormalView;
@@ -410,7 +636,7 @@ export const Floor14VerneLunar: React.FC = () => {
         varying vec3 vViewPos;
         void main() {
           float rim = 1.0 - max(0.0, dot(normalize(vNormalView), normalize(vViewPos)));
-          float glow = pow(rim, 3.6) * 0.56;
+          float glow = pow(rim, 3.4) * 0.62;
           gl_FragColor = vec4(uColor, glow);
         }
       `,
@@ -424,34 +650,38 @@ export const Floor14VerneLunar: React.FC = () => {
       color: BRUSHED_BRASS_HEX,
       normalMap: pbr.brassNormal,
       roughnessMap: pbr.brassRoughness,
-      roughness: 0.3,
+      roughness: 0.28,
       metalness: 0.9,
+      envMapIntensity: 1.15,
     });
+
+    const plumeWake = createDropletPlasmaWakeMaterial('#FFF8DE', '#FFA644', '#C84418', 0.72);
 
     return {
       lunarTerrainGeo: tGeo,
       boulderGeo: bGeo,
-      dishGeo: new THREE.LatheGeometry(dishPts, 28),
+      dishGeo: new THREE.LatheGeometry(dishPts, 22),
       columbiadHullGeo: hull,
       trajGeo: trGeo,
       dustGeo: dGeo,
       atmoMat: atmosphere,
       brassRimMat: bMat,
+      exhaustWakeMat: plumeWake,
     };
   }, [pbr]);
 
-  useEffect(() => {
-    return () => {
-      lunarTerrainGeo.dispose();
-      boulderGeo.dispose();
-      dishGeo.dispose();
-      columbiadHullGeo.dispose();
-      trajGeo.dispose();
-      dustGeo.dispose();
-      atmoMat.dispose();
-      brassRimMat.dispose();
-    };
-  }, [lunarTerrainGeo, boulderGeo, dishGeo, columbiadHullGeo, trajGeo, dustGeo, atmoMat, brassRimMat]);
+  useDispose([
+    lunarTerrainGeo,
+    boulderGeo,
+    dishGeo,
+    columbiadHullGeo,
+    trajGeo,
+    dustGeo,
+    atmoMat,
+    brassRimMat,
+    exhaustWakeMat,
+    ...obsCustomMats,
+  ]);
 
   useEffect(() => {
     if (!rocksRef.current) return;
@@ -473,14 +703,15 @@ export const Floor14VerneLunar: React.FC = () => {
   }, []);
 
   useFrame((state, delta) => {
-    if (Math.abs(13 - pilgrimTelemetry.progressFloors) > 0.85) return;
+    if (!isFloorNear(13, 0.85)) return;
     const dt = Math.min(delta, 0.05);
     const t = state.clock.elapsedTime;
+    exhaustWakeMat.uniforms.uTime.value = t;
     if (earthRef.current) earthRef.current.rotation.y += dt * 0.035;
     if (earthCloudRef.current) earthCloudRef.current.rotation.y += dt * 0.048;
     if (projRef.current) {
-      projRef.current.position.y = 6.55 + Math.sin(t * 0.65) * 0.16;
-      projRef.current.rotation.z = -0.68 + Math.sin(t * 0.42) * 0.02;
+      projRef.current.position.y = 7.45 + Math.sin(t * 0.65) * 0.15;
+      projRef.current.rotation.z = -0.60 + Math.sin(t * 0.42) * 0.02;
     }
     if (dishHeadRef.current) {
       dishHeadRef.current.rotation.y = -0.45 + Math.sin(t * 0.28) * 0.22;
@@ -490,9 +721,9 @@ export const Floor14VerneLunar: React.FC = () => {
     }
   });
 
-  // Hero framing inside 2.25–2.80 rad open vista above credenza (zero dark stump beneath right stair!)
-  const projA = 2.38;
-  const earthA = 2.66;
+  // Balanced composition: rocket silhouette reads clearly against deep space beside the glowing Earth limb
+  const projA = 2.34;
+  const earthA = 2.74;
   const obsA = 2.20;
   const obsX = Math.cos(obsA) * 22.0;
   const obsZ = Math.sin(obsA) * 22.0;
@@ -520,19 +751,27 @@ export const Floor14VerneLunar: React.FC = () => {
       {/* Verne's Hero Riveted Brass-and-Copper Columbiad Lunar Projectile */}
       <group
         ref={projRef}
-        position={[Math.cos(projA) * 13.8, 6.55, Math.sin(projA) * 13.8]}
-        rotation={[0.22, -projA + Math.PI * 0.42, -0.68]}
-        scale={0.82}
+        position={[Math.cos(projA) * 14.3, 7.45, Math.sin(projA) * 14.3]}
+        rotation={[0.20, -projA + Math.PI * 0.44, -0.60]}
+        scale={0.76}
       >
         <mesh geometry={columbiadHullGeo}>
-          <meshStandardMaterial color="#B87644" normalMap={pbr.brassNormal} roughness={0.34} metalness={0.86} />
+          <meshStandardMaterial
+            color="#CA8850"
+            emissive="#3A2112"
+            emissiveIntensity={0.28}
+            normalMap={pbr.brassNormal}
+            roughness={0.30}
+            metalness={0.84}
+            envMapIntensity={1.2}
+          />
         </mesh>
         {/* Bolted brass structural rings */}
         {[-1.55, -0.35, 0.72, 1.52].map((ry) => {
           const rad = ry > 1.2 ? 0.86 : ry > 0.4 ? 1.03 : 1.09;
           return (
             <mesh key={ry} position={[0, ry, 0]} rotation={[Math.PI * 0.5, 0, 0]}>
-              <torusGeometry args={[rad, 0.052, 8, 28]} />
+              <torusGeometry args={[rad, 0.052, 8, 24]} />
               <primitive object={brassRimMat} attach="material" />
             </mesh>
           );
@@ -541,12 +780,12 @@ export const Floor14VerneLunar: React.FC = () => {
         {[0, Math.PI * 0.65, -Math.PI * 0.65].map((pa, idx) => (
           <group key={idx} position={[Math.sin(pa) * 1.06, 0.25, Math.cos(pa) * 1.06]} rotation={[0, pa, 0]}>
             <mesh>
-              <torusGeometry args={[0.32, 0.048, 8, 20]} />
+              <torusGeometry args={[0.32, 0.048, 8, 18]} />
               <primitive object={brassRimMat} attach="material" />
             </mesh>
             <mesh>
-              <circleGeometry args={[0.3, 18]} />
-              <meshStandardMaterial color="#FFF0C4" emissive="#FFA83E" emissiveIntensity={1.65} />
+              <circleGeometry args={[0.3, 16]} />
+              <meshStandardMaterial color="#FFF0C4" emissive="#FFA83E" emissiveIntensity={1.75} />
             </mesh>
           </group>
         ))}
@@ -556,68 +795,82 @@ export const Floor14VerneLunar: React.FC = () => {
           return (
             <mesh key={f} position={[Math.cos(fa) * 1.22, -1.65, Math.sin(fa) * 1.22]} rotation={[0, -fa, 0.22]}>
               <boxGeometry args={[0.88, 1.38, 0.12]} />
-              <meshStandardMaterial color="#7C5230" roughness={0.42} metalness={0.84} />
+              <meshStandardMaterial color="#91603A" emissive="#2B1A0E" emissiveIntensity={0.2} roughness={0.38} metalness={0.82} />
             </mesh>
           );
         })}
-        {/* Warm launch-flare glow at stern */}
-        <mesh position={[0, -2.52, 0]} rotation={[Math.PI * 0.5, 0, 0]}>
-          <torusGeometry args={[0.62, 0.08, 8, 24]} />
-          <meshBasicMaterial color="#FFBC62" transparent opacity={0.78} blending={THREE.AdditiveBlending} />
+        {/* Feathered warm volumetric launch plume at stern (zero hard torus ring or extra dynamic pointLight cost!) */}
+        <mesh position={[0, -4.15, 0]} rotation={[Math.PI, 0, 0]}>
+          <cylinderGeometry args={[0.14, 0.88, 3.6, 18, 1, true]} />
+          <primitive object={exhaustWakeMat} attach="material" />
         </mesh>
-        <sprite position={[0, -2.85, 0]} scale={[3.4, 3.4, 1]}>
-          <spriteMaterial map={plumeGlowTex} transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.62} />
+        <sprite position={[0, -2.65, 0]} scale={[2.9, 2.9, 1]}>
+          <spriteMaterial map={plumeGlowTex} transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.58} />
         </sprite>
-        <pointLight position={[0, 0.2, 1.2]} intensity={2.4} distance={10} color="#FFC272" />
       </group>
 
-      {/* Domed Victorian-Lunar Observatory grounded cleanly on right horizon */}
+      {/* Domed Victorian-Lunar Observatory: weathered dark lunar basalt / cast-iron / brass trim PBR matching lower pedestal */}
       <group position={[obsX, obsY - 0.55, obsZ]} rotation={[0, -obsA + Math.PI * 0.65, 0]}>
         <mesh position={[0, 3.1, 0]} receiveShadow>
-          <cylinderGeometry args={[2.35, 3.25, 6.4, 24]} />
-          <meshStandardMaterial map={pbr.basaltAlbedo} normalMap={pbr.basaltNormal} color="#A9A69E" roughness={0.94} />
+          <cylinderGeometry args={[2.38, 3.28, 6.4, 24]} />
+          <meshStandardMaterial map={pbr.basaltAlbedo} normalMap={pbr.basaltNormal} normalScale={basaltNormalScale} roughnessMap={pbr.basaltRoughness} color="#4A505B" roughness={0.90} metalness={0.22} />
         </mesh>
-        <mesh position={[0, 4.1, 2.55]}>
+        {/* Stepped cast-iron collar & brass rivet trim ring sealing pedestal-to-terrace seam cleanly */}
+        <mesh position={[0, 6.26, 0]}>
+          <cylinderGeometry args={[2.76, 2.46, 0.34, 24]} />
+          <meshStandardMaterial map={pbr.basaltAlbedo} normalMap={pbr.basaltNormal} color="#343942" roughness={0.76} metalness={0.48} />
+        </mesh>
+        <mesh position={[0, 6.42, 0]} rotation={[Math.PI * 0.5, 0, 0]}>
+          <torusGeometry args={[2.80, 0.06, 8, 32]} />
+          <primitive object={brassRimMat} attach="material" />
+        </mesh>
+        {/* Upper brass drum belt ring accenting weathered basalt parapet */}
+        <mesh position={[0, 7.18, 0]} rotation={[Math.PI * 0.5, 0, 0]}>
+          <torusGeometry args={[2.84, 0.055, 8, 32]} />
+          <primitive object={brassRimMat} attach="material" />
+        </mesh>
+        <mesh position={[0, 4.1, 2.66]}>
           <boxGeometry args={[0.55, 0.95, 0.1]} />
           <meshStandardMaterial color="#FFE6A8" emissive="#FFA83E" emissiveIntensity={1.35} />
         </mesh>
-        <group position={[0, 6.35, 0]} scale={1.55}>
-          <primitive object={observatoryModel} />
+        {/* terrace_deck local min.y is 0.24 * 1.55 = 0.372 -> placed at y=5.93 seats flush onto pedestal top y=6.30 */}
+        <group position={[0, 5.93, 0]} scale={1.55}>
+          <primitive object={obsLunarClone} />
         </group>
       </group>
 
       {/* Sweeping brass radio telescope dish peeking beneath right stairs */}
       <group position={[dishX, dishY - 0.85, dishZ]} rotation={[0, -dishA + 0.5, 0]}>
         <mesh position={[0, 2.9, 0]}>
-          <cylinderGeometry args={[0.98, 1.48, 6.0, 20]} />
-          <meshStandardMaterial map={pbr.basaltAlbedo} normalMap={pbr.basaltNormal} color="#7A7F88" roughness={0.92} />
+          <cylinderGeometry args={[0.98, 1.48, 6.0, 18]} />
+          <meshStandardMaterial map={pbr.basaltAlbedo} normalMap={pbr.basaltNormal} color="#686E78" roughness={0.92} metalness={0.18} />
         </mesh>
         <group ref={dishHeadRef} position={[0, 6.55, 0]} rotation={[0.62, -0.45, 0]}>
           <mesh geometry={dishGeo}>
             <meshStandardMaterial map={pbr.lunarAlbedo} color="#C6C2B8" roughness={0.62} metalness={0.38} side={THREE.DoubleSide} />
           </mesh>
           <mesh position={[0, 1.15, 0]} rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[2.6, 0.055, 10, 48]} />
+            <torusGeometry args={[2.6, 0.055, 8, 36]} />
             <primitive object={brassRimMat} attach="material" />
           </mesh>
         </group>
       </group>
 
-      {/* Hero Apollo-8 Earthrise framed prominently in open sky */}
-      <group position={[Math.cos(earthA) * 38, 11.4, Math.sin(earthA) * 38]}>
-        <sprite scale={[20, 20, 1]}>
-          <spriteMaterial map={earthGlowTex} transparent blending={THREE.AdditiveBlending} depthWrite={false} fog={false} opacity={0.2} />
+      {/* Hero Apollo-8 Earthrise framed clearly to the upper-right of the Columbiad rocket */}
+      <group position={[Math.cos(earthA) * 40, 11.9, Math.sin(earthA) * 40]}>
+        <sprite scale={[18.5, 18.5, 1]}>
+          <spriteMaterial map={earthGlowTex} transparent blending={THREE.AdditiveBlending} depthWrite={false} fog={false} opacity={0.24} />
         </sprite>
         <mesh ref={earthRef} rotation={[0.25, 2.0, -0.22]}>
-          <sphereGeometry args={[5.6, 44, 36]} />
+          <sphereGeometry args={[5.0, 32, 24]} />
           <meshStandardMaterial map={pbr.earthAlbedo} roughness={0.78} metalness={0.04} />
         </mesh>
         <mesh ref={earthCloudRef} rotation={[0.25, 1.2, -0.18]}>
-          <sphereGeometry args={[5.72, 36, 28]} />
-          <meshStandardMaterial color="#F4F8FF" transparent opacity={0.18} roughness={0.96} depthWrite={false} />
+          <sphereGeometry args={[5.12, 28, 20]} />
+          <meshStandardMaterial color="#F4F8FF" transparent opacity={0.20} roughness={0.96} depthWrite={false} />
         </mesh>
         <mesh>
-          <sphereGeometry args={[5.98, 36, 28]} />
+          <sphereGeometry args={[5.36, 28, 20]} />
           <primitive object={atmoMat} attach="material" />
         </mesh>
       </group>
@@ -826,56 +1079,58 @@ export const Floor15AsimovFoundation: React.FC = () => {
   );
 };
 
-/** 16F · 刘慈欣 · 三体水滴 (Three Suns + mirror-silver Droplet probe + Sophon cosmic lattice + Milky Way) */
+/** 16F · 刘慈欣 · 三体水滴 (Three Suns w/ layered plasma coronas + mirror-silver Droplet w/ feathered plasma wake + Sophon lattice + Milky Way) */
 export const Floor16LiuCixinThreeBody: React.FC = () => {
   const galaxyGroupRef = useRef<THREE.Group>(null);
   const dropletRef = useRef<THREE.Group>(null);
   const sophonRef = useRef<THREE.Group>(null);
+  const coronaGRef = useRef<THREE.Group>(null);
+  const coronaORef = useRef<THREE.Group>(null);
+  const coronaMRef = useRef<THREE.Group>(null);
   const galaxyMat = useMemo(() => createGalaxyPointsMaterial(), []);
   const nebulaMat = useMemo(() => createMilkyWayNebulaMaterial(), []);
   const dustLaneMat = useMemo(() => createGalacticDustLaneMaterial(), []);
-  // True spherical billboard radial glow textures (fixes ShaderMaterial Sprite edge-compression vertical bars!)
+  // Soft radial bloom sprites backing the layered polar plasma corona billboards
   const glowG = useMemo(() => createSoftGlowTexture('#FFF4CC', '#FF9C2E'), []);
   const glowO = useMemo(() => createSoftGlowTexture('#F0F8FF', '#58B4FF'), []);
   const glowM = useMemo(() => createSoftGlowTexture('#FFE0CE', '#E84432'), []);
+  const nozzleGlowTex = useMemo(() => createSoftGlowTexture('#FFFFFF', '#64D0FF'), []);
+
   const sunGMat = useMemo(() => {
     const m = createSolarPhotosphereMaterial();
-    m.uniforms.uCore.value.set('#FFF6D6');
-    m.uniforms.uMid.value.set('#FF9C2E');
-    m.uniforms.uLimb.value.set('#B8420E');
+    m.uniforms.uCore.value.set('#FFF8DF');
+    m.uniforms.uMid.value.set('#FF9420');
+    m.uniforms.uLimb.value.set('#9E2D06');
     return m;
   }, []);
   const sunOMat = useMemo(() => {
     const m = createSolarPhotosphereMaterial();
     m.uniforms.uCore.value.set('#FFFFFF');
-    m.uniforms.uMid.value.set('#78C8FF');
-    m.uniforms.uLimb.value.set('#1C62B8');
+    m.uniforms.uMid.value.set('#68C2FF');
+    m.uniforms.uLimb.value.set('#144FA8');
     return m;
   }, []);
   const sunMMat = useMemo(() => {
     const m = createSolarPhotosphereMaterial();
-    m.uniforms.uCore.value.set('#FFE4C4');
-    m.uniforms.uMid.value.set('#EB4B32');
-    m.uniforms.uLimb.value.set('#7A1212');
-    return m;
-  }, []);
-  const coronaG = useMemo(() => {
-    const m = createSolarCoronaMaterial();
-    m.uniforms.uColor.value.set('#FFBC66');
-    return m;
-  }, []);
-  const coronaO = useMemo(() => {
-    const m = createSolarCoronaMaterial();
-    m.uniforms.uColor.value.set('#7BC8FF');
-    return m;
-  }, []);
-  const coronaM = useMemo(() => {
-    const m = createSolarCoronaMaterial();
-    m.uniforms.uColor.value.set('#FF6B58');
+    m.uniforms.uCore.value.set('#FFDFB8');
+    m.uniforms.uMid.value.set('#E23D24');
+    m.uniforms.uLimb.value.set('#640B0B');
     return m;
   }, []);
 
-  // Precision strong-interaction teardrop geometry (`水滴`)
+  // Multi-layered animated solar corona plasma shaders (camera-facing PlaneGeometry billboards -> zero UV bar artifacts!)
+  const plasmaGInner = useMemo(() => createLayeredPlasmaCoronaMaterial('#FFF6D4', '#FFA838', '#C43E0C', 0.42, 1.3, 0.78, 0.55), []);
+  const plasmaGOuter = useMemo(() => createLayeredPlasmaCoronaMaterial('#FFE298', '#FF8422', '#822208', -0.22, 4.7, 0.46, 0.85), []);
+  const plasmaOInner = useMemo(() => createLayeredPlasmaCoronaMaterial('#F4FAFF', '#6EC6FF', '#1E64C8', 0.55, 2.8, 0.82, 0.52), []);
+  const plasmaOOuter = useMemo(() => createLayeredPlasmaCoronaMaterial('#CBEBFF', '#469EFF', '#123A88', -0.28, 7.1, 0.48, 0.88), []);
+  const plasmaMInner = useMemo(() => createLayeredPlasmaCoronaMaterial('#FFE4CA', '#F04E30', '#7C1010', 0.34, 5.2, 0.78, 0.58), []);
+  const plasmaMOuter = useMemo(() => createLayeredPlasmaCoronaMaterial('#FFB494', '#C82B20', '#4A0808', -0.18, 9.4, 0.46, 0.84), []);
+
+  // Feathered nested volumetric plasma wake shaders behind the Droplet
+  const wakeOuterMat = useMemo(() => createDropletPlasmaWakeMaterial('#C6F0FF', '#4FB8FF', '#1448A8', 0.52), []);
+  const wakeInnerMat = useMemo(() => createDropletPlasmaWakeMaterial('#FFFFFF', '#94E4FF', '#2C8CE8', 0.76), []);
+
+  // Precision strong-interaction teardrop geometry (`水滴`: nose at z=-0.91, tail tip at z=+1.69)
   const dropletGeo = useMemo(() => {
     const pts: THREE.Vector2[] = [];
     for (let i = 0; i <= 22; i++) {
@@ -890,7 +1145,7 @@ export const Floor16LiuCixinThreeBody: React.FC = () => {
   }, []);
 
   const { positions, colors, sizes } = useMemo(() => {
-    const count = 6800;
+    const count = 6000;
     const pos = new Float32Array(count * 3);
     const col = new Float32Array(count * 3);
     const sz = new Float32Array(count);
@@ -917,36 +1172,51 @@ export const Floor16LiuCixinThreeBody: React.FC = () => {
     return { positions: pos, colors: col, sizes: sz };
   }, []);
 
-  useEffect(() => {
-    return () => {
-      galaxyMat.dispose();
-      nebulaMat.dispose();
-      dustLaneMat.dispose();
-      sunGMat.dispose();
-      sunOMat.dispose();
-      sunMMat.dispose();
-      coronaG.dispose();
-      coronaO.dispose();
-      coronaM.dispose();
-      dropletGeo.dispose();
-    };
-  }, [galaxyMat, nebulaMat, dustLaneMat, sunGMat, sunOMat, sunMMat, coronaG, coronaO, coronaM, dropletGeo]);
+  useDispose([
+    galaxyMat,
+    nebulaMat,
+    dustLaneMat,
+    sunGMat,
+    sunOMat,
+    sunMMat,
+    plasmaGInner,
+    plasmaGOuter,
+    plasmaOInner,
+    plasmaOOuter,
+    plasmaMInner,
+    plasmaMOuter,
+    wakeOuterMat,
+    wakeInnerMat,
+    dropletGeo,
+  ]);
 
   useFrame((state, delta) => {
-    if (Math.abs(15 - pilgrimTelemetry.progressFloors) > 0.85) return;
+    if (!isFloorNear(15, 0.85)) return;
     const dt = Math.min(delta, 0.05);
     const t = state.clock.elapsedTime;
     sunGMat.uniforms.uTime.value = t * 0.85;
     sunOMat.uniforms.uTime.value = t * 1.15 + 3.1;
     sunMMat.uniforms.uTime.value = t * 0.68 + 6.4;
+    plasmaGInner.uniforms.uTime.value = t;
+    plasmaGOuter.uniforms.uTime.value = t;
+    plasmaOInner.uniforms.uTime.value = t;
+    plasmaOOuter.uniforms.uTime.value = t;
+    plasmaMInner.uniforms.uTime.value = t;
+    plasmaMOuter.uniforms.uTime.value = t;
+    wakeOuterMat.uniforms.uTime.value = t;
+    wakeInnerMat.uniforms.uTime.value = t;
+    const camPos = state.camera.position;
+    if (coronaGRef.current) coronaGRef.current.lookAt(camPos);
+    if (coronaORef.current) coronaORef.current.lookAt(camPos);
+    if (coronaMRef.current) coronaMRef.current.lookAt(camPos);
     if (galaxyGroupRef.current) galaxyGroupRef.current.rotation.y += dt * 0.02;
     if (sophonRef.current) {
       sophonRef.current.rotation.y += dt * 0.05;
       sophonRef.current.rotation.z -= dt * 0.025;
     }
     if (dropletRef.current) {
-      const a = 2.18 + Math.sin(t * 0.35) * 0.04;
-      dropletRef.current.position.set(Math.cos(a) * 11.4, 6.95 + Math.sin(t * 0.7) * 0.14, Math.sin(a) * 11.4);
+      const a = 2.19 + Math.sin(t * 0.35) * 0.035;
+      dropletRef.current.position.set(Math.cos(a) * 11.4, 7.05 + Math.sin(t * 0.7) * 0.14, Math.sin(a) * 11.4);
       dropletRef.current.rotation.set(0.12, -a + Math.PI * 0.18, 0.16);
     }
   });
@@ -972,33 +1242,63 @@ export const Floor16LiuCixinThreeBody: React.FC = () => {
         </mesh>
       </group>
 
-      {/* THREE SUNS (三日凌空): Spherical billboard radial coronas matched to G/O/M spectral colors (zero vertical spikes!) */}
+      {/* THREE SUNS (三日凌空): Layered camera-facing polar plasma corona shaders + soft radial bloom */}
       <group position={[Math.cos(2.18) * 28, 8.2, Math.sin(2.18) * 28]}>
         <mesh>
           <sphereGeometry args={[3.1, 32, 24]} />
           <primitive object={sunGMat} attach="material" />
         </mesh>
-        <sprite scale={[10.8, 10.8, 1]}>
-          <spriteMaterial map={glowG} transparent blending={THREE.AdditiveBlending} depthWrite={false} fog={false} opacity={0.62} />
+        <sprite scale={[10.5, 10.5, 1]}>
+          <spriteMaterial map={glowG} transparent blending={THREE.AdditiveBlending} depthWrite={false} fog={false} opacity={0.34} />
         </sprite>
+        <group ref={coronaGRef}>
+          <mesh position={[0, 0, 0.2]}>
+            <planeGeometry args={[11.2, 11.2]} />
+            <primitive object={plasmaGInner} attach="material" />
+          </mesh>
+          <mesh position={[0, 0, -0.1]}>
+            <planeGeometry args={[16.2, 16.2]} />
+            <primitive object={plasmaGOuter} attach="material" />
+          </mesh>
+        </group>
       </group>
       <group position={[Math.cos(2.74) * 32, 10.6, Math.sin(2.74) * 32]}>
         <mesh>
           <sphereGeometry args={[2.25, 32, 24]} />
           <primitive object={sunOMat} attach="material" />
         </mesh>
-        <sprite scale={[8.4, 8.4, 1]}>
-          <spriteMaterial map={glowO} transparent blending={THREE.AdditiveBlending} depthWrite={false} fog={false} opacity={0.68} />
+        <sprite scale={[8.2, 8.2, 1]}>
+          <spriteMaterial map={glowO} transparent blending={THREE.AdditiveBlending} depthWrite={false} fog={false} opacity={0.38} />
         </sprite>
+        <group ref={coronaORef}>
+          <mesh position={[0, 0, 0.2]}>
+            <planeGeometry args={[8.4, 8.4]} />
+            <primitive object={plasmaOInner} attach="material" />
+          </mesh>
+          <mesh position={[0, 0, -0.1]}>
+            <planeGeometry args={[12.8, 12.8]} />
+            <primitive object={plasmaOOuter} attach="material" />
+          </mesh>
+        </group>
       </group>
       <group position={[Math.cos(3.04) * 30, 7.6, Math.sin(3.04) * 30]}>
         <mesh>
           <sphereGeometry args={[2.7, 32, 24]} />
           <primitive object={sunMMat} attach="material" />
         </mesh>
-        <sprite scale={[9.6, 9.6, 1]}>
-          <spriteMaterial map={glowM} transparent blending={THREE.AdditiveBlending} depthWrite={false} fog={false} opacity={0.62} />
+        <sprite scale={[9.4, 9.4, 1]}>
+          <spriteMaterial map={glowM} transparent blending={THREE.AdditiveBlending} depthWrite={false} fog={false} opacity={0.36} />
         </sprite>
+        <group ref={coronaMRef}>
+          <mesh position={[0, 0, 0.2]}>
+            <planeGeometry args={[9.8, 9.8]} />
+            <primitive object={plasmaMInner} attach="material" />
+          </mesh>
+          <mesh position={[0, 0, -0.1]}>
+            <planeGeometry args={[14.4, 14.4]} />
+            <primitive object={plasmaMOuter} attach="material" />
+          </mesh>
+        </group>
       </group>
 
       {/* Chaotic hairline 3-body orbit arcs behind the Three Suns */}
@@ -1013,13 +1313,13 @@ export const Floor16LiuCixinThreeBody: React.FC = () => {
         </mesh>
       </group>
 
-      {/* Hero Mirror-Chrome Strong-Interaction "Droplet" Probe (水滴) clear of blue sun + subtle wake */}
-      <group ref={dropletRef} position={[Math.cos(2.18) * 11.4, 6.95, Math.sin(2.18) * 11.4]}>
+      {/* Hero Mirror-Chrome Strong-Interaction "Droplet" Probe (水滴) w/ feathered volumetric plasma wake */}
+      <group ref={dropletRef} position={[Math.cos(2.19) * 11.4, 7.05, Math.sin(2.19) * 11.4]}>
         <mesh geometry={dropletGeo} scale={1.12}>
           <meshPhysicalMaterial
             color="#F5FAFF"
             emissive="#A8CEFF"
-            emissiveIntensity={0.2}
+            emissiveIntensity={0.22}
             metalness={1.0}
             roughness={0.02}
             clearcoat={1.0}
@@ -1027,11 +1327,21 @@ export const Floor16LiuCixinThreeBody: React.FC = () => {
             envMapIntensity={3.8}
           />
         </mesh>
-        <mesh position={[0, 0, 2.55]} rotation={[-Math.PI * 0.5, 0, 0]}>
-          <coneGeometry args={[0.32, 3.2, 20, 1, true]} />
-          <meshBasicMaterial color="#7AD8FF" transparent opacity={0.075} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} depthWrite={false} />
+        {/* Bright ion pinch core precisely at tail tip (z = 1.69 * 1.12 = 1.89) */}
+        <sprite position={[0, 0, 1.88]} scale={[1.25, 1.25, 1]}>
+          <spriteMaterial map={nozzleGlowTex} transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.86} />
+        </sprite>
+        {/* Outer gossamer feathered cerulean plasma sheath (vUv.y=1 at z=1.82 nozzle throat -> vUv.y=0 trailing at z=5.82) */}
+        <mesh position={[0, 0, 3.82]} rotation={[-Math.PI * 0.5, 0, 0]}>
+          <cylinderGeometry args={[0.14, 0.86, 4.0, 24, 1, true]} />
+          <primitive object={wakeOuterMat} attach="material" />
         </mesh>
-        <pointLight position={[0, 0, 1.9]} intensity={2.6} distance={14} color="#7AD4FF" />
+        {/* Inner hot white-cyan plasma core jet */}
+        <mesh position={[0, 0, 3.12]} rotation={[-Math.PI * 0.5, 0, 0]}>
+          <cylinderGeometry args={[0.06, 0.38, 2.6, 18, 1, true]} />
+          <primitive object={wakeInnerMat} attach="material" />
+        </mesh>
+        <pointLight position={[0, 0, 1.9]} intensity={2.4} distance={13} color="#7AD4FF" />
       </group>
 
       {/* Sophon Cosmic Unfolding Lattice (智子展开) — tilted cleanly clear of left amber sun! */}

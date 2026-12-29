@@ -731,7 +731,7 @@ export const LITERATURE_20F_PACK: WorldPack = {
         },
       ],
       artStyle: 'cinematic_pbr',
-      styleParams: { intensity: 0.0, outlineStrength: 0.0, painterlyRadius: 0.0, saturation: 1.04, warmShadowShift: 0.0, paperGrain: 0.0, halftoneScale: 1.0, prismStrength: 0.0 },
+      styleParams: { intensity: 0.85, outlineStrength: 0.0, painterlyRadius: 0.0, saturation: 1.04, warmShadowShift: 0.0, paperGrain: 0.0, halftoneScale: 1.0, prismStrength: 0.0 },
       atmosphere: {
         bg: '#0E1526', fog: '#141D32', fogDensity: 0.006,
         skyNadir: '#070B16', skyHorizon: '#233252', skyZenith: '#090F1E',
@@ -786,7 +786,7 @@ export const LITERATURE_20F_PACK: WorldPack = {
         },
       ],
       artStyle: 'cinematic_pbr',
-      styleParams: { intensity: 0.0, outlineStrength: 0.0, painterlyRadius: 0.0, saturation: 1.0, warmShadowShift: 0.0, paperGrain: 0.0, halftoneScale: 1.0, prismStrength: 0.0 },
+      styleParams: { intensity: 0.85, outlineStrength: 0.0, painterlyRadius: 0.0, saturation: 1.0, warmShadowShift: 0.0, paperGrain: 0.0, halftoneScale: 1.0, prismStrength: 0.0 },
       atmosphere: {
         bg: '#080B12', fog: '#0B0F18', fogDensity: 0.004,
         skyNadir: '#05070C', skyHorizon: '#141B28', skyZenith: '#05080E',
@@ -841,7 +841,7 @@ export const LITERATURE_20F_PACK: WorldPack = {
         },
       ],
       artStyle: 'cinematic_pbr',
-      styleParams: { intensity: 0.0, outlineStrength: 0.0, painterlyRadius: 0.0, saturation: 1.05, warmShadowShift: 0.0, paperGrain: 0.0, halftoneScale: 1.0, prismStrength: 0.0 },
+      styleParams: { intensity: 0.85, outlineStrength: 0.0, painterlyRadius: 0.0, saturation: 1.05, warmShadowShift: 0.0, paperGrain: 0.0, halftoneScale: 1.0, prismStrength: 0.0 },
       atmosphere: {
         bg: '#080C18', fog: '#0C1120', fogDensity: 0.0038,
         skyNadir: '#04060D', skyHorizon: '#182038', skyZenith: '#050812',
@@ -893,7 +893,7 @@ export const LITERATURE_20F_PACK: WorldPack = {
         },
       ],
       artStyle: 'cinematic_pbr',
-      styleParams: { intensity: 0.0, outlineStrength: 0.0, painterlyRadius: 0.0, saturation: 1.08, warmShadowShift: 0.0, paperGrain: 0.0, halftoneScale: 1.0, prismStrength: 0.0 },
+      styleParams: { intensity: 0.88, outlineStrength: 0.0, painterlyRadius: 0.0, saturation: 1.08, warmShadowShift: 0.0, paperGrain: 0.0, halftoneScale: 1.0, prismStrength: 0.0 },
       atmosphere: {
         bg: '#060914', fog: '#090D1C', fogDensity: 0.0036,
         skyNadir: '#03050B', skyHorizon: '#161F36', skyZenith: '#04060F',

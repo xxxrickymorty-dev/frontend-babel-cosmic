@@ -560,17 +560,18 @@ export const Floor01HomerSea: React.FC = () => {
     cUv.needsUpdate = true;
     cGeo.computeVertexNormals();
 
-    // Faceted craggy limestone boulder (no pillow spheres!)
-    const bGeo = new THREE.IcosahedronGeometry(1, 2);
+    // Smooth water-worn Mediterranean reef boulders (no raw faceted icosahedra!)
+    const bGeo = new THREE.SphereGeometry(1, 20, 14);
     const bPos = bGeo.attributes.position;
     for (let i = 0; i < bPos.count; i++) {
       const x = bPos.getX(i);
       const y = bPos.getY(i);
       const z = bPos.getZ(i);
-      const crag = 0.22 * Math.sin(x * 3.8 + z * 2.9) * Math.cos(y * 3.2 - x * 1.6);
-      const ledge = 0.1 * Math.cos(x * 6.4 - z * 5.2);
-      const s = 1.0 + crag + ledge;
-      bPos.setXYZ(i, x * s * 1.18, (y < 0 ? y * 0.55 : y * 0.92) * s, z * s * 1.05);
+      const strata = 0.14 * Math.sin(x * 2.6 + z * 2.2) * Math.cos(y * 2.4 - x * 1.1);
+      const undul = 0.06 * Math.cos(x * 4.4 - z * 3.8);
+      const topFlatten = y > 0.4 ? 0.84 : 1.0;
+      const s = 1.0 + strata + undul;
+      bPos.setXYZ(i, x * s * 1.24, (y < 0 ? y * 0.50 : y * 0.78 * topFlatten) * s, z * s * 1.08);
     }
     bGeo.computeVertexNormals();
 
@@ -727,6 +728,12 @@ export const Floor01HomerSea: React.FC = () => {
 
   useEffect(() => {
     if (rocksRef.current) {
+      const rPalette = [
+        new THREE.Color('#6F9B96'),
+        new THREE.Color('#5A8784'),
+        new THREE.Color('#7FA29A'),
+        new THREE.Color('#4B777D'),
+      ];
       for (let i = 0; i < rockCount; i++) {
         const a = (i / rockCount) * Math.PI * 2 + (i % 3) * 0.1;
         const r = 10.4 + (i % 6) * 1.8;
@@ -734,21 +741,23 @@ export const Floor01HomerSea: React.FC = () => {
         const z = Math.sin(a) * r;
         const s = 0.68 + (i % 4) * 0.34;
         const gy = getSeabedHeight(x, z);
-        dummy.position.set(x, gy - 0.38 * s, z);
-        dummy.rotation.set((i % 5) * 0.12, a + i * 0.6, ((i + 2) % 5) * 0.09);
-        dummy.scale.set(s * 1.24, s * 0.94, s * 1.08);
+        dummy.position.set(x, gy - 0.34 * s, z);
+        dummy.rotation.set((i % 5) * 0.08, a + i * 0.6, ((i + 2) % 5) * 0.06);
+        dummy.scale.set(s * 1.28, s * 0.88, s * 1.12);
         dummy.updateMatrix();
         rocksRef.current.setMatrixAt(i, dummy.matrix);
+        rocksRef.current.setColorAt(i, rPalette[i % rPalette.length]);
 
         if (rockSkirtsRef.current) {
           dummy.position.set(x, gy - 0.16 * s, z);
           dummy.rotation.set(0, a + i * 0.5, 0);
-          dummy.scale.set(s * 1.56, s * 0.48, s * 1.32);
+          dummy.scale.set(s * 1.62, s * 0.44, s * 1.38);
           dummy.updateMatrix();
           rockSkirtsRef.current.setMatrixAt(i, dummy.matrix);
         }
       }
       rocksRef.current.instanceMatrix.needsUpdate = true;
+      if (rocksRef.current.instanceColor) rocksRef.current.instanceColor.needsUpdate = true;
       if (rockSkirtsRef.current) rockSkirtsRef.current.instanceMatrix.needsUpdate = true;
     }
     if (kelpRef.current) {
@@ -882,7 +891,7 @@ export const Floor01HomerSea: React.FC = () => {
         </mesh>
         <mesh position={[0, 0.55, 0]} scale={[1.05, 0.68, 2.85]}>
           <cylinderGeometry args={[0.38, 1.42, 2.75, 14, 1, true]} />
-          <meshStandardMaterial map={pbr.oakAlbedo} color="#4A3526" roughness={0.92} side={THREE.DoubleSide} />
+          <meshStandardMaterial map={pbr.oakAlbedo} color="#583E2B" emissive="#122228" emissiveIntensity={0.22} roughness={0.9} side={THREE.DoubleSide} />
         </mesh>
         <mesh position={[0, 0.92, 0.2]}>
           <boxGeometry args={[1.65, 0.14, 5.2]} />
@@ -983,25 +992,25 @@ export const Floor01HomerSea: React.FC = () => {
           <group key={`sunken-col-${idx}`} position={[x, gy - 0.72, z]} rotation={[0.02 * (idx - 1), -a, 0.018]}>
             <mesh position={[0, 0.4, 0]} receiveShadow>
               <boxGeometry args={[1.65, 1.3, 1.65]} />
-              <meshStandardMaterial map={pbr.travertineAlbedo} normalMap={pbr.travertineNormal} color="#8BAEB4" roughness={0.94} />
+              <meshStandardMaterial map={pbr.travertineAlbedo} normalMap={pbr.travertineNormal} color="#82ACA8" roughness={0.95} />
             </mesh>
             <mesh geometry={flutedColGeo} position={[0, 0.9, 0]} scale={[1, c.h, 1]} receiveShadow>
               <meshStandardMaterial
                 map={pbr.travertineAlbedo}
                 normalMap={pbr.travertineNormal}
                 normalScale={STONE_NORMAL_SCALE}
-                color="#A6C4C8"
-                roughness={0.9}
+                color="#A6C4BE"
+                roughness={0.91}
               />
             </mesh>
             <mesh position={[0, 0.9 + c.h + 0.14, 0]}>
               <boxGeometry args={[1.05, 0.24, 1.05]} />
-              <meshStandardMaterial map={pbr.travertineAlbedo} color="#9EBCC0" roughness={0.9} />
+              <meshStandardMaterial map={pbr.travertineAlbedo} color="#92B8B2" roughness={0.92} />
             </mesh>
             {idx === 0 && (
               <mesh position={[0, 0.9 + c.h + 0.45, -1.6]} rotation={[0, 0.2, 0.04]}>
                 <boxGeometry args={[0.92, 0.42, 4.4]} />
-                <meshStandardMaterial map={pbr.travertineAlbedo} color="#ADC7CA" roughness={0.92} />
+                <meshStandardMaterial map={pbr.travertineAlbedo} color="#A6C4BE" roughness={0.93} />
               </mesh>
             )}
           </group>
@@ -1022,13 +1031,13 @@ export const Floor01HomerSea: React.FC = () => {
               map={pbr.travertineAlbedo}
               normalMap={pbr.travertineNormal}
               normalScale={STONE_NORMAL_SCALE}
-              color="#6E99A2"
-              roughness={0.95}
+              color="#76A4A2"
+              roughness={0.96}
             />
           </mesh>
         );
       })}
-      <InstancedFormaPavilions transforms={ruinTransforms} tintHex="#6CAEC0" hideStele />
+      <InstancedFormaPavilions transforms={ruinTransforms} tintHex="#7EB6B4" hideStele />
 
       <mesh geometry={causticsGeo}>
         <primitive object={causticsMat} attach="material" />
@@ -1057,7 +1066,15 @@ export const Floor01HomerSea: React.FC = () => {
         <meshStandardMaterial normalMap={rippleNormal} normalScale={calmSandNormalScale} color="#3B8490" roughness={0.92} />
       </instancedMesh>
       <instancedMesh ref={rocksRef} args={[boulderGeo, undefined, rockCount]} receiveShadow frustumCulled={false}>
-        <meshStandardMaterial map={pbr.travertineAlbedo} normalMap={pbr.travertineNormal} normalScale={STONE_NORMAL_SCALE} color="#346875" roughness={0.92} />
+        <meshStandardMaterial
+          map={pbr.travertineAlbedo}
+          normalMap={pbr.travertineNormal}
+          normalScale={STONE_NORMAL_SCALE}
+          color="#FFFFFF"
+          emissive="#103640"
+          emissiveIntensity={0.22}
+          roughness={0.94}
+        />
       </instancedMesh>
       <instancedMesh ref={amphoraeRef} args={[amphoraGeo, undefined, amphoraCount]} receiveShadow frustumCulled={false}>
         <meshStandardMaterial color="#966A50" roughness={0.86} />
