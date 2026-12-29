@@ -1606,6 +1606,11 @@ const InteractiveLiteraryBook: React.FC<InteractiveBookProps> = ({
           envMapIntensity={0.52}
         />
       </mesh>
+      {/* Generous invisible hitbox (must remain visible for raycaster!) so Vision Pro eye+pinch hits cleanly */}
+      <mesh>
+        <boxGeometry args={[0.16, 0.56, 0.44]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+      </mesh>
       <mesh geometry={pageGeo} receiveShadow>
         <meshStandardMaterial color="#E6DEC8" roughness={0.94} metalness={0.0} />
       </mesh>

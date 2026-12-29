@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ART_STYLE_LABELS, type LiteraryPassage, pilgrimTelemetry } from '../world/contracts';
 import { useWorldStore } from '../store/useWorldStore';
+import { enterBabelVR } from '../xr/xrStore';
 
 const ROMAN_NUMERALS = ['I', 'II', 'III'] as const;
 
@@ -57,6 +58,8 @@ export const LiteraryHUD: React.FC = () => {
   const [hintDismissed, setHintDismissed] = useState(false);
   const [autoPassageIdx, setAutoPassageIdx] = useState(0);
   const [manualPassageIdx, setManualPassageIdx] = useState<number | null>(null);
+  const [vrNotice, setVrNotice] = useState<string | null>(null);
+  const [vrPending, setVrPending] = useState(false);
 
   const worldPack = useWorldStore((s) => s.worldPack);
   const currentFloorIndex = useWorldStore((s) => s.currentFloorIndex);
@@ -66,6 +69,7 @@ export const LiteraryHUD: React.FC = () => {
   const indexDrawerOpen = useWorldStore((s) => s.indexDrawerOpen);
   const artStyleOverride = useWorldStore((s) => s.artStyleOverride);
   const hoveredBook = useWorldStore((s) => s.hoveredBook);
+  const xrSessionActive = useWorldStore((s) => s.xrSessionActive);
 
   const setCameraMode = useWorldStore((s) => s.setCameraMode);
   const toggleAutoClimb = useWorldStore((s) => s.toggleAutoClimb);
@@ -94,6 +98,25 @@ export const LiteraryHUD: React.FC = () => {
     setManualPassageIdx(null);
     setAutoPassageIdx(0);
   }, [currentFloorIndex]);
+
+  useEffect(() => {
+    if (!vrNotice) return;
+    const timer = window.setTimeout(() => setVrNotice(null), 4500);
+    return () => window.clearTimeout(timer);
+  }, [vrNotice]);
+
+  const handleEnterVR = async () => {
+    if (vrPending) return;
+    setVrPending(true);
+    try {
+      const res = await enterBabelVR();
+      if (!res.ok && res.message) {
+        setVrNotice(res.message);
+      }
+    } finally {
+      setVrPending(false);
+    }
+  };
 
   // Choreograph passage I -> II -> III automatically as the Pilgrim climbs across each floor
   useEffect(() => {
@@ -182,6 +205,8 @@ export const LiteraryHUD: React.FC = () => {
         background:
           'radial-gradient(ellipse 68% 72% at 88% 12%, rgba(8, 11, 18, 0.68) 0%, rgba(8, 11, 18, 0.32) 46%, rgba(8, 11, 18, 0) 78%)',
       };
+
+  if (xrSessionActive) return null;
 
   return (
     <>
@@ -299,6 +324,19 @@ export const LiteraryHUD: React.FC = () => {
             className="inline-flex gallery-nav-btn items-center whitespace-nowrap cursor-pointer bg-transparent border-0 p-0 text-inherit"
           >
             <span>目录</span>
+          </button>
+
+          <span className={`inline-block w-px h-2.5 shrink-0 ${ruleBg}`} aria-hidden="true" />
+
+          <button
+            type="button"
+            data-testid="enter-vr-btn"
+            onClick={handleEnterVR}
+            disabled={vrPending}
+            aria-label="进入 VR 模式（Apple Vision Pro WebXR）"
+            className="inline-flex gallery-nav-btn items-center whitespace-nowrap cursor-pointer bg-transparent border-0 p-0 text-inherit disabled:opacity-50"
+          >
+            <span>VR</span>
           </button>
         </nav>
       </header>
@@ -425,6 +463,21 @@ export const LiteraryHUD: React.FC = () => {
             </button>
           </div>
         </>
+      )}
+
+      {/* Non-blocking WebXR fallback notice when clicked outside headset/HTTPS */}
+      {vrNotice && (
+        <div
+          role="status"
+          data-testid="vr-notice-toast"
+          className={`fixed bottom-12 md:bottom-8 left-1/2 -translate-x-1/2 z-40 px-4 py-2 text-[11px] tracking-[0.06em] whitespace-nowrap max-w-[calc(100vw-32px)] truncate ${
+            isLight
+              ? 'bg-[#F7F4EC]/[0.94] text-[#181512] border-l-2 border-[#991B1B]'
+              : 'bg-[#0C0F14]/[0.92] text-[#F6F1E6] border-l-2 border-[#D6B97C]'
+          } backdrop-blur-sm shadow-[0_6px_20px_rgba(0,0,0,0.18)]`}
+        >
+          {vrNotice}
+        </div>
       )}
 
       {/* Minimal sharp-corner hovered-book catalogue tooltip */}

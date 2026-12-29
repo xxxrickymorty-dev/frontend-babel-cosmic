@@ -137,6 +137,7 @@ export const PilgrimCameraRig: React.FC = () => {
   const prevModeRef = useRef<'pilgrim' | 'free'>('pilgrim');
 
   const cameraMode = useWorldStore((s) => s.cameraMode);
+  const xrSessionActive = useWorldStore((s) => s.xrSessionActive);
 
   // Snap to ?cam= preset or default opening 1F Pilgrim shot on mount
   useEffect(() => {
@@ -450,7 +451,9 @@ export const PilgrimCameraRig: React.FC = () => {
       store.setCurrentFloorIndex(discreteFloor);
     }
 
-    // 5. Camera positioning
+    // 5. Camera positioning (yield completely to headset 6DoF & <XROrigin> while inside WebXR!)
+    if (store.xrSessionActive) return;
+
     if (isLockedRef.current && lockedPoseRef.current) {
       const lp = lockedPoseRef.current;
       camera.position.set(...lp.camPos);
@@ -529,8 +532,8 @@ export const PilgrimCameraRig: React.FC = () => {
     camera.lookAt(smoothedLookAtRef.current);
   });
 
-  // Render OrbitControls exclusively in 'free' camera mode so zero interference with 'pilgrim' follow
-  if (cameraMode !== 'free') return null;
+  // Render OrbitControls exclusively in desktop 'free' camera mode
+  if (cameraMode !== 'free' || xrSessionActive) return null;
 
   return (
     <OrbitControls

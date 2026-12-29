@@ -38,11 +38,13 @@ interface WorldState {
   artStyleOverride: ArtStyleId | 'auto';
   styleIntensity: number;
   pilgrimSpeed: number;
+  xrSessionActive: boolean;
   debugSettings: WorldDebugSettings;
   cameraJumpRequest: { id: number; presetId: string } | null;
 
   setCurrentFloorIndex: (idx: number) => void;
   setCameraMode: (mode: 'pilgrim' | 'free') => void;
+  setXrSessionActive: (active: boolean) => void;
   toggleAutoClimb: (force?: boolean) => void;
   toggleSound: () => void;
   setIndexDrawerOpen: (open: boolean) => void;
@@ -79,6 +81,7 @@ export const useWorldStore = create<WorldState>((set, get) => ({
   artStyleOverride: 'auto',
   styleIntensity: 1.0,
   pilgrimSpeed: 1.0,
+  xrSessionActive: false,
   debugSettings: {
     cameraFov: 46,
     wireframeMode: initialWireframe,
@@ -99,6 +102,11 @@ export const useWorldStore = create<WorldState>((set, get) => ({
     if (get().cameraMode === mode) return;
     acoustics.playSwitch(mode === 'pilgrim');
     set({ cameraMode: mode });
+  },
+
+  setXrSessionActive: (active) => {
+    if (get().xrSessionActive === active) return;
+    set({ xrSessionActive: active });
   },
 
   toggleAutoClimb: (force) => {

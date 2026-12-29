@@ -1,0 +1,15 @@
+{
+  "fps_12f": 35,
+  "fps_20f": 43.9,
+  "vr_btn_count": 1,
+  "vr_fallback_toast_visible": true,
+  "vr_fallback_toast_text": "请在 Apple Vision Pro 或支持 WebXR 的头显中通过 HTTPS 打开",
+  "mobile_header": {
+    "scrollWidth": 390,
+    "innerWidth": 390,
+    "overflow": false
+  },
+  "console_errors": [],
+  "page_errors": [],
+  "timestamp": "2026-12-29T10:23:18"
+}

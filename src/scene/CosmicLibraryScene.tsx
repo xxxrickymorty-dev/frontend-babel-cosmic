@@ -2,6 +2,9 @@ import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } fr
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer, useProgress } from '@react-three/drei';
+import { XR } from '@react-three/xr';
+import { xrStore } from '../xr/xrStore';
+import { XRExperienceRig } from '../xr/XRExperienceRig';
 import {
   Bloom,
   EffectComposer,
@@ -418,7 +421,9 @@ const CosmicLibrarySceneContent: React.FC = () => {
     }
   }, [dirTarget]);
 
+  const xrSessionActive = useWorldStore((s) => s.xrSessionActive);
   const hasComposer =
+    !xrSessionActive &&
     !debug.wireframeMode &&
     (debug.n8aoEnabled || debug.styleEnabled || debug.bloomEnabled);
 
@@ -498,9 +503,10 @@ const CosmicLibrarySceneContent: React.FC = () => {
       {/* Sculptural Floor Boundaries & 4 Ornate Act Transition Portals */}
       <ThresholdArches />
 
-      {/* 1.72m Articulated Cloaked Lantern Pilgrim with Foot-on-Tread IK */}
-      <LanternPilgrim />
+      {/* 1.72m Articulated Cloaked Lantern Pilgrim (hidden in first-person VR to avoid clipping inside hood) */}
+      {!xrSessionActive && <LanternPilgrim />}
 
+      <XRExperienceRig />
       <PilgrimCameraRig />
       <UpperModelPreloader />
 
@@ -599,7 +605,7 @@ export const CosmicLibraryCanvas: React.FC = () => {
         shadows="soft"
         dpr={[1, 1.5]}
         gl={{
-          antialias: false,
+          antialias: true,
           powerPreference: 'high-performance',
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: 1.0,
@@ -607,9 +613,11 @@ export const CosmicLibraryCanvas: React.FC = () => {
         camera={{ fov: 46, near: 0.1, far: 460, position: initialCamPos }}
         onCreated={handleCreated}
       >
-        <Suspense fallback={null}>
-          <CosmicLibrarySceneContent />
-        </Suspense>
+        <XR store={xrStore}>
+          <Suspense fallback={null}>
+            <CosmicLibrarySceneContent />
+          </Suspense>
+        </XR>
       </Canvas>
       {!isCleanMode && <SceneLoadingOverlay />}
       {contextLost && (

@@ -286,7 +286,7 @@ export const LiteraryStyleEffect = forwardRef<LiteraryStyleEffectImpl>(
 
     useEffect(() => {
       return () => {
-        effect.dispose();
+        LiteraryStyleEffectImpl.prototype.dispose.call(effect);
       };
     }, [effect]);
 
