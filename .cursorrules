@@ -1,42 +1,36 @@
-# Frontend Babel (Cosmic 10-Tier Edition) — Visual Constitution & R3F Engineering Rules
+# BABEL · 20F (20-Author Spiral Literary Library) — Visual Constitution & R3F Engineering Rules
 
-## 1. Core Aesthetic Lock: 10-Tier Vertical Biomes × Nocturnal Cosmic Library × Swiss Whiteprint
-This project is a 3D spatial frontend design textbook and dictionary set inside an ethereal, wall-less 10-tier vertical cosmic spiral library ascending from the abyssal seabed to a pure-white 10F celestial sanctuary.
+## 1. Core Aesthetic Lock: 20-Tier Literary Biomes × 5 Acts × 7 Art Styles
+This project is a 3D interactive spiral literary library ascending **20 floors (`1F` → `20F`)** organized into **5 Acts × 4 Floors**, culminating at Borges' pure-white `20F` Pantheon Sanctuary (`sanctuaryY = 199.5m`).
 
-- **10-Tier Vertical Biome Elevation Curve (`1F` → `10F`):** Interpolate `scene.background`, `scene.fog`, lighting color/intensity, and star/stardust visibility continuously in `useFrame` from camera altitude `Y` (zero `setState` in `useFrame`):
-  - `1F` Abyssal Seabed (`#1B4D5C`), `2F` Travertine Ground (`#E6E2D8`), `3F` High-Rise Skyline (`#DCE4EC`), `4F` Troposphere Clouds (`#8FAEC9`), `5F` Stratosphere Horizon (`#14233C`), `6F–9F` Deep Space (`#0E1013`), `10F` Heaven Sanctuary (`#FFFFFF`).
-  - Maintain "07 Zero-Noise Matte Clay × 08 Daylight Whiteprint" materiality throughout; NEVER use neon purple, electric cyan, magenta grids, or sci-fi HUD clutter.
-- **Gravitational Book Ribbons & Ivory Spiral Stairs:** Replace heavy enclosing walls with sweeping weightless light-oak bookshelf ribbons (`#CFAF87`, `roughness: 0.78`) and pure matte ivory spiral steps (`#F6F5F0`, `roughness: 0.90`) spiraling upward through 9 learning orbits (`1F`–`9F`) to the `10F` zenith oculus.
-- **Astronomical Whiteprint Linework:** Brushed-brass astrolabe rings (`#C6A96C`), crisp pale-gray/charcoal orbital lines, and restrained Drafting Red (`#DC2626`) / Forest Green (`#15803D`) calibration ticks frame the floating specimens.
-- **Strict Anti-AI-Slop Prohibition:** NEVER use colorful Emojis (`🧠`, `📚`, `⚠️`, `✨`, `🚀`) anywhere in the 3D scene or 2D UI shell. Use monospace printed indices (`01`–`27`) and `stroke-width="1.5"` monochrome linear SVGs.
+- **Single Source of Truth:** Always align constants, floor metadata, and file paths with `src/world/contracts.ts` and `src/world/literature20f.ts` (NOT legacy 10F/94.5m/27-specimen/72-book specs).
+- **20-Floor Literary Mapping (`src/world/literature20f.ts`):**
+  - **Act I 古典史诗与神曲 (`1F–4F`):** `1F` 荷马·爱琴深海 (`#0E1C2F`, dark), `2F` 索福克勒斯·剧场 (`#E8E3D9`, light), `3F` 李白·蜀道云山 (`#EFEBE1`, light), `4F` 但丁·九重神曲 (`#1B1620`, dark) — `ink_blueprint`
+  - **Act II 东亚俳句与人文 (`5F–8F`):** `5F` 松尾芭蕉·浮世道 (`#DCE4EC`, light, `ukiyoe`), `6F` 莎士比亚·环球幕 (`#161B2E`, dark, `impressionist`), `7F` 普鲁斯特·花园 (`#E8E3D6`, light, `impressionist`), `8F` 雨果·暴风海岬 (`#162130`, dark, `impressionist`)
+  - **Act III 都市现代与魔幻 (`9F–12F`):** `9F` 狄更斯·雾都钟楼 (`#232B36`, dark), `10F` 托尔斯泰·冬铁道 (`#162133`, dark), `11F` 马尔克斯·马孔多 (`#E8D8C8`, light), `12F` 菲茨杰拉德·绿光 (`#0E1828`, dark) — `bauhaus_halftone`
+  - **Act IV 科幻黄金与三体 (`13F–16F`):** `13F` 圣埃克苏佩里·玫瑰 (`#0E1526`, dark), `14F` 凡尔纳·飞向月球 (`#080B12`, dark), `15F` 阿西莫夫·银河基地 (`#080C18`, dark), `16F` 刘慈欣·三体水滴 (`#060914`, dark) — `cinematic_pbr`
+  - **Act V 荒诞迷宫与巴别 (`17F–20F`):** `17F` 卡夫卡·城堡迷宫 (`#181C26`, dark, `cubist_prism`), `18F` 加缪·荒诞灯塔 (`#163B66`, dark, `cubist_prism`), `19F` 卡尔维诺·宇宙奇趣 (`#090D18`, dark, `cubist_prism`), `20F` 博尔赫斯·巴别穹顶 (`#F7F4EC`, light, `pure_sanctuary`)
+- **Strict Anti-AI-Slop Prohibition:** NEVER use colorful Emojis anywhere in the 3D scene or 2D UI shell. Use monochrome linear SVGs, `tabular-nums`, and restrained museum editorial typography.
 
-## 2. 3D Scene Material & Lighting Tokens
-All 3D components MUST import tokens from `src/scene/visualTokens.ts` and floor biome stops from `src/data/floors.ts`.
+## 2. Architecture & Rendering Contracts
+- **`SPIRAL_CONFIG` (`src/world/contracts.ts`):** `totalFloors: 20`, `floorHeight: 10.5m` (199.5m total rise), `stairRadius: 4.8m`, `stairWidth: 1.56m`, `ribbonRadius: 6.55m`, `bookcaseHeight: 1.42m`, `stepsPerFloor: 36`, `turnsPerFloor: 1.0`, `treadTopOffset: 0.14m`, `sanctuaryY: 199.5m`.
+- **Books & Portals:** **60 interactive literary books** (3 per floor × 20 floors) with multi-line original-language passages (`I · II · III`) and **4 Act Portals** (`ThresholdArch.tsx`: 4F→5F, 8F→9F, 12F→13F, 16F→17F).
+- **Spiral Spine (`src/scene/ModularSpiralSpine.tsx`):** O(1) 4-slot sliding window, low desaturated matte oak credenza (`bookcaseHeight: 1.42m`), 4 instanced archival bookbinding buckets (linen, vellum, calfskin leather with gilt bands, faded fabric) with rounded spines and ±1–3cm organic stagger.
+- **Nocturnal Lighting & Fog (`src/scene/CosmicLibraryScene.tsx`):** Night/deep-space floors (`isNocturnalFloor`, excluding `1F`, `18F`, and all `isLightBg` floors) lower `environmentIntensity`, use low-angle cool moonlight side-key lighting, warm Pilgrim lantern illumination, and linear layered fog (`near: 12m`). Soft shadow map `1024×1024`.
+- **Post-Processing:** `<SMAA />`, `<N8AO />`, restrained `<Bloom />`, `<Vignette />`, `<LiteraryStyleEffect />`, `ToneMappingMode.ACES_FILMIC`.
 
-- **10-Tier Vertical Biome Backdrop & Fog (Plateau Blend):** `scene.background`, `scene.fog`, sky dome gradients, and key/rim lighting smoothly plateau-blend across all 10 floors (holding pure signature hue across `[0..0.72]` of each `floorHeight: 10.5m` tier, smoothstepping across `[0.72..1.0]`):
-  - `1F` Abyssal Seabed (`#051A23` / fog `#061D27`), `2F` Travertine Ground (`#E8E3D9` / `#EDE9E0`), `3F` High-Rise Skyline (`#DCE4EC` / `#DEE6EE`), `4F` Troposphere Clouds (`#8FAEC9` / `#BFD3E4`), `5F` Stratosphere Horizon (`#122038` / `#101D33`), `6F` Lunar Observatory (`#0A0C10`), `7F` Solar System Orrery (`#0A0B0F`), `8F` Milky Way Galaxy (`#090A0E`), `9F` Deep Space Singularity (`#080A0D`), `10F` Heaven Sanctuary (`#FAF8F4` / `#F8F6F1`).
-- **Environment & Key Light:** Real soft warm overcast HDRI (`studio_warm_overcast.hdr`, dynamically modulated by day/night biome tier) paired with soft directional shadows (`shadows="soft"`) and altitude-tracking shadow frustum.
-- **Selective Bloom Only:** Use `@react-three/postprocessing` with `<N8AO />` + `<Bloom luminanceThreshold={1.1} mipmapBlur intensity={0.45} />` so ONLY the `10F` zenith oculus (`emissiveIntensity > 1.1`), solar corona, and calibrated light slits bloom softly. Book ribbons, travertine, and UI elements must never bloom.
-- **Architectural Spine Geometry (10.5m Tiers):** `floorHeight: 10.5m` (94.5m total span), `stairRadius: 4.8m`, `specimenRadius: 7.2m`, `ribbonRadius: 9.2m`, `observatoryRadius: 11.2m`, `bookcaseHeight: 3.8m`, `turnsPerFloor: 1.0`.
-- **Dictionary Book Spines (Default Unhovered):** Desaturated neutral paper palette (`#F0EEE8`, `#E4E0D8`, `#D6D1C7`, `#EAE7DF`) via `InstancedMesh` `setColorAt`.
-- **AI Slop Containment Rule (Strict Exception):** Glossy cyber purple-blue shards (`#7C3AED` / `#3B82F6`) and bloated misaligned capsules are ONLY permitted inside an uncalibrated `CosmicSpecimen`'s `slopGroup` as deliberate negative examples, vanishing smoothly (`scale -> 0`) upon calibration.
+## 3. Current Module Paths
+- Data & contracts: `src/world/contracts.ts`, `src/world/literature20f.ts`
+- State: `src/store/useWorldStore.ts`
+- Scene: `src/scene/CosmicLibraryScene.tsx`, `src/scene/ModularSpiralSpine.tsx`, `src/scene/ThresholdArch.tsx`, `src/scene/LanternPilgrim.tsx`, `src/scene/PilgrimCameraRig.tsx`, `src/scene/pbrTextures.ts`, `src/scene/NatureAssets.tsx`, `src/scene/ParallaxBackdrop.tsx`, `src/scene/LiteraryStyleEffect.tsx`
+- Biomes: `src/scene/biomes/Act1ClassicalBiomes.tsx`, `Act2HumanistBiomes.tsx`, `Act3ModernistBiomes.tsx`, `Act4SciFiBiomes.tsx`, `Act5InfiniteBiomes.tsx`
+- HUD: `src/components/LiteraryHUD.tsx`, `src/components/LiteraryRuler.tsx`, `src/components/BookExcerptDrawer.tsx`, `src/components/DirectorDebugPanel.tsx` (`?debug=1` only)
 
-## 3. Spatial Component Contracts (10-Tier Cosmic Architecture)
-- **9 Learning Orbits (`1F`–`9F`) + `10F` Celestial Sanctuary:**
-  - Each orbit (`1F`–`9F`) hosts 3 radial specimen stations (`-55° / +65° / +185°`, total **27 stations**), 8 interactive pull-out dictionary books along the oak ribbon (total **72 books**), and 1 `-125°` celestial observatory platform (total **9 auditoriums**).
-  - **`10F` Celestial Sanctuary:** Three concentric luminous white-gold oculus rings, a custom Fresnel volumetric light cone shader, a central oak/ivory codex lectern, and **27 radial pedestal slots** (`13.33°` spacing) where calibrated stations materialize as ivory + forest-green hardcover volumes.
-- **Dual-Mode Spiral Rail Navigation:**
-  - Default scroll/arrow movement glides smoothly along the central spiral `CatmullRomCurve3` while permitting free orbital camera look-around.
-  - Right-edge vertical altitude ruler (`10F` → `1F`) and `Cmd+K` Spotlight trigger smooth 1.2s curved flights to any specimen, book, or observatory.
+## 4. 2D Gallery HUD Rules
+- Frameless museum editorial overlay: no solid bordered cards or rounded pills over the 3D scene. Use subtle borderless radial optical scrims behind text on high-contrast skies/domes (e.g. `20F` white ribs).
+- Preserve `tabular-nums`, crisp ink hierarchy, and minimal navigation (`跟随`/`环视`, `漫游`, `声景`, `目录`).
 
-## 4. 2D UI Shell (Braun Hardware × Swiss Print Grid)
-- **Floating Daylight Instrument Contrast:** While 3D space is dark obsidian (`#0E1013`), opening a specimen console, book drawer, observatory quiz, or `10F` codex exporter slides in the crisp gallery-paper (`#F5F4F0`) & pure-white (`#FFFFFF`) Braun hardware shell with `1px border-zinc-200` / `divide-y` hairlines (zero Card-in-Card nesting).
-- **Typography & Ink Hierarchy:** Primary `#18181B` / Secondary `#52525B` / Muted `#A1A1AA` (readable metadata WCAG AA >= 4.5:1), `tabular-nums` on all metrics, `max-w-prose` on prose.
-- **Strict Accent Budget:** Drafting Red `#DC2626` (<5% screen area) + Forest Green `#15803D`.
-- **X-Ray Overlay Iron Law:** All red rulers, F-pattern axes, and spacing brackets MUST live in external margin slots (`-left-8` / `-right-24`), never overlapping body text strokes.
-
-## 5. R3F 60fps Performance Redlines (10-Tier Scale)
-- NEVER call React `setState` inside `useFrame`. Mutate Three.js `ref` transforms/materials directly and read transient state via `useLibraryStore.getState()`.
-- **Orbit Distance Culling:** In `useFrame`, only run per-frame morph/hover lerps for specimens and books within `Math.abs(itemFloorIndex - currentFloorIndex) <= 2`. Distant tiers remain idle.
-- Batch all static book spines, drifting paper pages (`350` instances), and orbital ticks using `InstancedMesh`.
-- Redraw any `CanvasTexture` strictly on state change; NEVER set `texture.needsUpdate = true` per frame.
+## 5. R3F Performance Redlines
+- NEVER call React `setState` inside `useFrame`. Mutate Three.js `ref`s and read transient state via `pilgrimTelemetry` / `useWorldStore.getState()`.
+- Keep active floor culling (`<CulledFloor>` / `isFloorNear`) and GPU instancing / `mergeGeometries` for repeating props, books, stairs, and vegetation.
+- Verify with `npm run build` and `node scripts/verify_world.mjs` (`totalFloors: 20`, `actsFound: 5`, `actPortals: 4`, `artStyles: 7/7`, `booksTotal: 60`).

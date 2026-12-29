@@ -117,8 +117,8 @@ export const LiteraryHUD: React.FC = () => {
 
   const isCJK = floor.originalLang === 'zh' || floor.originalLang === 'ja';
   const primaryInk = isLight ? 'text-[#181512]' : 'text-[#F6F1E6]';
-  const secondaryInk = isLight ? 'text-[#3D3730]' : 'text-[#DDD5C7]';
-  const mutedInk = isLight ? 'text-[#575046]' : 'text-[#BEB6A6]';
+  const secondaryInk = isLight ? 'text-[#29241E]' : 'text-[#DDD5C7]';
+  const mutedInk = isLight ? 'text-[#423C34]' : 'text-[#BEB6A6]';
   const accentInk = isLight ? 'text-[#991B1B]' : 'text-[#E2C285]';
   const ruleBg = isLight ? 'bg-[#181512]/25' : 'bg-[#F6F1E6]/28';
   const accentRuleBg = isLight ? 'bg-[#991B1B]/75' : 'bg-[#D6B97C]/80';
@@ -127,15 +127,26 @@ export const LiteraryHUD: React.FC = () => {
     ? '[text-shadow:0_1px_16px_rgba(255,253,247,0.92),0_0_28px_rgba(255,253,247,0.72)]'
     : '[text-shadow:0_2px_20px_rgba(0,0,0,0.76),0_1px_4px_rgba(0,0,0,0.88)]';
 
-  // Soft borderless radial optical scrim (zero visible box edge) ensuring crisp contrast on any sky
+  // Soft borderless radial optical scrim (zero visible box edge) ensuring crisp contrast on any sky or dome ribs
   const scrimStyle: React.CSSProperties = isLight
     ? {
         background:
-          'radial-gradient(ellipse 56% 72% at 14% 12%, rgba(246, 242, 233, 0.72) 0%, rgba(246, 242, 233, 0.34) 36%, rgba(246, 242, 233, 0) 68%)',
+          'radial-gradient(ellipse 62% 76% at 16% 24%, rgba(247, 244, 236, 0.78) 0%, rgba(247, 244, 236, 0.40) 38%, rgba(247, 244, 236, 0) 70%)',
       }
     : {
         background:
           'radial-gradient(ellipse 56% 72% at 14% 12%, rgba(8, 11, 18, 0.62) 0%, rgba(8, 11, 18, 0.28) 38%, rgba(8, 11, 18, 0) 70%)',
+      };
+
+  // Ultra-soft localized borderless radial veil behind the passage block (melts bright 20F ribs without any card edge)
+  const passageScrimStyle: React.CSSProperties = isLight
+    ? {
+        background:
+          'radial-gradient(ellipse 68% 66% at 40% 46%, rgba(247, 244, 236, 0.78) 0%, rgba(247, 244, 236, 0.44) 44%, rgba(247, 244, 236, 0) 76%)',
+      }
+    : {
+        background:
+          'radial-gradient(ellipse 68% 66% at 40% 46%, rgba(8, 11, 18, 0.46) 0%, rgba(8, 11, 18, 0.18) 48%, rgba(8, 11, 18, 0) 76%)',
       };
 
   const footnoteScrimStyle: React.CSSProperties = isLight
@@ -299,6 +310,11 @@ export const LiteraryHUD: React.FC = () => {
         lang={floor.originalLang}
         className="pointer-events-none fixed top-[74px] sm:top-[84px] md:top-[96px] left-4 sm:left-6 md:left-8 z-20 max-w-[min(330px,calc(100vw-68px))] sm:max-w-[min(420px,54vw)] md:max-w-[min(460px,42vw)]"
       >
+        <div
+          aria-hidden="true"
+          style={passageScrimStyle}
+          className="pointer-events-none absolute -top-7 -right-14 -bottom-9 -left-8 -z-10"
+        />
         <div className={`w-10 h-px mb-3 md:mb-3.5 ${accentRuleBg}`} aria-hidden="true" />
 
         <blockquote
