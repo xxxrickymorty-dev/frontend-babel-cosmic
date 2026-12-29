@@ -1,0 +1,26 @@
+{
+  "before": {
+    "fps_7f_closeup": 43.2,
+    "fps_pilgrim_spines_15x": 54.5,
+    "params": {
+      "dx": 0.0,
+      "dy": -80.0,
+      "shift_wheels": -8
+    },
+    "console_errors": [],
+    "page_errors": [],
+    "timestamp": "2026-12-29T08:59:55"
+  },
+  "after": {
+    "fps_7f_closeup": 50.8,
+    "fps_pilgrim_spines_15x": 44.7,
+    "params": {
+      "dx": 0.0,
+      "dy": -80.0,
+      "shift_wheels": -8
+    },
+    "console_errors": [],
+    "page_errors": [],
+    "timestamp": "2026-12-29T09:05:13"
+  }
+}

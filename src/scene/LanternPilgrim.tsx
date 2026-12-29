@@ -19,7 +19,214 @@ interface PilgrimFabricTextures {
   dispose: () => void;
 }
 
-/** High-craft 512x512 procedural woven wool, raw silk linen & gold-thread tapestry borders for Lantern Pilgrim */
+/** Deterministic value-noise fBm for organic felted wool / cotton fiber grain (zero periodic stripes or moire!) */
+function woolNoise(x: number, y: number): number {
+  const xi = Math.floor(x);
+  const yi = Math.floor(y);
+  const xf = x - xi;
+  const yf = y - yi;
+  const u = xf * xf * (3 - 2 * xf);
+  const v = yf * yf * (3 - 2 * yf);
+  const h = (ix: number, iy: number) => {
+    let n = (Math.imul(ix, 374761393) + Math.imul(iy, 668265263)) | 0;
+    n = Math.imul(n ^ (n >>> 13), 1274126177);
+    return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+  };
+  const a = h(xi, yi);
+  const b = h(xi + 1, yi);
+  const c = h(xi, yi + 1);
+  const d = h(xi + 1, yi + 1);
+  return (a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v) * 2 - 1;
+}
+
+function woolFbm(x: number, y: number): number {
+  return (
+    woolNoise(x, y) * 0.55 +
+    woolNoise(x * 2.13 + 17.3, y * 2.13 + 9.1) * 0.28 +
+    woolNoise(x * 4.31 + 3.7, y * 4.31 + 29.5) * 0.17
+  );
+}
+
+/** Non-uniformly spaced vertical fold profile for the outer wool cloak (top-narrow, bottom-wide) */
+function evalCloakFold(theta: number): number {
+  const tw =
+    theta +
+    0.22 * Math.sin(theta * 2.0 + 0.55) +
+    0.13 * Math.cos(theta * 3.0 - 0.85);
+  return (
+    Math.sin(tw * 6.0 + 0.2) * 0.54 +
+    Math.cos(tw * 9.0 - 0.9) * 0.30 +
+    Math.sin(tw * 13.0 + 1.4) * 0.16 +
+    Math.cos(tw * 4.0 - 0.4) * 0.22
+  );
+}
+
+/** Independent non-uniformly spaced vertical fold profile for the white wool shoulder capelet */
+function evalCowlFold(theta: number): number {
+  const tw =
+    theta +
+    0.18 * Math.sin(theta * 2.0 - 0.7) +
+    0.12 * Math.cos(theta * 3.0 + 0.4);
+  return (
+    Math.sin(tw * 5.0 - 0.3) * 0.50 +
+    Math.cos(tw * 8.0 + 0.8) * 0.32 +
+    Math.sin(tw * 11.0 - 1.1) * 0.16 +
+    Math.sin(tw * 3.0 + 0.6) * 0.20
+  );
+}
+
+function normalizeBootPart(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  const out = g.index ? g.toNonIndexed() : g.clone();
+  if (!out.getAttribute('normal')) out.computeVertexNormals();
+  if (!out.getAttribute('uv')) {
+    const count = out.getAttribute('position').count;
+    out.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(count * 2), 2));
+  }
+  for (const key of Object.keys(out.attributes)) {
+    if (key !== 'position' && key !== 'normal' && key !== 'uv') {
+      out.deleteAttribute(key);
+    }
+  }
+  g.dispose();
+  return out;
+}
+
+function mergeBootParts(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  const list = parts.map(normalizeBootPart);
+  const out = list[0];
+  // Manual attribute concatenation keeps LanternPilgrim free of extra imports
+  let totalVerts = 0;
+  for (const g of list) totalVerts += g.getAttribute('position').count;
+  const pos = new Float32Array(totalVerts * 3);
+  const nrm = new Float32Array(totalVerts * 3);
+  const uv = new Float32Array(totalVerts * 2);
+  let offset = 0;
+  for (const g of list) {
+    const gp = g.getAttribute('position');
+    const gn = g.getAttribute('normal');
+    const gu = g.getAttribute('uv');
+    pos.set(gp.array as Float32Array, offset * 3);
+    nrm.set(gn.array as Float32Array, offset * 3);
+    uv.set(gu.array as Float32Array, offset * 2);
+    offset += gp.count;
+    g.dispose();
+  }
+  const merged = new THREE.BufferGeometry();
+  merged.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  merged.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+  merged.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  void out;
+  return merged;
+}
+
+/**
+ * Sculpted cobbler leather ankle boot (oriented +Z forward) with rounded almond toe box,
+ * thick beveled leather welt sole, stacked heel block, reinforced heel counter & rolled ankle cuff.
+ * Sole bottom rests strictly at local y = 0.000 for millimeter foot-on-tread IK grounding.
+ */
+function buildLeatherBootGeometries(): {
+  bootUpperGeo: THREE.BufferGeometry;
+  bootSoleGeo: THREE.BufferGeometry;
+} {
+  // 1. Contoured thick leather sole + welt lip + stacked rear heel block
+  const soleShape = new THREE.Shape();
+  soleShape.moveTo(0.0, -0.072);
+  soleShape.bezierCurveTo(0.044, -0.072, 0.048, -0.032, 0.044, 0.012);
+  soleShape.bezierCurveTo(0.041, 0.044, 0.050, 0.088, 0.042, 0.126);
+  soleShape.bezierCurveTo(0.034, 0.156, 0.016, 0.168, 0.0, 0.168);
+  soleShape.bezierCurveTo(-0.016, 0.168, -0.034, 0.156, -0.042, 0.126);
+  soleShape.bezierCurveTo(-0.050, 0.088, -0.041, 0.044, -0.044, 0.012);
+  soleShape.bezierCurveTo(-0.048, -0.032, -0.044, -0.072, 0.0, -0.072);
+  soleShape.closePath();
+
+  const soleMain = new THREE.ExtrudeGeometry(soleShape, {
+    depth: 0.016,
+    curveSegments: 10,
+    bevelEnabled: true,
+    bevelThickness: 0.003,
+    bevelSize: 0.004,
+    bevelSegments: 2,
+  });
+  // ExtrudeGeometry builds in XY (+Z depth); rotate so thickness is +Y and toe is +Z
+  soleMain.rotateX(-Math.PI * 0.5);
+  soleMain.rotateY(Math.PI);
+  soleMain.computeBoundingBox();
+  soleMain.translate(0, -soleMain.boundingBox!.min.y + 0.004, 0);
+
+  // Stacked leather heel block sitting flush at y = 0.000
+  const heelShape = new THREE.Shape();
+  heelShape.moveTo(-0.038, -0.070);
+  heelShape.lineTo(0.038, -0.070);
+  heelShape.lineTo(0.034, -0.010);
+  heelShape.lineTo(-0.034, -0.010);
+  heelShape.closePath();
+  const heelBlock = new THREE.ExtrudeGeometry(heelShape, {
+    depth: 0.022,
+    bevelEnabled: true,
+    bevelThickness: 0.002,
+    bevelSize: 0.002,
+    bevelSegments: 1,
+  });
+  heelBlock.rotateX(-Math.PI * 0.5);
+  heelBlock.rotateY(Math.PI);
+  heelBlock.computeBoundingBox();
+  heelBlock.translate(0, -heelBlock.boundingBox!.min.y, 0);
+
+  const bootSoleGeo = mergeBootParts([soleMain, heelBlock]);
+
+  // 2. Sculpted rounded leather upper (almond toe dome, instep vamp, tapered ankle shaft, heel counter & cuff)
+  const upperParts: THREE.BufferGeometry[] = [];
+
+  // Rounded curved toe box dome
+  const toeDome = new THREE.SphereGeometry(0.046, 16, 12);
+  toeDome.scale(0.92, 0.68, 1.56);
+  toeDome.translate(0, 0.040, 0.088);
+  upperParts.push(toeDome);
+
+  // Smooth instep vamp bridging toe box into ankle shaft
+  const vamp = new THREE.SphereGeometry(0.048, 14, 10);
+  vamp.scale(0.88, 0.86, 1.32);
+  vamp.rotateX(-0.34);
+  vamp.translate(0, 0.068, 0.028);
+  upperParts.push(vamp);
+
+  // Midfoot base skirt sealing cleanly onto the thick leather sole welt
+  const footSkirt = new THREE.CylinderGeometry(0.041, 0.044, 0.042, 16);
+  footSkirt.scale(0.94, 1.0, 1.62);
+  footSkirt.translate(0, 0.038, 0.018);
+  upperParts.push(footSkirt);
+
+  // Tapered oval ankle shaft
+  const shaft = new THREE.CylinderGeometry(0.044, 0.041, 0.145, 16);
+  shaft.scale(0.94, 1.0, 1.08);
+  shaft.translate(0, 0.125, -0.016);
+  upperParts.push(shaft);
+
+  // Reinforced stitched rear heel counter (proud curved leather cup clearly visible from behind)
+  const heelCup = new THREE.CylinderGeometry(0.044, 0.046, 0.068, 14, 1, false, Math.PI * 0.52, Math.PI * 0.96);
+  heelCup.scale(0.95, 1.0, 1.06);
+  heelCup.rotateY(Math.PI);
+  heelCup.translate(0, 0.056, -0.024);
+  upperParts.push(heelCup);
+
+  // Rolled padded leather collar cuff crowning the boot shaft
+  const cuff = new THREE.TorusGeometry(0.044, 0.009, 8, 18);
+  cuff.rotateX(Math.PI * 0.5);
+  cuff.scale(0.96, 1.0, 1.08);
+  cuff.translate(0, 0.194, -0.016);
+  upperParts.push(cuff);
+
+  const bootUpperGeo = mergeBootParts(upperParts);
+  // Align sole bottom strictly to y = 0.000
+  bootSoleGeo.computeBoundingBox();
+  const minY = bootSoleGeo.boundingBox!.min.y;
+  bootSoleGeo.translate(0, -minY, 0);
+  bootUpperGeo.translate(0, -minY, 0);
+
+  return { bootUpperGeo, bootSoleGeo };
+}
+
+/** High-craft 512x512 procedural felted matte wool, raw cotton slub & gold-thread tapestry borders for Lantern Pilgrim */
 function createPilgrimFabricTextures(): PilgrimFabricTextures {
   const S = 512;
 
@@ -60,68 +267,69 @@ function createPilgrimFabricTextures(): PilgrimFabricTextures {
     return t;
   };
 
-  // 1. Cloak: deep cinnabar-terracotta smooth matte wool (ZERO diagonal moire!) + woven antique-gold geometric hem tapestry
+  // 1. Cloak: deep cinnabar-terracotta heavy matte wool + bold synchronized fold-valley AO + antique-gold hem tapestry
   const cc = mkCanvas();
   const cctx = cc.getContext('2d')!;
   const cHeight = new Float32Array(S * S);
 
-  cctx.fillStyle = '#9A432D';
+  cctx.fillStyle = '#923E2A';
   cctx.fillRect(0, 0, S, S);
   const cImg = cctx.getImageData(0, 0, S, S);
   for (let y = 0; y < S; y++) {
-    const v = 1 - y / S; // 0 = hem bottom, 1 = collar top
+    const v = 1 - y / S; // 0 = inner cuff start, 0.20 = outer rolled hem, 1 = collar top
+    const outerV = Math.max(0, Math.min(1, (v - 0.18) / 0.82));
+    const foldWeight = Math.pow(1 - outerV, 1.18);
     for (let x = 0; x < S; x++) {
-      // Soft low-frequency felted wool variation (zero high-frequency aliasing/moire!)
-      const felt = Math.sin(x * 0.11 + Math.cos(y * 0.08) * 1.4) * 0.022 + Math.cos(y * 0.13) * 0.014;
-      const u = (x / S) * Math.PI * 2;
-      const pleatAO = 0.87 + 0.13 * Math.sin(u * 5.0) + 0.045 * Math.cos(u * 9.0 + 0.4);
-      const hemShade = 0.82 + 0.18 * Math.min(1, v / 0.24);
-      cHeight[y * S + x] = felt * 6.0 + Math.sin(u * 5.0) * 0.18;
+      // Organic non-periodic fBm felted wool grain (ZERO moire or striping!)
+      const felt = woolFbm(x * 0.085, y * 0.085) * 0.032 + woolNoise(x * 0.38, y * 0.38) * 0.014;
+      // LatheGeometry UV u=0 starts at theta=0 -> match fold phase 1:1 with 3D geometry!
+      const theta = ((x / S) - 0.25) * Math.PI * 2;
+      const foldVal = evalCloakFold(theta);
+      const pleatAO = 1.0 + foldVal * 0.21 * foldWeight;
+      const hemShade = 0.84 + 0.16 * Math.min(1, outerV / 0.28);
+      cHeight[y * S + x] = felt * 6.5 + foldVal * 0.45 * foldWeight;
 
       const idx = (y * S + x) * 4;
       const mult = pleatAO * hemShade + felt;
-      cImg.data[idx] = Math.max(0, Math.min(255, Math.round(154 * mult)));
-      cImg.data[idx + 1] = Math.max(0, Math.min(255, Math.round(67 * mult)));
-      cImg.data[idx + 2] = Math.max(0, Math.min(255, Math.round(45 * mult)));
+      cImg.data[idx] = Math.max(0, Math.min(255, Math.round(146 * mult)));
+      cImg.data[idx + 1] = Math.max(0, Math.min(255, Math.round(62 * mult)));
+      cImg.data[idx + 2] = Math.max(0, Math.min(255, Math.round(42 * mult)));
       cImg.data[idx + 3] = 255;
     }
   }
   cctx.putImageData(cImg, 0, 0);
 
-  // Woven gold-thread geometric tapestry border along lower hem (y: 432..492 -> v: 0.04..0.16)
-  cctx.fillStyle = '#5E2417';
-  cctx.fillRect(0, 428, S, 64);
-  cctx.fillStyle = '#D4AF63';
-  cctx.fillRect(0, 426, S, 4);
-  cctx.fillRect(0, 434, S, 2);
-  cctx.fillRect(0, 488, S, 4);
-  cctx.fillRect(0, 482, S, 2);
-  // Repeating woven diamond & Greek-key fret motifs
+  // Restored woven gold-thread geometric tapestry border placed squarely on the VISIBLE lower outer skirt (v ≈ 0.23..0.34 -> y: 338..396)
+  cctx.fillStyle = '#562116';
+  cctx.fillRect(0, 338, S, 58);
+  cctx.fillStyle = '#C9A45A';
+  cctx.fillRect(0, 336, S, 4);
+  cctx.fillRect(0, 344, S, 2);
+  cctx.fillRect(0, 392, S, 4);
+  cctx.fillRect(0, 386, S, 2);
   const cellW = 32;
-  cctx.strokeStyle = '#DFC078';
+  cctx.strokeStyle = '#D4B36B';
   cctx.lineWidth = 2.6;
   for (let x = 0; x < S; x += cellW) {
     const cx = x + cellW * 0.5;
-    const cy = 459;
+    const cy = 367;
     cctx.beginPath();
-    cctx.moveTo(cx, cy - 15);
+    cctx.moveTo(cx, cy - 13);
     cctx.lineTo(cx + 12, cy);
-    cctx.lineTo(cx, cy + 15);
+    cctx.lineTo(cx, cy + 13);
     cctx.lineTo(cx - 12, cy);
     cctx.closePath();
     cctx.stroke();
-    cctx.fillStyle = '#E8CA86';
+    cctx.fillStyle = '#DEC17D';
     cctx.beginPath();
-    cctx.arc(cx, cy, 3.2, 0, Math.PI * 2);
+    cctx.arc(cx, cy, 3.0, 0, Math.PI * 2);
     cctx.fill();
-    // Subtle dark-burgundy border notch
-    cctx.fillStyle = '#D4AF63';
+    cctx.fillStyle = '#C9A45A';
     cctx.fillRect(x + 1, cy - 2, 4, 4);
   }
-  // Raise border thread slightly in normal map
-  for (let y = 426; y < 492; y++) {
+  for (let y = 336; y < 396; y++) {
     for (let x = 0; x < S; x++) {
-      cHeight[y * S + x] += 0.35;
+      cHeight[y * S + x] += 0.30;
     }
   }
 
@@ -131,44 +339,45 @@ function createPilgrimFabricTextures(): PilgrimFabricTextures {
   cloakAlbedo.wrapT = THREE.ClampToEdgeWrapping;
   cloakAlbedo.anisotropy = 4;
   cloakAlbedo.needsUpdate = true;
-  const cloakNormal = buildNormalFromHeight(cHeight, 1.5);
+  const cloakNormal = buildNormalFromHeight(cHeight, 1.9);
 
-  // 2. Cowl: warm unbleached raw silk/linen with delicate slubbed weave & antique-gold yoke embroidery
+  // 2. Cowl: warm unbleached matte raw wool/cotton felt with bold soft fold-valley AO (ZERO wave bands or moire!)
   const lc = mkCanvas();
   const lctx = lc.getContext('2d')!;
   const lHeight = new Float32Array(S * S);
   const lImg = lctx.createImageData(S, S);
   for (let y = 0; y < S; y++) {
     const v = 1 - y / S;
+    const outerV = Math.max(0, Math.min(1, (v - 0.21) / 0.79));
+    const foldWeight = Math.pow(1 - outerV, 1.2);
     for (let x = 0; x < S; x++) {
-      const warp = Math.sin(x * 1.15) * 0.35;
-      const weft = Math.cos(y * 1.08) * 0.35;
-      const slub = Math.sin(x * 0.08 + y * 0.04) * 0.12 + Math.cos(y * 0.24) * 0.08;
-      const u = (x / S) * Math.PI * 2;
-      const foldAO = 0.91 + 0.09 * Math.sin(u * 3.0);
-      const neckShade = 0.88 + 0.12 * (1 - Math.abs(v - 0.55));
-      lHeight[y * S + x] = warp * 0.4 + weft * 0.4 + slub;
-      const mult = foldAO * neckShade + (warp + weft) * 0.025;
+      // Pure organic non-periodic heavy-wool felt grain
+      const slub = woolFbm(x * 0.11, y * 0.11) * 0.022 + woolNoise(x * 0.42, y * 0.42) * 0.010;
+      const theta = ((x / S) - 0.25) * Math.PI * 2;
+      const foldVal = evalCowlFold(theta);
+      const foldAO = 1.0 + foldVal * 0.135 * foldWeight;
+      const neckShade = 0.90 + 0.10 * (1 - Math.abs(outerV - 0.62));
+      lHeight[y * S + x] = slub * 7.0 + foldVal * 0.40 * foldWeight;
+      const mult = foldAO * neckShade + slub;
       const idx = (y * S + x) * 4;
-      lImg.data[idx] = Math.max(0, Math.min(255, Math.round(241 * mult)));
-      lImg.data[idx + 1] = Math.max(0, Math.min(255, Math.round(233 * mult)));
-      lImg.data[idx + 2] = Math.max(0, Math.min(255, Math.round(216 * mult)));
+      lImg.data[idx] = Math.max(0, Math.min(255, Math.round(234 * mult)));
+      lImg.data[idx + 1] = Math.max(0, Math.min(255, Math.round(226 * mult)));
+      lImg.data[idx + 2] = Math.max(0, Math.min(255, Math.round(210 * mult)));
       lImg.data[idx + 3] = 255;
     }
   }
   lctx.putImageData(lImg, 0, 0);
-  // Subtle antique-gold embroidered shoulder trim along lower cowl hem
-  lctx.fillStyle = '#C9A761';
-  lctx.fillRect(0, 468, S, 4);
-  lctx.fillRect(0, 480, S, 3);
+  // Subtle matte antique-gold embroidered trim sitting just above the rolled cloth cuff (outerV ≈ 0.08..0.14 -> y: 344..372)
+  lctx.fillStyle = '#B89B5E';
+  lctx.fillRect(0, 354, S, 4);
+  lctx.fillRect(0, 366, S, 3);
   for (let x = 0; x < S; x += 24) {
     lctx.beginPath();
-    lctx.arc(x + 12, 456, 2.8, 0, Math.PI * 2);
+    lctx.arc(x + 12, 344, 2.5, 0, Math.PI * 2);
     lctx.fill();
   }
-  // Delicate collar embroidery line near top neck opening
-  lctx.fillStyle = 'rgba(184, 146, 78, 0.72)';
-  lctx.fillRect(0, 56, S, 3);
+  lctx.fillStyle = 'rgba(176, 142, 78, 0.58)';
+  lctx.fillRect(0, 62, S, 3);
 
   const cowlAlbedo = new THREE.CanvasTexture(lc);
   cowlAlbedo.colorSpace = THREE.SRGBColorSpace;
@@ -176,7 +385,7 @@ function createPilgrimFabricTextures(): PilgrimFabricTextures {
   cowlAlbedo.wrapT = THREE.ClampToEdgeWrapping;
   cowlAlbedo.anisotropy = 4;
   cowlAlbedo.needsUpdate = true;
-  const cowlNormal = buildNormalFromHeight(lHeight, 1.35);
+  const cowlNormal = buildNormalFromHeight(lHeight, 1.6);
 
   // 3. Scarf: deep oxblood-terracotta woven silk ribbon with gold edge borders
   const sc = mkCanvas();
@@ -305,53 +514,64 @@ export const LanternPilgrim: React.FC = () => {
 
   // Build museum-grade sculptural Pilgrim geometries (ALL LatheGeometry arrays ordered BOTTOM -> TOP for outward normals!)
   const geoms = useMemo(() => {
-    // 1. Draped outer terracotta cloak mantle (BOTTOM y=0.26 -> TOP collar y=1.34)
+    // 1. High-resolution draped outer terracotta wool cloak (72 radial segs + rolled 1.5cm bottom hem cuff + inner lining return!)
     const cloakPts = [
-      new THREE.Vector2(0.425, 0.26),
-      new THREE.Vector2(0.385, 0.44),
-      new THREE.Vector2(0.33, 0.68),
-      new THREE.Vector2(0.285, 0.94),
-      new THREE.Vector2(0.265, 1.16),
-      new THREE.Vector2(0.215, 1.29),
-      new THREE.Vector2(0.115, 1.35),
+      // Inner lining return (y decreasing -> inward-facing normals inside cloak skirt!)
+      new THREE.Vector2(0.410, 0.325),
+      new THREE.Vector2(0.412, 0.274),
+      new THREE.Vector2(0.419, 0.258),
+      // Outer rolled bottom lip -> climbs UP to collar (outward-facing normals!)
+      new THREE.Vector2(0.431, 0.262), // <-- hemIdx = 3
+      new THREE.Vector2(0.427, 0.285),
+      new THREE.Vector2(0.411, 0.35),
+      new THREE.Vector2(0.391, 0.44),
+      new THREE.Vector2(0.366, 0.56),
+      new THREE.Vector2(0.338, 0.69),
+      new THREE.Vector2(0.312, 0.82),
+      new THREE.Vector2(0.289, 0.96),
+      new THREE.Vector2(0.272, 1.09),
+      new THREE.Vector2(0.258, 1.19),
+      new THREE.Vector2(0.228, 1.27),
+      new THREE.Vector2(0.184, 1.32),
+      new THREE.Vector2(0.118, 1.355),
     ];
-    const outerCloakGeo = new THREE.LatheGeometry(cloakPts, 36);
+    const cloakSegs = 72;
+    const cloakHemIdx = 3;
+    const outerCloakGeo = new THREE.LatheGeometry(cloakPts, cloakSegs);
     const cPos = outerCloakGeo.attributes.position;
     for (let i = 0; i < cPos.count; i++) {
       const x = cPos.getX(i);
       const y = cPos.getY(i);
       const z = cPos.getZ(i);
       const theta = Math.atan2(z, x);
-      const hemW = 1.0 - THREE.MathUtils.smoothstep(y, 0.26, 1.28);
-      // Deeper organic vertical drapery pleats
-      const flute =
-        Math.sin(theta * 5.0) * 0.028 * hemW +
-        Math.cos(theta * 9.0 + 0.4) * 0.015 * hemW +
-        Math.sin(theta * 3.0) * 0.018 * hemW;
+      // Top-narrow, bottom-wide natural gravity drapery folds (strong 3D shadow relief!)
+      const hemW = Math.pow(1.0 - THREE.MathUtils.smoothstep(y, 0.26, 1.26), 1.25);
+      const foldVal = evalCloakFold(theta);
+      const flute = foldVal * 0.056 * hemW;
+      const hemWaveY = foldVal * 0.015 * hemW;
       // Noble swept-back Journey cape silhouette
       const r = Math.hypot(x, z);
       const backMask = z < 0 ? (-z / Math.max(0.08, r)) : 0;
       const frontMask = z > 0 ? (z / Math.max(0.08, r)) : 0;
-      const backSweep = (0.19 * backMask - 0.045 * frontMask) * hemW;
+      const backSweep = (0.195 * backMask - 0.042 * frontMask) * hemW;
       if (r > 0.01) {
         const scale = (r + flute) / r;
-        const nx = x * scale;
-        const nz = z * scale - backSweep;
-        cPos.setX(i, nx);
-        cPos.setZ(i, nz);
+        cPos.setX(i, x * scale);
+        cPos.setY(i, y + hemWaveY);
+        cPos.setZ(i, z * scale - backSweep);
       }
     }
     outerCloakGeo.computeVertexNormals();
 
-    // Conformed gold-braid hem ribbon strictly stride-sampling the bottom Lathe ring (j=0) for zero seam kinks
+    // Conformed matte woven gold-cord hem piping strictly hugging outer-bottom Lathe ring
     const hemRingPts: THREE.Vector3[] = [];
     const cloakStride = cloakPts.length;
-    for (let seg = 0; seg < 36; seg++) {
-      const idx = seg * cloakStride;
-      hemRingPts.push(new THREE.Vector3(cPos.getX(idx), cPos.getY(idx) + 0.008, cPos.getZ(idx)));
+    for (let seg = 0; seg < cloakSegs; seg++) {
+      const idx = seg * cloakStride + cloakHemIdx;
+      hemRingPts.push(new THREE.Vector3(cPos.getX(idx), cPos.getY(idx) + 0.006, cPos.getZ(idx)));
     }
     const hemTrimCurve = new THREE.CatmullRomCurve3(hemRingPts, true);
-    const hemTrimGeo = new THREE.TubeGeometry(hemTrimCurve, 48, 0.011, 8, true);
+    const hemTrimGeo = new THREE.TubeGeometry(hemTrimCurve, 72, 0.0145, 8, true);
 
     // 2. Inner ivory tunic column (BOTTOM -> TOP)
     const tunicPts = [
@@ -363,46 +583,71 @@ export const LanternPilgrim: React.FC = () => {
     ];
     const innerTunicGeo = new THREE.LatheGeometry(tunicPts, 28);
 
-    // 3. Softly draped ivory-parchment shoulder capelet / cowl (BOTTOM -> TOP, flowing S-curve — zero rigid mushroom shelf!)
+    // 3. High-resolution draped matte white wool shoulder capelet / cowl (64 radial segs + rolled 1.3cm cloth hem cuff!)
     const cowlPts = [
-      new THREE.Vector2(0.325, 1.00),
-      new THREE.Vector2(0.315, 1.10),
-      new THREE.Vector2(0.285, 1.21),
-      new THREE.Vector2(0.235, 1.31),
-      new THREE.Vector2(0.16, 1.38),
-      new THREE.Vector2(0.105, 1.43),
+      // Inner return lining for visible thick cloth edge from below/rear
+      new THREE.Vector2(0.312, 1.055),
+      new THREE.Vector2(0.316, 1.008),
+      new THREE.Vector2(0.324, 0.996),
+      // Outer rolled bottom edge -> climbs UP to neck collar (outward-facing normals!)
+      new THREE.Vector2(0.335, 1.002), // <-- cowlHemIdx = 3
+      new THREE.Vector2(0.331, 1.028),
+      new THREE.Vector2(0.325, 1.072),
+      new THREE.Vector2(0.316, 1.125),
+      new THREE.Vector2(0.301, 1.182),
+      new THREE.Vector2(0.281, 1.238),
+      new THREE.Vector2(0.256, 1.288),
+      new THREE.Vector2(0.226, 1.332),
+      new THREE.Vector2(0.188, 1.368),
+      new THREE.Vector2(0.148, 1.398),
+      new THREE.Vector2(0.106, 1.430),
     ];
-    const cowlGeo = new THREE.LatheGeometry(cowlPts, 32);
+    const cowlSegs = 64;
+    const cowlHemIdx = 3;
+    const cowlGeo = new THREE.LatheGeometry(cowlPts, cowlSegs);
     const cwPos = cowlGeo.attributes.position;
     for (let i = 0; i < cwPos.count; i++) {
       const x = cwPos.getX(i);
       const y = cwPos.getY(i);
       const z = cwPos.getZ(i);
       const theta = Math.atan2(z, x);
-      const w = 1.0 - THREE.MathUtils.smoothstep(y, 1.00, 1.36);
-      const drop = Math.sin(theta * 3.0) * 0.032 * w + (z < 0 ? -0.065 * w : 0.015 * w);
-      cwPos.setY(i, y + drop);
-      cwPos.setZ(i, z - (z < 0 ? 0.045 * w : 0));
+      const r = Math.hypot(x, z);
+      // Top-narrow, bottom-wide irregular vertical gravity folds (crisp tactile relief!)
+      const w = Math.pow(1.0 - THREE.MathUtils.smoothstep(y, 0.996, 1.385), 1.28);
+      const foldVal = evalCowlFold(theta);
+      const radialFold = foldVal * 0.038 * w;
+      const drop = foldVal * 0.016 * w + (z < 0 ? -0.068 * w : 0.014 * w);
+      if (r > 0.01) {
+        const scale = (r + radialFold) / r;
+        cwPos.setX(i, x * scale);
+        cwPos.setY(i, y + drop);
+        cwPos.setZ(i, z * scale - (z < 0 ? 0.048 * w : 0));
+      }
     }
     cowlGeo.computeVertexNormals();
 
-    // 4. Smooth sculpted matte alabaster hood silhouette (BOTTOM -> TOP so outward normals NEVER invert!)
+    // 4. Sculpted matte wool alabaster hood silhouette (36 segs + subtle soft cloth nape creases!)
     const hoodPts = [
       new THREE.Vector2(0.105, 1.37),
-      new THREE.Vector2(0.122, 1.44),
-      new THREE.Vector2(0.132, 1.54),
-      new THREE.Vector2(0.112, 1.635),
-      new THREE.Vector2(0.056, 1.695),
+      new THREE.Vector2(0.123, 1.43),
+      new THREE.Vector2(0.132, 1.50),
+      new THREE.Vector2(0.130, 1.57),
+      new THREE.Vector2(0.109, 1.640),
+      new THREE.Vector2(0.056, 1.696),
       new THREE.Vector2(0.0, 1.725),
     ];
-    const hoodGeo = new THREE.LatheGeometry(hoodPts, 28);
+    const hoodGeo = new THREE.LatheGeometry(hoodPts, 36);
     const hPos = hoodGeo.attributes.position;
     for (let i = 0; i < hPos.count; i++) {
+      const x = hPos.getX(i);
       const y = hPos.getY(i);
       const z = hPos.getZ(i);
+      const theta = Math.atan2(z, x);
       const topW = THREE.MathUtils.smoothstep(y, 1.40, 1.72);
-      hPos.setZ(i, z - topW * 0.075);
-      // Slight graceful taper narrowing forward crest
+      const napeW = (1.0 - THREE.MathUtils.smoothstep(y, 1.38, 1.62)) * (z < 0 ? 1.0 : 0.25);
+      const softCrease = (Math.sin(theta * 4.0 + 0.5) * 0.005 + Math.cos(theta * 7.0) * 0.003) * napeW;
+      hPos.setX(i, x + Math.cos(theta) * softCrease);
+      hPos.setZ(i, z - topW * 0.078 + Math.sin(theta) * softCrease);
       if (z > 0.04) {
         hPos.setZ(i, hPos.getZ(i) + Math.sin(topW * Math.PI) * 0.018);
       }
@@ -421,40 +666,21 @@ export const LanternPilgrim: React.FC = () => {
     scarfGeo.scale(1.5, 1.0, 0.22);
     scarfGeo.computeVertexNormals();
 
-    // Conformed brushed-bronze capelet lower hem trim strictly sampling bottom ring (j=0) of LatheGeometry
+    // Thick matte woven cloth-piping trim conforming strictly to the outer-bottom ring of cowlGeo
     const cowlRimPts: THREE.Vector3[] = [];
     const cowlRingStride = cowlPts.length;
-    for (let seg = 0; seg < 32; seg++) {
-      const idx = seg * cowlRingStride;
+    for (let seg = 0; seg < cowlSegs; seg++) {
+      const idx = seg * cowlRingStride + cowlHemIdx;
       cowlRimPts.push(new THREE.Vector3(cwPos.getX(idx), cwPos.getY(idx) + 0.004, cwPos.getZ(idx)));
     }
-    const cowlTrimGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cowlRimPts, true), 40, 0.009, 8, true);
+    const cowlTrimGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cowlRimPts, true), 64, 0.0135, 8, true);
 
     // Dark-warm recessed shadow visor (deep forward inside hood opening — zero black skull from behind!)
     const faceShadowGeo = new THREE.SphereGeometry(0.072, 16, 12);
     faceShadowGeo.scale(0.84, 1.02, 0.56);
 
-    // Slimmer museum-grade chamfered ankle boot whose SOLE sits strictly at local y = 0.0
-    const bootShape = new THREE.Shape();
-    bootShape.moveTo(-0.062, 0.0);
-    bootShape.lineTo(0.132, 0.0);
-    bootShape.quadraticCurveTo(0.156, 0.014, 0.146, 0.042);
-    bootShape.lineTo(0.042, 0.088);
-    bootShape.lineTo(0.036, 0.18);
-    bootShape.lineTo(-0.056, 0.18);
-    bootShape.lineTo(-0.066, 0.06);
-    bootShape.closePath();
-    const bootGeo = new THREE.ExtrudeGeometry(bootShape, {
-      depth: 0.076,
-      bevelEnabled: true,
-      bevelThickness: 0.008,
-      bevelSize: 0.006,
-      bevelSegments: 2,
-    });
-    bootGeo.translate(0, 0, -0.038);
-    bootGeo.rotateY(-Math.PI * 0.5);
-    bootGeo.computeBoundingBox();
-    bootGeo.translate(0, -bootGeo.boundingBox!.min.y, 0);
+    // Sculpted cobbler leather boots (rounded toe dome, thick beveled sole, stacked heel block & padded collar!)
+    const { bootUpperGeo, bootSoleGeo } = buildLeatherBootGeometries();
 
     // Extended forward-lateral brass shepherd crook: holds lantern cleanly out FRONT in 20f_hero & clear of torso in rear 3/4 views!
     const hookCurve = new THREE.CatmullRomCurve3([
@@ -474,7 +700,8 @@ export const LanternPilgrim: React.FC = () => {
       hoodGeo,
       scarfGeo,
       faceShadowGeo,
-      bootGeo,
+      bootUpperGeo,
+      bootSoleGeo,
       crookGeo,
     };
   }, []);
@@ -511,45 +738,48 @@ export const LanternPilgrim: React.FC = () => {
     mat.customProgramCacheKey = () => cacheKey;
   };
 
-  // Velvety heritage cinnabar-terracotta woven wool cloak material with gold tapestry hem
+  // Velvety heavy matte wool cloak material (roughness 0.93 — zero plastic glare!) with gold tapestry hem
   const cloakMat = useMemo(() => {
     const mat = new THREE.MeshPhysicalMaterial({
       map: fabrics.cloakAlbedo,
       normalMap: fabrics.cloakNormal,
-      normalScale: new THREE.Vector2(0.14, 0.14),
+      normalScale: new THREE.Vector2(0.28, 0.28),
       color: '#FFFFFF',
-      roughness: 0.92,
+      roughness: 0.93,
       metalness: 0.0,
-      sheen: 0.55,
-      sheenRoughness: 0.88,
-      sheenColor: new THREE.Color('#E8C7AA'),
+      sheen: 0.14,
+      sheenRoughness: 0.96,
+      sheenColor: new THREE.Color('#D8B69C'),
+      envMapIntensity: 0.38,
       side: THREE.DoubleSide,
     });
-    attachCloakWindShader(mat, 'lantern-pilgrim-cloak-sway-v4');
+    attachCloakWindShader(mat, 'lantern-pilgrim-cloak-sway-v5');
     return mat;
   }, [fabrics.cloakAlbedo, fabrics.cloakNormal, cloakUniforms]);
 
-  // Matched brushed-gold hem braid sharing identical wind-ripple vertex shader
+  // Matte woven antique-gold wool cord hem piping sharing identical wind-ripple vertex shader
   const hemTrimMat = useMemo(() => {
     const mat = new THREE.MeshStandardMaterial({
-      color: '#D4AF63',
-      roughness: 0.34,
-      metalness: 0.88,
+      color: '#C2A05E',
+      roughness: 0.68,
+      metalness: 0.26,
+      envMapIntensity: 0.46,
     });
-    attachCloakWindShader(mat, 'lantern-pilgrim-hem-sway-v2');
+    attachCloakWindShader(mat, 'lantern-pilgrim-hem-sway-v3');
     return mat;
   }, [cloakUniforms]);
 
-  // Travelling-wave woven silk scarf shader pinned cleanly at the neck (y >= 1.32)
+  // Travelling-wave matte woven scarf shader pinned cleanly at the neck (y >= 1.32)
   const scarfMat = useMemo(() => {
     const mat = new THREE.MeshPhysicalMaterial({
       map: fabrics.scarfAlbedo,
       color: '#FFFFFF',
-      roughness: 0.78,
-      metalness: 0.08,
-      sheen: 0.58,
-      sheenRoughness: 0.68,
-      sheenColor: new THREE.Color('#E8A68C'),
+      roughness: 0.90,
+      metalness: 0.02,
+      sheen: 0.16,
+      sheenRoughness: 0.92,
+      sheenColor: new THREE.Color('#D4A08C'),
+      envMapIntensity: 0.38,
     });
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.uTime = cloakUniforms.uTime;
@@ -790,9 +1020,20 @@ export const LanternPilgrim: React.FC = () => {
               <meshStandardMaterial color="#2E2924" roughness={0.84} metalness={0.06} />
             </mesh>
             <group ref={leftFootRef} position={[0, -SHIN_LEN, 0]}>
-              <mesh geometry={geoms.bootGeo} position={[0, -ANKLE_HEIGHT, 0]} castShadow receiveShadow>
-                <meshStandardMaterial color="#2A2622" roughness={0.76} metalness={0.14} />
-              </mesh>
+              <group position={[0, -ANKLE_HEIGHT, 0]}>
+                <mesh geometry={geoms.bootUpperGeo} castShadow receiveShadow>
+                  <meshStandardMaterial
+                    color="#4D3426"
+                    normalMap={pbr.plasterNormal}
+                    normalScale={new THREE.Vector2(0.14, 0.14)}
+                    roughness={0.72}
+                    metalness={0.06}
+                  />
+                </mesh>
+                <mesh geometry={geoms.bootSoleGeo} castShadow receiveShadow>
+                  <meshStandardMaterial color="#1D1713" roughness={0.90} metalness={0.02} />
+                </mesh>
+              </group>
             </group>
           </group>
         </group>
@@ -813,9 +1054,20 @@ export const LanternPilgrim: React.FC = () => {
               <meshStandardMaterial color="#2E2924" roughness={0.84} metalness={0.06} />
             </mesh>
             <group ref={rightFootRef} position={[0, -SHIN_LEN, 0]}>
-              <mesh geometry={geoms.bootGeo} position={[0, -ANKLE_HEIGHT, 0]} castShadow receiveShadow>
-                <meshStandardMaterial color="#2A2622" roughness={0.76} metalness={0.14} />
-              </mesh>
+              <group position={[0, -ANKLE_HEIGHT, 0]}>
+                <mesh geometry={geoms.bootUpperGeo} castShadow receiveShadow>
+                  <meshStandardMaterial
+                    color="#4D3426"
+                    normalMap={pbr.plasterNormal}
+                    normalScale={new THREE.Vector2(0.14, 0.14)}
+                    roughness={0.72}
+                    metalness={0.06}
+                  />
+                </mesh>
+                <mesh geometry={geoms.bootSoleGeo} castShadow receiveShadow>
+                  <meshStandardMaterial color="#1D1713" roughness={0.90} metalness={0.02} />
+                </mesh>
+              </group>
             </group>
           </group>
         </group>
@@ -840,35 +1092,36 @@ export const LanternPilgrim: React.FC = () => {
           {/* Conformed Brushed-Gold Hem Braid (shares wind-ripple shader hook) */}
           <mesh geometry={geoms.hemTrimGeo} material={hemTrimMat} />
 
-          {/* Softly Draped Raw Silk Linen Shoulder Capelet with embroidered antique-gold yoke */}
+          {/* Softly Draped Heavy Matte Wool/Cotton Shoulder Capelet with rolled hem & antique-gold piping */}
           <mesh geometry={geoms.cowlGeo} castShadow receiveShadow>
             <meshPhysicalMaterial
               map={fabrics.cowlAlbedo}
               normalMap={fabrics.cowlNormal}
-              normalScale={new THREE.Vector2(0.32, 0.32)}
+              normalScale={new THREE.Vector2(0.28, 0.28)}
               color="#FFFFFF"
-              roughness={0.91}
+              roughness={0.94}
               metalness={0.0}
-              sheen={0.42}
-              sheenRoughness={0.86}
-              sheenColor="#F6F1E6"
+              sheen={0.12}
+              sheenRoughness={0.96}
+              sheenColor="#EDE6D8"
+              envMapIntensity={0.36}
               side={THREE.DoubleSide}
             />
           </mesh>
 
-          {/* Conformed Brushed-Bronze Capelet Hem Trim */}
+          {/* Matte Woven Antique-Gold Cloth Piping along Capelet Hem */}
           <mesh geometry={geoms.cowlTrimGeo}>
-            <meshStandardMaterial color="#B89652" roughness={0.38} metalness={0.82} />
+            <meshStandardMaterial color="#B89B62" roughness={0.74} metalness={0.20} envMapIntensity={0.42} />
           </mesh>
 
           {/* Seamless Ivory Neck Linen + Brushed-Bronze Mantle Collar (zero dark slicing gap!) */}
           <mesh position={[0, 1.388, -0.008]} rotation={[0.08, 0, 0]}>
             <cylinderGeometry args={[0.122, 0.150, 0.095, 24]} />
-            <meshStandardMaterial color="#DFD6C2" roughness={0.90} metalness={0.0} />
+            <meshStandardMaterial color="#DBD2BF" roughness={0.94} metalness={0.0} envMapIntensity={0.36} />
           </mesh>
           <mesh position={[0, 1.382, -0.008]} rotation={[Math.PI * 0.5 + 0.08, 0, 0]}>
             <torusGeometry args={[0.132, 0.014, 10, 28]} />
-            <meshStandardMaterial color="#C8A866" roughness={0.36} metalness={0.84} />
+            <meshStandardMaterial color="#BFA062" roughness={0.56} metalness={0.48} envMapIntensity={0.58} />
           </mesh>
 
           {/* Iconic Trailing Silk Scarf Ribbon (travelling-wave shader pinned at neck) */}
@@ -880,19 +1133,20 @@ export const LanternPilgrim: React.FC = () => {
             <meshStandardMaterial color="#D4AF63" roughness={0.3} metalness={0.88} />
           </mesh>
 
-          {/* Sculpted Matte Alabaster-Parchment Hood (outward normals!) & Deep Recessed Warm-Charcoal Visor */}
+          {/* Sculpted Matte Heavy-Wool Alabaster Hood & Deep Recessed Warm-Charcoal Visor */}
           <group ref={headRef}>
             <mesh geometry={geoms.hoodGeo} castShadow receiveShadow>
               <meshPhysicalMaterial
                 map={fabrics.cowlAlbedo}
                 normalMap={fabrics.cowlNormal}
                 normalScale={new THREE.Vector2(0.24, 0.24)}
-                color="#F2ECE0"
-                roughness={0.90}
+                color="#ECE6DA"
+                roughness={0.94}
                 metalness={0.0}
-                sheen={0.38}
-                sheenRoughness={0.88}
-                sheenColor="#F8F4EC"
+                sheen={0.12}
+                sheenRoughness={0.96}
+                sheenColor="#EFECE2"
+                envMapIntensity={0.36}
               />
             </mesh>
             <mesh geometry={geoms.faceShadowGeo} position={[0, 1.52, 0.068]}>

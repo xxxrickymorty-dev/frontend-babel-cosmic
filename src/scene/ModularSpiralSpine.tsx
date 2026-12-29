@@ -149,9 +149,231 @@ function buildSingleFloorProfileHelix(
   return geo;
 }
 
+// ============================================================================
+// Archival 4-Material Bookbinding Textures & Sculpted Spine Geometry Helpers
+// ============================================================================
+
+interface BookTexturePair {
+  map: THREE.CanvasTexture;
+  normalMap: THREE.CanvasTexture;
+}
+
+interface ArchivalBookTextures {
+  linen: BookTexturePair;
+  vellum: BookTexturePair;
+  calfskin: BookTexturePair;
+  fabric: BookTexturePair;
+  dispose: () => void;
+}
+
+function hashSpine(bay: number, row: number, k: number, salt: number): number {
+  let x = (bay * 374761393 + row * 668265263 + k * 2147483647 + salt * 1597334677) | 0;
+  x = Math.imul(x ^ (x >>> 13), 1274126177);
+  x = x ^ (x >>> 16);
+  return ((x >>> 0) % 100000) / 100000;
+}
+
+/**
+ * Generates 4 compact 256×256 procedural PBR texture pairs (albedo modulation + normal map)
+ * for archival cloth linen, aged matte vellum parchment, pebbled calfskin leather & faded buckram.
+ * Albedo bases stay high-value neutral (~0.80–1.0) so per-instance colors tint faithfully.
+ */
+function createArchivalBookTextures(): ArchivalBookTextures {
+  const S = 256;
+
+  const makePair = (
+    evalSample: (x: number, y: number) => { lum: number; h: number },
+    normalStrength: number
+  ): BookTexturePair => {
+    const ac = document.createElement('canvas');
+    const nc = document.createElement('canvas');
+    ac.width = nc.width = S;
+    ac.height = nc.height = S;
+    const actx = ac.getContext('2d')!;
+    const nctx = nc.getContext('2d')!;
+    const aImg = actx.createImageData(S, S);
+    const heights = new Float32Array(S * S);
+
+    for (let y = 0; y < S; y++) {
+      for (let x = 0; x < S; x++) {
+        const s = evalSample(x, y);
+        heights[y * S + x] = s.h;
+        const c = Math.max(0, Math.min(255, Math.round(s.lum * 255)));
+        const i = (y * S + x) * 4;
+        aImg.data[i] = c;
+        aImg.data[i + 1] = Math.max(0, Math.min(255, Math.round(c * 0.99)));
+        aImg.data[i + 2] = Math.max(0, Math.min(255, Math.round(c * 0.96)));
+        aImg.data[i + 3] = 255;
+      }
+    }
+    actx.putImageData(aImg, 0, 0);
+
+    const nImg = nctx.createImageData(S, S);
+    for (let y = 0; y < S; y++) {
+      const ym = (y - 1 + S) % S;
+      const yp = (y + 1) % S;
+      for (let x = 0; x < S; x++) {
+        const xm = (x - 1 + S) % S;
+        const xp = (x + 1) % S;
+        const dx = (heights[y * S + xp] - heights[y * S + xm]) * normalStrength;
+        const dy = (heights[yp * S + x] - heights[ym * S + x]) * normalStrength;
+        const len = Math.hypot(dx, dy, 1);
+        const i = (y * S + x) * 4;
+        nImg.data[i] = Math.round(((-dx / len) * 0.5 + 0.5) * 255);
+        nImg.data[i + 1] = Math.round(((-dy / len) * 0.5 + 0.5) * 255);
+        nImg.data[i + 2] = Math.round(((1 / len) * 0.5 + 0.5) * 255);
+        nImg.data[i + 3] = 255;
+      }
+    }
+    nctx.putImageData(nImg, 0, 0);
+
+    const map = new THREE.CanvasTexture(ac);
+    map.wrapS = map.wrapT = THREE.RepeatWrapping;
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = 4;
+    map.needsUpdate = true;
+
+    const normalMap = new THREE.CanvasTexture(nc);
+    normalMap.wrapS = normalMap.wrapT = THREE.RepeatWrapping;
+    normalMap.anisotropy = 4;
+    normalMap.needsUpdate = true;
+
+    return { map, normalMap };
+  };
+
+  // 1. Old woven linen cloth (fine crisscross weave + soft slub + subtle age edge patina)
+  const linen = makePair((x, y) => {
+    const warp = Math.sin(x * 1.65) * 0.06;
+    const weft = Math.cos(y * 1.55) * 0.06;
+    const slub = Math.sin(x * 0.19 + Math.cos(y * 0.11) * 2.3) * 0.035;
+    const speck = Math.sin(x * 0.87 + y * 0.61) * 0.025;
+    const patina = 0.90 + slub + (warp + weft) * 0.65 + speck;
+    return { lum: patina, h: warp * 2.2 + weft * 2.2 + slub * 1.8 };
+  }, 1.8);
+
+  // 2. Aged matte vellum parchment (mottled organic skin grain + delicate foxing speckles)
+  const vellum = makePair((x, y) => {
+    const mottle =
+      Math.sin(x * 0.09 + Math.cos(y * 0.07) * 2.4) * 0.05 +
+      Math.cos(y * 0.12 - Math.sin(x * 0.08) * 1.9) * 0.04;
+    const grain = Math.sin(x * 0.72 + y * 0.43) * 0.02;
+    const fox = Math.pow(Math.max(0, Math.sin(x * 0.31 + y * 0.27) * Math.cos(x * 0.17 - y * 0.23)), 5.0) * -0.14;
+    return { lum: 0.92 + mottle + grain + fox, h: mottle * 1.4 + grain * 1.1 };
+  }, 1.1);
+
+  // 3. Worn calfskin leather (fine pebbled morocco grain + rubbed edge shading)
+  const calfskin = makePair((x, y) => {
+    const pebble =
+      Math.sin(x * 0.95 + Math.cos(y * 0.85) * 1.2) *
+      Math.cos(y * 1.05 + Math.sin(x * 0.75) * 1.1);
+    const crease = Math.sin(x * 0.18 + Math.sin(y * 0.06) * 2.2) * 0.05;
+    const patina = 0.87 + pebble * 0.045 + crease;
+    return { lum: patina, h: pebble * 0.48 + crease * 1.6 };
+  }, 2.4);
+
+  // 4. Faded woven buckram fabric (coarser vertical ribbing + gentle sun-fade mottling)
+  const fabric = makePair((x, y) => {
+    const rib = Math.sin(x * 2.1) * 0.055 + Math.cos(y * 0.85) * 0.035;
+    const fade = Math.sin(y * 0.05) * 0.055 + Math.cos(x * 0.13 + y * 0.09) * 0.04;
+    return { lum: 0.88 + rib + fade, h: rib * 2.6 + fade * 1.0 };
+  }, 2.0);
+
+  return {
+    linen,
+    vellum,
+    calfskin,
+    fabric,
+    dispose: () => {
+      for (const pair of [linen, vellum, calfskin, fabric]) {
+        pair.map.dispose();
+        pair.normalMap.dispose();
+      }
+    },
+  };
+}
+
+function normalizeSpinePart(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  const out = g.index ? g.toNonIndexed() : g.clone();
+  if (!out.getAttribute('normal')) out.computeVertexNormals();
+  if (!out.getAttribute('uv')) {
+    const count = out.getAttribute('position').count;
+    out.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(count * 2), 2));
+  }
+  for (const key of Object.keys(out.attributes)) {
+    if (key !== 'position' && key !== 'normal' && key !== 'uv') {
+      out.deleteAttribute(key);
+    }
+  }
+  g.dispose();
+  return out;
+}
+
+/** Builds a curved wrap-around spine rib or waist-band arc hugging the rounded -Z book spine */
+function buildCurvedSpineBand(
+  bhw: number,
+  spineBaseZ: number,
+  spineBulge: number,
+  centerY: number,
+  bandHeight: number,
+  radialThickness: number,
+  segments = 7
+): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  const halfH = bandHeight * 0.5;
+  const arcPts: Array<[number, number]> = [];
+  for (let i = 0; i <= segments; i++) {
+    const u = (i / segments) * 2 - 1; // -1 .. +1 across book width
+    const x = u * bhw * 0.89;
+    const z = spineBaseZ - Math.sqrt(Math.max(0, 1 - u * u)) * spineBulge - radialThickness * 0.42;
+    arcPts.push([x, z]);
+  }
+  for (let i = 0; i < segments; i++) {
+    const [x0, z0] = arcPts[i];
+    const [x1, z1] = arcPts[i + 1];
+    const dx = x1 - x0;
+    const dz = z1 - z0;
+    const segLen = Math.hypot(dx, dz) + 0.0012;
+    const ang = -Math.atan2(dz, dx);
+    const segGeo = new THREE.BoxGeometry(segLen, halfH * 2, radialThickness);
+    segGeo.rotateY(ang);
+    segGeo.translate((x0 + x1) * 0.5, centerY, (z0 + z1) * 0.5);
+    parts.push(normalizeSpinePart(segGeo));
+  }
+  const merged = mergeGeometries(parts, false) ?? parts[0];
+  for (const p of parts) {
+    if (p !== merged) p.dispose();
+  }
+  return merged;
+}
+
+/** Adds subtle darkened edge vertex colors onto the helical oak top beam profile */
+function applyOakEdgeDarkening(
+  geo: THREE.BufferGeometry,
+  radius: number,
+  yCenter: number
+): void {
+  const pos = geo.attributes.position;
+  const colors = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const z = pos.getZ(i);
+    const r = Math.hypot(x, z);
+    const dr = r - radius;
+    const edgeFactor = THREE.MathUtils.clamp((Math.abs(dr) - 0.20) / 0.20, 0, 1);
+    const yApprox = pos.getY(i);
+    // Keep top surface matte-neutral; gently darken outer/inner chamfered edges for tactile relief
+    const shade = 1.0 - edgeFactor * 0.16 - (yApprox < yCenter ? 0.04 : 0.0);
+    colors[i * 3] = shade;
+    colors[i * 3 + 1] = shade * 0.99;
+    colors[i * 3 + 2] = shade * 0.97;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+}
+
 interface FloorModuleAssets {
   backWallGeo: THREE.BufferGeometry;
   oakTrimGeo: THREE.BufferGeometry;
+  oakTopBeamGeo: THREE.BufferGeometry;
   stoneKickGeo: THREE.BufferGeometry;
   coveGeo: THREE.BufferGeometry;
   stairTravGeo: THREE.BufferGeometry;
@@ -168,9 +390,11 @@ interface FloorModuleAssets {
   bookendGeo: THREE.BufferGeometry;
   bookGeo: THREE.BufferGeometry;
   bookPageGeo: THREE.BufferGeometry;
-  bookBandGeo: THREE.BufferGeometry;
+  bookGiltBandGeo: THREE.BufferGeometry;
+  bookSubtleBandGeo: THREE.BufferGeometry;
   interactiveBookGeo: THREE.BufferGeometry;
   interactivePageGeo: THREE.BufferGeometry;
+  interactiveGiltBandGeo: THREE.BufferGeometry;
   treadMats: THREE.Matrix4[];
   riserMats: THREE.Matrix4[];
   balusterMats: THREE.Matrix4[];
@@ -178,9 +402,16 @@ interface FloorModuleAssets {
   bracketMats: THREE.Matrix4[];
   outerStrapMats: THREE.Matrix4[];
   bookendMats: THREE.Matrix4[];
-  bookMats: THREE.Matrix4[];
-  bookColors: THREE.Color[];
-  bookBandMats: THREE.Matrix4[];
+  booksLinenMats: THREE.Matrix4[];
+  booksLinenColors: THREE.Color[];
+  booksVellumMats: THREE.Matrix4[];
+  booksVellumColors: THREE.Color[];
+  booksCalfskinMats: THREE.Matrix4[];
+  booksCalfskinColors: THREE.Color[];
+  booksFabricMats: THREE.Matrix4[];
+  booksFabricColors: THREE.Color[];
+  bookGiltBandMats: THREE.Matrix4[];
+  bookSubtleBandMats: THREE.Matrix4[];
 }
 
 function buildFloorModuleAssets(): FloorModuleAssets {
@@ -283,7 +514,9 @@ function buildFloorModuleAssets(): FloorModuleAssets {
     buildSingleFloorProfileHelix(RIBBON_R, yOff, shelfProfile, segs, oakURepeat, 2.0)
   );
   const cornice = buildSingleFloorProfileHelix(RIBBON_R, 1.30, corProfile, segs, oakURepeat, 2.0);
-  const oakTrimGeo = mergeGeometries([toePlinth, ...shelfGeos, cornice])!;
+  applyOakEdgeDarkening(cornice, RIBBON_R, 1.38);
+  const oakTopBeamGeo = cornice;
+  const oakTrimGeo = mergeGeometries([toePlinth, ...shelfGeos])!;
 
   const stoneKickGeo = buildSingleFloorProfileHelix(
     RIBBON_R + 0.04,
@@ -529,54 +762,83 @@ function buildFloorModuleAssets(): FloorModuleAssets {
   });
   bookendGeo.translate(0, 0, -0.075);
 
-  // Rounded-spine hardcover museum book (proportioned for 2-tier credenza)
-  const bkShape = new THREE.Shape();
+  // Sculpted rounded-spine hardcover museum book with French-joint hinges, cover overhangs & head/tail caps
   const bhw = 0.038;
   const bhd = 0.145;
+  const bookTotalH = 0.38;
+  const spineBulge = 0.022;
+  const bkShape = new THREE.Shape();
   bkShape.moveTo(-bhw, -bhd);
   bkShape.lineTo(bhw, -bhd);
-  bkShape.lineTo(bhw, bhd * 0.72);
-  bkShape.quadraticCurveTo(bhw * 0.88, bhd, 0, bhd * 1.16);
-  bkShape.quadraticCurveTo(-bhw * 0.88, bhd, -bhw, bhd * 0.72);
+  bkShape.lineTo(bhw, bhd * 0.78);
+  // Subtle French-joint hinge groove where cover board meets curved spine
+  bkShape.lineTo(bhw - 0.0035, bhd * 0.83);
+  bkShape.lineTo(bhw - 0.001, bhd * 0.87);
+  bkShape.quadraticCurveTo(bhw * 0.82, bhd + spineBulge * 0.65, 0, bhd + spineBulge);
+  bkShape.quadraticCurveTo(-bhw * 0.82, bhd + spineBulge * 0.65, -(bhw - 0.001), bhd * 0.87);
+  bkShape.lineTo(-(bhw - 0.0035), bhd * 0.83);
+  bkShape.lineTo(-bhw, bhd * 0.78);
   bkShape.closePath();
-  const bookGeo = new THREE.ExtrudeGeometry(bkShape, {
-    depth: 0.38,
-    curveSegments: 3,
-    bevelEnabled: true,
-    bevelThickness: 0.005,
-    bevelSize: 0.004,
-    bevelSegments: 1,
-  });
-  bookGeo.rotateX(-Math.PI / 2);
-  bookGeo.center();
 
-  const bookPageGeo = new THREE.BoxGeometry(0.056, 0.345, 0.255);
+  const coverCoreRaw = new THREE.ExtrudeGeometry(bkShape, {
+    depth: bookTotalH - 0.012,
+    curveSegments: 8,
+    bevelEnabled: true,
+    bevelThickness: 0.006,
+    bevelSize: 0.003,
+    bevelSegments: 2,
+  });
+  coverCoreRaw.rotateX(-Math.PI / 2);
+  coverCoreRaw.center();
+
+  // Slightly proud upper & lower cover board overhang rims framing the recessed page block
+  const boardLipL = new THREE.BoxGeometry(0.0085, bookTotalH + 0.006, bhd * 1.94);
+  boardLipL.translate(-bhw + 0.0018, 0, 0.008);
+  const boardLipR = new THREE.BoxGeometry(0.0085, bookTotalH + 0.006, bhd * 1.94);
+  boardLipR.translate(bhw - 0.0018, 0, 0.008);
+
+  // Subtle rolled headcap & tailcap lip across top & bottom of rounded spine
+  const headCap = buildCurvedSpineBand(bhw, -bhd * 0.90, spineBulge, bookTotalH * 0.5 - 0.002, 0.016, 0.012, 7);
+  const tailCap = buildCurvedSpineBand(bhw, -bhd * 0.90, spineBulge, -bookTotalH * 0.5 + 0.002, 0.016, 0.012, 7);
+
+  const bookGeo = mergeGeometries(
+    [
+      normalizeSpinePart(coverCoreRaw),
+      normalizeSpinePart(boardLipL),
+      normalizeSpinePart(boardLipR),
+      normalizeSpinePart(headCap),
+      normalizeSpinePart(tailCap),
+    ],
+    false
+  )!;
+
+  // Recessed cream-ivory aged page block tucked cleanly inside overhanging boards
+  const bookPageGeo = new THREE.BoxGeometry(0.060, bookTotalH - 0.032, 0.258);
   bookPageGeo.translate(0, 0, 0.012);
 
-  const bTop = new THREE.BoxGeometry(0.032, 0.005, 0.008);
-  bTop.translate(0, 0.125, -0.160);
-  const bUpper = new THREE.BoxGeometry(0.028, 0.004, 0.007);
-  bUpper.translate(0, 0.072, -0.160);
-  const bMid = new THREE.BoxGeometry(0.034, 0.026, 0.009);
-  bMid.translate(0, 0.014, -0.161);
-  const bLower = new THREE.BoxGeometry(0.028, 0.004, 0.007);
-  bLower.translate(0, -0.056, -0.160);
-  const bBot = new THREE.BoxGeometry(0.032, 0.005, 0.008);
-  bBot.translate(0, -0.118, -0.160);
-  const bookBandGeo = mergeGeometries([bTop, bUpper, bMid, bLower, bBot]) ?? bTop;
-  if (bookBandGeo !== bTop) {
-    bTop.dispose();
-    bUpper.dispose();
-    bMid.dispose();
-    bLower.dispose();
-    bBot.dispose();
-  }
+  // Full-width curved wrap-around gilt cord ribs + embossed title waist-band cartouche (烫金腰封凹凸)
+  const g1 = buildCurvedSpineBand(bhw, -bhd * 0.89, spineBulge, 0.132, 0.008, 0.010, 7);
+  const g2 = buildCurvedSpineBand(bhw, -bhd * 0.89, spineBulge, 0.088, 0.007, 0.010, 7);
+  const gWaist = buildCurvedSpineBand(bhw, -bhd * 0.89, spineBulge, 0.024, 0.036, 0.013, 7);
+  const g3 = buildCurvedSpineBand(bhw, -bhd * 0.89, spineBulge, -0.078, 0.007, 0.010, 7);
+  const g4 = buildCurvedSpineBand(bhw, -bhd * 0.89, spineBulge, -0.128, 0.008, 0.010, 7);
+  const bookGiltBandGeo = mergeGeometries([g1, g2, gWaist, g3, g4], false)!;
+  for (const p of [g1, g2, gWaist, g3, g4]) p.dispose();
+
+  // Subtle blind-tooled / thin antique-brass fillet bands for select linen, vellum & fabric volumes
+  const sTop = buildCurvedSpineBand(bhw, -bhd * 0.89, spineBulge, 0.148, 0.007, 0.008, 7);
+  const sMid = buildCurvedSpineBand(bhw, -bhd * 0.89, spineBulge, 0.032, 0.012, 0.009, 7);
+  const sBot = buildCurvedSpineBand(bhw, -bhd * 0.89, spineBulge, -0.142, 0.007, 0.008, 7);
+  const bookSubtleBandGeo = mergeGeometries([sTop, sMid, sBot], false)!;
+  for (const p of [sTop, sMid, sBot]) p.dispose();
 
   // Slightly larger hero interactive literary folio book
   const interactiveBookGeo = bookGeo.clone();
   interactiveBookGeo.scale(1.42, 1.18, 1.18);
   const interactivePageGeo = bookPageGeo.clone();
   interactivePageGeo.scale(1.38, 1.15, 1.15);
+  const interactiveGiltBandGeo = bookGiltBandGeo.clone();
+  interactiveGiltBandGeo.scale(1.42, 1.18, 1.18);
 
   // Build local-floor instanced transform matrices
   const dummy = new THREE.Object3D();
@@ -659,82 +921,150 @@ function buildFloorModuleAssets(): FloorModuleAssets {
     outerStrapMats.push(toMat(cosA * strapR, baseY + 0.68, sinA * strapR, -angle));
   }
 
-  // Curated archival cloth/linen/leather book spine palette (2 rows per floor)
-  const palette = [
-    new THREE.Color('#EFEAE0'),
-    new THREE.Color('#DFD4BE'),
-    new THREE.Color('#C7B89E'),
-    new THREE.Color('#6F7B85'),
-    new THREE.Color('#354C3D'),
-    new THREE.Color('#5A2729'),
-    new THREE.Color('#8A5E3B'),
-    new THREE.Color('#263B52'),
-    new THREE.Color('#A0703C'),
-    new THREE.Color('#6A3B3D'),
-    new THREE.Color('#4B5A68'),
+  // 4 Low-Saturation Archival Bookbinding Palettes (zero neon blue/red/green!)
+  const linenPalette = [
+    new THREE.Color('#A49A89'),
+    new THREE.Color('#727B82'),
+    new THREE.Color('#6E776B'),
+    new THREE.Color('#B4A995'),
+    new THREE.Color('#5E6772'),
+    new THREE.Color('#8A8478'),
   ];
+  const vellumPalette = [
+    new THREE.Color('#C4B89E'),
+    new THREE.Color('#B5A68C'),
+    new THREE.Color('#A6987F'),
+    new THREE.Color('#BCB29D'),
+    new THREE.Color('#AE9F87'),
+  ];
+  const calfskinPalette = [
+    new THREE.Color('#623B34'),
+    new THREE.Color('#5E4434'),
+    new THREE.Color('#6E503B'),
+    new THREE.Color('#404E45'),
+    new THREE.Color('#3E4854'),
+    new THREE.Color('#52372C'),
+  ];
+  const fabricPalette = [
+    new THREE.Color('#8A6558'),
+    new THREE.Color('#6E595E'),
+    new THREE.Color('#606C76'),
+    new THREE.Color('#988364'),
+    new THREE.Color('#647066'),
+  ];
+
   const shelfTops = [0.152, 0.752];
   const baseBookHeight = 0.38;
   const baseBookThick = 0.074;
   const totalArcLen = Math.PI * 2 * (RIBBON_R - 0.10);
   const avgBayArc = totalArcLen / divCount; // ~1.56m per bay
 
-  const bookMats: THREE.Matrix4[] = [];
-  const bookColors: THREE.Color[] = [];
-  const bookBandMats: THREE.Matrix4[] = [];
+  const booksLinenMats: THREE.Matrix4[] = [];
+  const booksLinenColors: THREE.Color[] = [];
+  const booksVellumMats: THREE.Matrix4[] = [];
+  const booksVellumColors: THREE.Color[] = [];
+  const booksCalfskinMats: THREE.Matrix4[] = [];
+  const booksCalfskinColors: THREE.Color[] = [];
+  const booksFabricMats: THREE.Matrix4[] = [];
+  const booksFabricColors: THREE.Color[] = [];
+  const bookGiltBandMats: THREE.Matrix4[] = [];
+  const bookSubtleBandMats: THREE.Matrix4[] = [];
   const bookendMats: THREE.Matrix4[] = [];
 
   for (let row = 0; row < 2; row++) {
     const shelfTop = shelfTops[row];
     for (let bay = 0; bay < divCount; bay++) {
-      // Leave graceful open breathing space around the 4 interactive book angles on top shelf
       const bayT0 = bay / divCount;
       const bayT1 = (bay + 1) / divCount;
-      const isReadingBreak = (bay + row * 2) % 3 === 1;
-      const runCount = isReadingBreak ? 6 + ((bay + row) % 3) : 8 + ((bay * 5 + row * 7) % 6);
-      const startFromRight = (bay + row) % 3 === 0;
-      let cursorOffset = 0.16;
+      const isReadingBreak = hashSpine(bay, row, 0, 11) > 0.62;
+      const runCount = isReadingBreak
+        ? 5 + Math.floor(hashSpine(bay, row, 0, 13) * 4)
+        : 8 + Math.floor(hashSpine(bay, row, 0, 17) * 6);
+      const startFromRight = hashSpine(bay, row, 0, 19) > 0.66;
+      let cursorOffset = 0.14 + hashSpine(bay, row, 0, 23) * 0.08;
+      let clusterMat = -1;
+      let clusterRemain = 0;
 
       for (let k = 0; k < runCount; k++) {
-        const tScale = 0.56 + (((bay * 17 + k * 13 + row * 11) % 9) * 0.078);
+        const hT = hashSpine(bay, row, k, 31);
+        const hH = hashSpine(bay, row, k, 37);
+        const hD = hashSpine(bay, row, k, 41);
+        const hPush = hashSpine(bay, row, k, 43);
+        const hYaw = hashSpine(bay, row, k, 47);
+        const hMat = hashSpine(bay, row, k, 53);
+        const hCol = hashSpine(bay, row, k, 59);
+
+        const tScale = 0.50 + hT * 0.68;
         const actualThick = baseBookThick * tScale;
-        const hScale = 0.68 + (((bay * 19 + k * 23 + row * 5) % 10) * 0.054);
-        const dScale = 0.80 + (((bay * 11 + k * 7 + row * 3) % 6) * 0.062);
+        // Organic ±1–3cm vertical step stagger between neighboring volumes
+        const hScale = 0.66 + hH * 0.39;
+        const dScale = 0.82 + hD * 0.24;
         const prelimCenter = cursorOffset + actualThick * 0.5;
         if (prelimCenter > avgBayArc - 0.18) break;
 
-        const isLastLean = k === runCount - 1 && (bay + row) % 2 === 1 && prelimCenter < avgBayArc - 0.28;
-        const isFirstLean = k === 0 && (bay * 3 + row) % 4 === 2;
-        const leanMag = 0.085 + (((bay + k) % 3) * 0.025);
+        const isLastLean =
+          k === runCount - 1 &&
+          hashSpine(bay, row, k, 61) > 0.45 &&
+          prelimCenter < avgBayArc - 0.28;
+        const isFirstLean = k === 0 && hashSpine(bay, row, k, 67) > 0.72;
+        const leanMag = 0.075 + hashSpine(bay, row, k, 71) * 0.065;
         const lean = isLastLean
           ? (startFromRight ? leanMag : -leanMag)
           : isFirstLean
-            ? (startFromRight ? -leanMag * 0.72 : leanMag * 0.72)
-            : 0;
+            ? (startFromRight ? -leanMag * 0.70 : leanMag * 0.70)
+            : (hashSpine(bay, row, k, 73) - 0.5) * 0.025;
         const centerArc = prelimCenter + (isLastLean ? 0.032 : isFirstLean ? -0.012 : 0);
         const fracInBay = startFromRight ? 1 - centerArc / avgBayArc : centerArc / avgBayArc;
         const t = bayT0 + (bayT1 - bayT0) * fracInBay;
         const angle = t * Math.PI * 2;
         const baseY = t * FH;
         const y = baseY + shelfTop + baseBookHeight * hScale * 0.5 - 0.004;
-        const r = RIBBON_R - 0.10 + (((bay + k) % 5) - 2.0) * 0.016;
+        // Natural ±2.4cm radial push/pull depth stagger strictly inside shelf ledge bounds
+        const r = RIBBON_R - 0.10 + (hPush - 0.5) * 0.048;
 
         const mat = toMat(
           Math.cos(angle) * r,
           y,
           Math.sin(angle) * r,
-          -angle + Math.PI * 0.5,
+          -angle + Math.PI * 0.5 + (hYaw - 0.5) * 0.055,
           lean,
           tScale,
           hScale,
           dScale
         );
-        bookMats.push(mat);
-        bookColors.push(palette[(bay * 3 + k * 5 + row * 2) % palette.length]);
-        if ((bay + k + row) % 5 < 4) {
-          bookBandMats.push(mat);
+
+        // Occasional natural 2-volume matched binding cluster to eliminate artificial alternation
+        let matIdx: number;
+        if (clusterRemain > 0) {
+          matIdx = clusterMat;
+          clusterRemain--;
+        } else {
+          matIdx = Math.floor(hMat * 4);
+          if (hashSpine(bay, row, k, 79) > 0.78) {
+            clusterMat = matIdx;
+            clusterRemain = 1;
+          }
         }
-        cursorOffset += actualThick + 0.006;
+
+        if (matIdx === 0) {
+          booksLinenMats.push(mat);
+          booksLinenColors.push(linenPalette[Math.floor(hCol * linenPalette.length)]);
+          if (hashSpine(bay, row, k, 83) > 0.42) bookSubtleBandMats.push(mat);
+        } else if (matIdx === 1) {
+          booksVellumMats.push(mat);
+          booksVellumColors.push(vellumPalette[Math.floor(hCol * vellumPalette.length)]);
+          if (hashSpine(bay, row, k, 89) > 0.58) bookSubtleBandMats.push(mat);
+        } else if (matIdx === 2) {
+          booksCalfskinMats.push(mat);
+          booksCalfskinColors.push(calfskinPalette[Math.floor(hCol * calfskinPalette.length)]);
+          bookGiltBandMats.push(mat);
+        } else {
+          booksFabricMats.push(mat);
+          booksFabricColors.push(fabricPalette[Math.floor(hCol * fabricPalette.length)]);
+          if (hashSpine(bay, row, k, 97) > 0.55) bookSubtleBandMats.push(mat);
+        }
+
+        cursorOffset += actualThick + 0.005 + hashSpine(bay, row, k, 101) * 0.005;
       }
 
       const endCursor = cursorOffset + 0.02;
@@ -759,6 +1089,7 @@ function buildFloorModuleAssets(): FloorModuleAssets {
   return {
     backWallGeo,
     oakTrimGeo,
+    oakTopBeamGeo,
     stoneKickGeo,
     coveGeo,
     stairTravGeo,
@@ -775,9 +1106,11 @@ function buildFloorModuleAssets(): FloorModuleAssets {
     bookendGeo,
     bookGeo,
     bookPageGeo,
-    bookBandGeo,
+    bookGiltBandGeo,
+    bookSubtleBandGeo,
     interactiveBookGeo,
     interactivePageGeo,
+    interactiveGiltBandGeo,
     treadMats,
     riserMats,
     balusterMats,
@@ -785,25 +1118,51 @@ function buildFloorModuleAssets(): FloorModuleAssets {
     bracketMats,
     outerStrapMats,
     bookendMats,
-    bookMats,
-    bookColors,
-    bookBandMats,
+    booksLinenMats,
+    booksLinenColors,
+    booksVellumMats,
+    booksVellumColors,
+    booksCalfskinMats,
+    booksCalfskinColors,
+    booksFabricMats,
+    booksFabricColors,
+    bookGiltBandMats,
+    bookSubtleBandMats,
   };
 }
 
 interface FloorSlotProps {
   assets: FloorModuleAssets;
   pbr: ReturnType<typeof getProceduralPBRSuite>;
+  bookTex: ArchivalBookTextures;
   coveMat: THREE.MeshStandardMaterial;
   oakNormalScale: THREE.Vector2;
+  oakTopNormalScale: THREE.Vector2;
   travNormalScale: THREE.Vector2;
   brassNormalScale: THREE.Vector2;
   linenNormalScale: THREE.Vector2;
+  vellumNormalScale: THREE.Vector2;
+  leatherNormalScale: THREE.Vector2;
+  fabricNormalScale: THREE.Vector2;
   slotRef: (el: THREE.Group | null) => void;
 }
 
 const StaticFloorModule: React.FC<FloorSlotProps> = React.memo(
-  ({ assets, pbr, coveMat, oakNormalScale, travNormalScale, brassNormalScale, linenNormalScale, slotRef }) => {
+  ({
+    assets,
+    pbr,
+    bookTex,
+    coveMat,
+    oakNormalScale,
+    oakTopNormalScale,
+    travNormalScale,
+    brassNormalScale,
+    linenNormalScale,
+    vellumNormalScale,
+    leatherNormalScale,
+    fabricNormalScale,
+    slotRef,
+  }) => {
     const treadsRef = useRef<THREE.InstancedMesh>(null);
     const risersRef = useRef<THREE.InstancedMesh>(null);
     const nosingsRef = useRef<THREE.InstancedMesh>(null);
@@ -812,18 +1171,28 @@ const StaticFloorModule: React.FC<FloorSlotProps> = React.memo(
     const bracketsRef = useRef<THREE.InstancedMesh>(null);
     const outerStrapsRef = useRef<THREE.InstancedMesh>(null);
     const bookendsRef = useRef<THREE.InstancedMesh>(null);
-    const booksRef = useRef<THREE.InstancedMesh>(null);
-    const bookPagesRef = useRef<THREE.InstancedMesh>(null);
-    const bookBandsRef = useRef<THREE.InstancedMesh>(null);
+    const booksLinenRef = useRef<THREE.InstancedMesh>(null);
+    const booksVellumRef = useRef<THREE.InstancedMesh>(null);
+    const booksCalfskinRef = useRef<THREE.InstancedMesh>(null);
+    const booksFabricRef = useRef<THREE.InstancedMesh>(null);
+    const bookPagesLinenRef = useRef<THREE.InstancedMesh>(null);
+    const bookPagesVellumRef = useRef<THREE.InstancedMesh>(null);
+    const bookPagesCalfskinRef = useRef<THREE.InstancedMesh>(null);
+    const bookPagesFabricRef = useRef<THREE.InstancedMesh>(null);
+    const bookGiltBandsRef = useRef<THREE.InstancedMesh>(null);
+    const bookSubtleBandsRef = useRef<THREE.InstancedMesh>(null);
 
     useEffect(() => {
-      const populate = (mesh: THREE.InstancedMesh | null, mats: THREE.Matrix4[]) => {
+      const populate = (mesh: THREE.InstancedMesh | null, mats: THREE.Matrix4[], colors?: THREE.Color[]) => {
         if (!mesh) return;
         for (let i = 0; i < mats.length; i++) {
           mesh.setMatrixAt(i, mats[i]);
+          if (colors) mesh.setColorAt(i, colors[i]);
         }
         mesh.count = mats.length;
         mesh.instanceMatrix.needsUpdate = true;
+        if (colors && mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+        mesh.computeBoundingSphere();
       };
       populate(treadsRef.current, assets.treadMats);
       populate(risersRef.current, assets.riserMats);
@@ -833,52 +1202,31 @@ const StaticFloorModule: React.FC<FloorSlotProps> = React.memo(
       populate(bracketsRef.current, assets.bracketMats);
       populate(outerStrapsRef.current, assets.outerStrapMats);
       populate(bookendsRef.current, assets.bookendMats);
-      populate(booksRef.current, assets.bookMats);
-      populate(bookPagesRef.current, assets.bookMats);
-      populate(bookBandsRef.current, assets.bookBandMats);
-
-      if (booksRef.current) {
-        for (let i = 0; i < assets.bookColors.length; i++) {
-          booksRef.current.setColorAt(i, assets.bookColors[i]);
-        }
-        if (booksRef.current.instanceColor) {
-          booksRef.current.instanceColor.needsUpdate = true;
-        }
-      }
-
-      const allInstanced = [
-        treadsRef.current,
-        risersRef.current,
-        nosingsRef.current,
-        balustersRef.current,
-        dividersRef.current,
-        bracketsRef.current,
-        outerStrapsRef.current,
-        bookendsRef.current,
-        booksRef.current,
-        bookPagesRef.current,
-        bookBandsRef.current,
-      ];
-      for (const m of allInstanced) {
-        if (m) {
-          m.computeBoundingSphere();
-        }
-      }
+      populate(booksLinenRef.current, assets.booksLinenMats, assets.booksLinenColors);
+      populate(booksVellumRef.current, assets.booksVellumMats, assets.booksVellumColors);
+      populate(booksCalfskinRef.current, assets.booksCalfskinMats, assets.booksCalfskinColors);
+      populate(booksFabricRef.current, assets.booksFabricMats, assets.booksFabricColors);
+      populate(bookPagesLinenRef.current, assets.booksLinenMats);
+      populate(bookPagesVellumRef.current, assets.booksVellumMats);
+      populate(bookPagesCalfskinRef.current, assets.booksCalfskinMats);
+      populate(bookPagesFabricRef.current, assets.booksFabricMats);
+      populate(bookGiltBandsRef.current, assets.bookGiltBandMats);
+      populate(bookSubtleBandsRef.current, assets.bookSubtleBandMats);
     }, [assets]);
 
     return (
       <group ref={slotRef}>
-        {/* Curved Light-Oak 2-Tier Low Reading Credenza */}
+        {/* Curved Matte Desaturated Oak 2-Tier Low Reading Credenza */}
         <mesh geometry={assets.backWallGeo} castShadow receiveShadow>
           <meshStandardMaterial
             map={pbr.oakAlbedo}
             normalMap={pbr.oakNormal}
             normalScale={oakNormalScale}
             roughnessMap={pbr.oakRoughness}
-            color="#B89E80"
-            roughness={0.86}
-            metalness={0.02}
-            envMapIntensity={0.62}
+            color="#A2917D"
+            roughness={0.92}
+            metalness={0.01}
+            envMapIntensity={0.42}
           />
         </mesh>
         <mesh geometry={assets.oakTrimGeo} castShadow receiveShadow>
@@ -887,10 +1235,24 @@ const StaticFloorModule: React.FC<FloorSlotProps> = React.memo(
             normalMap={pbr.oakNormal}
             normalScale={oakNormalScale}
             roughnessMap={pbr.oakRoughness}
-            color="#E0C8A8"
-            roughness={0.74}
-            metalness={0.03}
-            envMapIntensity={0.82}
+            color="#C4B29B"
+            roughness={0.89}
+            metalness={0.02}
+            envMapIntensity={0.50}
+          />
+        </mesh>
+        {/* Top oak rail beam: calmed saturation, suppressed specular glare & edge-darkened chamfer relief */}
+        <mesh geometry={assets.oakTopBeamGeo} castShadow receiveShadow>
+          <meshStandardMaterial
+            map={pbr.oakAlbedo}
+            normalMap={pbr.oakNormal}
+            normalScale={oakTopNormalScale}
+            roughnessMap={pbr.oakRoughness}
+            vertexColors
+            color="#B4A592"
+            roughness={0.95}
+            metalness={0.01}
+            envMapIntensity={0.36}
           />
         </mesh>
         <mesh geometry={assets.stoneKickGeo} receiveShadow>
@@ -1016,10 +1378,10 @@ const StaticFloorModule: React.FC<FloorSlotProps> = React.memo(
             normalMap={pbr.oakNormal}
             normalScale={oakNormalScale}
             roughnessMap={pbr.oakRoughness}
-            color="#CEB492"
-            roughness={0.84}
-            metalness={0.03}
-            envMapIntensity={0.64}
+            color="#B6A38C"
+            roughness={0.90}
+            metalness={0.02}
+            envMapIntensity={0.46}
           />
         </instancedMesh>
         <instancedMesh ref={bracketsRef} args={[assets.bracketGeo, undefined, assets.bracketMats.length]} frustumCulled={false} receiveShadow>
@@ -1055,25 +1417,77 @@ const StaticFloorModule: React.FC<FloorSlotProps> = React.memo(
             envMapIntensity={1.05}
           />
         </instancedMesh>
-        <instancedMesh ref={booksRef} args={[assets.bookGeo, undefined, assets.bookMats.length]} frustumCulled={false} receiveShadow>
+        {/* 4 Archival Bookbinding Material Buckets (linen, vellum, calfskin leather, faded buckram) */}
+        <instancedMesh ref={booksLinenRef} args={[assets.bookGeo, undefined, assets.booksLinenMats.length]} frustumCulled={false} receiveShadow>
           <meshStandardMaterial
-            normalMap={pbr.plasterNormal}
+            map={bookTex.linen.map}
+            normalMap={bookTex.linen.normalMap}
             normalScale={linenNormalScale}
-            roughnessMap={pbr.plasterRoughness}
-            roughness={0.72}
-            metalness={0.02}
+            roughness={0.90}
+            metalness={0.0}
+            envMapIntensity={0.44}
           />
         </instancedMesh>
-        <instancedMesh ref={bookPagesRef} args={[assets.bookPageGeo, undefined, assets.bookMats.length]} frustumCulled={false} receiveShadow>
-          <meshStandardMaterial color="#F4EFE4" roughness={0.9} metalness={0.0} />
-        </instancedMesh>
-        <instancedMesh ref={bookBandsRef} args={[assets.bookBandGeo, undefined, assets.bookBandMats.length]} frustumCulled={false}>
+        <instancedMesh ref={booksVellumRef} args={[assets.bookGeo, undefined, assets.booksVellumMats.length]} frustumCulled={false} receiveShadow>
           <meshStandardMaterial
-            color="#C2A05B"
+            map={bookTex.vellum.map}
+            normalMap={bookTex.vellum.normalMap}
+            normalScale={vellumNormalScale}
+            roughness={0.88}
+            metalness={0.0}
+            envMapIntensity={0.48}
+          />
+        </instancedMesh>
+        <instancedMesh ref={booksCalfskinRef} args={[assets.bookGeo, undefined, assets.booksCalfskinMats.length]} frustumCulled={false} receiveShadow>
+          <meshStandardMaterial
+            map={bookTex.calfskin.map}
+            normalMap={bookTex.calfskin.normalMap}
+            normalScale={leatherNormalScale}
+            roughness={0.72}
+            metalness={0.04}
+            envMapIntensity={0.56}
+          />
+        </instancedMesh>
+        <instancedMesh ref={booksFabricRef} args={[assets.bookGeo, undefined, assets.booksFabricMats.length]} frustumCulled={false} receiveShadow>
+          <meshStandardMaterial
+            map={bookTex.fabric.map}
+            normalMap={bookTex.fabric.normalMap}
+            normalScale={fabricNormalScale}
+            roughness={0.94}
+            metalness={0.0}
+            envMapIntensity={0.36}
+          />
+        </instancedMesh>
+        {/* Recessed aged cream-ivory page blocks */}
+        <instancedMesh ref={bookPagesLinenRef} args={[assets.bookPageGeo, undefined, assets.booksLinenMats.length]} frustumCulled={false} receiveShadow>
+          <meshStandardMaterial color="#E7DFCA" roughness={0.94} metalness={0.0} />
+        </instancedMesh>
+        <instancedMesh ref={bookPagesVellumRef} args={[assets.bookPageGeo, undefined, assets.booksVellumMats.length]} frustumCulled={false} receiveShadow>
+          <meshStandardMaterial color="#E5DCBF" roughness={0.94} metalness={0.0} />
+        </instancedMesh>
+        <instancedMesh ref={bookPagesCalfskinRef} args={[assets.bookPageGeo, undefined, assets.booksCalfskinMats.length]} frustumCulled={false} receiveShadow>
+          <meshStandardMaterial color="#E3D8BE" roughness={0.94} metalness={0.0} />
+        </instancedMesh>
+        <instancedMesh ref={bookPagesFabricRef} args={[assets.bookPageGeo, undefined, assets.booksFabricMats.length]} frustumCulled={false} receiveShadow>
+          <meshStandardMaterial color="#E6DEC8" roughness={0.94} metalness={0.0} />
+        </instancedMesh>
+        {/* Curved wrap-around gilt cord ribs & embossed waist-band cartouches (calfskin) */}
+        <instancedMesh ref={bookGiltBandsRef} args={[assets.bookGiltBandGeo, undefined, assets.bookGiltBandMats.length]} frustumCulled={false}>
+          <meshStandardMaterial
+            color="#BA9958"
             roughnessMap={pbr.brassRoughness}
-            roughness={0.68}
-            metalness={0.86}
-            envMapIntensity={1.08}
+            roughness={0.46}
+            metalness={0.76}
+            envMapIntensity={0.85}
+          />
+        </instancedMesh>
+        {/* Subtle blind-tooled antique-brass fillets (select linen/vellum/fabric) */}
+        <instancedMesh ref={bookSubtleBandsRef} args={[assets.bookSubtleBandGeo, undefined, assets.bookSubtleBandMats.length]} frustumCulled={false}>
+          <meshStandardMaterial
+            color="#9C8456"
+            roughness={0.62}
+            metalness={0.48}
+            envMapIntensity={0.62}
           />
         </instancedMesh>
       </group>
@@ -1086,6 +1500,8 @@ interface InteractiveBookProps {
   book: LiteraryBook;
   bookGeo: THREE.BufferGeometry;
   pageGeo: THREE.BufferGeometry;
+  giltBandGeo: THREE.BufferGeometry;
+  leatherPair: BookTexturePair;
   onHoverMove: (book: LiteraryBook, x: number, y: number) => void;
   onHoverOut: () => void;
 }
@@ -1096,6 +1512,8 @@ const InteractiveLiteraryBook: React.FC<InteractiveBookProps> = ({
   book,
   bookGeo,
   pageGeo,
+  giltBandGeo,
+  leatherPair,
   onHoverMove,
   onHoverOut,
 }) => {
@@ -1103,6 +1521,11 @@ const InteractiveLiteraryBook: React.FC<InteractiveBookProps> = ({
   const plateMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const hoveredRef = useRef(false);
   const pullRef = useRef(0);
+  const mutedColor = useMemo(
+    () => new THREE.Color(book.spineColor).lerp(new THREE.Color('#6E6458'), 0.34),
+    [book.spineColor]
+  );
+  const leatherNormalScale = useMemo(() => new THREE.Vector2(0.45, 0.45), []);
 
   const placement = useMemo(() => {
     const frac = BOOK_SLOT_FRACS[book.slotIndex % BOOK_SLOT_FRACS.length];
@@ -1174,38 +1597,34 @@ const InteractiveLiteraryBook: React.FC<InteractiveBookProps> = ({
     >
       <mesh geometry={bookGeo} castShadow receiveShadow>
         <meshStandardMaterial
-          color={book.spineColor}
-          roughness={0.56}
-          metalness={0.08}
+          map={leatherPair.map}
+          normalMap={leatherPair.normalMap}
+          normalScale={leatherNormalScale}
+          color={mutedColor}
+          roughness={0.78}
+          metalness={0.04}
+          envMapIntensity={0.52}
         />
       </mesh>
       <mesh geometry={pageGeo} receiveShadow>
-        <meshStandardMaterial color="#F7F1E2" roughness={0.9} metalness={0.0} />
+        <meshStandardMaterial color="#E6DEC8" roughness={0.94} metalness={0.0} />
       </mesh>
-      {/* Brushed-brass spine crest plate, raised bands & silk bookmark ribbon */}
-      <mesh position={[0, 0.03, -0.194]}>
-        <boxGeometry args={[0.054, 0.115, 0.011]} />
+      {/* Curved wrap-around antique gilt waist-band & raised cord ribs */}
+      <mesh geometry={giltBandGeo}>
         <meshStandardMaterial
           ref={plateMatRef}
-          color="#D4AF63"
-          emissive="#F2C879"
-          emissiveIntensity={0.08}
-          roughness={0.34}
-          metalness={0.86}
+          color="#C2A05B"
+          emissive="#D9B46B"
+          emissiveIntensity={0.06}
+          roughness={0.44}
+          metalness={0.78}
+          envMapIntensity={0.85}
         />
-      </mesh>
-      <mesh position={[0, 0.145, -0.188]}>
-        <boxGeometry args={[0.072, 0.012, 0.014]} />
-        <meshStandardMaterial color="#C6A15A" roughness={0.36} metalness={0.86} />
-      </mesh>
-      <mesh position={[0, -0.135, -0.188]}>
-        <boxGeometry args={[0.072, 0.012, 0.014]} />
-        <meshStandardMaterial color="#C6A15A" roughness={0.36} metalness={0.86} />
       </mesh>
       {/* Subtle silk bookmark ribbon peeking over top edge */}
       <mesh position={[0.012, 0.228, -0.095]} rotation={[0.42, 0.08, -0.08]}>
         <boxGeometry args={[0.014, 0.056, 0.004]} />
-        <meshStandardMaterial color="#9E3326" roughness={0.88} metalness={0.02} />
+        <meshStandardMaterial color="#7E352B" roughness={0.90} metalness={0.02} />
       </mesh>
     </group>
   );
@@ -1317,12 +1736,17 @@ const DriftingParchmentPages: React.FC = () => {
 export const ModularSpiralSpine: React.FC = () => {
   const worldPack = useWorldStore((s) => s.worldPack);
   const pbr = useMemo(() => getProceduralPBRSuite(), []);
+  const bookTex = useMemo(() => createArchivalBookTextures(), []);
   const assets = useMemo(() => buildFloorModuleAssets(), []);
 
-  const oakNormalScale = useMemo(() => new THREE.Vector2(0.48, 0.48), []);
+  const oakNormalScale = useMemo(() => new THREE.Vector2(0.46, 0.46), []);
+  const oakTopNormalScale = useMemo(() => new THREE.Vector2(0.52, 0.52), []);
   const travNormalScale = useMemo(() => new THREE.Vector2(0.32, 0.32), []);
   const brassNormalScale = useMemo(() => new THREE.Vector2(0.35, 0.35), []);
-  const linenNormalScale = useMemo(() => new THREE.Vector2(0.32, 0.32), []);
+  const linenNormalScale = useMemo(() => new THREE.Vector2(0.48, 0.48), []);
+  const vellumNormalScale = useMemo(() => new THREE.Vector2(0.32, 0.32), []);
+  const leatherNormalScale = useMemo(() => new THREE.Vector2(0.56, 0.56), []);
+  const fabricNormalScale = useMemo(() => new THREE.Vector2(0.52, 0.52), []);
   const coveMat = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
@@ -1339,9 +1763,11 @@ export const ModularSpiralSpine: React.FC = () => {
   useEffect(() => {
     return () => {
       coveMat.dispose();
+      bookTex.dispose();
       const geos: THREE.BufferGeometry[] = [
         assets.backWallGeo,
         assets.oakTrimGeo,
+        assets.oakTopBeamGeo,
         assets.stoneKickGeo,
         assets.coveGeo,
         assets.stairTravGeo,
@@ -1358,13 +1784,15 @@ export const ModularSpiralSpine: React.FC = () => {
         assets.bookendGeo,
         assets.bookGeo,
         assets.bookPageGeo,
-        assets.bookBandGeo,
+        assets.bookGiltBandGeo,
+        assets.bookSubtleBandGeo,
         assets.interactiveBookGeo,
         assets.interactivePageGeo,
+        assets.interactiveGiltBandGeo,
       ];
       for (const g of geos) g.dispose();
     };
-  }, [assets, coveMat]);
+  }, [assets, bookTex, coveMat]);
 
   const slotRefs = useRef<Array<THREE.Group | null>>([null, null, null, null]);
   const lastRangeRef = useRef<string>('');
@@ -1496,11 +1924,16 @@ export const ModularSpiralSpine: React.FC = () => {
             key={`helix-slot-${slotIdx}`}
             assets={assets}
             pbr={pbr}
+            bookTex={bookTex}
             coveMat={coveMat}
             oakNormalScale={oakNormalScale}
+            oakTopNormalScale={oakTopNormalScale}
             travNormalScale={travNormalScale}
             brassNormalScale={brassNormalScale}
             linenNormalScale={linenNormalScale}
+            vellumNormalScale={vellumNormalScale}
+            leatherNormalScale={leatherNormalScale}
+            fabricNormalScale={fabricNormalScale}
             slotRef={(el) => {
               slotRefs.current[slotIdx] = el;
             }}
@@ -1603,6 +2036,8 @@ export const ModularSpiralSpine: React.FC = () => {
             book={book}
             bookGeo={assets.interactiveBookGeo}
             pageGeo={assets.interactivePageGeo}
+            giltBandGeo={assets.interactiveGiltBandGeo}
+            leatherPair={bookTex.calfskin}
             onHoverMove={handleHoverMove}
             onHoverOut={handleHoverOut}
           />
