@@ -6,6 +6,7 @@ import { SPIRAL_CONFIG } from '../../world/contracts';
 import { getProceduralPBRSuite } from '../pbrTextures';
 import { InstancedNatureGLB, NATURE_MODEL_PATHS, type NatureInstanceTransform } from '../NatureAssets';
 import { ParallaxHorizonBand } from '../ParallaxBackdrop';
+import { FORMA_MODEL_PATHS, preloadFloorFormaModels, useEnhancedGLTF } from '../FormaAssets';
 import {
   createOceanSurfaceMaterial,
   createUnderwaterCausticsMaterial,
@@ -495,9 +496,34 @@ function createDanteMilkyWayTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-/** 1F · 荷马 · 爱琴深海 (Elevated rigged trireme, exact rigging endpoints, sunlit god-rays, grounded ruins & dry-rail-safe bubbles) */
+/** 1F · 荷马 · 爱琴深海 (Elevated rigged Forma trireme, exact rigging endpoints, sunlit god-rays, grounded ruins & dry-rail-safe bubbles) */
 export const Floor01HomerSea: React.FC = () => {
   const pbr = useMemo(() => getProceduralPBRSuite(), []);
+  const triremeRaw = useEnhancedGLTF(FORMA_MODEL_PATHS.triremeHull1f);
+  const triremeHull = useMemo(() => {
+    const clone = triremeRaw.clone(true);
+    clone.traverse((obj) => {
+      if (!(obj instanceof THREE.Mesh)) return;
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      const name = (obj.name || '').toLowerCase();
+      // Hide exported plaster sail slab so our woven Homeric Greek meander sail renders cleanly without UV tiling
+      const isSail =
+        name.includes('sail') ||
+        mats.some((m) => (m?.name || '').toLowerCase().includes('plaster_sail'));
+      if (isSail) {
+        obj.visible = false;
+      } else {
+        obj.castShadow = false;
+        obj.receiveShadow = true;
+      }
+    });
+    return clone;
+  }, [triremeRaw]);
+
+  useEffect(() => {
+    preloadFloorFormaModels(1);
+  }, []);
+
   const rippleNormal = useMemo(() => createWaterRippleNormalTexture(), []);
   const sailTex = useMemo(() => createGreekSailTexture(), []);
   const snellTex = useMemo(() => createSnellsWindowTexture(), []);
@@ -882,61 +908,15 @@ export const Floor01HomerSea: React.FC = () => {
         />
       </mesh>
 
-      {/* Hero Homeric Greek Trireme rotated into clean 3/4 broadside profile (horizontal ram, readable curved hull & oars!) */}
+      {/* Hero Homeric Greek Trireme (watertight Forma hull/deck/ram/aplustre + woven meander sail & exact rigging) */}
       <group position={[shipX, shipY + 3.2, shipZ]} rotation={[0.04, -shipA + 0.58, -0.05]} scale={1.04}>
         {/* Solid resting kelp/coral seabed mound beneath hull keel so elevated hero ship reads anchored underwater */}
         <mesh position={[0, -0.85, 0]} scale={[2.1, 1.35, 3.8]}>
           <dodecahedronGeometry args={[1.0, 1]} />
           <meshStandardMaterial map={pbr.travertineAlbedo} color="#346874" roughness={0.96} />
         </mesh>
-        <mesh position={[0, 0.55, 0]} scale={[1.05, 0.68, 2.85]}>
-          <cylinderGeometry args={[0.38, 1.42, 2.75, 14, 1, true]} />
-          <meshStandardMaterial map={pbr.oakAlbedo} color="#583E2B" emissive="#122228" emissiveIntensity={0.22} roughness={0.9} side={THREE.DoubleSide} />
-        </mesh>
-        <mesh position={[0, 0.92, 0.2]}>
-          <boxGeometry args={[1.65, 0.14, 5.2]} />
-          <meshStandardMaterial map={pbr.oakAlbedo} color="#3B2B20" roughness={0.94} />
-        </mesh>
-        {[-1.8, -0.9, 0, 0.9, 1.8].map((rz, idx) => (
-          <mesh key={idx} position={[0, 0.58, rz]} rotation={[0, 0, Math.PI * 0.5]}>
-            <torusGeometry args={[1.22 - Math.abs(idx - 2) * 0.08, 0.075, 6, 16, Math.PI]} />
-            <meshStandardMaterial color="#38281D" roughness={0.94} />
-          </mesh>
-        ))}
-        {[-1, 1].map((side) => (
-          <group key={`gun-${side}`}>
-            <mesh position={[side * 0.92, 1.24, 0.1]}>
-              <boxGeometry args={[0.12, 0.2, 4.9]} />
-              <meshStandardMaterial map={pbr.oakAlbedo} color="#58402C" roughness={0.88} />
-            </mesh>
-            {[-1.5, -0.5, 0.5, 1.5].map((sz, si) => (
-              <mesh key={si} position={[side * 1.02, 1.26, sz]} rotation={[0, Math.PI * 0.5, 0]}>
-                <cylinderGeometry args={[0.22, 0.22, 0.05, 12]} />
-                <meshStandardMaterial color="#A88644" roughness={0.42} metalness={0.68} />
-              </mesh>
-            ))}
-          </group>
-        ))}
-        <mesh position={[0, 0.85, -3.55]} rotation={[-Math.PI * 0.5, 0, 0]}>
-          <coneGeometry args={[0.38, 2.15, 8]} />
-          <meshStandardMaterial color="#D6B260" emissive="#3E2B0C" emissiveIntensity={0.2} roughness={0.34} metalness={0.85} />
-        </mesh>
-        {[-0.64, 0.64].map((ex, i) => (
-          <group key={i} position={[ex, 1.25, -2.35]} rotation={[0, i === 0 ? -0.42 : 0.42, 0]}>
-            <mesh>
-              <circleGeometry args={[0.24, 16]} />
-              <meshStandardMaterial color="#EFE6D2" roughness={0.8} side={THREE.DoubleSide} />
-            </mesh>
-            <mesh position={[0, 0, i === 0 ? -0.02 : 0.02]}>
-              <circleGeometry args={[0.1, 14]} />
-              <meshStandardMaterial color="#182D3B" roughness={0.6} side={THREE.DoubleSide} />
-            </mesh>
-          </group>
-        ))}
-        <mesh position={[0, 2.45, 3.35]} rotation={[0.22, Math.PI * 0.5, 0.1]}>
-          <torusGeometry args={[0.85, 0.12, 8, 18, Math.PI * 1.15]} />
-          <meshStandardMaterial color="#584330" roughness={0.88} />
-        </mesh>
+        {/* Forma GLB hull (+X bronze ram rotated +PI/2 -> -Z prow, base y=0 seated into reef mound) */}
+        <primitive object={triremeHull} position={[0, -0.18, 0]} rotation={[0, Math.PI * 0.5, 0]} scale={0.68} />
         {[-1.5, -0.7, 0.1, 0.9, 1.7].map((oz, oi) =>
           [-1, 1].map((side) => (
             <mesh

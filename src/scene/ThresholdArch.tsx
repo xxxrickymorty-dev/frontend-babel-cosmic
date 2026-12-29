@@ -10,6 +10,7 @@ import {
 import { useWorldStore } from '../store/useWorldStore';
 import { acoustics } from '../audio/acoustics';
 import { getProceduralPBRSuite } from './pbrTextures';
+import { FORMA_MODEL_PATHS, preloadActFormaModels, useEnhancedGLTF } from './FormaAssets';
 
 const FH = SPIRAL_CONFIG.floorHeight;
 const STAIR_R = SPIRAL_CONFIG.stairRadius;
@@ -285,6 +286,35 @@ function buildArchGeometries() {
   };
 }
 
+const PortalArchReliefOrnament: React.FC<{ actIndex: number }> = React.memo(({ actIndex }) => {
+  const reliefRaw = useEnhancedGLTF(FORMA_MODEL_PATHS.portalArchRelief);
+  const reliefModel = useMemo(() => {
+    const clone = reliefRaw.clone(true);
+    clone.traverse((obj) => {
+      if (obj instanceof THREE.Mesh) {
+        obj.castShadow = false;
+        obj.receiveShadow = true;
+      }
+    });
+    return clone;
+  }, [reliefRaw]);
+
+  useEffect(() => {
+    const clampedAct = Math.max(1, Math.min(5, actIndex + 1)) as 1 | 2 | 3 | 4 | 5;
+    preloadActFormaModels(clampedAct);
+  }, [actIndex]);
+
+  // Scale [0.59, 0.66, 0.62]: inner span ±1.097m frames our ±1.04m clear opening with zero stair/camera clipping
+  return (
+    <primitive
+      object={reliefModel}
+      position={[0, -0.02, 0]}
+      scale={[0.59, 0.66, 0.62]}
+    />
+  );
+});
+PortalArchReliefOrnament.displayName = 'PortalArchReliefOrnament';
+
 interface SingleArchProps {
   floor: FloorRealm;
   geoms: ReturnType<typeof buildArchGeometries>;
@@ -435,9 +465,10 @@ const SingleThresholdArch: React.FC<SingleArchProps> = React.memo(
           />
         </mesh>
 
-        {/* Ornate Double-Ribbed Act Transition Literary Portal */}
+        {/* Ornate Double-Ribbed Act Transition Literary Portal + Watertight Forma Fluted Pilaster Relief */}
         {isPortal && veilMat && (
           <>
+            <PortalArchReliefOrnament actIndex={floor.actIndex} />
             <mesh geometry={geoms.portalOuterRibGeo} castShadow receiveShadow>
               <meshStandardMaterial
                 color="#C9A862"

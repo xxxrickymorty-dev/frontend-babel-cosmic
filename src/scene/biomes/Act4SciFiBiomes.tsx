@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { pilgrimTelemetry } from '../../world/contracts';
-import { FORMA_MODEL_PATHS, useEnhancedGLTF } from '../FormaAssets';
+import { FORMA_MODEL_PATHS, preloadActFormaModels, useEnhancedGLTF } from '../FormaAssets';
 import { getProceduralPBRSuite } from '../pbrTextures';
 import {
   createGalacticDustLaneMaterial,
@@ -85,16 +85,16 @@ export const Floor13LittlePrinceB612: React.FC = () => {
     <CulledFloor floorIdx={12}>
       <group ref={ringsRef} position={[0, 4.6, 0]}>
         <mesh rotation={[0.48, 0.25, 0.34]}>
-          <torusGeometry args={[15.8, 0.018, 8, 96]} />
-          <meshBasicMaterial color="#F2D492" transparent opacity={0.22} />
+          <torusGeometry args={[15.8, 0.016, 8, 96]} />
+          <meshBasicMaterial color="#F2D492" transparent opacity={0.14} />
         </mesh>
         <mesh rotation={[0.72, -0.45, -0.22]}>
-          <torusGeometry args={[18.2, 0.014, 8, 96]} />
-          <meshBasicMaterial color="#D8C294" transparent opacity={0.18} />
+          <torusGeometry args={[18.2, 0.012, 8, 96]} />
+          <meshBasicMaterial color="#D8C294" transparent opacity={0.11} />
         </mesh>
         {[2.1, 2.48, 2.86, 3.35].map((sa, idx) => (
-          <sprite key={`st-${idx}`} position={[Math.cos(sa) * 15.8, Math.sin(idx * 1.4) * 1.2, Math.sin(sa) * 15.8]} scale={[0.48, 0.48, 1]}>
-            <spriteMaterial map={starTex} transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.44} />
+          <sprite key={`st-${idx}`} position={[Math.cos(sa) * 15.8, Math.sin(idx * 1.4) * 1.2, Math.sin(sa) * 15.8]} scale={[0.38, 0.38, 1]}>
+            <spriteMaterial map={starTex} transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.36} />
           </sprite>
         ))}
       </group>
@@ -267,8 +267,8 @@ export const Floor13LittlePrinceB612: React.FC = () => {
             <sphereGeometry args={[0.2, 12, 10]} />
             <meshStandardMaterial color="#FFE29E" emissive="#FFB042" emissiveIntensity={1.65} />
           </mesh>
-          <sprite position={[0, 2.38, 0]} scale={[1.4, 1.4, 1]}>
-            <spriteMaterial map={lampGlowTex} transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.38} />
+          <sprite position={[0, 2.38, 0]} scale={[0.96, 0.96, 1]}>
+            <spriteMaterial map={lampGlowTex} transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.28} />
           </sprite>
         </group>
       </group>
@@ -466,6 +466,35 @@ function createDropletPlasmaWakeMaterial(
 export const Floor14VerneLunar: React.FC = () => {
   const pbr = useMemo(() => getProceduralPBRSuite(), []);
   const observatoryModel = useEnhancedGLTF(FORMA_MODEL_PATHS.observatory);
+  const verneRocketModel = useEnhancedGLTF(FORMA_MODEL_PATHS.verneRocket14f);
+  useEffect(() => {
+    preloadActFormaModels(4);
+  }, []);
+  const { rocketClone, rocketCustomMats } = useMemo(() => {
+    const clone = verneRocketModel.clone(true);
+    const created: THREE.Material[] = [];
+    const copperHullMat = new THREE.MeshStandardMaterial({
+      color: '#C8844C',
+      emissive: '#382010',
+      emissiveIntensity: 0.24,
+      normalMap: pbr.brassNormal,
+      roughnessMap: pbr.brassRoughness,
+      roughness: 0.30,
+      metalness: 0.84,
+      envMapIntensity: 1.25,
+    });
+    created.push(copperHullMat);
+    clone.traverse((obj) => {
+      if (!(obj instanceof THREE.Mesh)) return;
+      obj.castShadow = false;
+      obj.receiveShadow = false;
+      const mat = obj.material as THREE.MeshStandardMaterial;
+      if (mat && (mat.name || '').toLowerCase().includes('iron_hull')) {
+        obj.material = copperHullMat;
+      }
+    });
+    return { rocketClone: clone, rocketCustomMats: created };
+  }, [verneRocketModel, pbr]);
   const earthGlowTex = useMemo(() => createSoftGlowTexture('#CFE8FF', '#4FA0F0'), []);
   const starDotTex = useMemo(() => createSoftGlowTexture('#FFFFFF', '#B8D4F8'), []);
   const plumeGlowTex = useMemo(() => createSoftGlowTexture('#FFF6CC', '#FF9838'), []);
@@ -681,6 +710,7 @@ export const Floor14VerneLunar: React.FC = () => {
     brassRimMat,
     exhaustWakeMat,
     ...obsCustomMats,
+    ...rocketCustomMats,
   ]);
 
   useEffect(() => {
@@ -748,63 +778,20 @@ export const Floor14VerneLunar: React.FC = () => {
         <lineDashedMaterial color="#F2CC7C" dashSize={0.55} gapSize={0.45} transparent opacity={0.48} />
       </lineSegments>
 
-      {/* Verne's Hero Riveted Brass-and-Copper Columbiad Lunar Projectile */}
+      {/* Verne's Hero Watertight Forma 14f_verne_rocket.glb (10.54m tall * 0.56 = 5.90m, nozzle bottom at y=-2.83) */}
       <group
         ref={projRef}
         position={[Math.cos(projA) * 14.3, 7.45, Math.sin(projA) * 14.3]}
         rotation={[0.20, -projA + Math.PI * 0.44, -0.60]}
-        scale={0.76}
+        scale={0.94}
       >
-        <mesh geometry={columbiadHullGeo}>
-          <meshStandardMaterial
-            color="#CA8850"
-            emissive="#3A2112"
-            emissiveIntensity={0.28}
-            normalMap={pbr.brassNormal}
-            roughness={0.30}
-            metalness={0.84}
-            envMapIntensity={1.2}
-          />
-        </mesh>
-        {/* Bolted brass structural rings */}
-        {[-1.55, -0.35, 0.72, 1.52].map((ry) => {
-          const rad = ry > 1.2 ? 0.86 : ry > 0.4 ? 1.03 : 1.09;
-          return (
-            <mesh key={ry} position={[0, ry, 0]} rotation={[Math.PI * 0.5, 0, 0]}>
-              <torusGeometry args={[rad, 0.052, 8, 24]} />
-              <primitive object={brassRimMat} attach="material" />
-            </mesh>
-          );
-        })}
-        {/* Glowing warm amber passenger portholes with brass bezels */}
-        {[0, Math.PI * 0.65, -Math.PI * 0.65].map((pa, idx) => (
-          <group key={idx} position={[Math.sin(pa) * 1.06, 0.25, Math.cos(pa) * 1.06]} rotation={[0, pa, 0]}>
-            <mesh>
-              <torusGeometry args={[0.32, 0.048, 8, 18]} />
-              <primitive object={brassRimMat} attach="material" />
-            </mesh>
-            <mesh>
-              <circleGeometry args={[0.3, 16]} />
-              <meshStandardMaterial color="#FFF0C4" emissive="#FFA83E" emissiveIntensity={1.75} />
-            </mesh>
-          </group>
-        ))}
-        {/* 3 Swept Victorian bronze stabilizer fins */}
-        {[0, 1, 2].map((f) => {
-          const fa = (f / 3) * Math.PI * 2;
-          return (
-            <mesh key={f} position={[Math.cos(fa) * 1.22, -1.65, Math.sin(fa) * 1.22]} rotation={[0, -fa, 0.22]}>
-              <boxGeometry args={[0.88, 1.38, 0.12]} />
-              <meshStandardMaterial color="#91603A" emissive="#2B1A0E" emissiveIntensity={0.2} roughness={0.38} metalness={0.82} />
-            </mesh>
-          );
-        })}
-        {/* Feathered warm volumetric launch plume at stern (zero hard torus ring or extra dynamic pointLight cost!) */}
-        <mesh position={[0, -4.15, 0]} rotation={[Math.PI, 0, 0]}>
-          <cylinderGeometry args={[0.14, 0.88, 3.6, 18, 1, true]} />
+        <primitive object={rocketClone} scale={0.56} position={[0, -2.95, 0]} />
+        {/* Feathered warm volumetric launch plume aligned precisely to nozzle bottom (y = -2.83) */}
+        <mesh position={[0, -4.45, 0]} rotation={[Math.PI, 0, 0]}>
+          <cylinderGeometry args={[0.16, 0.86, 3.4, 18, 1, true]} />
           <primitive object={exhaustWakeMat} attach="material" />
         </mesh>
-        <sprite position={[0, -2.65, 0]} scale={[2.9, 2.9, 1]}>
+        <sprite position={[0, -2.90, 0]} scale={[2.7, 2.7, 1]}>
           <spriteMaterial map={plumeGlowTex} transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.58} />
         </sprite>
       </group>
@@ -1053,8 +1040,8 @@ export const Floor15AsimovFoundation: React.FC = () => {
           const rr = 1.9 + (i % 3) * 0.42;
           const yy = Math.sin(i * 1.9) * 1.15;
           return (
-            <sprite key={`pn-${i}`} position={[Math.cos(a) * rr, yy, Math.sin(a) * rr]} scale={[0.48, 0.48, 1]}>
-              <spriteMaterial map={nodeStarTex} color="#FFE8A8" transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.86} />
+            <sprite key={`pn-${i}`} position={[Math.cos(a) * rr, yy, Math.sin(a) * rr]} scale={[0.36, 0.36, 1]}>
+              <spriteMaterial map={nodeStarTex} color="#FFE8A8" transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.82} />
             </sprite>
           );
         })}

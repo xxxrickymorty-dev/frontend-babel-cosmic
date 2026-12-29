@@ -5,6 +5,7 @@ import { useFrame } from '@react-three/fiber';
 import { getProceduralPBRSuite } from '../pbrTextures';
 import { InstancedNatureGLB, NATURE_MODEL_PATHS, type NatureInstanceTransform } from '../NatureAssets';
 import { ParallaxHorizonBand } from '../ParallaxBackdrop';
+import { FORMA_MODEL_PATHS, preloadFloorFormaModels, useEnhancedGLTF } from '../FormaAssets';
 import {
   createHokusaiWaveMaterial,
   createVolumetricBeamMaterial,
@@ -893,8 +894,28 @@ function buildLotusBlossomGeo(): THREE.BufferGeometry {
   return merged;
 }
 
-/** 5F · 松尾芭蕉 · 浮世道 (Mt. Fuji in vista, curved-kasagi Torii, drum bridge, river lanterns, non-clipping wave bands & notched sakura) */
+/** 5F · 松尾芭蕉 · 浮世道 (Mt. Fuji in vista, Forma Myojin Torii, drum bridge, river lanterns, non-clipping wave bands & notched sakura) */
 export const Floor05BashoUkiyoe: React.FC = () => {
+  const toriiRaw = useEnhancedGLTF(FORMA_MODEL_PATHS.myojinTorii5f);
+  const toriiClones = useMemo(
+    () =>
+      [0, 1, 2].map(() => {
+        const c = toriiRaw.clone(true);
+        c.traverse((obj) => {
+          if (obj instanceof THREE.Mesh) {
+            obj.castShadow = false;
+            obj.receiveShadow = true;
+          }
+        });
+        return c;
+      }),
+    [toriiRaw]
+  );
+
+  useEffect(() => {
+    preloadFloorFormaModels(5);
+  }, []);
+
   const waveMat = useMemo(() => createHokusaiWaveMaterial(), []);
   const petalTex = useMemo(() => createPetalAlphaTexture(), []);
   const flameTex = useMemo(() => createLanternFlameTexture(), []);
@@ -909,7 +930,7 @@ export const Floor05BashoUkiyoe: React.FC = () => {
   const riverLanternsRef = useRef<THREE.Group>(null);
   const petalCount = 135;
 
-  const { fujiSlopeGeo, fujiCapGeo, kasagiGeo, shimakiGeo, petalGeo, pineTrunkLeftGeo, pineTrunkRightGeo, sakuraTrunkGeo } = useMemo(() => {
+  const { fujiSlopeGeo, fujiCapGeo, petalGeo, pineTrunkLeftGeo, pineTrunkRightGeo, sakuraTrunkGeo } = useMemo(() => {
     // Graceful concave volcanic profile for Mt. Fuji (Hokusai silhouette)
     const fPts: THREE.Vector2[] = [];
     const cPts: THREE.Vector2[] = [];
@@ -924,44 +945,6 @@ export const Floor05BashoUkiyoe: React.FC = () => {
     }
     fPts.push(new THREE.Vector2(0, 23.2));
     cPts.push(new THREE.Vector2(0, 23.48));
-
-    // Authentic upturned curved Myojin Torii kasagi (sweeping slender curved top lintel!)
-    const kShape = new THREE.Shape();
-    kShape.moveTo(-4.65, 0.72);
-    kShape.bezierCurveTo(-2.6, 0.06, -1.1, -0.02, 0, -0.02);
-    kShape.bezierCurveTo(1.1, -0.02, 2.6, 0.06, 4.65, 0.72);
-    kShape.lineTo(4.48, 0.24);
-    kShape.bezierCurveTo(2.45, -0.34, 1.0, -0.44, 0, -0.44);
-    kShape.bezierCurveTo(-1.0, -0.44, -2.45, -0.34, -4.48, 0.24);
-    kShape.closePath();
-    const kGeo = new THREE.ExtrudeGeometry(kShape, {
-      depth: 0.78,
-      bevelEnabled: true,
-      bevelThickness: 0.035,
-      bevelSize: 0.03,
-      bevelSegments: 2,
-      curveSegments: 24,
-    });
-    kGeo.translate(0, 0, -0.39);
-
-    // Secondary narrower shimaki lintel hugging directly beneath kasagi
-    const sShape = new THREE.Shape();
-    sShape.moveTo(-4.25, 0.28);
-    sShape.bezierCurveTo(-2.35, -0.26, -0.95, -0.34, 0, -0.34);
-    sShape.bezierCurveTo(0.95, -0.34, 2.35, -0.26, 4.25, 0.28);
-    sShape.lineTo(4.06, -0.08);
-    sShape.bezierCurveTo(2.2, -0.58, 0.85, -0.66, 0, -0.66);
-    sShape.bezierCurveTo(-0.85, -0.66, -2.2, -0.58, -4.06, -0.08);
-    sShape.closePath();
-    const sGeo = new THREE.ExtrudeGeometry(sShape, {
-      depth: 0.56,
-      bevelEnabled: true,
-      bevelThickness: 0.02,
-      bevelSize: 0.02,
-      bevelSegments: 1,
-      curveSegments: 20,
-    });
-    sGeo.translate(0, 0, -0.28);
 
     // Sculpted curved windswept woodblock pine trunks & branches (NO straight brown sticks!)
     const mkCurvedTrunk = (pts: THREE.Vector3[], rBase: number, rTip: number) => {
@@ -1029,8 +1012,6 @@ export const Floor05BashoUkiyoe: React.FC = () => {
     return {
       fujiSlopeGeo: new THREE.LatheGeometry(fPts, 48),
       fujiCapGeo: fcGeo,
-      kasagiGeo: kGeo,
-      shimakiGeo: sGeo,
       petalGeo: new THREE.PlaneGeometry(0.18, 0.16),
       pineTrunkLeftGeo: pLeft,
       pineTrunkRightGeo: pRight,
@@ -1038,7 +1019,7 @@ export const Floor05BashoUkiyoe: React.FC = () => {
     };
   }, []);
 
-  useDispose([waveMat, cloudBandMat, waveCrestMistMat, fujiSnowTex, ukiyoePineTex, ukiyoeSakuraTex, fujiSlopeGeo, fujiCapGeo, kasagiGeo, shimakiGeo, petalGeo, pineTrunkLeftGeo, pineTrunkRightGeo, sakuraTrunkGeo]);
+  useDispose([waveMat, cloudBandMat, waveCrestMistMat, fujiSnowTex, ukiyoePineTex, ukiyoeSakuraTex, fujiSlopeGeo, fujiCapGeo, petalGeo, pineTrunkLeftGeo, pineTrunkRightGeo, sakuraTrunkGeo]);
 
   const petalSeeds = useMemo(
     () =>
@@ -1247,65 +1228,28 @@ export const Floor05BashoUkiyoe: React.FC = () => {
         </group>
       ))}
 
-      {/* Vermilion Torii gates with curved upturned kasagi lintels, shimenawa rope & paper shide */}
+      {/* Watertight Forma Myojin Torii gates with sub-water basalt piers, braided shimenawa rope & paper shide */}
       {toriiAngles.map((a, idx) => (
         <group key={`torii-${idx}`} position={[Math.cos(a) * 15.8, -1.15, Math.sin(a) * 15.8]} rotation={[0, -a + Math.PI * 0.5, 0]}>
-          {[-2.3, 2.3].map((px, pIdx) => (
-            <group key={pIdx} position={[px, 0, 0]}>
-              <mesh position={[0, 0.45, 0]}>
-                <cylinderGeometry args={[0.38, 0.48, 0.9, 14]} />
-                <meshStandardMaterial color="#272426" roughness={0.9} />
-              </mesh>
-              <mesh position={[0, 3.8, 0]}>
-                <cylinderGeometry args={[0.28, 0.34, 6.2, 16]} />
-                <meshStandardMaterial color="#C23528" roughness={0.44} />
-              </mesh>
-            </group>
+          {/* Grounded submerged basalt piers reaching below wave plane (-2.5m) */}
+          {[-2.35, 2.35].map((px, pIdx) => (
+            <mesh key={`pier-${pIdx}`} position={[px, -0.8, 0]}>
+              <cylinderGeometry args={[0.42, 0.52, 1.65, 12]} />
+              <meshStandardMaterial color="#272426" roughness={0.92} />
+            </mesh>
           ))}
-          {/* Lower nuki crossbeam */}
-          <mesh position={[0, 5.4, 0]}>
-            <boxGeometry args={[6.4, 0.38, 0.36]} />
-            <meshStandardMaterial color="#C23528" roughness={0.44} />
-          </mesh>
-          {/* Braided shimenawa rope + zigzag paper shide pendants */}
-          <mesh position={[0, 5.05, 0.24]}>
-            <torusGeometry args={[2.1, 0.08, 6, 20, Math.PI]} />
+          <primitive object={toriiClones[idx]} scale={1.04} />
+          {/* Complementary braided shimenawa rope + zigzag paper shide pendants */}
+          <mesh position={[0, 5.18, 0.34]}>
+            <torusGeometry args={[2.05, 0.075, 6, 20, Math.PI]} />
             <meshStandardMaterial color="#C9AD74" roughness={0.92} />
           </mesh>
-          {[-1.3, 0, 1.3].map((sx, si) => (
-            <mesh key={si} position={[sx, 4.78 - (si === 1 ? 0.14 : 0), 0.28]}>
+          {[-1.25, 0, 1.25].map((sx, si) => (
+            <mesh key={si} position={[sx, 4.92 - (si === 1 ? 0.14 : 0), 0.38]}>
               <boxGeometry args={[0.14, 0.42, 0.03]} />
               <meshStandardMaterial color="#F8F4EC" roughness={0.9} />
             </mesh>
           ))}
-          {/* Vermilion curved upturned kasagi lintel + dark charcoal-slate shimaki cap (authentic Myojin Torii!) */}
-          <mesh geometry={shimakiGeo} position={[0, 6.70, 0]}>
-            <meshStandardMaterial color="#C23528" roughness={0.42} />
-          </mesh>
-          <mesh geometry={kasagiGeo} position={[0, 6.96, 0]} scale={[1.03, 0.42, 1.12]}>
-            <meshStandardMaterial color="#272D36" roughness={0.58} />
-          </mesh>
-          {/* Daiwa collar rings & nuki wedge kusabi */}
-          {[-2.3, 2.3].map((px, ci) => (
-            <mesh key={`daiwa-${ci}`} position={[px, 6.18, 0]}>
-              <cylinderGeometry args={[0.31, 0.31, 0.16, 14]} />
-              <meshStandardMaterial color="#262A30" roughness={0.62} />
-            </mesh>
-          ))}
-          {[-2.3, 2.3].map((px, ki) => (
-            <mesh key={`kusabi-${ki}`} position={[px, 5.4, 0]}>
-              <boxGeometry args={[0.78, 0.14, 0.48]} />
-              <meshStandardMaterial color="#2A2424" roughness={0.78} />
-            </mesh>
-          ))}
-          <mesh position={[0, 5.96, 0]}>
-            <boxGeometry args={[0.72, 1.06, 0.24]} />
-            <meshStandardMaterial color="#242930" roughness={0.48} />
-          </mesh>
-          <mesh position={[0, 5.96, 0.13]}>
-            <boxGeometry args={[0.48, 0.78, 0.03]} />
-            <meshStandardMaterial color="#BFA264" roughness={0.42} metalness={0.65} />
-          </mesh>
         </group>
       ))}
 
@@ -2626,9 +2570,40 @@ export const Floor07ProustGarden: React.FC = () => {
   );
 };
 
-/** 8F · 雨果 · 暴风海岬 (Masonry Eddystone lighthouse, soft Fresnel beam, stormy wave swell, surf foam lace, rain streaks, keeper's cottage & moon halo) */
+/** 8F · 雨果 · 暴风海岬 (Masonry Eddystone lighthouse + Forma lantern cupola, soft Fresnel beam, stormy wave swell, surf foam lace, rain streaks, keeper's cottage & moon halo) */
 export const Floor08HugoStorm: React.FC = () => {
   const pbr = useMemo(() => getProceduralPBRSuite(), []);
+  const lanternRaw = useEnhancedGLTF(FORMA_MODEL_PATHS.lighthouseLantern8f);
+  const lanternScale = 0.78;
+  const lanternBaseY = 9.62;
+  const { lanternModel, beaconLocalY } = useMemo(() => {
+    const clone = lanternRaw.clone(true);
+    clone.updateMatrixWorld(true);
+    const box = new THREE.Box3();
+    let found = false;
+    clone.traverse((obj) => {
+      if (!(obj instanceof THREE.Mesh)) return;
+      obj.castShadow = false;
+      obj.receiveShadow = true;
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      const isBeacon = mats.some((m) => {
+        const mn = (m?.name || '').toLowerCase();
+        return mn.includes('beacon_glow') || mn.includes('lantern_glass');
+      });
+      if (isBeacon) {
+        box.expandByObject(obj);
+        found = true;
+      }
+    });
+    const center = new THREE.Vector3();
+    const localY = found ? box.getCenter(center).y : 2.5;
+    return { lanternModel: clone, beaconLocalY: lanternBaseY + localY * lanternScale };
+  }, [lanternRaw]);
+
+  useEffect(() => {
+    preloadFloorFormaModels(8);
+  }, []);
+
   const lhMasonryTex = useMemo(() => createLighthouseMasonryTex(), []);
   const cottageStoneTex = useMemo(() => createCoastalStoneWallTex(), []);
   const stormCloudTex = useMemo(() => createStormCloudBackdropTex(), []);
@@ -2810,56 +2785,15 @@ export const Floor08HugoStorm: React.FC = () => {
           <meshStandardMaterial map={lhMasonryTex} color="#8E2A2A" roughness={0.86} />
         </mesh>
 
-        {/* Corbeled gallery cornice + wrought-iron railing */}
-        <mesh position={[0, 9.85, 0]}>
-          <cylinderGeometry args={[2.05, 1.52, 0.45, 22]} />
-          <meshStandardMaterial color="#252A30" metalness={0.68} roughness={0.44} />
-        </mesh>
-        <mesh position={[0, 10.42, 0]} rotation={[Math.PI * 0.5, 0, 0]}>
-          <torusGeometry args={[1.92, 0.05, 6, 24]} />
-          <meshStandardMaterial color="#1E2228" metalness={0.78} roughness={0.42} />
-        </mesh>
-        {[0, 1, 2, 3, 4, 5, 6, 7].map((ri) => {
-          const ra = (ri / 8) * Math.PI * 2;
-          return (
-            <mesh key={ri} position={[Math.cos(ra) * 1.92, 10.22, Math.sin(ra) * 1.92]}>
-              <cylinderGeometry args={[0.032, 0.032, 0.48, 5]} />
-              <meshStandardMaterial color="#1E2228" metalness={0.75} roughness={0.44} />
-            </mesh>
-          );
-        })}
+        {/* Watertight Forma corbeled stone gallery, wrought-iron railing, faceted lantern room & ribbed cupola */}
+        <primitive object={lanternModel} position={[0, lanternBaseY, 0]} scale={lanternScale} />
 
-        {/* Glazed Fresnel lantern room + iron mullions + soft bright core flare */}
-        <mesh position={[0, 10.72, 0]}>
-          <cylinderGeometry args={[1.1, 1.1, 1.45, 16]} />
-          <meshStandardMaterial color="#FFF3C8" emissive="#FFD178" emissiveIntensity={1.65} roughness={0.14} />
-        </mesh>
-        {[0, 1, 2, 3, 4, 5].map((mi) => {
-          const ma = (mi / 6) * Math.PI * 2;
-          return (
-            <mesh key={mi} position={[Math.cos(ma) * 1.13, 10.72, Math.sin(ma) * 1.13]}>
-              <boxGeometry args={[0.08, 1.5, 0.08]} />
-              <meshStandardMaterial color="#1E2228" metalness={0.78} roughness={0.38} />
-            </mesh>
-          );
-        })}
-        <mesh ref={glareRef} position={[0, 10.72, 0]}>
-          <planeGeometry args={[5.2, 5.2]} />
+        {/* Soft bright core flare & smooth volumetric rotating Fresnel light sweep aligned to exact GLB beacon center */}
+        <mesh ref={glareRef} position={[0, beaconLocalY, 0]}>
+          <planeGeometry args={[5.4, 5.4]} />
           <meshBasicMaterial map={glareTex} color="#FFE9B4" transparent opacity={0.68} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide} />
         </mesh>
-
-        {/* Patinated copper cupola & lightning finial */}
-        <mesh position={[0, 11.88, 0]}>
-          <coneGeometry args={[1.42, 1.25, 16]} />
-          <meshStandardMaterial color="#2C3E3B" metalness={0.62} roughness={0.45} />
-        </mesh>
-        <mesh position={[0, 12.8, 0]}>
-          <cylinderGeometry args={[0.025, 0.04, 0.9, 6]} />
-          <meshStandardMaterial color="#3A4046" metalness={0.8} roughness={0.35} />
-        </mesh>
-
-        {/* Smooth soft-edged volumetric rotating Fresnel light sweep (leaner 10 segs) */}
-        <group ref={sweepRef} position={[0, 10.72, 0]}>
+        <group ref={sweepRef} position={[0, beaconLocalY, 0]}>
           <mesh position={[10.5, 0, 0]} rotation={[0, 0, Math.PI * 0.5]}>
             <cylinderGeometry args={[0.55, 3.8, 21, 10, 1, true]} />
             <primitive object={lightSweepMat} attach="material" />

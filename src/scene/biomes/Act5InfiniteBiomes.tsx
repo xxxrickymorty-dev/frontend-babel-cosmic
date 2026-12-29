@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { useFrame } from '@react-three/fiber';
-import { FORMA_MODEL_PATHS, useEnhancedGLTF } from '../FormaAssets';
+import { FORMA_MODEL_PATHS, preloadActFormaModels, useEnhancedGLTF } from '../FormaAssets';
 import { InstancedNatureGLB, NATURE_MODEL_PATHS, type NatureInstanceTransform } from '../NatureAssets';
 import { getProceduralPBRSuite } from '../pbrTextures';
 import { createSingularityLensMaterial, createVolumetricBeamMaterial } from '../CosmicShaders';
@@ -546,6 +546,11 @@ function buildEscherStairFlightKit(): THREE.BufferGeometry {
 
 /** 17F · 卡夫卡 · 城堡迷宫 (Weathered dark-slate Prague Gothic towers, leaded lancet windows, solid Escher stair flights & cubist prism mist) */
 export const Floor17KafkaCastle: React.FC = () => {
+  const gothicTowerModel = useEnhancedGLTF(FORMA_MODEL_PATHS.gothicTower17f);
+  const escherStairModel = useEnhancedGLTF(FORMA_MODEL_PATHS.escherStair17f);
+  useEffect(() => {
+    preloadActFormaModels(5);
+  }, []);
   const ashlarPBR = useMemo(() => createAshlarCastleTextures(), []);
   const amberGlassTex = useMemo(() => createGothicLeadedGlassTexture('amber'), []);
   const violetGlassTex = useMemo(() => createGothicLeadedGlassTexture('violet'), []);
@@ -771,32 +776,57 @@ export const Floor17KafkaCastle: React.FC = () => {
     }
   });
 
+  const towerClones = useMemo(
+    () =>
+      castleSpecs.map(() => {
+        const c = gothicTowerModel.clone(true);
+        c.traverse((o) => {
+          if (o instanceof THREE.Mesh) {
+            o.castShadow = false;
+            o.receiveShadow = false;
+          }
+        });
+        return c;
+      }),
+    [gothicTowerModel, castleSpecs]
+  );
+  const escherClones = useMemo(
+    () =>
+      flightDefs.map(() => {
+        const c = escherStairModel.clone(true);
+        c.traverse((o) => {
+          if (o instanceof THREE.Mesh) {
+            o.castShadow = false;
+            o.receiveShadow = false;
+          }
+        });
+        return c;
+      }),
+    [escherStairModel, flightDefs]
+  );
+
   return (
     <CulledFloor floorIdx={16}>
-      {/* Sculpted moonlit weathered dark-slate Prague Gothic towers with leaded lancet windows */}
+      {/* Watertight Forma 17f_gothic_tower.glb Prague Gothic keeps (buttresses, lancet glow & steep slate spire) */}
       {castleSpecs.map((c, i) => {
         const x = Math.cos(c.a) * c.r;
         const z = Math.sin(c.a) * c.r;
         const inwardYaw = Math.atan2(-x, -z);
-        const kit = towerKits[i];
+        const sy = (c.h + 4.8) / 21.15;
+        const sxz = c.w / 3.4;
         return (
           <group key={`tower-${i}`} position={[x, c.y, z]} rotation={[0, inwardYaw, 0]}>
-            <mesh geometry={kit.stone} material={stoneMat} />
-            <mesh geometry={kit.trim} material={trimMat} />
-            <mesh geometry={kit.roof} material={roofMat} />
-            <mesh geometry={kit.iron} material={ironMat} />
-            <mesh geometry={kit.glassAmber} material={glassAmberMat} />
-            <mesh geometry={kit.glassViolet} material={glassVioletMat} />
-            {/* Subtle warm candle-spill bounce glow kissing carved lancet stone reveals (amber gold / muted lavender) */}
+            <primitive object={towerClones[i]} scale={[sxz, sy, sxz]} />
+            {/* Subtle warm candle-spill bounce glow aligned to lancet_core (y = 2.85..9.25 -> mid 6.05 * sy) */}
             {i <= 2 && (
-              <sprite position={[0, c.h * 0.72 + 1.15, c.w * 0.56]} scale={[1.7, 2.3, 1]}>
+              <sprite position={[0, 6.05 * sy, c.w * 0.56]} scale={[1.8, 2.6, 1]}>
                 <spriteMaterial
                   map={lampGlowTex}
                   color={i === 2 ? '#C8B2D0' : '#E8CA88'}
                   transparent
                   blending={THREE.AdditiveBlending}
                   depthWrite={false}
-                  opacity={i === 2 ? 0.11 : 0.13}
+                  opacity={i === 2 ? 0.14 : 0.16}
                 />
               </sprite>
             )}
@@ -827,14 +857,14 @@ export const Floor17KafkaCastle: React.FC = () => {
         </group>
       ))}
 
-      {/* Monumental dark-slate Escher stone stair flights (solid masonry carriage + flanking parapets) */}
+      {/* Watertight Forma 17f_escher_stair.glb flights (vaulted underside arches, stringers & recessed balustrades) */}
       {flightDefs.map((f, idx) => (
         <group
           key={`escher-flight-${idx}`}
-          position={[Math.cos(f.a) * f.r, f.y, Math.sin(f.a) * f.r]}
+          position={[Math.cos(f.a) * f.r, f.y - 1.6, Math.sin(f.a) * f.r]}
           rotation={[f.rx, -f.a, f.rz]}
         >
-          <mesh geometry={escherFlightGeo} material={stairSlateMat} />
+          <primitive object={escherClones[idx]} scale={0.96} />
         </group>
       ))}
 
@@ -1329,6 +1359,7 @@ export const Floor19CalvinoCosmicomics: React.FC = () => {
   const lensMat = useMemo(() => createSingularityLensMaterial(), []);
   const pbr = useMemo(() => getProceduralPBRSuite(), []);
   const starTex = useMemo(() => createGlareNodeTexture(), []);
+  const moonGlowTex = useMemo(() => createSoftGlowTexture('#FFFDF4', '#B8CAE8'), []);
   const moonsRef = useRef<THREE.Group>(null);
 
   useDispose([lensMat]);
@@ -1360,38 +1391,43 @@ export const Floor19CalvinoCosmicomics: React.FC = () => {
         </mesh>
       </group>
 
-      {/* 3 pearlescent cratered moons + delicate silk-gold rings + silver moon-ladder (lean segments for >= 55 FPS!) */}
+      {/* 3 pearlescent cratered moons (hero large luminous moon behind flanked ringed companions, aligned to 19f_hero_target.png) */}
       <group ref={moonsRef} position={[0, 4.8, 0]}>
         {[
-          { a: 2.24, r: 14.8, y: 2.0, s: 1.25 },
-          { a: 2.66, r: 13.8, y: 1.75, s: 1.48 },
-          { a: 3.55, r: 15.2, y: -0.9, s: 1.15 },
+          { a: 2.26, r: 14.6, y: 1.6, s: 1.24, hero: false },
+          { a: 2.52, r: 16.4, y: 2.85, s: 2.22, hero: true },
+          { a: 2.84, r: 14.6, y: 1.35, s: 1.18, hero: false },
         ].map((m, i) => (
           <group key={i} position={[Math.cos(m.a) * m.r, m.y, Math.sin(m.a) * m.r]}>
+            {m.hero && (
+              <sprite scale={[9.2, 9.2, 1]}>
+                <spriteMaterial map={moonGlowTex} transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.34} />
+              </sprite>
+            )}
             <mesh>
-              <sphereGeometry args={[m.s, 22, 18]} />
-              <meshStandardMaterial map={pbr.lunarAlbedo} color="#CFD9EA" emissive="#425882" emissiveIntensity={0.28} roughness={0.62} />
+              <sphereGeometry args={[m.s, 24, 18]} />
+              <meshStandardMaterial
+                map={pbr.lunarAlbedo}
+                color={m.hero ? '#F4F2EA' : '#CFD9EA'}
+                emissive={m.hero ? '#A8B2C8' : '#425882'}
+                emissiveIntensity={m.hero ? 0.56 : 0.28}
+                roughness={m.hero ? 0.72 : 0.62}
+              />
             </mesh>
-            <mesh rotation={[Math.PI * 0.42, 0.25, 0]}>
-              <torusGeometry args={[m.s * 1.48, 0.026, 6, 36]} />
-              <meshBasicMaterial color="#E6D2A2" transparent opacity={0.36} />
-            </mesh>
-            <mesh position={[0, m.s + 0.16, 0]}>
-              <cylinderGeometry args={[0.06, 0.13, 0.3, 6]} />
-              <meshStandardMaterial color={BRUSHED_BRASS_HEX} roughness={0.3} metalness={0.88} />
-            </mesh>
-            <mesh position={[0, m.s + 0.38, 0]}>
-              <sphereGeometry args={[0.16, 10, 8]} />
-              <meshStandardMaterial color="#FFE6A8" emissive="#FFB84A" emissiveIntensity={1.35} />
-            </mesh>
+            {!m.hero && (
+              <mesh rotation={[Math.PI * 0.42, 0.25, 0]}>
+                <torusGeometry args={[m.s * 1.48, 0.024, 6, 36]} />
+                <meshBasicMaterial color="#E6D2A2" transparent opacity={0.38} />
+              </mesh>
+            )}
           </group>
         ))}
 
-        {/* Poetic silver ladder-to-the-moon lifted prominently into vista above oak credenza rail */}
-        <group position={[Math.cos(2.58) * 13.4, 0.45, Math.sin(2.58) * 13.4]} rotation={[0.08, -2.58 + Math.PI * 0.5, 0.24]}>
+        {/* Poetic silver ladder-to-the-moon leaning cleanly between credenza & right moon */}
+        <group position={[Math.cos(2.74) * 13.8, 0.55, Math.sin(2.74) * 13.8]} rotation={[0.06, -2.74 + Math.PI * 0.5, 0.22]}>
           {[-0.28, 0.28].map((lx) => (
             <mesh key={`rail-${lx}`} position={[lx, 1.25, 0]}>
-              <cylinderGeometry args={[0.032, 0.036, 4.2, 8]} />
+              <cylinderGeometry args={[0.032, 0.036, 4.4, 8]} />
               <meshStandardMaterial color="#F4F8FF" emissive="#B4D4FF" emissiveIntensity={0.78} metalness={0.84} roughness={0.18} />
             </mesh>
           ))}
@@ -1404,18 +1440,18 @@ export const Floor19CalvinoCosmicomics: React.FC = () => {
         </group>
       </group>
 
-      {/* Delicate golden & lavender spiraling ribbon arcs dotted with stardust beads */}
+      {/* Delicate golden & lavender spiraling ribbon arcs dotted with fine pinpoint stardust beads */}
       <mesh position={[0, 2.8, 0]} rotation={[0.42, 0.25, 0.14]}>
-        <torusGeometry args={[14.8, 0.032, 8, 96]} />
-        <meshBasicMaterial color="#F5D692" transparent opacity={0.5} />
+        <torusGeometry args={[14.8, 0.024, 8, 96]} />
+        <meshBasicMaterial color="#F5D692" transparent opacity={0.44} />
       </mesh>
       <mesh position={[0, 4.6, 0]} rotation={[-0.38, 0.85, -0.22]}>
-        <torusGeometry args={[17.2, 0.026, 8, 96]} />
-        <meshBasicMaterial color="#C6A8E0" transparent opacity={0.44} />
+        <torusGeometry args={[17.2, 0.020, 8, 96]} />
+        <meshBasicMaterial color="#C6A8E0" transparent opacity={0.36} />
       </mesh>
       {[2.18, 2.42, 2.66, 2.9, 3.45].map((ba, i) => (
-        <sprite key={`bd-${i}`} position={[Math.cos(ba) * 14.8, 4.2 + Math.sin(i * 1.3) * 1.8, Math.sin(ba) * 14.8]} scale={[0.72, 0.72, 1]}>
-          <spriteMaterial map={starTex} color={i % 2 === 0 ? '#FFE8A8' : '#DCC4F8'} transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.78} />
+        <sprite key={`bd-${i}`} position={[Math.cos(ba) * 14.8, 4.2 + Math.sin(i * 1.3) * 1.8, Math.sin(ba) * 14.8]} scale={[0.42, 0.42, 1]}>
+          <spriteMaterial map={starTex} color={i % 2 === 0 ? '#FFE8A8' : '#DCC4F8'} transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.74} />
         </sprite>
       ))}
     </CulledFloor>

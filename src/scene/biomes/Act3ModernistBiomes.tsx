@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { useFrame } from '@react-three/fiber';
+import { FORMA_MODEL_PATHS, preloadActFormaModels, useEnhancedGLTF } from '../FormaAssets';
 import { getProceduralPBRSuite } from '../pbrTextures';
 import { InstancedNatureGLB, NATURE_MODEL_PATHS, type NatureInstanceTransform } from '../NatureAssets';
 import { ParallaxHorizonBand } from '../ParallaxBackdrop';
@@ -948,9 +949,9 @@ function buildGatsbyPierKit(): GatsbyPierKit {
     }
   }
 
-  // 6. Ornate Octagonal Bronze Art Deco Beacon Lantern at z = -2.18 (all real 3D mullioned grille!)
+  // 6. Ornate Octagonal Bronze Art Deco Beacon Pedestal up to gallery deck (galY = 6.68);
+  // top lantern cage & finial are provided by watertight Forma `12f_green_lantern.glb`!
   const lz = -2.18;
-  // 3-step octagonal granite & bronze plinth bolted to pier planks
   pushCyl(seawallStone, 0.52, 0.56, 0.14, 8, 0, deckTopY + 0.07, lz, 0, Math.PI / 8, 0);
   pushCyl(lanternBronze, 0.42, 0.46, 0.14, 8, 0, deckTopY + 0.21, lz, 0, Math.PI / 8, 0);
   pushCyl(lanternBronze, 0.32, 0.36, 0.12, 8, 0, deckTopY + 0.34, lz, 0, Math.PI / 8, 0);
@@ -972,93 +973,13 @@ function buildGatsbyPierKit(): GatsbyPierKit {
       0
     );
   }
-  // Decorative mid-shaft bronze astragal collars
   pushCyl(brassTrim, 0.24, 0.24, 0.06, 8, 0, deckTopY + 0.68, lz, 0, Math.PI / 8, 0);
   pushCyl(brassTrim, 0.22, 0.22, 0.055, 8, 0, deckTopY + 1.32, lz, 0, Math.PI / 8, 0);
 
-  // Cantilevered octagonal gallery platform with miniature bronze safety rail
+  // Cantilevered octagonal gallery platform ready to seat Forma 12f_green_lantern.glb flush at y = 6.75
   const galY = deckTopY + 1.58; // 6.68
-  pushCyl(lanternBronze, 0.46, 0.28, 0.14, 8, 0, galY, lz, 0, Math.PI / 8, 0);
-  pushCyl(brassTrim, 0.48, 0.48, 0.045, 8, 0, galY + 0.09, lz, 0, Math.PI / 8, 0);
-  // 8 gallery rail stanchions + upper ring
-  for (let m = 0; m < 8; m++) {
-    const ma = (m / 8) * Math.PI * 2;
-    pushCyl(
-      lanternBronze,
-      0.014,
-      0.016,
-      0.20,
-      6,
-      Math.cos(ma) * 0.44,
-      galY + 0.20,
-      lz + Math.sin(ma) * 0.44
-    );
-    const maNext = ((m + 1) / 8) * Math.PI * 2;
-    pushBeamBetween(
-      brassTrim,
-      new THREE.Vector3(Math.cos(ma) * 0.44, galY + 0.29, lz + Math.sin(ma) * 0.44),
-      new THREE.Vector3(Math.cos(maNext) * 0.44, galY + 0.29, lz + Math.sin(maNext) * 0.44),
-      0.018,
-      0.018
-    );
-  }
-
-  // Real 3D Octagonal Bronze Mullioned Lantern Housing & Diamond Grille (y = 6.77 .. 7.57)
-  const cageBotY = galY + 0.10;
-  const cageTopY = cageBotY + 0.80;
-  const cageMidY = (cageBotY + cageTopY) * 0.5;
-  const cageR = 0.36;
-
-  // Thick bronze base & cornice rings
-  pushCyl(lanternBronze, cageR + 0.05, cageR + 0.04, 0.075, 8, 0, cageBotY, lz, 0, Math.PI / 8, 0);
-  pushCyl(lanternBronze, cageR + 0.06, cageR + 0.05, 0.085, 8, 0, cageTopY, lz, 0, Math.PI / 8, 0);
-  pushCyl(brassTrim, cageR + 0.035, cageR + 0.035, 0.028, 8, 0, cageMidY, lz, 0, Math.PI / 8, 0);
-
-  for (let m = 0; m < 8; m++) {
-    const a0 = (m / 8) * Math.PI * 2 + Math.PI / 8;
-    const a1 = ((m + 1) / 8) * Math.PI * 2 + Math.PI / 8;
-    const p0x = Math.cos(a0) * cageR;
-    const p0z = lz + Math.sin(a0) * cageR;
-    const p1x = Math.cos(a1) * cageR;
-    const p1z = lz + Math.sin(a1) * cageR;
-
-    // Thick profiled corner bronze mullion
-    pushCyl(lanternBronze, 0.026, 0.028, 0.82, 6, p0x, cageMidY, p0z);
-    // Diagonal diamond lattice grille bars across EVERY glass face!
-    pushBeamBetween(
-      lanternBronze,
-      new THREE.Vector3(p0x, cageBotY + 0.04, p0z),
-      new THREE.Vector3(p1x, cageTopY - 0.04, p1z),
-      0.016,
-      0.016
-    );
-    pushBeamBetween(
-      lanternBronze,
-      new THREE.Vector3(p1x, cageBotY + 0.04, p1z),
-      new THREE.Vector3(p0x, cageTopY - 0.04, p0z),
-      0.016,
-      0.016
-    );
-    // Upper horizontal cornice eave rib
-    pushBeamBetween(
-      brassTrim,
-      new THREE.Vector3(p0x * 1.09, cageTopY + 0.03, lz + (p0z - lz) * 1.09),
-      new THREE.Vector3(p1x * 1.09, cageTopY + 0.03, lz + (p1z - lz) * 1.09),
-      0.022,
-      0.022
-    );
-  }
-
-  // Recessed octagonal beveled glass panes inside the bronze cage
-  pushCyl(lanternGlass, cageR - 0.045, cageR - 0.045, 0.72, 8, 0, cageMidY, lz, 0, Math.PI / 8, 0);
-
-  // Stepped tiered Art Deco bronze cupola cap + louvered vent drum + finial spike (NO smooth cone!)
-  pushCyl(lanternBronze, 0.36, 0.44, 0.14, 8, 0, cageTopY + 0.11, lz, 0, Math.PI / 8, 0);
-  pushCyl(brassTrim, 0.37, 0.37, 0.035, 8, 0, cageTopY + 0.19, lz, 0, Math.PI / 8, 0);
-  pushCyl(lanternBronze, 0.25, 0.33, 0.15, 8, 0, cageTopY + 0.28, lz, 0, Math.PI / 8, 0);
-  pushCyl(lanternBronze, 0.13, 0.19, 0.16, 8, 0, cageTopY + 0.43, lz, 0, Math.PI / 8, 0);
-  pushCyl(brassTrim, 0.07, 0.07, 0.08, 8, 0, cageTopY + 0.54, lz);
-  pushCyl(brassTrim, 0.01, 0.035, 0.36, 8, 0, cageTopY + 0.75, lz);
+  pushCyl(lanternBronze, 0.56, 0.30, 0.14, 8, 0, galY, lz, 0, Math.PI / 8, 0);
+  pushCyl(brassTrim, 0.58, 0.58, 0.045, 8, 0, galY + 0.08, lz, 0, Math.PI / 8, 0);
 
   // 7. Sculpted Long Island East Egg Seawall, Abutment & Riprap Coastal Shoreline (strictly submerged below y = -1.6m)
   // Pier landward granite abutment wall anchoring z = +3.1 .. +7.2
@@ -1530,10 +1451,10 @@ export const Floor09DickensLondon: React.FC = () => {
           <spriteMaterial map={lampGlowTex} transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.34} />
         </sprite>
       ))}
-      {/* Subtle amber clock reflection shimmer on dark Thames water */}
+      {/* Amber clock reflection shimmer on dark Thames water (aligned to 9f_hero_target.png) */}
       <mesh position={[Math.cos(2.68) * 17.5, -5.52, Math.sin(2.68) * 17.5]} rotation={[-Math.PI / 2, 0, -2.68 + Math.PI * 0.5]}>
-        <planeGeometry args={[4.6, 12.0]} />
-        <meshBasicMaterial map={lampGlowTex} color="#FFC268" transparent opacity={0.18} blending={THREE.AdditiveBlending} depthWrite={false} />
+        <planeGeometry args={[5.2, 13.5]} />
+        <meshBasicMaterial map={lampGlowTex} color="#FFC672" transparent opacity={0.28} blending={THREE.AdditiveBlending} depthWrite={false} />
       </mesh>
 
       {/* Soft layered drifting Victorian Thames fog (no hard ring edges) */}
@@ -2334,6 +2255,20 @@ export const Floor10TolstoyWinter: React.FC = () => {
   }, []);
 
   const snowRef = useRef<THREE.Points>(null);
+  const locoModel = useEnhancedGLTF(FORMA_MODEL_PATHS.locomotive10f);
+  const locoClone = useMemo(() => {
+    const c = locoModel.clone(true);
+    c.traverse((obj) => {
+      if (obj instanceof THREE.Mesh) {
+        obj.castShadow = false;
+        obj.receiveShadow = false;
+      }
+    });
+    return c;
+  }, [locoModel]);
+  useEffect(() => {
+    preloadActFormaModels(3);
+  }, []);
   const pierRef = useRef<THREE.InstancedMesh>(null);
   const pierCapRef = useRef<THREE.InstancedMesh>(null);
   const deckRef = useRef<THREE.InstancedMesh>(null);
@@ -2629,10 +2564,10 @@ export const Floor10TolstoyWinter: React.FC = () => {
     const t = state.clock.elapsedTime;
 
     if (trainRef.current) {
-      trainRef.current.rotation.y = -2.22 + Math.sin(t * 0.08) * 0.012 - t * 0.010;
+      trainRef.current.rotation.y = -2.18 + Math.sin(t * 0.08) * 0.012 - t * 0.010;
     }
 
-    // Billowing cumulus steam puffs rising vertically first before curving gently back
+    // Billowing cumulus steam puffs aligned to Forma 10f_locomotive.glb chimney_cap (scale 0.82, rotY -PI/2 -> [0, 2.58, 2.41])
     for (let i = 0; i < steamCount; i++) {
       const sp = steamRefs.current[i];
       if (!sp) continue;
@@ -2641,7 +2576,7 @@ export const Floor10TolstoyWinter: React.FC = () => {
       const trail = Math.pow(phase, 1.48) * 7.6;
       const curlX = Math.sin(phase * 9.0 + i * 1.9 + t * 0.72) * (0.12 + phase * 0.72);
       const curlY = Math.cos(phase * 6.4 + i * 2.3) * 0.22 * phase;
-      sp.position.set(curlX, 2.52 + lift + curlY, 1.48 - trail);
+      sp.position.set(curlX, 2.58 + lift + curlY, 2.41 - trail);
       const sc = 0.72 + phase * 4.2 + (i % 3) * 0.22 * phase;
       sp.scale.set(sc * (1.06 + (i % 2) * 0.16), sc * (0.86 + (i % 3) * 0.12), 1);
       const mat = sp.material as THREE.SpriteMaterial;
@@ -2669,15 +2604,14 @@ export const Floor10TolstoyWinter: React.FC = () => {
     }
   });
 
-  // Train car angular offsets along circular viaduct (r = 19.2): 0=Loco, 1=Tender, 2..5=Pullman coaches
+  // Watertight Forma locomotive10f already includes the riveted coal tender (-4.73..+3.67 in local Z at scale 0.82)
   const cars = useMemo(
     () => [
       { kind: 'loco' as const, ang: 0.0 },
-      { kind: 'tender' as const, ang: -0.19 },
-      { kind: 'coach' as const, ang: -0.39 },
-      { kind: 'coach' as const, ang: -0.59 },
-      { kind: 'coach' as const, ang: -0.79 },
-      { kind: 'coach' as const, ang: -0.99 },
+      { kind: 'coach' as const, ang: -0.34 },
+      { kind: 'coach' as const, ang: -0.53 },
+      { kind: 'coach' as const, ang: -0.72 },
+      { kind: 'coach' as const, ang: -0.91 },
     ],
     []
   );
@@ -2799,72 +2733,31 @@ export const Floor10TolstoyWinter: React.FC = () => {
             <group key={idx} position={[Math.cos(car.ang) * r, 0, Math.sin(car.ang) * r]} rotation={[0, -car.ang, 0]}>
               {car.kind === 'loco' && (
                 <>
-                  <mesh geometry={locoKit.boiler} material={locoBoilerMat} />
-                  <mesh geometry={locoKit.cab} material={locoCabMat} />
-                  <mesh geometry={locoKit.snow}>
-                    <meshStandardMaterial color="#DCE6F2" emissive="#1E2C42" emissiveIntensity={0.20} roughness={0.94} />
-                  </mesh>
-                  <mesh geometry={locoKit.brass}>
-                    <meshStandardMaterial color={BRUSHED_BRASS_HEX} emissive="#58421A" emissiveIntensity={0.34} roughness={0.24} metalness={0.90} />
-                  </mesh>
-                  <mesh geometry={locoKit.iron}>
-                    <meshStandardMaterial color="#425064" emissive="#162030" emissiveIntensity={0.32} roughness={0.44} metalness={0.72} />
-                  </mesh>
-                  <mesh geometry={locoKit.cowcatcher}>
-                    <meshStandardMaterial color="#8A3A36" emissive="#241212" emissiveIntensity={0.24} roughness={0.56} metalness={0.42} />
-                  </mesh>
-                  <mesh geometry={locoKit.glass}>
-                    <meshStandardMaterial map={pullmanWinTex} emissiveMap={pullmanWinTex} color="#FFF0CC" emissive="#E0B66A" emissiveIntensity={1.08} roughness={0.22} />
-                  </mesh>
-                  {/* Crisp headlamp + long volumetric moonlight-fog beam */}
-                  <mesh position={[0, 1.62, 2.12]}>
-                    <sphereGeometry args={[0.18, 12, 10]} />
+                  {/* Watertight Forma 10f_locomotive.glb (+X front rotated -PI/2 -> +Z tangent along viaduct rails) */}
+                  <primitive object={locoClone} scale={0.82} rotation={[0, -Math.PI * 0.5, 0]} />
+                  {/* Crisp headlamp + long volumetric beam anchored to headlight_lens ([0, 2.02, 3.04]) */}
+                  <mesh position={[0, 2.02, 3.04]}>
+                    <sphereGeometry args={[0.16, 12, 10]} />
                     <meshStandardMaterial color="#FFF8DF" emissive="#FFE09A" emissiveIntensity={2.1} />
                   </mesh>
-                  <sprite position={[0, 1.62, 2.28]} scale={[2.4, 2.4, 1]}>
-                    <spriteMaterial map={headlampGlowTex} transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.58} />
+                  <sprite position={[0, 2.02, 3.18]} scale={[2.3, 2.3, 1]}>
+                    <spriteMaterial map={headlampGlowTex} transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.56} />
                   </sprite>
-                  <mesh position={[0, 1.56, 5.9]} rotation={[-Math.PI * 0.5, 0, 0]}>
+                  <mesh position={[0, 1.94, 6.82]} rotation={[-Math.PI * 0.5, 0, 0]}>
                     <cylinderGeometry args={[0.14, 2.45, 7.6, 16, 1, true]} />
                     <primitive object={beamMat} attach="material" />
                   </mesh>
-                  {/* Dramatic 26-layer backlit turbulent curling steam plume */}
+                  {/* 20-layer backlit turbulent curling steam plume aligned to chimney_cap ([0, 2.58, 2.41]) */}
                   {Array.from({ length: steamCount }).map((_, si) => (
                     <sprite
                       key={`st-${si}`}
                       ref={(el) => {
                         steamRefs.current[si] = el;
                       }}
-                      position={[0, 2.55 + si * 0.18, 1.48 - si * 0.28]}
+                      position={[0, 2.58 + si * 0.18, 2.41 - si * 0.28]}
                     >
                       <spriteMaterial map={steamTex} color="#C8D8EE" transparent opacity={0.34} depthWrite={false} />
                     </sprite>
-                  ))}
-                </>
-              )}
-
-              {car.kind === 'tender' && (
-                <>
-                  {/* Riveted beveled steel tender body + brass stripe + faceted coal mound + twin axles */}
-                  <mesh position={[0, 0.74, 0]} material={locoTenderMat}>
-                    <boxGeometry args={[1.44, 0.90, 2.68]} />
-                  </mesh>
-                  <mesh position={[0, 1.22, 0]}>
-                    <boxGeometry args={[1.56, 0.12, 2.78]} />
-                    <meshStandardMaterial color="#647488" emissive="#223044" emissiveIntensity={0.34} roughness={0.48} metalness={0.58} />
-                  </mesh>
-                  <mesh position={[0, 1.15, 0]}>
-                    <boxGeometry args={[1.50, 0.045, 2.72]} />
-                    <meshStandardMaterial color={BRUSHED_BRASS_HEX} emissive="#4E3A16" emissiveIntensity={0.28} roughness={0.28} metalness={0.88} />
-                  </mesh>
-                  <mesh geometry={coalPileGeo}>
-                    <meshStandardMaterial color="#252A32" emissive="#121822" emissiveIntensity={0.22} roughness={0.94} metalness={0.18} />
-                  </mesh>
-                  {[-0.78, 0.78].map((az) => (
-                    <mesh key={`ta-${az}`} position={[0, 0.22, az]} rotation={[0, 0, Math.PI * 0.5]}>
-                      <cylinderGeometry args={[0.23, 0.23, 1.56, 12]} />
-                      <meshStandardMaterial color="#2C3542" metalness={0.74} roughness={0.44} />
-                    </mesh>
                   ))}
                 </>
               )}
@@ -3160,7 +3053,7 @@ export const Floor11MarquezMacondo: React.FC = () => {
           position={[Math.cos(a) * 18.8, idx < 4 ? 3.8 + (idx % 2) * 0.65 : 0.4, Math.sin(a) * 18.8]}
           scale={[13.5, 5.2, 1]}
         >
-          <spriteMaterial map={mistTex} color={idx % 2 === 0 ? '#FCE3BE' : '#E7C8D2'} transparent opacity={0.62} depthWrite={false} />
+          <spriteMaterial map={mistTex} color={idx % 2 === 0 ? '#FDE1B4' : '#E9C6B8'} transparent opacity={0.48} depthWrite={false} />
         </sprite>
       ))}
 
@@ -3353,6 +3246,31 @@ export const Floor11MarquezMacondo: React.FC = () => {
 export const Floor12FitzgeraldDeco: React.FC = () => {
   const dockA = 2.48;
   const pbr = useMemo(() => getProceduralPBRSuite(), []);
+  const greenLanternModel = useEnhancedGLTF(FORMA_MODEL_PATHS.greenLantern12f);
+  const artdecoCrownModel = useEnhancedGLTF(FORMA_MODEL_PATHS.artdecoCrown12f);
+  const { greenLanternClone, heroCrownClones } = useMemo(() => {
+    const lClone = greenLanternModel.clone(true);
+    lClone.traverse((o) => {
+      if (o instanceof THREE.Mesh) {
+        o.castShadow = false;
+        o.receiveShadow = false;
+      }
+    });
+    const crowns = [
+      { a: 2.34, r: 29.2, y: -1.7, s: 1.04, ry: 0.25 },
+      { a: 2.68, r: 32.0, y: -1.7, s: 1.12, ry: -0.2 },
+    ].map((spec) => {
+      const c = artdecoCrownModel.clone(true);
+      c.traverse((o) => {
+        if (o instanceof THREE.Mesh) {
+          o.castShadow = false;
+          o.receiveShadow = false;
+        }
+      });
+      return { ...spec, object: c };
+    });
+    return { greenLanternClone: lClone, heroCrownClones: crowns };
+  }, [greenLanternModel, artdecoCrownModel]);
   const stoneNormalScale = useMemo(() => new THREE.Vector2(0.32, 0.32), []);
   const beamMat = useMemo(() => createVolumetricBeamMaterial('#F7D894', 0.036, 2.6), []);
   const emeraldGlowTex = useMemo(() => createSoftGlowTexture('#D8FFF0', '#16E888'), []);
@@ -3722,7 +3640,18 @@ export const Floor12FitzgeraldDeco: React.FC = () => {
         />
       ))}
 
-      {/* Grounded Gatsby timber trestle pier, X-braces, bollards, bronze mullioned emerald beacon & Long Island seawall */}
+      {/* Watertight Forma 12f_artdeco_crown.glb hero spires framing the distant bay skyline */}
+      {heroCrownClones.map((cr, idx) => (
+        <primitive
+          key={`forma-crown-${idx}`}
+          object={cr.object}
+          position={[Math.cos(cr.a) * cr.r, cr.y, Math.sin(cr.a) * cr.r]}
+          rotation={[0, -cr.a + cr.ry, 0]}
+          scale={cr.s}
+        />
+      ))}
+
+      {/* Grounded Gatsby timber trestle pier, X-braces, bollards, Forma 12f_green_lantern.glb beacon & seawall */}
       <group
         position={[Math.cos(dockA) * 15.8, 0, Math.sin(dockA) * 15.8]}
         rotation={[0, -dockA + Math.PI * 0.5, 0]}
@@ -3773,18 +3702,13 @@ export const Floor12FitzgeraldDeco: React.FC = () => {
           <meshStandardMaterial color="#1B2A26" roughness={0.96} metalness={0.02} />
         </mesh>
 
-        {/* Inner Fresnel prism rings + softly pulsing emerald light core inside the bronze grille */}
-        {[7.02, 7.18, 7.34].map((ry) => (
-          <mesh key={`fresnel-${ry}`} position={[0, ry, -2.18]} rotation={[Math.PI * 0.5, 0, 0]}>
-            <torusGeometry args={[0.20, 0.024, 8, 18]} />
-            <meshStandardMaterial color="#D8FFF0" emissive="#1CEB88" emissiveIntensity={1.6} roughness={0.08} />
-          </mesh>
-        ))}
-        <mesh ref={greenOrbRef} position={[0, 7.18, -2.18]}>
+        {/* Watertight Forma 12f_green_lantern.glb seated flush atop gallery deck (y=6.72, fresnel_core at y=8.05) */}
+        <primitive object={greenLanternClone} position={[0, 6.72, -2.18]} scale={1.08} />
+        <mesh ref={greenOrbRef} position={[0, 8.05, -2.18]}>
           <sphereGeometry args={[0.17, 20, 20]} />
           <meshStandardMaterial color="#E6FFF4" emissive="#18EB86" emissiveIntensity={2.0} roughness={0.1} />
         </mesh>
-        <sprite ref={greenGlowRef} position={[0, 7.18, -2.18]} scale={[1.65, 1.65, 1]}>
+        <sprite ref={greenGlowRef} position={[0, 8.05, -2.18]} scale={[1.65, 1.65, 1]}>
           <spriteMaterial
             map={emeraldGlowTex}
             transparent
@@ -3794,7 +3718,7 @@ export const Floor12FitzgeraldDeco: React.FC = () => {
           />
         </sprite>
         {/* Ultra-soft atmospheric emerald harbor-mist halo (zero hard disk edge or starburst!) */}
-        <sprite ref={greenAuraRef} position={[0, 7.18, -2.18]} scale={[5.4, 5.4, 1]}>
+        <sprite ref={greenAuraRef} position={[0, 8.05, -2.18]} scale={[5.4, 5.4, 1]}>
           <spriteMaterial
             map={emeraldHaloTex}
             transparent
@@ -3807,7 +3731,7 @@ export const Floor12FitzgeraldDeco: React.FC = () => {
         {[-0.36, 0.0, 0.36].map((yaw, bi) => (
           <mesh
             key={`em-cone-${bi}`}
-            position={[Math.sin(yaw) * 1.4, 7.65, -2.18 + Math.cos(yaw) * 0.2]}
+            position={[Math.sin(yaw) * 1.4, 8.48, -2.18 + Math.cos(yaw) * 0.2]}
             rotation={[0.25, yaw, -yaw * 0.9]}
           >
             <cylinderGeometry args={[0.22, 1.85, 5.2, 14, 1, true]} />
@@ -3815,7 +3739,7 @@ export const Floor12FitzgeraldDeco: React.FC = () => {
           </mesh>
         ))}
         {/* Tight emerald bounce restricted to lantern cage & top rail (zero leak onto marble stairs!) */}
-        <pointLight position={[0, 7.18, -1.92]} intensity={1.25} distance={5.5} decay={2} color="#38E092" />
+        <pointLight position={[0, 8.05, -1.92]} intensity={1.25} distance={5.5} decay={2} color="#38E092" />
       </group>
 
       {/* Weathered foreground harbor timber pilings rising out of Long Island bay beneath the staircase curve */}
