@@ -1,0 +1,90 @@
+{
+  "round": "v5_grounding",
+  "url": "http://localhost:5188",
+  "shots": {
+    "10f_low": {
+      "path": "design\\rounds\\v5_grounding\\10f_low.png",
+      "url": "http://localhost:5188/?clean=1&cam=10f_low",
+      "camId": "10f_low",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 60.4,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-29T14:00:18Z"
+    },
+    "12f_low": {
+      "path": "design\\rounds\\v5_grounding\\12f_low.png",
+      "url": "http://localhost:5188/?clean=1&cam=12f_low",
+      "camId": "12f_low",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 60.4,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-29T14:00:25Z"
+    },
+    "17f_low": {
+      "path": "design\\rounds\\v5_grounding\\17f_low.png",
+      "url": "http://localhost:5188/?clean=1&cam=17f_low",
+      "camId": "17f_low",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 60.5,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-29T14:00:32Z"
+    },
+    "10f_mid": {
+      "path": "design\\rounds\\v5_grounding\\10f_mid.png",
+      "url": "http://localhost:5188/?clean=1&cam=10f_mid",
+      "camId": "10f_mid",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 60.3,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-29T14:00:43Z"
+    },
+    "12f_mid": {
+      "path": "design\\rounds\\v5_grounding\\12f_mid.png",
+      "url": "http://localhost:5188/?clean=1&cam=12f_mid",
+      "camId": "12f_mid",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 60.4,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-29T14:00:54Z"
+    },
+    "17f_mid": {
+      "path": "design\\rounds\\v5_grounding\\17f_mid.png",
+      "url": "http://localhost:5188/?clean=1&cam=17f_mid",
+      "camId": "17f_mid",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 60.3,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-29T14:01:05Z"
+    }
+  }
+}

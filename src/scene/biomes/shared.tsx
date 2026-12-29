@@ -1544,3 +1544,49 @@ export function buildFeatheredMistBandMaterial(
   });
 }
 
+/**
+ * Projects uniform world/local-space box UVs onto merged procedural geometries
+ * so masonry, limestone, and slate PBR maps tile cleanly without stretching.
+ */
+export function applyWorldBoxUVs(
+  geometry: THREE.BufferGeometry,
+  uvScale = 0.5
+): THREE.BufferGeometry {
+  const pos = geometry.getAttribute('position');
+  if (!pos) return geometry;
+  if (!geometry.getAttribute('normal')) {
+    geometry.computeVertexNormals();
+  }
+  const norm = geometry.getAttribute('normal');
+  const count = pos.count;
+  const uvs = new Float32Array(count * 2);
+
+  for (let i = 0; i < count; i++) {
+    const px = pos.getX(i);
+    const py = pos.getY(i);
+    const pz = pos.getZ(i);
+    const nx = Math.abs(norm.getX(i));
+    const ny = Math.abs(norm.getY(i));
+    const nz = Math.abs(norm.getZ(i));
+
+    let u = 0;
+    let v = 0;
+    if (ny >= nx && ny >= nz) {
+      u = px * uvScale;
+      v = pz * uvScale;
+    } else if (nx >= ny && nx >= nz) {
+      u = pz * uvScale;
+      v = py * uvScale;
+    } else {
+      u = px * uvScale;
+      v = py * uvScale;
+    }
+    uvs[i * 2] = u;
+    uvs[i * 2 + 1] = v;
+  }
+
+  geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  return geometry;
+}
+
+

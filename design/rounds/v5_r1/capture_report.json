@@ -1,0 +1,51 @@
+{
+  "round": "v5_r1",
+  "url": "http://localhost:5188",
+  "shots": {},
+  "auditCrops": {
+    "frames": {
+      "10f_hero": {
+        "path": "design\\rounds\\v5_r1\\10f_hero_1080p.png",
+        "fps": 56.8,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failedUrls": []
+      },
+      "12f_hero": {
+        "path": "design\\rounds\\v5_r1\\12f_hero_1080p.png",
+        "fps": 59.2,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failedUrls": []
+      },
+      "7f_closeup": {
+        "path": "design\\rounds\\v5_r1\\7f_closeup_1080p.png",
+        "fps": 50.7,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failedUrls": []
+      },
+      "17f_hero": {
+        "path": "design\\rounds\\v5_r1\\17f_hero_1080p.png",
+        "fps": 60.3,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failedUrls": []
+      }
+    },
+    "crops": {
+      "crop_10f_train_smoke.png": "design\\rounds\\v5_r1\\crop_10f_train_smoke.png",
+      "crop_12f_tower_pier_water.png": "design\\rounds\\v5_r1\\crop_12f_tower_pier_water.png",
+      "crop_7f_spines_canopy.png": "design\\rounds\\v5_r1\\crop_7f_spines_canopy.png",
+      "crop_pilgrim_cloak_boots.png": "design\\rounds\\v5_r1\\crop_pilgrim_cloak_boots.png",
+      "crop_17f_castle_stairs.png": "design\\rounds\\v5_r1\\crop_17f_castle_stairs.png"
+    },
+    "comparisons": {
+      "crop_10f_train_smoke.png": "design\\rounds\\v5_r1\\compare_crop_10f_train_smoke.png",
+      "crop_12f_tower_pier_water.png": "design\\rounds\\v5_r1\\compare_crop_12f_tower_pier_water.png",
+      "crop_7f_spines_canopy.png": "design\\rounds\\v5_r1\\compare_crop_7f_spines_canopy.png",
+      "crop_pilgrim_cloak_boots.png": "design\\rounds\\v5_r1\\compare_crop_pilgrim_cloak_boots.png",
+      "crop_17f_castle_stairs.png": "design\\rounds\\v5_r1\\compare_crop_17f_castle_stairs.png"
+    }
+  }
+}

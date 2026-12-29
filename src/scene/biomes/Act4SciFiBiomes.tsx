@@ -93,8 +93,8 @@ export const Floor13LittlePrinceB612: React.FC = () => {
           <meshBasicMaterial color="#D8C294" transparent opacity={0.18} />
         </mesh>
         {[2.1, 2.48, 2.86, 3.35].map((sa, idx) => (
-          <sprite key={`st-${idx}`} position={[Math.cos(sa) * 15.8, Math.sin(idx * 1.4) * 1.2, Math.sin(sa) * 15.8]} scale={[0.9, 0.9, 1]}>
-            <spriteMaterial map={starTex} transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.72} />
+          <sprite key={`st-${idx}`} position={[Math.cos(sa) * 15.8, Math.sin(idx * 1.4) * 1.2, Math.sin(sa) * 15.8]} scale={[0.48, 0.48, 1]}>
+            <spriteMaterial map={starTex} transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.44} />
           </sprite>
         ))}
       </group>
@@ -267,8 +267,8 @@ export const Floor13LittlePrinceB612: React.FC = () => {
             <sphereGeometry args={[0.2, 12, 10]} />
             <meshStandardMaterial color="#FFE29E" emissive="#FFB042" emissiveIntensity={1.65} />
           </mesh>
-          <sprite position={[0, 2.38, 0]} scale={[2.2, 2.2, 1]}>
-            <spriteMaterial map={lampGlowTex} transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.62} />
+          <sprite position={[0, 2.38, 0]} scale={[1.4, 1.4, 1]}>
+            <spriteMaterial map={lampGlowTex} transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.38} />
           </sprite>
         </group>
       </group>
@@ -590,11 +590,11 @@ export const Floor14VerneLunar: React.FC = () => {
       <group position={[dishX, dishY - 0.85, dishZ]} rotation={[0, -dishA + 0.5, 0]}>
         <mesh position={[0, 2.9, 0]}>
           <cylinderGeometry args={[0.98, 1.48, 6.0, 20]} />
-          <meshStandardMaterial map={pbr.travertineAlbedo} normalMap={pbr.travertineNormal} color="#CCC8BF" roughness={0.92} />
+          <meshStandardMaterial map={pbr.basaltAlbedo} normalMap={pbr.basaltNormal} color="#7A7F88" roughness={0.92} />
         </mesh>
         <group ref={dishHeadRef} position={[0, 6.55, 0]} rotation={[0.62, -0.45, 0]}>
           <mesh geometry={dishGeo}>
-            <meshStandardMaterial color="#EAE6DD" roughness={0.58} metalness={0.38} side={THREE.DoubleSide} />
+            <meshStandardMaterial map={pbr.lunarAlbedo} color="#C6C2B8" roughness={0.62} metalness={0.38} side={THREE.DoubleSide} />
           </mesh>
           <mesh position={[0, 1.15, 0]} rotation={[Math.PI / 2, 0, 0]}>
             <torusGeometry args={[2.6, 0.055, 10, 48]} />
@@ -606,7 +606,7 @@ export const Floor14VerneLunar: React.FC = () => {
       {/* Hero Apollo-8 Earthrise framed prominently in open sky */}
       <group position={[Math.cos(earthA) * 38, 11.4, Math.sin(earthA) * 38]}>
         <sprite scale={[20, 20, 1]}>
-          <spriteMaterial map={earthGlowTex} transparent blending={THREE.AdditiveBlending} depthWrite={false} fog={false} opacity={0.28} />
+          <spriteMaterial map={earthGlowTex} transparent blending={THREE.AdditiveBlending} depthWrite={false} fog={false} opacity={0.2} />
         </sprite>
         <mesh ref={earthRef} rotation={[0.25, 2.0, -0.22]}>
           <sphereGeometry args={[5.6, 44, 36]} />
@@ -708,7 +708,7 @@ export const Floor15AsimovFoundation: React.FC = () => {
     if (outerArmRef.current) outerArmRef.current.rotation.y = -t * 0.16 + 0.35;
   });
 
-  const satA = 3.56;
+  const satA = 3.06;
   const radA = 2.62;
   return (
     <CulledFloor floorIdx={14}>
@@ -808,8 +808,8 @@ export const Floor15AsimovFoundation: React.FC = () => {
         <pointLight intensity={3.2} distance={14} color="#FFD280" />
       </group>
 
-      {/* Hero Hollow Cassini-division Saturn */}
-      <group ref={saturnGroupRef} position={[Math.cos(satA) * 22.0, 1.85, Math.sin(satA) * 22.0]} scale={0.68}>
+      {/* Hero Hollow Cassini-division Saturn framed gracefully beneath right stair arch */}
+      <group ref={saturnGroupRef} position={[Math.cos(satA) * 25.5, 0.2, Math.sin(satA) * 25.5]} scale={0.54}>
         <mesh>
           <sphereGeometry args={[5.4, 48, 36]} />
           <meshStandardMaterial map={pbr.saturnAlbedo} roughness={0.84} metalness={0.02} />
@@ -834,6 +834,10 @@ export const Floor16LiuCixinThreeBody: React.FC = () => {
   const galaxyMat = useMemo(() => createGalaxyPointsMaterial(), []);
   const nebulaMat = useMemo(() => createMilkyWayNebulaMaterial(), []);
   const dustLaneMat = useMemo(() => createGalacticDustLaneMaterial(), []);
+  // True spherical billboard radial glow textures (fixes ShaderMaterial Sprite edge-compression vertical bars!)
+  const glowG = useMemo(() => createSoftGlowTexture('#FFF4CC', '#FF9C2E'), []);
+  const glowO = useMemo(() => createSoftGlowTexture('#F0F8FF', '#58B4FF'), []);
+  const glowM = useMemo(() => createSoftGlowTexture('#FFE0CE', '#E84432'), []);
   const sunGMat = useMemo(() => {
     const m = createSolarPhotosphereMaterial();
     m.uniforms.uCore.value.set('#FFF6D6');
@@ -941,8 +945,8 @@ export const Floor16LiuCixinThreeBody: React.FC = () => {
       sophonRef.current.rotation.z -= dt * 0.025;
     }
     if (dropletRef.current) {
-      const a = 2.34 + Math.sin(t * 0.35) * 0.04;
-      dropletRef.current.position.set(Math.cos(a) * 11.4, 7.45 + Math.sin(t * 0.7) * 0.14, Math.sin(a) * 11.4);
+      const a = 2.18 + Math.sin(t * 0.35) * 0.04;
+      dropletRef.current.position.set(Math.cos(a) * 11.4, 6.95 + Math.sin(t * 0.7) * 0.14, Math.sin(a) * 11.4);
       dropletRef.current.rotation.set(0.12, -a + Math.PI * 0.18, 0.16);
     }
   });
@@ -968,14 +972,14 @@ export const Floor16LiuCixinThreeBody: React.FC = () => {
         </mesh>
       </group>
 
-      {/* THREE SUNS (三日凌空): Animated turbulent convective solar-plasma spheres + coronal limb scatter */}
+      {/* THREE SUNS (三日凌空): Spherical billboard radial coronas matched to G/O/M spectral colors (zero vertical spikes!) */}
       <group position={[Math.cos(2.18) * 28, 8.2, Math.sin(2.18) * 28]}>
         <mesh>
           <sphereGeometry args={[3.1, 32, 24]} />
           <primitive object={sunGMat} attach="material" />
         </mesh>
-        <sprite scale={[12.8, 12.8, 1]}>
-          <primitive object={coronaG} attach="material" />
+        <sprite scale={[10.8, 10.8, 1]}>
+          <spriteMaterial map={glowG} transparent blending={THREE.AdditiveBlending} depthWrite={false} fog={false} opacity={0.62} />
         </sprite>
       </group>
       <group position={[Math.cos(2.74) * 32, 10.6, Math.sin(2.74) * 32]}>
@@ -983,8 +987,8 @@ export const Floor16LiuCixinThreeBody: React.FC = () => {
           <sphereGeometry args={[2.25, 32, 24]} />
           <primitive object={sunOMat} attach="material" />
         </mesh>
-        <sprite scale={[9.8, 9.8, 1]}>
-          <primitive object={coronaO} attach="material" />
+        <sprite scale={[8.4, 8.4, 1]}>
+          <spriteMaterial map={glowO} transparent blending={THREE.AdditiveBlending} depthWrite={false} fog={false} opacity={0.68} />
         </sprite>
       </group>
       <group position={[Math.cos(3.04) * 30, 7.6, Math.sin(3.04) * 30]}>
@@ -992,8 +996,8 @@ export const Floor16LiuCixinThreeBody: React.FC = () => {
           <sphereGeometry args={[2.7, 32, 24]} />
           <primitive object={sunMMat} attach="material" />
         </mesh>
-        <sprite scale={[11.2, 11.2, 1]}>
-          <primitive object={coronaM} attach="material" />
+        <sprite scale={[9.6, 9.6, 1]}>
+          <spriteMaterial map={glowM} transparent blending={THREE.AdditiveBlending} depthWrite={false} fog={false} opacity={0.62} />
         </sprite>
       </group>
 
@@ -1009,13 +1013,13 @@ export const Floor16LiuCixinThreeBody: React.FC = () => {
         </mesh>
       </group>
 
-      {/* Hero Mirror-Chrome Strong-Interaction "Droplet" Probe (水滴) + Subtle Ion Plume Wake */}
-      <group ref={dropletRef} position={[Math.cos(2.34) * 11.4, 7.45, Math.sin(2.34) * 11.4]}>
-        <mesh geometry={dropletGeo} scale={1.15}>
+      {/* Hero Mirror-Chrome Strong-Interaction "Droplet" Probe (水滴) clear of blue sun + subtle wake */}
+      <group ref={dropletRef} position={[Math.cos(2.18) * 11.4, 6.95, Math.sin(2.18) * 11.4]}>
+        <mesh geometry={dropletGeo} scale={1.12}>
           <meshPhysicalMaterial
             color="#F5FAFF"
             emissive="#A8CEFF"
-            emissiveIntensity={0.22}
+            emissiveIntensity={0.2}
             metalness={1.0}
             roughness={0.02}
             clearcoat={1.0}
@@ -1024,8 +1028,8 @@ export const Floor16LiuCixinThreeBody: React.FC = () => {
           />
         </mesh>
         <mesh position={[0, 0, 2.55]} rotation={[-Math.PI * 0.5, 0, 0]}>
-          <coneGeometry args={[0.38, 3.6, 24, 1, true]} />
-          <meshBasicMaterial color="#7AD8FF" transparent opacity={0.14} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} depthWrite={false} />
+          <coneGeometry args={[0.32, 3.2, 20, 1, true]} />
+          <meshBasicMaterial color="#7AD8FF" transparent opacity={0.075} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} depthWrite={false} />
         </mesh>
         <pointLight position={[0, 0, 1.9]} intensity={2.6} distance={14} color="#7AD4FF" />
       </group>

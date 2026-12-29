@@ -130,41 +130,40 @@ vec3 applyLiteraryStyle(vec3 linearIn, vec2 uv, int styleId) {
   vec2 px = uv * uResolution;
   float lum = litLuma(srgb);
 
-  // Style 0: Ink Blueprint (architectural sumi-e contours + Prussian shadow wash + Xuan parchment highlights)
+  // Style 0: Ink Blueprint (refined architectural sumi-e contours + subtle wash — zero harsh sky hatching/drywall lines)
   if (styleId == 0) {
     float edge = litSobelEdge(uv);
-    float outline = smoothstep(0.14, 0.35, edge) * max(0.45, uOutlineStrength);
-    float fiber = (litNoise(px * vec2(0.08, 0.35)) - 0.5) * 0.030
-                + (litNoise(px * vec2(0.32, 0.07)) - 0.5) * 0.018;
-    float grain = fiber * max(0.45, uPaperGrain);
-    float hatch = smoothstep(0.24, 0.09, lum) * smoothstep(0.02, 0.08, lum)
-                * smoothstep(0.55, 0.90, sin((px.x + px.y) * 0.36) * 0.5 + 0.5) * 0.024;
-    vec3 muted = litAdjustSat(srgb, 0.66);
+    float effOutline = clamp(uOutlineStrength, 0.0, 1.0);
+    float outline = smoothstep(0.20, 0.46, edge) * effOutline;
+    float fiber = (litNoise(px * vec2(0.08, 0.35)) - 0.5) * 0.022
+                + (litNoise(px * vec2(0.32, 0.07)) - 0.5) * 0.014;
+    float grain = fiber * max(0.30, uPaperGrain);
+    vec3 muted = litAdjustSat(srgb, 0.76);
     vec3 paperTint = mix(vec3(0.075, 0.135, 0.22), vec3(0.965, 0.935, 0.875), smoothstep(0.08, 0.92, lum));
-    vec3 washed = mix(muted, paperTint, 0.23) + grain - hatch;
+    vec3 washed = mix(muted, paperTint, 0.18) + grain;
     vec3 inkCol = vec3(0.085, 0.12, 0.185);
-    vec3 outSrgb = mix(washed, inkCol, clamp(outline * 0.48, 0.0, 0.56));
-    return litToLinear(outSrgb) + hdrExcess * 0.85;
+    vec3 outSrgb = mix(washed, inkCol, clamp(outline * 0.36, 0.0, 0.44));
+    return litToLinear(outSrgb) + hdrExcess * 0.88;
   }
 
-  // Style 1: Ukiyo-e Woodblock (smooth 5-6 band quantization + aizuri-e Prussian/washi split)
+  // Style 1: Ukiyo-e Woodblock (smooth 5-6 band quantization + refined sumi lines — zero zebra horizon stripes)
   if (styleId == 1) {
     float edge = litSobelEdge(uv);
-    float sumi = smoothstep(0.13, 0.31, edge) * max(0.48, uOutlineStrength);
+    float sumi = smoothstep(0.18, 0.42, edge) * max(0.32, uOutlineStrength * 0.72);
     float bands = 5.5;
     float q = floor(lum * bands) / bands;
     float frac = fract(lum * bands);
     float softLum = q + smoothstep(0.30, 0.70, frac) / bands;
     vec3 chroma = lum > 0.005 ? srgb * (softLum / lum) : srgb;
-    chroma = litAdjustSat(mix(srgb, chroma, 0.55), 1.20);
-    float washi = (litNoise(px * vec2(0.16, 0.08)) - 0.5) * 0.024 * max(0.45, uPaperGrain);
+    chroma = litAdjustSat(mix(srgb, chroma, 0.55), 1.18);
+    float washi = (litNoise(px * vec2(0.16, 0.08)) - 0.5) * 0.022 * max(0.4, uPaperGrain);
     vec3 graded = mix(
       chroma * vec3(0.88, 0.93, 1.07),
       chroma * vec3(1.05, 0.99, 0.88),
       smoothstep(0.24, 0.84, lum)
     ) + washi;
-    vec3 outSrgb = mix(graded, vec3(0.095, 0.09, 0.12), clamp(sumi * 0.52, 0.0, 0.58));
-    return litToLinear(outSrgb) + hdrExcess * 0.82;
+    vec3 outSrgb = mix(graded, vec3(0.11, 0.105, 0.13), clamp(sumi * 0.36, 0.0, 0.42));
+    return litToLinear(outSrgb) + hdrExcess * 0.84;
   }
 
   // Style 2: Impressionist Painterly (crisp Kuwahara-lite blend + Monet violet-blue/gold split)

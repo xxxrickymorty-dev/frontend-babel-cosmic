@@ -9,10 +9,10 @@ import { createSingularityLensMaterial, createVolumetricBeamMaterial } from '../
 import {
   BRUSHED_BRASS_HEX,
   CulledFloor,
+  applyWorldBoxUVs,
   buildCleanRingSlabGeometry,
   buildFeatheredMistBandMaterial,
   createGlareNodeTexture,
-  createMistBandTexture,
   createSeaFoamRingTexture,
   createSoftGlowTexture,
   createWaterRippleNormalTexture,
@@ -20,46 +20,261 @@ import {
   useDispose,
 } from './shared';
 
-/** 512x512 Prague Gothic coursed ashlar stone masonry (pure stone texture — NO flat painted sticker windows!) */
-function createAshlarCastleTextures(): THREE.CanvasTexture {
-  const w = 512;
-  const h = 512;
-  const cCanvas = document.createElement('canvas');
-  cCanvas.width = cCanvas.height = w;
-  const c = cCanvas.getContext('2d')!;
-
-  c.fillStyle = '#4B5568';
-  c.fillRect(0, 0, w, h);
-
-  // Coursed weathered ashlar masonry blocks with subtle soot & damp patina
-  const rows = 20;
-  const rh = h / rows;
-  for (let r = 0; r < rows; r++) {
-    const cols = 8;
-    const bw = w / cols;
-    const off = (r % 2) * (bw * 0.5);
-    for (let col = -1; col <= cols; col++) {
-      const seed = Math.sin(r * 19.7 + col * 31.3) * 43758.5453;
-      const f = seed - Math.floor(seed);
-      const damp = 0.78 + (r / rows) * 0.20;
-      const base = Math.round((102 + f * 34) * damp);
-      c.fillStyle = `rgb(${base}, ${base + 8}, ${base + 22})`;
-      c.fillRect(col * bw + off + 2, r * rh + 2, bw - 3, rh - 3);
+function createCastleHeightNormalCanvas(heights: Float32Array, size: number, strength = 4.2): HTMLCanvasElement {
+  const nCanvas = document.createElement('canvas');
+  nCanvas.width = nCanvas.height = size;
+  const ctx = nCanvas.getContext('2d')!;
+  const img = ctx.createImageData(size, size);
+  const sample = (x: number, y: number) => heights[((y + size) % size) * size + ((x + size) % size)];
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const dx = (sample(x + 1, y) - sample(x - 1, y)) * strength;
+      const dy = (sample(x, y + 1) - sample(x, y - 1)) * strength;
+      const dz = 1.0;
+      const invLen = 1.0 / Math.hypot(dx, dy, dz);
+      const i = (y * size + x) * 4;
+      img.data[i] = Math.round((-dx * invLen * 0.5 + 0.5) * 255);
+      img.data[i + 1] = Math.round((-dy * invLen * 0.5 + 0.5) * 255);
+      img.data[i + 2] = Math.round((dz * invLen * 0.5 + 0.5) * 255);
+      img.data[i + 3] = 255;
     }
   }
-  for (let x = 0; x < w; x += 28) {
-    const g = c.createLinearGradient(0, 0, 0, 120);
-    g.addColorStop(0, 'rgba(20, 25, 36, 0.36)');
-    g.addColorStop(1, 'rgba(20, 25, 36, 0)');
-    c.fillStyle = g;
-    c.fillRect(x, 0, 16, 120);
+  ctx.putImageData(img, 0, 0);
+  return nCanvas;
+}
+
+/** 512x512 Prague Gothic weathered silver-charcoal slate ashlar masonry PBR suite (clear moonlit value range!) */
+function createAshlarCastleTextures(): {
+  albedo: THREE.CanvasTexture;
+  normal: THREE.CanvasTexture;
+  roughness: THREE.CanvasTexture;
+} {
+  const S = 512;
+  const cCanvas = document.createElement('canvas');
+  const rCanvas = document.createElement('canvas');
+  cCanvas.width = cCanvas.height = rCanvas.width = rCanvas.height = S;
+  const c = cCanvas.getContext('2d')!;
+  const rCtx = rCanvas.getContext('2d')!;
+  const heights = new Float32Array(S * S);
+
+  c.fillStyle = '#566070';
+  c.fillRect(0, 0, S, S);
+  rCtx.fillStyle = '#E0E0E0';
+  rCtx.fillRect(0, 0, S, S);
+
+  const hash = (n: number) => {
+    const s = Math.sin(n) * 43758.5453123;
+    return s - Math.floor(s);
+  };
+
+  const rows = 18;
+  const rh = S / rows;
+  for (let r = 0; r < rows; r++) {
+    let x = -Math.floor(hash(r * 13.7) * 32);
+    let col = 0;
+    while (x < S + 4) {
+      const bw = 46 + Math.floor(hash(r * 31.3 + col * 17.9) * 38);
+      const f = hash(r * 19.7 + col * 43.3);
+      const damp = 0.84 + (r / rows) * 0.16;
+      const base = Math.round((122 + f * 48) * damp);
+      const warm = Math.round((hash(r * 7.1 + col * 23.7) - 0.5) * 8);
+      c.fillStyle = `rgb(${base + warm}, ${base + 7}, ${base + 18})`;
+      const x0 = Math.floor(x + 2);
+      const y0 = Math.floor(r * rh + 2);
+      const ww = Math.ceil(bw - 4);
+      const hh = Math.ceil(rh - 4);
+      c.fillRect(x0, y0, ww, hh);
+
+      c.fillStyle = `rgba(210, 224, 242, ${(0.12 + f * 0.10).toFixed(3)})`;
+      c.fillRect(x0, y0, ww, 2);
+
+      const rough = Math.round(198 + f * 36);
+      rCtx.fillStyle = `rgb(${rough},${rough},${rough})`;
+      rCtx.fillRect(x0, y0, ww, hh);
+
+      const bh = 0.65 + f * 0.28;
+      for (let py = Math.max(0, y0); py < Math.min(S, y0 + hh); py++) {
+        const edgeY = Math.min(py - y0, y0 + hh - 1 - py);
+        for (let px = Math.max(0, x0); px < Math.min(S, x0 + ww); px++) {
+          const edgeX = Math.min(px - x0, x0 + ww - 1 - px);
+          heights[py * S + px] = bh * Math.min(1, Math.min(edgeX, edgeY) / 3.2);
+        }
+      }
+      x += bw;
+      col++;
+    }
   }
 
-  const tex = new THREE.CanvasTexture(cCanvas);
+  for (let i = 0; i < 28; i++) {
+    const sx = hash(i * 29.1) * S;
+    const sw = 10 + hash(i * 41.9) * 24;
+    const sh = 80 + hash(i * 53.7) * 180;
+    const g = c.createLinearGradient(0, 0, 0, sh);
+    g.addColorStop(0, 'rgba(26, 32, 42, 0.30)');
+    g.addColorStop(1, 'rgba(26, 32, 42, 0)');
+    c.fillStyle = g;
+    c.fillRect(sx, 0, sw, sh);
+  }
+
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      heights[y * S + x] = Math.max(
+        0,
+        Math.min(1, heights[y * S + x] + (hash(x * 12.9898 + y * 78.233) - 0.5) * 0.16)
+      );
+    }
+  }
+
+  const nCanvas = createCastleHeightNormalCanvas(heights, S, 4.4);
+  const mk = (canvas: HTMLCanvasElement, isColor: boolean) => {
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.anisotropy = 8;
+    tex.needsUpdate = true;
+    return tex;
+  };
+  return {
+    albedo: mk(cCanvas, true),
+    normal: mk(nCanvas, false),
+    roughness: mk(rCanvas, false),
+  };
+}
+
+/** 256x512 leaded Gothic lancet glass texture with muted candlelit amber or dusky rose-lavender glow */
+function createGothicLeadedGlassTexture(tint: 'amber' | 'violet'): THREE.CanvasTexture {
+  const w = 256;
+  const h = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+  const grad = ctx.createRadialGradient(w * 0.5, h * 0.44, 12, w * 0.5, h * 0.5, h * 0.52);
+  if (tint === 'amber') {
+    grad.addColorStop(0.0, '#F5DEB0');
+    grad.addColorStop(0.32, '#CCA066');
+    grad.addColorStop(0.72, '#6A5238');
+    grad.addColorStop(1.0, '#201C18');
+  } else {
+    grad.addColorStop(0.0, '#E8D2E2');
+    grad.addColorStop(0.30, '#B898B4');
+    grad.addColorStop(0.70, '#5E4A60');
+    grad.addColorStop(1.0, '#1E1A22');
+  }
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  const vert = ctx.createLinearGradient(0, h, 0, 0);
+  vert.addColorStop(0.0, 'rgba(18, 16, 16, 0.44)');
+  vert.addColorStop(0.45, 'rgba(255, 232, 192, 0.06)');
+  vert.addColorStop(1.0, 'rgba(18, 16, 24, 0.38)');
+  ctx.fillStyle = vert;
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.strokeStyle = 'rgba(24, 26, 32, 0.58)';
+  ctx.lineWidth = 3.2;
+  const step = 36;
+  for (let i = -h; i < w + h; i += step) {
+    ctx.beginPath();
+    ctx.moveTo(i, 0);
+    ctx.lineTo(i + h * 0.55, h);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(i, h);
+    ctx.lineTo(i + h * 0.55, 0);
+    ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.anisotropy = 8;
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/** Soft feathered diagonal prismatic light refraction sprite texture (zero hard polygon slabs!) */
+function createPrismMistTexture(): THREE.CanvasTexture {
+  const S = 256;
+  const c = document.createElement('canvas');
+  c.width = c.height = S;
+  const ctx = c.getContext('2d')!;
+  const half = S * 0.5;
+  ctx.save();
+  ctx.translate(half, half);
+  ctx.rotate(-0.42);
+  const g = ctx.createLinearGradient(0, -half, 0, half);
+  g.addColorStop(0.0, 'rgba(180, 212, 244, 0)');
+  g.addColorStop(0.32, 'rgba(168, 204, 240, 0.14)');
+  g.addColorStop(0.50, 'rgba(218, 228, 248, 0.30)');
+  g.addColorStop(0.68, 'rgba(168, 194, 232, 0.12)');
+  g.addColorStop(1.0, 'rgba(150, 178, 220, 0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(-half, -half, S, S);
+  ctx.globalCompositeOperation = 'destination-in';
+  const r = ctx.createRadialGradient(0, 0, 8, 0, 0, half * 0.92);
+  r.addColorStop(0.0, 'rgba(255,255,255,1)');
+  r.addColorStop(0.55, 'rgba(255,255,255,0.55)');
+  r.addColorStop(1.0, 'rgba(255,255,255,0)');
+  ctx.fillStyle = r;
+  ctx.fillRect(-half, -half, S, S);
+  ctx.restore();
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/** Multi-octave turbulent chasm fog cloud sprite texture for 17F Kafka abyss */
+function createChasmFogSpriteTexture(): THREE.CanvasTexture {
+  const S = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = S;
+  const ctx = canvas.getContext('2d')!;
+  const img = ctx.createImageData(S, S);
+  const vnoise = (x: number, y: number) => {
+    const xi = Math.floor(x);
+    const yi = Math.floor(y);
+    const xf = x - xi;
+    const yf = y - yi;
+    const u = xf * xf * (3 - 2 * xf);
+    const v = yf * yf * (3 - 2 * yf);
+    const h = (ix: number, iy: number) => {
+      let n = (Math.imul(ix, 374761393) + Math.imul(iy, 668265263)) | 0;
+      n = Math.imul(n ^ (n >>> 13), 1274126177);
+      return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+    };
+    const a = h(xi, yi);
+    const b = h(xi + 1, yi);
+    const c = h(xi, yi + 1);
+    const d = h(xi + 1, yi + 1);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  };
+  const fbm = (x: number, y: number) =>
+    vnoise(x, y) * 0.50 +
+    vnoise(x * 2.1 + 11.4, y * 2.1 + 6.7) * 0.28 +
+    vnoise(x * 4.3 + 27.1, y * 4.3 + 18.5) * 0.14 +
+    vnoise(x * 8.1 + 4.9, y * 8.1 + 37.3) * 0.08;
+
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      const nx = (x / S) * 2 - 1;
+      const ny = (y / S) * 2 - 1;
+      const dist = Math.hypot(nx * 0.85, ny * 1.12);
+      const n = fbm(x * 0.02 + 2.3, y * 0.02 + 4.1);
+      const radial = Math.max(0, 1 - dist / (0.72 + n * 0.36));
+      const alpha = Math.pow(radial, 1.45) * (0.42 + n * 0.78);
+      const shade = 0.68 + n * 0.38;
+      const i = (y * S + x) * 4;
+      img.data[i] = Math.round(Math.min(255, 138 * shade));
+      img.data[i + 1] = Math.round(Math.min(255, 158 * shade));
+      img.data[i + 2] = Math.round(Math.min(255, 194 * shade));
+      img.data[i + 3] = Math.round(Math.max(0, Math.min(255, alpha * 200)));
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
   return tex;
 }
@@ -111,20 +326,22 @@ interface GothicTowerKit {
   trim: THREE.BufferGeometry;
   roof: THREE.BufferGeometry;
   iron: THREE.BufferGeometry;
-  glass: THREE.BufferGeometry;
+  glassAmber: THREE.BufferGeometry;
+  glassViolet: THREE.BufferGeometry;
 }
 
 /**
  * Sculpted Prague Gothic Castle tower kit with physically recessed pointed lancet windows,
- * iron tracery mullions, corbeled machicolations, 4-sided chamfered battlements, stepped buttresses,
- * and steep slate roof seated strictly INSIDE/ABOVE the battlement floor (ZERO spire clipping!).
+ * iron tracery mullions, corbeled machicolations, 4-sided chamfered battlements, corner pinnacles,
+ * stepped buttresses, and steep slate roof seated strictly INSIDE/ABOVE the battlement floor.
  */
 function buildGothicCastleTowerKit(w: number, h: number, conical: boolean): GothicTowerKit {
   const stone: THREE.BufferGeometry[] = [];
   const trim: THREE.BufferGeometry[] = [];
   const roof: THREE.BufferGeometry[] = [];
   const iron: THREE.BufferGeometry[] = [];
-  const glass: THREE.BufferGeometry[] = [];
+  const glassAmber: THREE.BufferGeometry[] = [];
+  const glassViolet: THREE.BufferGeometry[] = [];
 
   const half = w * 0.5;
   // Inner structural masonry core recessed cleanly behind the window glass (-0.18m) so lancet glow is 100% visible!
@@ -132,16 +349,22 @@ function buildGothicCastleTowerKit(w: number, h: number, conical: boolean): Goth
 
   // Mid-height & upper horizontal stringcourse belt moldings
   for (const sy of [h * 0.36, h * 0.68, h - 0.18]) {
-    pushGothicBox(trim, w + 0.24, 0.22, w + 0.24, 0, sy, 0);
+    pushGothicBox(trim, w + 0.28, 0.24, w + 0.28, 0, sy, 0);
   }
 
-  // Stepped corner buttresses with dripstone caps on all 4 corners
+  // Stepped corner buttresses with dripstone caps & slender Gothic corner pinnacles
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
-      pushGothicBox(stone, 0.54, h * 0.44, 0.54, sx * (half + 0.08), h * 0.22, sz * (half + 0.08));
-      pushGothicBox(trim, 0.62, 0.16, 0.62, sx * (half + 0.08), h * 0.44, sz * (half + 0.08));
-      pushGothicBox(stone, 0.40, h * 0.46, 0.40, sx * (half + 0.02), h * 0.67, sz * (half + 0.02));
-      pushGothicBox(trim, 0.48, 0.14, 0.48, sx * (half + 0.02), h * 0.90, sz * (half + 0.02));
+      pushGothicBox(stone, 0.58, h * 0.44, 0.58, sx * (half + 0.08), h * 0.22, sz * (half + 0.08));
+      pushGothicBox(trim, 0.68, 0.18, 0.68, sx * (half + 0.08), h * 0.44, sz * (half + 0.08));
+      pushGothicBox(stone, 0.44, h * 0.46, 0.44, sx * (half + 0.02), h * 0.67, sz * (half + 0.02));
+      pushGothicBox(trim, 0.54, 0.16, 0.54, sx * (half + 0.02), h * 0.90, sz * (half + 0.02));
+      // Corner turret pinnacle crowning each parapet corner
+      pushGothicBox(stone, 0.36, 0.68, 0.36, sx * (half + 0.12), h + 0.56, sz * (half + 0.12));
+      const pin = new THREE.ConeGeometry(0.24, 1.15, 4);
+      pin.rotateY(Math.PI * 0.25);
+      pin.translate(sx * (half + 0.12), h + 1.46, sz * (half + 0.12));
+      roof.push(pin);
     }
   }
 
@@ -152,7 +375,7 @@ function buildGothicCastleTowerKit(w: number, h: number, conical: boolean): Goth
     winBaseY: number,
     winW: number,
     winH: number,
-    lit: boolean
+    mode: 'amber' | 'violet' | 'dark'
   ) => {
     const sin = Math.sin(facadeAng);
     const cos = Math.cos(facadeAng);
@@ -162,28 +385,27 @@ function buildGothicCastleTowerKit(w: number, h: number, conical: boolean): Goth
       cos * nn - sin * uu,
     ];
     const outerN = half - 0.01;
-    const recessN = half - 0.15;
+    const recessN = half - 0.16;
     const bodyH = winH * 0.72;
     const archH = winH * 0.28;
 
-    // Protruding stone jamb surrounds (left & right) + projecting stone sill
+    // Protruding stone jamb surrounds (left & right) + projecting drip-hood & stone sill
     for (const su of [-1, 1]) {
-      const [jx, jy, jz] = toW(u + su * (winW * 0.5 + 0.08), winBaseY + bodyH * 0.5, outerN + 0.05);
-      pushGothicBox(trim, 0.16, bodyH + 0.08, 0.24, jx, jy, jz, 0, facadeAng, 0);
-      // Pointed gable hood-moulding slopes meeting cleanly at apex
-      const slopeLen = Math.hypot(winW * 0.58, archH);
-      const slopeAng = Math.atan2(archH, winW * 0.58);
+      const [jx, jy, jz] = toW(u + su * (winW * 0.5 + 0.09), winBaseY + bodyH * 0.5, outerN + 0.06);
+      pushGothicBox(trim, 0.18, bodyH + 0.10, 0.28, jx, jy, jz, 0, facadeAng, 0);
+      const slopeLen = Math.hypot(winW * 0.60, archH);
+      const slopeAng = Math.atan2(archH, winW * 0.60);
       const [ax, ay, az] = toW(
-        u + su * (winW * 0.29),
-        winBaseY + bodyH + archH * 0.52,
-        outerN + 0.08
+        u + su * (winW * 0.30),
+        winBaseY + bodyH + archH * 0.54,
+        outerN + 0.10
       );
-      pushGothicBox(trim, slopeLen + 0.10, 0.12, 0.26, ax, ay, az, 0, facadeAng, su * -slopeAng);
+      pushGothicBox(trim, slopeLen + 0.14, 0.14, 0.30, ax, ay, az, 0, facadeAng, su * -slopeAng);
     }
-    const [sx, sy, sz] = toW(u, winBaseY - 0.07, outerN + 0.10);
-    pushGothicBox(trim, winW + 0.42, 0.16, 0.34, sx, sy, sz, 0, facadeAng, 0);
+    const [sx, sy, sz] = toW(u, winBaseY - 0.08, outerN + 0.12);
+    pushGothicBox(trim, winW + 0.48, 0.18, 0.38, sx, sy, sz, 0, facadeAng, 0);
 
-    // Pointed lancet recessed glass shape sitting -0.14m inside stone surround
+    // Pointed lancet recessed glass shape with normalized 0..1 UVs so leaded cames align accurately
     const shape = new THREE.Shape();
     shape.moveTo(-winW * 0.5, 0);
     shape.lineTo(winW * 0.5, 0);
@@ -192,13 +414,23 @@ function buildGothicCastleTowerKit(w: number, h: number, conical: boolean): Goth
     shape.quadraticCurveTo(-winW * 0.42, bodyH + archH * 0.65, -winW * 0.5, bodyH);
     shape.closePath();
     const pane = new THREE.ExtrudeGeometry(shape, { depth: 0.04, bevelEnabled: false, curveSegments: 8 });
+    const uvAttr = pane.getAttribute('uv');
+    const posAttr = pane.getAttribute('position');
+    if (uvAttr && posAttr) {
+      for (let i = 0; i < posAttr.count; i++) {
+        uvAttr.setXY(i, (posAttr.getX(i) + winW * 0.5) / winW, posAttr.getY(i) / winH);
+      }
+      uvAttr.needsUpdate = true;
+    }
     pane.rotateY(facadeAng);
     const [gx, gy, gz] = toW(u, winBaseY, recessN);
     pane.translate(gx, gy, gz);
-    (lit ? glass : iron).push(pane);
+    if (mode === 'amber') glassAmber.push(pane);
+    else if (mode === 'violet') glassViolet.push(pane);
+    else iron.push(pane);
 
     // Real 3D dark-iron Gothic mullion & cross-transom tracery bars proud of glass
-    const barN = recessN + 0.07;
+    const barN = recessN + 0.08;
     const [mx, my, mz] = toW(u, winBaseY + winH * 0.46, barN);
     pushGothicBox(iron, 0.055, winH * 0.90, 0.06, mx, my, mz, 0, facadeAng, 0);
     for (const frac of [0.34, 0.64]) {
@@ -209,14 +441,13 @@ function buildGothicCastleTowerKit(w: number, h: number, conical: boolean): Goth
 
   for (let f = 0; f < 4; f++) {
     const ang = (f * Math.PI) / 2;
-    // Lower story pair & tall upper lancet
-    addLancetWindow(ang, -w * 0.22, h * 0.22, 0.46, 2.35, f % 2 === 0 || f === 1);
-    addLancetWindow(ang, w * 0.22, h * 0.42, 0.44, 2.25, f !== 3);
-    addLancetWindow(ang, 0, h * 0.72, 0.50, 2.40, true);
+    addLancetWindow(ang, -w * 0.22, h * 0.22, 0.48, 2.38, f % 2 === 0 ? 'amber' : 'violet');
+    addLancetWindow(ang, w * 0.22, h * 0.42, 0.46, 2.28, f === 1 ? 'violet' : f !== 3 ? 'amber' : 'dark');
+    addLancetWindow(ang, 0, h * 0.72, 0.52, 2.45, f % 3 === 1 ? 'violet' : 'amber');
   }
 
   // 4-Sided Corbeled Machicolation Gallery & Chamfered Battlements
-  const corbelCount = 5;
+  const corbelCount = 6;
   for (let f = 0; f < 4; f++) {
     const ang = (f * Math.PI) / 2;
     const sin = Math.sin(ang);
@@ -228,31 +459,27 @@ function buildGothicCastleTowerKit(w: number, h: number, conical: boolean): Goth
     ];
     for (let c = 0; c < corbelCount; c++) {
       const u = ((c / (corbelCount - 1)) - 0.5) * (w - 0.36);
-      const [cx, cy, cz] = toW(u, h - 0.06, half + 0.06);
-      pushGothicBox(trim, 0.24, 0.36, 0.28, cx, cy, cz, 0, ang, 0);
+      const [cx, cy, cz] = toW(u, h - 0.12, half + 0.08);
+      pushGothicBox(trim, 0.22, 0.44, 0.32, cx, cy, cz, 0, ang, 0);
     }
-    // Parapet walkway coping wall wrapping every side
     const [wx, wy, wz] = toW(0, h + 0.24, half + 0.14);
-    pushGothicBox(trim, w + 0.42, 0.34, 0.22, wx, wy, wz, 0, ang, 0);
-    // 3 Chamfered stone merlons per side with drip caps
-    for (const mu of [-w * 0.36, 0, w * 0.36]) {
-      const [mx, my, mz] = toW(mu, h + 0.62, half + 0.14);
-      pushGothicBox(stone, 0.46, 0.44, 0.24, mx, my, mz, 0, ang, 0);
-      const [capX, capY, capZ] = toW(mu, h + 0.87, half + 0.14);
-      pushGothicBox(trim, 0.54, 0.08, 0.32, capX, capY, capZ, 0, ang, 0);
+    pushGothicBox(trim, w + 0.46, 0.38, 0.24, wx, wy, wz, 0, ang, 0);
+    for (const mu of [-w * 0.32, 0, w * 0.32]) {
+      const [mx, my, mz] = toW(mu, h + 0.64, half + 0.14);
+      pushGothicBox(stone, 0.46, 0.46, 0.26, mx, my, mz, 0, ang, 0);
+      const [capX, capY, capZ] = toW(mu, h + 0.90, half + 0.14);
+      pushGothicBox(trim, 0.56, 0.09, 0.34, capX, capY, capZ, 0, ang, 0);
     }
   }
-  // Solid recessed parapet floor plate sealing the roof base
-  pushGothicBox(trim, w + 0.14, 0.18, w + 0.14, 0, h + 0.18, 0);
+  pushGothicBox(trim, w + 0.16, 0.20, w + 0.16, 0, h + 0.18, 0);
 
-  // Steep Gothic slate roof seated STRICTLY INSIDE & ABOVE parapet floor (baseR < half -> ZERO merlon clipping!)
+  // Steep Gothic slate roof seated strictly INSIDE & ABOVE parapet floor
   const roofH = conical ? 5.2 : 4.7;
   const roofR = conical ? w * 0.44 : w * 0.48;
   const roofGeo = new THREE.ConeGeometry(roofR, roofH, conical ? 16 : 4);
   if (!conical) roofGeo.rotateY(Math.PI * 0.25);
   roofGeo.translate(0, h + 0.38 + roofH * 0.5, 0);
   roof.push(roofGeo);
-  // Roof collar ring + finial spire
   const collar = new THREE.CylinderGeometry(0.16, 0.24, 0.28, 8);
   collar.translate(0, h + 0.38 + roofH, 0);
   trim.push(collar);
@@ -261,51 +488,85 @@ function buildGothicCastleTowerKit(w: number, h: number, conical: boolean): Goth
   trim.push(finial);
 
   return {
-    stone: mergeGothicParts(stone),
-    trim: mergeGothicParts(trim),
-    roof: mergeGothicParts(roof),
+    stone: applyWorldBoxUVs(mergeGothicParts(stone), 0.28),
+    trim: applyWorldBoxUVs(mergeGothicParts(trim), 0.30),
+    roof: applyWorldBoxUVs(mergeGothicParts(roof), 0.35),
     iron: mergeGothicParts(iron),
-    glass: mergeGothicParts(glass),
+    glassAmber: mergeGothicParts(glassAmber),
+    glassViolet: mergeGothicParts(glassViolet),
   };
 }
 
-/** Carved Prague masonry step with beveled nosing, stepped underside corbel & low side stone curbs */
-function buildCarvedEscherStepGeo(): THREE.BufferGeometry {
+/** Monumental dark-slate Escher stone stair flight with solid sloped under-carriage, vaulted soffit & parapet curbs */
+function buildEscherStairFlightKit(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
-  // Beveled stone tread slab
-  pushGothicBox(parts, 0.78, 0.15, 1.66, 0, 0.0, 0);
-  // Projecting front stone nosing lip
-  pushGothicBox(parts, 0.12, 0.06, 1.72, -0.37, 0.055, 0);
-  // Stepped underside stone corbel block giving heavy architectural mass
-  pushGothicBox(parts, 0.56, 0.14, 1.48, 0.06, -0.13, 0);
-  pushGothicBox(parts, 0.34, 0.10, 1.32, 0.14, -0.23, 0);
-  // Low carved flanking stone curb edging
-  for (const sz of [-0.79, 0.79]) {
-    pushGothicBox(parts, 0.76, 0.12, 0.12, 0, 0.11, sz);
+  const stepCount = 9;
+  const dx = 0.62;
+  const dy = 0.36;
+  const width = 1.62;
+  const totalRun = stepCount * dx;
+  const totalRise = stepCount * dy;
+  const startX = -totalRun * 0.5;
+  const startY = -totalRise * 0.5;
+
+  // Individual stepped chiseled masonry treads with projecting nosings
+  for (let i = 0; i < stepCount; i++) {
+    const cx = startX + (i + 0.5) * dx;
+    const cy = startY + (i + 0.5) * dy;
+    // Solid step block reaching down to meet sloped carriage
+    pushGothicBox(parts, dx + 0.04, 0.52, width, cx, cy - 0.14, 0);
+    // Projecting beveled front nosing lip
+    pushGothicBox(parts, 0.12, 0.07, width + 0.08, cx - dx * 0.46, cy + 0.10, 0);
   }
-  return mergeGothicParts(parts);
+
+  // Solid sloped masonry under-carriage beam tying every step into a unified stone structure
+  const slopeLen = Math.hypot(totalRun, totalRise) + 0.35;
+  const slopeAng = Math.atan2(totalRise, totalRun);
+  pushGothicBox(parts, slopeLen, 0.62, width - 0.08, 0.06, -0.34, 0, 0, 0, slopeAng);
+
+  // Continuous flanking stone stringer / parapet balustrade walls with coping caps
+  for (const sz of [-width * 0.5 - 0.09, width * 0.5 + 0.09]) {
+    pushGothicBox(parts, slopeLen + 0.12, 0.92, 0.18, 0.02, 0.16, sz, 0, 0, slopeAng);
+    pushGothicBox(parts, slopeLen + 0.18, 0.11, 0.25, 0.02, 0.64, sz, 0, 0, slopeAng);
+    // Vertical carved stone balustrade newel posts at top & bottom landings
+    pushGothicBox(parts, 0.34, 1.15, 0.30, startX - 0.10, startY + 0.38, sz);
+    pushGothicBox(parts, 0.42, 0.12, 0.36, startX - 0.10, startY + 0.98, sz);
+    pushGothicBox(parts, 0.34, 1.15, 0.30, startX + totalRun + 0.10, startY + totalRise + 0.38, sz);
+    pushGothicBox(parts, 0.42, 0.12, 0.36, startX + totalRun + 0.10, startY + totalRise + 0.98, sz);
+  }
+
+  // Vaulted underside buttress arch piers anchoring the impossible flight visually
+  for (const f of [-0.28, 0.28]) {
+    const px = f * totalRun;
+    const py = f * totalRise - 0.95;
+    pushGothicBox(parts, 0.56, 1.35, width - 0.20, px, py, 0);
+  }
+
+  return applyWorldBoxUVs(mergeGothicParts(parts), 0.35);
 }
 
-/** 17F · 卡夫卡 · 城堡迷宫 (Prague Gothic recessed-window ashlar towers, 4-sided battlements, carved Escher stairs & mist) */
+/** 17F · 卡夫卡 · 城堡迷宫 (Weathered dark-slate Prague Gothic towers, leaded lancet windows, solid Escher stair flights & cubist prism mist) */
 export const Floor17KafkaCastle: React.FC = () => {
-  const pbr = useMemo(() => getProceduralPBRSuite(), []);
-  const ashlarMap = useMemo(() => createAshlarCastleTextures(), []);
-  const mistTex = useMemo(() => createMistBandTexture(), []);
-  const mistBandMat = useMemo(() => buildFeatheredMistBandMaterial('#7B8AA8', 0.34), []);
+  const ashlarPBR = useMemo(() => createAshlarCastleTextures(), []);
+  const amberGlassTex = useMemo(() => createGothicLeadedGlassTexture('amber'), []);
+  const violetGlassTex = useMemo(() => createGothicLeadedGlassTexture('violet'), []);
+  const chasmFogTex = useMemo(() => createChasmFogSpriteTexture(), []);
+  const prismMistTex = useMemo(() => createPrismMistTexture(), []);
+  const mistBandMat = useMemo(() => buildFeatheredMistBandMaterial('#6E84A6', 0.56), []);
   const lampGlowTex = useMemo(() => createSoftGlowTexture('#FFF0C8', '#FFA038'), []);
-  const carvedStepGeo = useMemo(() => buildCarvedEscherStepGeo(), []);
-  const treadRef = useRef<THREE.InstancedMesh>(null);
+  const escherFlightGeo = useMemo(() => buildEscherStairFlightKit(), []);
   const mistRef = useRef<THREE.Group>(null);
   const ashRef = useRef<THREE.Points>(null);
+  const prismRef = useRef<THREE.Group>(null);
 
   const castleSpecs = useMemo(
     () => [
-      { a: 2.16, r: 17.8, h: 11.8, w: 3.0, y: -3.0, conical: true },
-      { a: 2.52, r: 18.6, h: 14.6, w: 3.8, y: -3.2, conical: false },
-      { a: 2.86, r: 19.6, h: 16.4, w: 3.6, y: -3.4, conical: true },
-      { a: 3.65, r: 18.8, h: 12.8, w: 3.4, y: -3.4, conical: false },
-      { a: 4.65, r: 17.4, h: 11.4, w: 2.9, y: -3.2, conical: true },
-      { a: 5.55, r: 18.0, h: 13.4, w: 3.3, y: -3.6, conical: false },
+      { a: 2.14, r: 17.6, h: 16.2, w: 3.1, y: -7.2, conical: true },
+      { a: 2.52, r: 18.4, h: 18.8, w: 3.9, y: -7.4, conical: false },
+      { a: 2.86, r: 19.2, h: 20.6, w: 3.7, y: -7.6, conical: true },
+      { a: 3.65, r: 18.8, h: 16.8, w: 3.4, y: -7.4, conical: false },
+      { a: 4.65, r: 17.4, h: 15.4, w: 2.9, y: -7.2, conical: true },
+      { a: 5.55, r: 18.0, h: 17.4, w: 3.3, y: -7.6, conical: false },
     ],
     []
   );
@@ -315,64 +576,148 @@ export const Floor17KafkaCastle: React.FC = () => {
     [castleSpecs]
   );
 
-  const stoneMat = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        map: ashlarMap,
-        normalMap: pbr.basaltNormal,
-        normalScale: new THREE.Vector2(0.42, 0.42),
-        color: '#9BA8BE',
-        emissive: '#222B3E',
-        emissiveIntensity: 0.32,
-        roughness: 0.88,
-        metalness: 0.08,
-      }),
-    [ashlarMap, pbr.basaltNormal]
+  // Monumental dark-slate stair flights anchored between towers (zero inverted soffit roof slabs!)
+  const flightDefs = useMemo(
+    () => [
+      { a: 2.34, r: 15.6, y: 5.2, rx: 0, rz: 0.14 },
+      { a: 2.69, r: 16.4, y: 6.8, rx: 0, rz: -0.16 },
+      { a: 3.85, r: 16.4, y: 4.4, rx: 0, rz: 0.12 },
+      { a: 5.15, r: 15.8, y: 5.0, rx: 0, rz: -0.12 },
+    ],
+    []
   );
-  const trimMat = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        map: pbr.travertineAlbedo,
-        normalMap: pbr.travertineNormal,
-        normalScale: new THREE.Vector2(0.32, 0.32),
-        color: '#9AA6BA',
-        emissive: '#1E2738',
-        emissiveIntensity: 0.26,
-        roughness: 0.86,
-        metalness: 0.06,
-      }),
-    [pbr.travertineAlbedo, pbr.travertineNormal]
+
+  // Soft feathered mist-prism streaks placed STRICTLY in verified open upper-right sky (screenX = +0.42 .. +0.76!)
+  const prismSpecs = useMemo(
+    () => [
+      { a: 2.94, r: 21.0, y: 8.8, sx: 6.4, sy: 4.8, op: 0.24 },
+      { a: 3.06, r: 23.0, y: 9.8, sx: 7.2, sy: 5.2, op: 0.20 },
+      { a: 2.84, r: 19.8, y: 7.6, sx: 5.4, sy: 4.2, op: 0.18 },
+      { a: 3.18, r: 22.0, y: 8.2, sx: 6.8, sy: 4.6, op: 0.16 },
+    ],
+    []
   );
+
+  // Side-angled moonlight Lambert + distance aerial-depth haze (NO flat white top-face glow!)
+  const applyKafkaMoonlightShader = (mat: THREE.MeshStandardMaterial, key: string, boost: number) => {
+    mat.customProgramCacheKey = () => key;
+    mat.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', `#include <common>\nvarying vec3 vKafkaWN;\nvarying vec3 vKafkaWP;`)
+        .replace(
+          '#include <beginnormal_vertex>',
+          `#include <beginnormal_vertex>\nvKafkaWN = normalize(mat3(modelMatrix) * objectNormal);`
+        )
+        .replace(
+          '#include <worldpos_vertex>',
+          `#include <worldpos_vertex>\nvKafkaWP = (modelMatrix * vec4(transformed, 1.0)).xyz;`
+        );
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', `#include <common>\nvarying vec3 vKafkaWN;\nvarying vec3 vKafkaWP;`)
+        .replace(
+          '#include <emissivemap_fragment>',
+          `#include <emissivemap_fragment>
+           vec3 mDir = normalize(vec3(-0.72, 0.30, 0.60));
+           float ndl = max(dot(normalize(vKafkaWN), mDir), 0.0);
+           float mistBounce = max(-vKafkaWN.y, 0.0) * 0.18;
+           float depthHaze = smoothstep(14.0, 26.0, length(vKafkaWP.xz));
+           vec3 moonLight = (vec3(0.20, 0.25, 0.33) * ndl + vec3(0.08, 0.11, 0.16) * mistBounce) * ${boost.toFixed(2)};
+           totalEmissiveRadiance += moonLight * diffuseColor.rgb * 1.4;
+           totalEmissiveRadiance = mix(totalEmissiveRadiance, vec3(0.14, 0.18, 0.26), depthHaze * 0.42);`
+        );
+    };
+  };
+
+  const stoneMat = useMemo(() => {
+    const mat = new THREE.MeshStandardMaterial({
+      map: ashlarPBR.albedo,
+      normalMap: ashlarPBR.normal,
+      normalScale: new THREE.Vector2(0.72, 0.72),
+      roughnessMap: ashlarPBR.roughness,
+      color: '#8D97A8',
+      emissive: '#161E2C',
+      emissiveIntensity: 0.30,
+      roughness: 0.90,
+      metalness: 0.05,
+    });
+    applyKafkaMoonlightShader(mat, 'kafka-slate-moonlight-stone-v2', 1.05);
+    return mat;
+  }, [ashlarPBR]);
+  const trimMat = useMemo(() => {
+    const mat = new THREE.MeshStandardMaterial({
+      map: ashlarPBR.albedo,
+      normalMap: ashlarPBR.normal,
+      normalScale: new THREE.Vector2(0.58, 0.58),
+      roughnessMap: ashlarPBR.roughness,
+      color: '#9BA4B4',
+      emissive: '#18202E',
+      emissiveIntensity: 0.28,
+      roughness: 0.88,
+      metalness: 0.05,
+    });
+    applyKafkaMoonlightShader(mat, 'kafka-slate-moonlight-trim-v2', 0.95);
+    return mat;
+  }, [ashlarPBR]);
+  const stairSlateMat = useMemo(() => {
+    const mat = new THREE.MeshStandardMaterial({
+      map: ashlarPBR.albedo,
+      normalMap: ashlarPBR.normal,
+      normalScale: new THREE.Vector2(0.75, 0.75),
+      roughnessMap: ashlarPBR.roughness,
+      color: '#A2ACBC',
+      emissive: '#222D3E',
+      emissiveIntensity: 0.38,
+      roughness: 0.88,
+      metalness: 0.05,
+    });
+    applyKafkaMoonlightShader(mat, 'kafka-slate-moonlight-stair-v4', 1.42);
+    return mat;
+  }, [ashlarPBR]);
   const roofMat = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
-        color: '#3B485F',
-        emissive: '#121826',
-        emissiveIntensity: 0.22,
-        roughness: 0.76,
-        metalness: 0.22,
+        color: '#3F4B60',
+        emissive: '#1A2334',
+        emissiveIntensity: 0.36,
+        roughness: 0.78,
+        metalness: 0.20,
       }),
     []
   );
   const ironMat = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
-        color: '#202630',
+        color: '#1C222C',
         roughness: 0.44,
-        metalness: 0.78,
+        metalness: 0.80,
       }),
     []
   );
-  const glassMat = useMemo(
+  const glassAmberMat = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
-        color: '#F2C87E',
-        emissive: '#E59638',
-        emissiveIntensity: 1.05,
-        roughness: 0.24,
+        map: amberGlassTex,
+        emissiveMap: amberGlassTex,
+        color: '#F2D6A4',
+        emissive: '#D8A258',
+        emissiveIntensity: 0.88,
+        roughness: 0.26,
         metalness: 0.14,
       }),
-    []
+    [amberGlassTex]
+  );
+  const glassVioletMat = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        map: violetGlassTex,
+        emissiveMap: violetGlassTex,
+        color: '#E6D0E0',
+        emissive: '#B68EB0',
+        emissiveIntensity: 0.72,
+        roughness: 0.26,
+        metalness: 0.14,
+      }),
+    [violetGlassTex]
   );
 
   const ashGeo = useMemo(() => {
@@ -393,63 +738,43 @@ export const Floor17KafkaCastle: React.FC = () => {
   useDispose([
     mistBandMat,
     ashGeo,
-    ashlarMap,
-    carvedStepGeo,
+    ashlarPBR.albedo,
+    ashlarPBR.normal,
+    ashlarPBR.roughness,
+    amberGlassTex,
+    violetGlassTex,
+    chasmFogTex,
+    prismMistTex,
+    escherFlightGeo,
     stoneMat,
     trimMat,
+    stairSlateMat,
     roofMat,
     ironMat,
-    glassMat,
-    ...towerKits.flatMap((k) => [k.stone, k.trim, k.roof, k.iron, k.glass]),
+    glassAmberMat,
+    glassVioletMat,
+    ...towerKits.flatMap((k) => [k.stone, k.trim, k.roof, k.iron, k.glassAmber, k.glassViolet]),
   ]);
-
-  // 4 floating carved masonry Escher stairs × 7 treads = 28 instanced treads (1 draw call!)
-  useEffect(() => {
-    if (!treadRef.current) return;
-    const dummy = new THREE.Object3D();
-    const stairDefs = [
-      { a: 2.34, r: 14.2, y: 4.8, rx: 0, rz: 0.26 },
-      { a: 2.68, r: 14.6, y: 6.4, rx: Math.PI, rz: -0.22 },
-      { a: 3.85, r: 14.4, y: 3.8, rx: 0, rz: 0.18 },
-      { a: 5.15, r: 14.2, y: 4.6, rx: Math.PI, rz: -0.2 },
-    ];
-    let idx = 0;
-    const parentMat = new THREE.Matrix4();
-    const childMat = new THREE.Matrix4();
-    const parentObj = new THREE.Object3D();
-    for (const s of stairDefs) {
-      parentObj.position.set(Math.cos(s.a) * s.r, s.y, Math.sin(s.a) * s.r);
-      parentObj.rotation.set(s.rx, -s.a, s.rz);
-      parentObj.updateMatrix();
-      parentMat.copy(parentObj.matrix);
-      for (let st = 0; st < 7; st++) {
-        dummy.position.set(st * 0.68 - 2.0, st * 0.36, 0);
-        dummy.rotation.set(0, 0, 0);
-        dummy.scale.set(1, 1, 1);
-        dummy.updateMatrix();
-        childMat.multiplyMatrices(parentMat, dummy.matrix);
-        treadRef.current.setMatrixAt(idx++, childMat);
-      }
-    }
-    treadRef.current.instanceMatrix.needsUpdate = true;
-  }, []);
 
   useFrame((state, delta) => {
     if (!isFloorNear(16, 0.85)) return;
-    mistBandMat.uniforms.uTime.value = state.clock.elapsedTime;
+    const t = state.clock.elapsedTime;
+    mistBandMat.uniforms.uTime.value = t;
     if (mistRef.current) {
-      mistRef.current.rotation.y += Math.min(delta, 0.05) * 0.012;
+      mistRef.current.rotation.y += Math.min(delta, 0.05) * 0.010;
     }
     if (ashRef.current) {
-      const t = state.clock.elapsedTime;
       ashRef.current.position.y = -((t * 0.24) % 2.4) + 1.2;
       ashRef.current.rotation.y = Math.sin(t * 0.14) * 0.03;
+    }
+    if (prismRef.current) {
+      prismRef.current.rotation.y = Math.sin(t * 0.08) * 0.025;
     }
   });
 
   return (
     <CulledFloor floorIdx={16}>
-      {/* Sculpted moonlit Prague Gothic towers with physically recessed lancet windows & zero clipping roofs */}
+      {/* Sculpted moonlit weathered dark-slate Prague Gothic towers with leaded lancet windows */}
       {castleSpecs.map((c, i) => {
         const x = Math.cos(c.a) * c.r;
         const z = Math.sin(c.a) * c.r;
@@ -461,15 +786,29 @@ export const Floor17KafkaCastle: React.FC = () => {
             <mesh geometry={kit.trim} material={trimMat} />
             <mesh geometry={kit.roof} material={roofMat} />
             <mesh geometry={kit.iron} material={ironMat} />
-            <mesh geometry={kit.glass} material={glassMat} />
+            <mesh geometry={kit.glassAmber} material={glassAmberMat} />
+            <mesh geometry={kit.glassViolet} material={glassVioletMat} />
+            {/* Subtle warm candle-spill bounce glow kissing carved lancet stone reveals (amber gold / muted lavender) */}
+            {i <= 2 && (
+              <sprite position={[0, c.h * 0.72 + 1.15, c.w * 0.56]} scale={[1.7, 2.3, 1]}>
+                <spriteMaterial
+                  map={lampGlowTex}
+                  color={i === 2 ? '#C8B2D0' : '#E8CA88'}
+                  transparent
+                  blending={THREE.AdditiveBlending}
+                  depthWrite={false}
+                  opacity={i === 2 ? 0.11 : 0.13}
+                />
+              </sprite>
+            )}
           </group>
         );
       })}
 
       {/* High arched stone sky-bridges with flanking stone parapets & recessed voussoir ribs */}
       {[
-        { a: 2.34, r: 18.2, y: 6.2 },
-        { a: 2.69, r: 19.1, y: 7.4 },
+        { a: 2.34, r: 18.0, y: 6.2 },
+        { a: 2.69, r: 18.8, y: 7.4 },
       ].map((br, idx) => (
         <group key={`br-${idx}`} position={[Math.cos(br.a) * br.r, br.y, Math.sin(br.a) * br.r]} rotation={[0, -br.a + Math.PI * 0.5, 0]}>
           <mesh>
@@ -489,33 +828,63 @@ export const Floor17KafkaCastle: React.FC = () => {
         </group>
       ))}
 
-      {/* Instanced carved masonry Escher staircases (corbels + nosings + side curbs) */}
-      <instancedMesh ref={treadRef} args={[carvedStepGeo, undefined, 28]} frustumCulled={false}>
-        <meshStandardMaterial
-          map={pbr.travertineAlbedo}
-          normalMap={pbr.travertineNormal}
-          normalScale={new THREE.Vector2(0.38, 0.38)}
-          color="#C6BEB2"
-          emissive="#1C1A24"
-          emissiveIntensity={0.08}
-          roughness={0.90}
-        />
-      </instancedMesh>
+      {/* Monumental dark-slate Escher stone stair flights (solid masonry carriage + flanking parapets) */}
+      {flightDefs.map((f, idx) => (
+        <group
+          key={`escher-flight-${idx}`}
+          position={[Math.cos(f.a) * f.r, f.y, Math.sin(f.a) * f.r]}
+          rotation={[f.rx, -f.a, f.rz]}
+        >
+          <mesh geometry={escherFlightGeo} material={stairSlateMat} />
+        </group>
+      ))}
 
-      {/* Drifting feathered moonlit chasm mist */}
+      {/* Ultra-soft feathered prismatic light mist in open upper-right sky (ZERO hard polygon edges!) */}
+      <group ref={prismRef}>
+        {prismSpecs.map((p, idx) => (
+          <sprite
+            key={`prism-${idx}`}
+            position={[Math.cos(p.a) * p.r, p.y, Math.sin(p.a) * p.r]}
+            scale={[p.sx, p.sy, 1]}
+          >
+            <spriteMaterial
+              map={prismMistTex}
+              color={idx % 2 === 0 ? '#A4C2E6' : '#C6CFE2'}
+              transparent
+              opacity={p.op}
+              blending={THREE.AdditiveBlending}
+              depthWrite={false}
+            />
+          </sprite>
+        ))}
+      </group>
+
+      {/* Thick rolling slate-indigo chasm cloud banks across LEFT, CENTER, and RIGHT (screenX = -0.8 .. +0.85) */}
       <group ref={mistRef}>
-        <mesh position={[0, -0.8, 0]}>
-          <cylinderGeometry args={[17.8, 19.8, 5.6, 40, 1, true]} />
+        <mesh position={[0, -0.6, 0]}>
+          <cylinderGeometry args={[17.6, 20.4, 7.6, 40, 1, true]} />
           <primitive object={mistBandMat} attach="material" />
         </mesh>
-        {[2.25, 2.75, 3.3].map((a, i) => (
-          <sprite key={`km-${i}`} position={[Math.cos(a) * 16.5, 1.2 + (i % 2) * 1.4, Math.sin(a) * 16.5]} scale={[12, 4.8, 1]}>
-            <spriteMaterial map={mistTex} color="#7A88A8" transparent opacity={0.28} depthWrite={false} />
+        {[
+          { a: 1.56, r: 16.5, y: 1.4, s: [22, 10.5] as [number, number], c: '#546A8A', op: 0.68 },
+          { a: 1.88, r: 16.0, y: 2.2, s: [24, 11.2] as [number, number], c: '#607698', op: 0.66 },
+          { a: 2.22, r: 16.2, y: 2.6, s: [22, 10.2] as [number, number], c: '#6C83A6', op: 0.62 },
+          { a: 2.54, r: 16.6, y: 2.8, s: [22, 10.4] as [number, number], c: '#748BAE', op: 0.60 },
+          // Verified right-side lower chasm clouds erasing flat blue horizon under sweeping stair arch
+          { a: 2.74, r: 13.8, y: 0.8, s: [24, 11.6] as [number, number], c: '#5B7294', op: 0.72 },
+          { a: 2.90, r: 15.6, y: 1.8, s: [26, 12.2] as [number, number], c: '#6C84A8', op: 0.70 },
+          { a: 3.06, r: 17.8, y: 2.6, s: [26, 12.4] as [number, number], c: '#7890B2', op: 0.66 },
+          { a: 3.22, r: 19.6, y: 1.4, s: [28, 13.0] as [number, number], c: '#566C8E', op: 0.70 },
+          { a: 2.86, r: 23.8, y: 5.4, s: [28, 12.8] as [number, number], c: '#687FA2', op: 0.48 },
+          { a: 2.40, r: 23.8, y: 5.8, s: [26, 12.0] as [number, number], c: '#62799C', op: 0.44 },
+        ].map((m, i) => (
+          <sprite key={`km-${i}`} position={[Math.cos(m.a) * m.r, m.y, Math.sin(m.a) * m.r]} scale={[m.s[0], m.s[1], 1]}>
+            <spriteMaterial map={chasmFogTex} color={m.c} transparent opacity={m.op} depthWrite={false} />
           </sprite>
         ))}
       </group>
       <points ref={ashRef} geometry={ashGeo} frustumCulled={false}>
-        <pointsMaterial map={lampGlowTex} color="#DCE2EE" size={0.22} transparent opacity={0.44} depthWrite={false} sizeAttenuation />
+        <pointsMaterial map={lampGlowTex} color="#CBD6E8" size={0.18} transparent opacity={0.28} depthWrite={false} sizeAttenuation />
       </points>
     </CulledFloor>
   );
@@ -599,16 +968,16 @@ export const Floor18CamusLighthouse: React.FC = () => {
         <planeGeometry args={[5.5, 28]} />
         <meshBasicMaterial map={foamTex} color="#FFEAB8" transparent opacity={0.14} blending={THREE.AdditiveBlending} depthWrite={false} />
       </mesh>
-      {/* Realistic multi-layered atmospheric Mediterranean solar scatter glow */}
+      {/* Realistic multi-layered atmospheric Mediterranean solar scatter glow (toned down flat white blob) */}
       <group position={[Math.cos(2.54) * 44, 15.8, Math.sin(2.54) * 44]}>
         <sprite scale={[22.0, 22.0, 1]}>
-          <spriteMaterial map={sunGlow} color="#FFE4A4" transparent blending={THREE.AdditiveBlending} depthWrite={false} fog={false} opacity={0.42} />
+          <spriteMaterial map={sunGlow} color="#FFE4A4" transparent blending={THREE.AdditiveBlending} depthWrite={false} fog={false} opacity={0.34} />
         </sprite>
-        <sprite scale={[11.5, 11.5, 1]}>
-          <spriteMaterial map={sunGlow} color="#FFF7DC" transparent blending={THREE.AdditiveBlending} depthWrite={false} fog={false} opacity={0.78} />
+        <sprite scale={[10.5, 10.5, 1]}>
+          <spriteMaterial map={sunGlow} color="#FFF4D0" transparent blending={THREE.AdditiveBlending} depthWrite={false} fog={false} opacity={0.56} />
         </sprite>
-        <sprite scale={[4.2, 4.2, 1]}>
-          <spriteMaterial map={sunGlow} color="#FFFFFF" transparent blending={THREE.AdditiveBlending} depthWrite={false} fog={false} opacity={0.96} />
+        <sprite scale={[3.8, 3.8, 1]}>
+          <spriteMaterial map={sunGlow} color="#FFFFFF" transparent blending={THREE.AdditiveBlending} depthWrite={false} fog={false} opacity={0.72} />
         </sprite>
       </group>
 
@@ -669,24 +1038,24 @@ export const Floor18CamusLighthouse: React.FC = () => {
         </group>
       </group>
 
-      {/* Sisyphus sunlit Mediterranean limestone cliff promontory built from CC0 rock GLBs + olive shrubs */}
+      {/* Rugged shaded Mediterranean limestone cliff promontory (no washed-out smooth white blob!) */}
       <InstancedNatureGLB
         url={NATURE_MODEL_PATHS.rock1}
         transforms={cliffRocks1}
         smoothNormals
-        materialOverride={{ tintAll: '#C6BBA8', roughness: 0.92 }}
+        materialOverride={{ tintAll: '#9A9080', roughness: 0.94 }}
       />
       <InstancedNatureGLB
         url={NATURE_MODEL_PATHS.rock4}
         transforms={cliffRocks4}
         smoothNormals
-        materialOverride={{ tintAll: '#BFAF96', roughness: 0.92 }}
+        materialOverride={{ tintAll: '#8E8474', roughness: 0.94 }}
       />
       <InstancedNatureGLB
         url={NATURE_MODEL_PATHS.rock4}
         transforms={sisyphusBoulder}
         smoothNormals
-        materialOverride={{ tintAll: '#8A8175', roughness: 0.9 }}
+        materialOverride={{ tintAll: '#6E665C', roughness: 0.92 }}
       />
       <InstancedNatureGLB
         url={NATURE_MODEL_PATHS.bush2}
@@ -725,20 +1094,20 @@ export const Floor19CalvinoCosmicomics: React.FC = () => {
     <CulledFloor floorIdx={18}>
       <group position={[-4.2, 4.8, -5.8]} scale={0.72}>
         <mesh>
-          <sphereGeometry args={[1.45, 36, 36]} />
+          <sphereGeometry args={[1.45, 24, 20]} />
           <meshStandardMaterial color="#020306" roughness={0.98} />
         </mesh>
         <mesh rotation={[-Math.PI * 0.34, 0.25, -0.18]}>
-          <planeGeometry args={[10.4, 10.4]} />
+          <planeGeometry args={[9.4, 9.4]} />
           <primitive object={lensMat} attach="material" />
         </mesh>
         <mesh rotation={[Math.PI * 0.44, 0.16, 0]}>
-          <torusGeometry args={[8.8, 0.085, 14, 96]} />
+          <torusGeometry args={[8.8, 0.085, 10, 56]} />
           <meshStandardMaterial color={BRUSHED_BRASS_HEX} normalMap={pbr.brassNormal} roughnessMap={pbr.brassRoughness} roughness={0.32} metalness={0.88} />
         </mesh>
       </group>
 
-      {/* 3 crystal miniature moons + Calvino silver ladder-to-the-moon + Invisible Cities lantern spires */}
+      {/* 3 pearlescent cratered moons + delicate silk-gold rings + silver moon-ladder (lean segments for >= 55 FPS!) */}
       <group ref={moonsRef} position={[0, 4.8, 0]}>
         {[
           { a: 2.24, r: 14.8, y: 2.0, s: 1.25 },
@@ -747,25 +1116,21 @@ export const Floor19CalvinoCosmicomics: React.FC = () => {
         ].map((m, i) => (
           <group key={i} position={[Math.cos(m.a) * m.r, m.y, Math.sin(m.a) * m.r]}>
             <mesh>
-              <sphereGeometry args={[m.s, 28, 24]} />
-              <meshStandardMaterial map={pbr.lunarAlbedo} color="#E6EEF8" emissive="#88A4D6" emissiveIntensity={0.36} roughness={0.38} />
+              <sphereGeometry args={[m.s, 22, 18]} />
+              <meshStandardMaterial map={pbr.lunarAlbedo} color="#CFD9EA" emissive="#425882" emissiveIntensity={0.28} roughness={0.62} />
             </mesh>
             <mesh rotation={[Math.PI * 0.42, 0.25, 0]}>
-              <torusGeometry args={[m.s * 1.48, 0.032, 8, 48]} />
-              <meshBasicMaterial color="#E6D2A2" transparent opacity={0.62} />
+              <torusGeometry args={[m.s * 1.48, 0.026, 6, 36]} />
+              <meshBasicMaterial color="#E6D2A2" transparent opacity={0.36} />
             </mesh>
-            {/* Tiny Invisible Cities golden lantern spire perched on moon */}
             <mesh position={[0, m.s + 0.16, 0]}>
-              <cylinderGeometry args={[0.08, 0.16, 0.34, 8]} />
+              <cylinderGeometry args={[0.06, 0.13, 0.3, 6]} />
               <meshStandardMaterial color={BRUSHED_BRASS_HEX} roughness={0.3} metalness={0.88} />
             </mesh>
-            <mesh position={[0, m.s + 0.42, 0]}>
-              <sphereGeometry args={[0.24, 12, 10]} />
-              <meshStandardMaterial color="#FFE6A8" emissive="#FFB84A" emissiveIntensity={1.65} />
+            <mesh position={[0, m.s + 0.38, 0]}>
+              <sphereGeometry args={[0.16, 10, 8]} />
+              <meshStandardMaterial color="#FFE6A8" emissive="#FFB84A" emissiveIntensity={1.35} />
             </mesh>
-            <sprite position={[0, m.s + 0.42, 0]} scale={[1.6, 1.6, 1]}>
-              <spriteMaterial map={starTex} color="#FFE6A8" transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.65} />
-            </sprite>
           </group>
         ))}
 

@@ -166,7 +166,7 @@ const AltitudeAtmosphere: React.FC<{
         pilgrimWarmLightRef.current.color.copy(cLanA).lerp(cLanB, alpha);
         const t = clock.elapsedTime;
         const flicker = 1.0 + Math.sin(t * 7.3) * 0.035 + Math.cos(t * 13.1) * 0.02;
-        pilgrimWarmLightRef.current.intensity = nightBlend * 7.2 * flicker;
+        pilgrimWarmLightRef.current.intensity = nightBlend * 3.6 * flicker;
       } else {
         pilgrimWarmLightRef.current.intensity = 0;
       }
@@ -487,8 +487,8 @@ const CosmicLibrarySceneContent: React.FC = () => {
         ref={pilgrimWarmLightRef}
         visible={false}
         intensity={0}
-        distance={4.6}
-        decay={1.9}
+        distance={3.9}
+        decay={2.1}
         color="#FFB85C"
       />
 

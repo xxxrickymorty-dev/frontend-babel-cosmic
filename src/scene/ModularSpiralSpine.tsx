@@ -528,8 +528,8 @@ function buildFloorModuleAssets(): FloorModuleAssets {
   );
 
   const coveGeo = mergeGeometries(
-    [0.72, 1.30].map((yOff) =>
-      buildSingleFloorProfileHelix(RIBBON_R, yOff, coveProfile, 56, 12, 1.0)
+    [0.72, 1.296].map((yOff) =>
+      buildSingleFloorProfileHelix(RIBBON_R, yOff, coveProfile, segs, 12, 1.0)
     )
   )!;
 
@@ -1756,8 +1756,8 @@ export const ModularSpiralSpine: React.FC = () => {
     () =>
       new THREE.MeshStandardMaterial({
         color: '#F4DFBA',
-        emissive: '#FFAD4D',
-        emissiveIntensity: 0.65,
+        emissive: '#D6984E',
+        emissiveIntensity: 0.16,
         roughness: 0.82,
       }),
     []
@@ -1835,7 +1835,7 @@ export const ModularSpiralSpine: React.FC = () => {
       const dt = Math.min(delta, 0.05);
       coveColorTmp.set(activeFloor.atmosphere.lanternColor).lerp(coveNeutralWarm, 0.25);
       coveMat.emissive.lerp(coveColorTmp, Math.min(dt * 4.0, 1));
-      const targetInt = activeFloor.atmosphere.isLightBg ? 0.38 : 0.72;
+      const targetInt = activeFloor.atmosphere.isLightBg ? 0.05 : 0.06;
       coveMat.emissiveIntensity = THREE.MathUtils.lerp(
         coveMat.emissiveIntensity,
         targetInt,

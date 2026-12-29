@@ -178,8 +178,8 @@ export function createOceanSurfaceMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
       uTime: { value: 0 },
-      uDeep: { value: new THREE.Color('#02121A') },
-      uBright: { value: new THREE.Color('#2DA4BC') },
+      uDeep: { value: new THREE.Color('#09374B') },
+      uBright: { value: new THREE.Color('#6CE2EC') },
     },
     vertexShader: /* glsl */ `
       uniform float uTime;
@@ -199,12 +199,12 @@ export function createOceanSurfaceMaterial(): THREE.ShaderMaterial {
       void main() {
         vec2 c = vUv - 0.5;
         float d = length(c) * 2.0;
-        float ripple = 0.5 + 0.5 * sin(d * 24.0 - uTime * 1.25 + sin(c.x * 11.0));
-        float snell = exp(-d * d * 14.0) * 0.86;
-        float midGlow = exp(-d * d * 3.8) * 0.16;
-        float ring = exp(-pow((d - 0.18) * 11.5, 2.0)) * 0.12;
-        vec3 col = mix(uDeep, uBright, clamp(snell + midGlow + ring + ripple * 0.03, 0.0, 1.0));
-        float alpha = (0.94 + snell * 0.03) * (1.0 - smoothstep(0.76, 1.0, d));
+        float ripple = 0.5 + 0.5 * sin(d * 28.0 - uTime * 1.3 + sin(c.x * 15.0) * 1.6);
+        float snell = exp(-d * d * 7.8) * 0.85;
+        float midGlow = exp(-d * d * 2.6) * 0.22;
+        float ring = exp(-pow((d - 0.22) * 10.0, 2.0)) * 0.16;
+        vec3 col = mix(uDeep, uBright, clamp(snell + midGlow + ring + ripple * 0.12, 0.0, 1.0));
+        float alpha = (0.86 + snell * 0.1) * (1.0 - smoothstep(0.45, 0.92, d));
         gl_FragColor = vec4(col, alpha);
       }
     `,

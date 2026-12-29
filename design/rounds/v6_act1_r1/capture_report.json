@@ -1,0 +1,62 @@
+{
+  "round": "v6_act1_r1",
+  "url": "http://localhost:5188",
+  "shots": {
+    "1f_hero": {
+      "path": "design\\rounds\\v6_act1_r1\\1f_hero.png",
+      "url": "http://localhost:5188/?clean=1&cam=1f_hero",
+      "camId": "1f_hero",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 60.4,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-29T14:19:45Z"
+    },
+    "2f_hero": {
+      "path": "design\\rounds\\v6_act1_r1\\2f_hero.png",
+      "url": "http://localhost:5188/?clean=1&cam=2f_hero",
+      "camId": "2f_hero",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 60.5,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-29T14:19:54Z"
+    },
+    "3f_hero": {
+      "path": "design\\rounds\\v6_act1_r1\\3f_hero.png",
+      "url": "http://localhost:5188/?clean=1&cam=3f_hero",
+      "camId": "3f_hero",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 60.6,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-29T14:20:02Z"
+    },
+    "4f_hero": {
+      "path": "design\\rounds\\v6_act1_r1\\4f_hero.png",
+      "url": "http://localhost:5188/?clean=1&cam=4f_hero",
+      "camId": "4f_hero",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 60.4,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-29T14:20:13Z"
+    }
+  }
+}
