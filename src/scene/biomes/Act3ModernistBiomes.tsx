@@ -16,6 +16,7 @@ import {
   createClockFaceTexture,
   createMistBandTexture,
   createSoftGlowTexture,
+  createWaterRippleNormalTexture,
   isFloorNear,
   useDispose,
 } from './shared';
@@ -112,10 +113,10 @@ function getVictorianBrickTextures() {
 }
 
 let cachedArtDeco: { map: THREE.CanvasTexture; emissiveMap: THREE.CanvasTexture } | null = null;
-/** Procedural 1920s Art Deco limestone & bronze vertical setback facade */
+/** High-detail 512x512 1920s Art Deco limestone & bronze vertical setback skyscraper facade */
 function getArtDecoFacadeTextures() {
   if (cachedArtDeco) return cachedArtDeco;
-  const w = 256;
+  const w = 512;
   const h = 512;
   const cCanvas = document.createElement('canvas');
   const eCanvas = document.createElement('canvas');
@@ -124,47 +125,99 @@ function getArtDecoFacadeTextures() {
   const c = cCanvas.getContext('2d')!;
   const e = eCanvas.getContext('2d')!;
 
-  c.fillStyle = '#202632';
+  // Rich twilight slate-limestone wall wash
+  const wallGrad = c.createLinearGradient(0, 0, 0, h);
+  wallGrad.addColorStop(0, '#2E3848');
+  wallGrad.addColorStop(0.5, '#202735');
+  wallGrad.addColorStop(1, '#141923');
+  c.fillStyle = wallGrad;
   c.fillRect(0, 0, w, h);
   e.fillStyle = '#000000';
   e.fillRect(0, 0, w, h);
 
-  // Strong vertical fluted limestone/bronze pilasters
-  const cols = 6;
-  const cw = w / cols;
-  for (let col = 0; col <= cols; col++) {
-    const x = col * cw;
-    c.fillStyle = '#3B424F';
-    c.fillRect(x - 4, 0, 8, h);
-    c.fillStyle = '#8F7648';
+  const bays = 8;
+  const bw = w / bays;
+
+  // Vertical fluted limestone & antique-bronze pilasters separating tall window shafts
+  for (let b = 0; b <= bays; b++) {
+    const x = b * bw;
+    c.fillStyle = '#475061';
+    c.fillRect(x - 7, 0, 14, h);
+    c.fillStyle = '#2A313E';
+    c.fillRect(x - 4, 0, 2, h);
+    c.fillRect(x + 2, 0, 2, h);
+    c.fillStyle = '#A88C54';
     c.fillRect(x - 1, 0, 2, h);
   }
 
-  // Tall recessed Art Deco window strips
-  const rows = 18;
+  // Ornate Art Deco horizontal chevron spandrel friezes
+  for (const fy of [0, 140, 280, 420]) {
+    c.fillStyle = '#3B4250';
+    c.fillRect(0, fy, w, 16);
+    c.fillStyle = '#B89858';
+    c.fillRect(0, fy, w, 3);
+    c.fillRect(0, fy + 13, w, 3);
+    c.strokeStyle = 'rgba(210, 178, 108, 0.55)';
+    c.lineWidth = 2;
+    for (let x = 0; x < w; x += 16) {
+      c.beginPath();
+      c.moveTo(x, fy + 12);
+      c.lineTo(x + 8, fy + 4);
+      c.lineTo(x + 16, fy + 12);
+      c.stroke();
+    }
+  }
+
+  // Tall recessed arched / multi-pane Art Deco skyscraper windows with varied warm interior pools
+  const rows = 16;
   const rh = h / rows;
   for (let r = 0; r < rows; r++) {
-    const isBand = r === 0 || r === 5 || r === 12;
-    if (isBand) {
-      c.fillStyle = '#A88A52';
-      c.fillRect(0, r * rh, w, 6);
-    }
-    for (let col = 0; col < cols; col++) {
-      const wx = col * cw + 6;
+    for (let b = 0; b < bays; b++) {
+      const wx = b * bw + 11;
       const wy = r * rh + 4;
-      const ww = cw - 12;
+      const ww = bw - 22;
       const wh = rh - 8;
-      const seed = Math.sin(r * 31.7 + col * 19.9) * 43758.5453;
+      const seed = Math.sin(r * 37.3 + b * 23.7) * 43758.5453;
       const f = seed - Math.floor(seed);
 
-      c.fillStyle = '#111826';
-      c.fillRect(wx, wy, ww, wh);
-      if (f > 0.64) {
-        c.fillStyle = f > 0.85 ? '#FFE5A4' : '#D9A858';
-        c.fillRect(wx + 2, wy + 2, ww - 4, wh - 4);
-        e.fillStyle = f > 0.85 ? 'rgba(255, 224, 152, 0.92)' : 'rgba(232, 174, 88, 0.56)';
-        e.fillRect(wx + 2, wy + 2, ww - 4, wh - 4);
+      // Recessed dark window shaft
+      c.fillStyle = '#0D131F';
+      c.beginPath();
+      if (r % 4 === 0) {
+        c.moveTo(wx, wy + wh);
+        c.lineTo(wx, wy + ww * 0.42);
+        c.quadraticCurveTo(wx + ww * 0.5, wy - 3, wx + ww, wy + ww * 0.42);
+        c.lineTo(wx + ww, wy + wh);
+      } else {
+        c.rect(wx, wy, ww, wh);
       }
+      c.closePath();
+      c.fill();
+
+      if (f > 0.56) {
+        const g = c.createLinearGradient(wx, wy, wx, wy + wh);
+        if (f > 0.84) {
+          g.addColorStop(0, '#FFF1C8');
+          g.addColorStop(1, '#E6A84C');
+          e.fillStyle = 'rgba(255, 224, 152, 0.90)';
+        } else if (f > 0.7) {
+          g.addColorStop(0, '#E8C074');
+          g.addColorStop(1, '#A66C2B');
+          e.fillStyle = 'rgba(220, 166, 82, 0.55)';
+        } else {
+          g.addColorStop(0, '#96A9C4');
+          g.addColorStop(1, '#4C5E78');
+          e.fillStyle = 'rgba(130, 156, 198, 0.28)';
+        }
+        c.fillStyle = g;
+        c.fill();
+        e.fillRect(wx + 2, wy + 3, ww - 4, wh - 5);
+      }
+
+      // Slender bronze vertical & horizontal window mullions
+      c.fillStyle = '#252B36';
+      c.fillRect(wx + ww * 0.5 - 1, wy, 2, wh);
+      c.fillRect(wx, wy + wh * 0.52, ww, 1.5);
     }
   }
 
@@ -173,7 +226,7 @@ function getArtDecoFacadeTextures() {
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
     tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 4;
+    tex.anisotropy = 8;
     tex.needsUpdate = true;
     return tex;
   };
@@ -1289,11 +1342,47 @@ export const Floor11MarquezMacondo: React.FC = () => {
   );
 };
 
-/** 12F · 菲茨杰拉德 · 绿光 (Instanced stepped Art Deco Manhattan skyline + Gatsby elevated dock & Emerald Green Light + shimmering bay reflection) */
+/** 12F · 菲茨杰拉德 · 绿光 (Instanced stepped Art Deco Manhattan skyline + rippled Long Island Sound + shimmering Emerald Green Light beacon) */
 export const Floor12FitzgeraldDeco: React.FC = () => {
   const deco = useMemo(() => getArtDecoFacadeTextures(), []);
+  const rippleNormal = useMemo(() => createWaterRippleNormalTexture(), []);
+  const waterNormalScale = useMemo(() => new THREE.Vector2(0.48, 0.48), []);
   const beamMat = useMemo(() => createVolumetricBeamMaterial('#F7D894', 0.055, 2.5), []);
   const emeraldGlowTex = useMemo(() => createSoftGlowTexture('#D4FFE8', '#14E080'), []);
+  const emeraldTrailMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        uniforms: {
+          uTime: { value: 0 },
+          uColor: { value: new THREE.Color('#1CE88A') },
+        },
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        vertexShader: `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          uniform vec3 uColor;
+          varying vec2 vUv;
+          void main() {
+            float wave = sin(vUv.y * 42.0 - uTime * 2.6) * 0.5 + 0.5;
+            float fine = sin(vUv.y * 88.0 + uTime * 3.8 + vUv.x * 16.0) * 0.5 + 0.5;
+            float xMask = exp(-pow((vUv.x - 0.5) / mix(0.14, 0.34, vUv.y), 2.0));
+            float yMask = smoothstep(0.0, 0.14, vUv.y) * (1.0 - smoothstep(0.68, 1.0, vUv.y));
+            float shimmer = mix(0.32, 1.0, wave * 0.65 + fine * 0.35);
+            vec3 col = mix(uColor, vec3(0.84, 1.0, 0.92), shimmer * 0.42);
+            gl_FragColor = vec4(col, xMask * yMask * shimmer * 0.52);
+          }
+        `,
+      }),
+    []
+  );
 
   const searchRef = useRef<THREE.Group>(null);
   const greenOrbRef = useRef<THREE.Mesh>(null);
@@ -1308,7 +1397,7 @@ export const Floor12FitzgeraldDeco: React.FC = () => {
 
   const towerCount = 20;
 
-  useDispose([beamMat]);
+  useDispose([beamMat, emeraldTrailMat]);
 
   useEffect(() => {
     const dummy = new THREE.Object3D();
@@ -1360,30 +1449,34 @@ export const Floor12FitzgeraldDeco: React.FC = () => {
   useFrame((state) => {
     if (!isFloorNear(11, 0.85)) return;
     const t = state.clock.elapsedTime;
+    rippleNormal.offset.x = (t * 0.018) % 1;
+    rippleNormal.offset.y = (t * 0.012) % 1;
+    emeraldTrailMat.uniforms.uTime.value = t;
     if (searchRef.current) {
       searchRef.current.rotation.y = Math.sin(t * 0.32) * 0.22;
     }
     if (greenOrbRef.current) {
-      greenOrbRef.current.scale.setScalar(1.0 + Math.sin(t * 2.1) * 0.12);
+      greenOrbRef.current.scale.setScalar(1.0 + Math.sin(t * 2.1) * 0.09);
     }
     if (greenGlowRef.current) {
-      const s = 2.6 + Math.sin(t * 2.1) * 0.4;
+      const s = 1.75 + Math.sin(t * 2.1) * 0.24;
       greenGlowRef.current.scale.set(s, s, 1);
-    }
-    if (reflectRef.current) {
-      const mat = reflectRef.current.material as THREE.MeshBasicMaterial;
-      mat.opacity = 0.28 + Math.sin(t * 2.1) * 0.1;
-      reflectRef.current.scale.x = 1.0 + Math.sin(t * 3.4) * 0.08;
     }
   });
 
   const dockA = 2.48;
   return (
     <CulledFloor floorIdx={11}>
-      {/* Dark Gatsby Bay water plane */}
+      {/* Rippled midnight Long Island Sound water plane */}
       <mesh position={[0, -5.0, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[8.5, 78, 64]} />
-        <meshStandardMaterial color="#0A1424" roughness={0.26} metalness={0.48} />
+        <meshStandardMaterial
+          color="#091528"
+          normalMap={rippleNormal}
+          normalScale={waterNormalScale}
+          roughness={0.16}
+          metalness={0.55}
+        />
       </mesh>
 
       {/* Instanced 5-tier Art Deco skyline (90+ draw calls collapsed -> 5!) */}
@@ -1443,31 +1536,40 @@ export const Floor12FitzgeraldDeco: React.FC = () => {
             </group>
           ))
         )}
-        {/* Ornate brass Art Deco pier lantern post & glass beacon housing */}
+        {/* Ornate brass Art Deco nautical beacon with glass dome mullions */}
         <mesh position={[0, 0.92, -1.55]}>
           <cylinderGeometry args={[0.11, 0.22, 1.88, 12]} />
           <meshStandardMaterial color={BRUSHED_BRASS_HEX} roughness={0.28} metalness={0.9} />
         </mesh>
+        <mesh position={[0, 1.78, -1.55]}>
+          <cylinderGeometry args={[0.32, 0.24, 0.12, 8]} />
+          <meshStandardMaterial color={BRUSHED_BRASS_HEX} roughness={0.28} metalness={0.92} />
+        </mesh>
+        {[0, 1, 2, 3, 4, 5].map((m) => {
+          const ma = (m / 6) * Math.PI * 2;
+          return (
+            <mesh key={`mul-${m}`} position={[Math.cos(ma) * 0.3, 2.02, -1.55 + Math.sin(ma) * 0.3]}>
+              <cylinderGeometry args={[0.016, 0.016, 0.48, 6]} />
+              <meshStandardMaterial color={BRUSHED_BRASS_HEX} roughness={0.3} metalness={0.9} />
+            </mesh>
+          );
+        })}
         <mesh position={[0, 2.38, -1.55]}>
           <coneGeometry args={[0.38, 0.28, 8]} />
           <meshStandardMaterial color={BRUSHED_BRASS_HEX} roughness={0.28} metalness={0.92} />
         </mesh>
         <mesh ref={greenOrbRef} position={[0, 2.02, -1.55]}>
-          <sphereGeometry args={[0.3, 20, 20]} />
-          <meshStandardMaterial color="#B8FFD8" emissive="#18E082" emissiveIntensity={2.05} roughness={0.12} />
+          <sphereGeometry args={[0.24, 20, 20]} />
+          <meshStandardMaterial color="#C8FFE0" emissive="#18E082" emissiveIntensity={1.85} roughness={0.12} />
         </mesh>
-        <sprite ref={greenGlowRef} position={[0, 2.02, -1.55]} scale={[2.6, 2.6, 1]}>
-          <spriteMaterial map={emeraldGlowTex} transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.72} />
+        <sprite ref={greenGlowRef} position={[0, 2.02, -1.55]} scale={[1.55, 1.55, 1]}>
+          <spriteMaterial map={emeraldGlowTex} transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.48} />
         </sprite>
-        <pointLight position={[0, 2.02, -1.2]} intensity={2.6} distance={13} color="#2EE890" />
-        {/* Dual shimmering emerald reflection streaks across Gatsby Bay below */}
-        <mesh ref={reflectRef} position={[0, -10.36, 4.8]} rotation={[-Math.PI * 0.5, 0, 0]}>
-          <planeGeometry args={[1.45, 13.5]} />
-          <meshBasicMaterial color="#18E082" transparent opacity={0.3} blending={THREE.AdditiveBlending} depthWrite={false} />
-        </mesh>
-        <mesh position={[0, -10.34, 4.2]} rotation={[-Math.PI * 0.5, 0, 0]}>
-          <planeGeometry args={[0.48, 10.5]} />
-          <meshBasicMaterial color="#B8FFD8" transparent opacity={0.32} blending={THREE.AdditiveBlending} depthWrite={false} />
+        <pointLight position={[0, 2.02, -1.2]} intensity={0.85} distance={8} color="#4AE89F" />
+        {/* Animated rippling emerald beacon reflection trail across Long Island Sound */}
+        <mesh ref={reflectRef} position={[0, -10.34, 4.9]} rotation={[-Math.PI * 0.5, 0, 0]}>
+          <planeGeometry args={[2.8, 15.0]} />
+          <primitive object={emeraldTrailMat} attach="material" />
         </mesh>
       </group>
 

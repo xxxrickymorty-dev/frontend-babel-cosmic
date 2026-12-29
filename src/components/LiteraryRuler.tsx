@@ -121,8 +121,24 @@ export const LiteraryRuler: React.FC = () => {
   const mobilePct = Math.max(0, Math.min(1, currentFloorIndex / Math.max(1, totalFloors - 1)));
   const activePad = String(currentFloorIndex + 1).padStart(2, '0');
 
+  const railScrimStyle: React.CSSProperties = isLight
+    ? {
+        background:
+          'linear-gradient(to left, rgba(246, 242, 233, 0.56) 0%, rgba(246, 242, 233, 0.22) 55%, rgba(246, 242, 233, 0) 100%)',
+      }
+    : {
+        background:
+          'linear-gradient(to left, rgba(8, 11, 18, 0.58) 0%, rgba(8, 11, 18, 0.24) 58%, rgba(8, 11, 18, 0) 100%)',
+      };
+
   return (
     <>
+      {/* Subtle borderless right-edge atmospheric scrim keeping 20-tick spine & mobile scrubber legible */}
+      <div
+        aria-hidden="true"
+        style={railScrimStyle}
+        className="pointer-events-none fixed right-0 top-[18%] bottom-[18%] w-[88px] md:w-[116px] z-10 transition-opacity duration-500"
+      />
       {/* Desktop ultra-minimal architectural elevation spine (zero white/dark box!) */}
       <aside
         aria-label="二十层海拔标尺"
@@ -144,7 +160,9 @@ export const LiteraryRuler: React.FC = () => {
           >
             <span
               ref={needleLabelRef}
-              className={`mr-6 text-[9.5px] font-semibold tracking-[0.14em] whitespace-nowrap ${accentInk}`}
+              className={`mr-6 px-1.5 py-[1px] text-[9.5px] font-semibold tracking-[0.14em] whitespace-nowrap ${accentInk} ${
+                isLight ? 'bg-[#F6F2E9]/[0.88]' : 'bg-[#0C0F14]/[0.80]'
+              }`}
             >
               {activePad}F
             </span>
@@ -237,7 +255,11 @@ export const LiteraryRuler: React.FC = () => {
             style={{ bottom: `calc(0.5rem + ${(mobilePct * 10).toFixed(3)}rem)` }}
             className="pointer-events-none absolute left-1/2 -translate-x-1/2 translate-y-1/2 flex items-center"
           >
-            <span className={`absolute right-4 text-[9.5px] font-semibold tracking-[0.12em] whitespace-nowrap ${accentInk}`}>
+            <span
+              className={`absolute right-4 px-1 py-[1px] text-[9.5px] font-semibold tracking-[0.12em] whitespace-nowrap ${accentInk} ${
+                isLight ? 'bg-[#F6F2E9]/[0.90]' : 'bg-[#0C0F14]/[0.82]'
+              }`}
+            >
               {currentFloor.id}
             </span>
             <span className={`block w-[7px] h-[7px] rotate-45 ${activeMarkBg}`} />

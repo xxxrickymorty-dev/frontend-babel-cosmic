@@ -6,6 +6,7 @@ import {
   Bloom,
   EffectComposer,
   N8AO,
+  SMAA,
   ToneMapping,
   Vignette,
 } from '@react-three/postprocessing';
@@ -76,7 +77,8 @@ const AltitudeAtmosphere: React.FC<{
 
     const envTarget = THREE.MathUtils.lerp(fA.envIntensity, fB.envIntensity, alpha);
     const envMultiplier = THREE.MathUtils.clamp(d.envIntensity / 0.78, 0.25, 2.0);
-    scene.environmentIntensity = envTarget * envMultiplier;
+    const nightEnvScale = THREE.MathUtils.lerp(fA.isLightBg ? 1.0 : 0.72, fB.isLightBg ? 1.0 : 0.72, alpha);
+    scene.environmentIntensity = envTarget * envMultiplier * nightEnvScale;
 
     if (hemiRef.current) {
       cSkyA.set(fA.hemiSky);
@@ -87,8 +89,8 @@ const AltitudeAtmosphere: React.FC<{
       cGndB.set(fB.hemiGround);
       hemiRef.current.groundColor.copy(cGndA).lerp(cGndB, alpha);
 
-      const isBrightA = fA.isLightBg ? 1.15 : 0.72;
-      const isBrightB = fB.isLightBg ? 1.15 : 0.72;
+      const isBrightA = fA.isLightBg ? 1.12 : 0.46;
+      const isBrightB = fB.isLightBg ? 1.12 : 0.46;
       hemiRef.current.intensity = THREE.MathUtils.lerp(isBrightA, isBrightB, alpha);
     }
 
@@ -400,10 +402,10 @@ const CosmicLibrarySceneContent: React.FC = () => {
         position={[16, 22, 14]}
         intensity={initialAtmo.dirIntensity}
         color={initialAtmo.dirColor}
-        shadow-mapSize={[1024, 1024]}
-        shadow-radius={2.0}
+        shadow-mapSize={[2048, 2048]}
+        shadow-radius={2.4}
         shadow-bias={-0.0003}
-        shadow-normalBias={0.02}
+        shadow-normalBias={0.018}
         shadow-camera-left={-11.5}
         shadow-camera-right={11.5}
         shadow-camera-top={11.5}
@@ -467,6 +469,7 @@ const CosmicLibrarySceneContent: React.FC = () => {
           );
         }
         postPasses.push(
+          <SMAA key="smaa" />,
           <Vignette key="vignette" eskil={false} offset={0.3} darkness={0.28} />,
           <ToneMapping key="tonemapping" mode={ToneMappingMode.ACES_FILMIC} />
         );
@@ -527,7 +530,7 @@ export const CosmicLibraryCanvas: React.FC = () => {
     <div className="fixed inset-0 z-0">
       <Canvas
         shadows="soft"
-        dpr={[1, 1.1]}
+        dpr={[1, 1.5]}
         gl={{
           antialias: false,
           powerPreference: 'high-performance',

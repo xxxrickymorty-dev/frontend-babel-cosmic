@@ -162,6 +162,16 @@ export const LiteraryHUD: React.FC = () => {
   const citeDelayMs = Math.round(allCharsCount * stepMs + 140);
   let charCounter = 0;
 
+  const navScrimStyle: React.CSSProperties = isLight
+    ? {
+        background:
+          'radial-gradient(ellipse 68% 72% at 88% 12%, rgba(246, 242, 233, 0.72) 0%, rgba(246, 242, 233, 0.30) 44%, rgba(246, 242, 233, 0) 76%)',
+      }
+    : {
+        background:
+          'radial-gradient(ellipse 68% 72% at 88% 12%, rgba(8, 11, 18, 0.68) 0%, rgba(8, 11, 18, 0.32) 46%, rgba(8, 11, 18, 0) 78%)',
+      };
+
   return (
     <>
       {/* Borderless optical sky scrim behind top-left masthead & literary passages */}
@@ -169,6 +179,12 @@ export const LiteraryHUD: React.FC = () => {
         aria-hidden="true"
         style={scrimStyle}
         className="pointer-events-none fixed top-0 left-0 w-[min(920px,100vw)] h-[440px] z-10 transition-opacity duration-500"
+      />
+      {/* Borderless optical sky scrim behind top-right navigation controls */}
+      <div
+        aria-hidden="true"
+        style={navScrimStyle}
+        className="pointer-events-none fixed top-0 right-0 w-[min(460px,70vw)] h-[140px] z-10 transition-opacity duration-500"
       />
 
       {/* Frameless Exhibition Masthead & Minimal Text Navigation */}
@@ -261,7 +277,7 @@ export const LiteraryHUD: React.FC = () => {
             <span className="hidden sm:inline">声景</span>
           </button>
 
-          <span className={`hidden md:inline-block w-px h-2.5 shrink-0 ${ruleBg}`} aria-hidden="true" />
+          <span className={`inline-block w-px h-2.5 shrink-0 ${ruleBg}`} aria-hidden="true" />
 
           <button
             type="button"
@@ -269,7 +285,7 @@ export const LiteraryHUD: React.FC = () => {
             data-active={indexDrawerOpen}
             onClick={toggleIndexDrawer}
             aria-expanded={indexDrawerOpen}
-            className="hidden md:inline-flex gallery-nav-btn items-center whitespace-nowrap cursor-pointer bg-transparent border-0 p-0 text-inherit"
+            className="inline-flex gallery-nav-btn items-center whitespace-nowrap cursor-pointer bg-transparent border-0 p-0 text-inherit"
           >
             <span>目录</span>
           </button>

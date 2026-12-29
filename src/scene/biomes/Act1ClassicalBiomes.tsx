@@ -1089,9 +1089,10 @@ export const Floor03LiBaiMountains: React.FC = () => {
   const sprayPtsRef = useRef<THREE.Points>(null);
   const craneCount = 12;
 
-  const { pineTransformsA, pineTransformsB, scrollRockTransforms } = useMemo(() => {
+    const { pineTransformsA, pineTransformsB, scrollRockTransforms, pineBaseRocks } = useMemo(() => {
     const aList: NatureInstanceTransform[] = [];
     const bList: NatureInstanceTransform[] = [];
+    const pRocks: NatureInstanceTransform[] = [];
     const total = 22;
     for (let i = 0; i < total; i++) {
       const a = (i / total) * Math.PI * 2 + 0.12;
@@ -1102,14 +1103,24 @@ export const Floor03LiBaiMountains: React.FC = () => {
       const dPav = Math.abs(Math.atan2(Math.sin(a - 2.56), Math.cos(a - 2.56)));
       if (dPav < 0.18) continue;
       const r = 15.6 + (i % 3) * 2.4;
+      const baseY = -1.6 + (i % 3) * 0.45;
       const item: NatureInstanceTransform = {
-        position: [Math.cos(a) * r, -0.5 + (i % 3) * 0.65, Math.sin(a) * r],
-        height: 4.3 + (i % 4) * 0.68,
-        scaleXZ: 0.95 + (i % 3) * 0.08,
+        position: [Math.cos(a) * r, baseY, Math.sin(a) * r],
+        height: 4.9 + (i % 4) * 0.72,
+        scaleXZ: 0.96 + (i % 3) * 0.08,
         rotationY: -a + (i % 4) * 0.55,
       };
       if (i % 2 === 0 && aList.length < 10) aList.push(item);
       else if (bList.length < 10) bList.push(item);
+      // Ground every pine cleanly onto a misty ink-wash cliff crag (zero floating trunks!)
+      if (pRocks.length < 18) {
+        pRocks.push({
+          position: [Math.cos(a) * r, baseY - 2.6, Math.sin(a) * r],
+          height: 3.1,
+          scaleXZ: 0.95,
+          rotationY: a + i * 0.9,
+        });
+      }
     }
     const angles = [1.68, 2.16, 2.98, 4.35, 5.38];
     const rocks: NatureInstanceTransform[] = angles.map((a, idx) => ({
@@ -1118,7 +1129,7 @@ export const Floor03LiBaiMountains: React.FC = () => {
       scaleXZ: 0.72,
       rotationY: -a + idx * 0.7,
     }));
-    return { pineTransformsA: aList, pineTransformsB: bList, scrollRockTransforms: rocks };
+    return { pineTransformsA: aList, pineTransformsB: bList, scrollRockTransforms: rocks, pineBaseRocks: pRocks };
   }, []);
 
   const { sprayGeo, sprayMat } = useMemo(() => {
@@ -1351,7 +1362,14 @@ export const Floor03LiBaiMountains: React.FC = () => {
       />
       <InstancedNatureGLB
         url={NATURE_MODEL_PATHS.rock4}
+        transforms={pineBaseRocks}
+        smoothNormals
+        materialOverride={{ tintAll: '#4C5E6B', roughness: 0.96 }}
+      />
+      <InstancedNatureGLB
+        url={NATURE_MODEL_PATHS.rock4}
         transforms={scrollRockTransforms}
+        smoothNormals
         materialOverride={{ tintAll: '#394854', roughness: 0.95 }}
       />
       <instancedMesh ref={cranesRef} args={[craneGeo, undefined, craneCount]} frustumCulled={false}>

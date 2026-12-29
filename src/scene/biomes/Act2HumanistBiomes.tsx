@@ -992,12 +992,71 @@ export const Floor06ShakespeareGlobe: React.FC = () => {
   );
 };
 
+/** Alpha-feathered hanging wisteria raceme curtain texture for 7F Giverny wrought-iron pergolas */
+function createWisteriaCurtainTexture(): THREE.CanvasTexture {
+  const w = 256;
+  const h = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+  ctx.clearRect(0, 0, w, h);
+
+  // Soft curved leafy vine crown across top
+  for (let i = 0; i < 28; i++) {
+    const lx = (i / 27) * w + Math.sin(i * 3.1) * 6;
+    const ly = 16 + Math.sin(i * 2.2) * 10;
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(72, 114, 72, 0.90)' : 'rgba(96, 138, 86, 0.85)';
+    ctx.beginPath();
+    ctx.ellipse(lx, ly, 15, 7.5, Math.sin(i) * 0.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Tapering hanging lavender, lilac & blush wisteria flower racemes
+  const racemes = [
+    { x: 24, len: 138, hue: '#B49BD6' },
+    { x: 54, len: 184, hue: '#D8B2D4' },
+    { x: 86, len: 152, hue: '#A78FD1' },
+    { x: 118, len: 214, hue: '#E6BFD0' },
+    { x: 148, len: 172, hue: '#B89FD9' },
+    { x: 178, len: 196, hue: '#CEAEDD' },
+    { x: 208, len: 146, hue: '#E7C4D6' },
+    { x: 234, len: 120, hue: '#A690CE' },
+  ];
+  for (const r of racemes) {
+    const steps = 16;
+    for (let s = 0; s < steps; s++) {
+      const f = s / (steps - 1);
+      const y = 26 + f * r.len;
+      const spread = (1 - f * 0.72) * 12;
+      const count = f < 0.65 ? 3 : 2;
+      for (let k = 0; k < count; k++) {
+        const ox = Math.sin(s * 2.7 + k * 2.1 + r.x) * spread;
+        const rad = (1 - f * 0.48) * (7.2 - k * 1.1);
+        ctx.fillStyle = s % 3 === 0 ? 'rgba(248, 236, 246, 0.86)' : r.hue;
+        ctx.globalAlpha = 0.9 - f * 0.25;
+        ctx.beginPath();
+        ctx.ellipse(r.x + ox, y + k * 2, rad * 0.9, rad * 1.15, (k - 1) * 0.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+  ctx.globalAlpha = 1;
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 /** 7F · 普鲁斯特 · 花园 (Giverny Monet lily pond + sage arched footbridge + CC0 weeping willows, shrubs & flowers + 2.5D Monet parallax horizon) */
 export const Floor07ProustGarden: React.FC = () => {
   const pbr = useMemo(() => getProceduralPBRSuite(), []);
   const rippleNormal = useMemo(() => createWaterRippleNormalTexture(), []);
   const pondNormalScale = useMemo(() => new THREE.Vector2(0.35, 0.35), []);
   const petalTex = useMemo(() => createPetalAlphaTexture(), []);
+  const wisteriaTex = useMemo(() => createWisteriaCurtainTexture(), []);
 
   const lilyPadsRef = useRef<THREE.InstancedMesh>(null);
   const lilyBloomsRef = useRef<THREE.InstancedMesh>(null);
@@ -1100,6 +1159,7 @@ export const Floor07ProustGarden: React.FC = () => {
     lilyPadGeo,
     lotusGeo,
     petalGeo,
+    wisteriaTex,
   ]);
 
   const petalSeeds = useMemo(
@@ -1264,21 +1324,36 @@ export const Floor07ProustGarden: React.FC = () => {
             <cylinderGeometry args={[0.075, 0.085, 3.6, 8]} />
             <meshStandardMaterial color="#364C40" roughness={0.62} metalness={0.52} />
           </mesh>
-          {/* Delicate soft wisteria/rose blossom buds along slim wrought-iron arch */}
-          {[0.38, 0.82, 1.26, 1.72, 2.18, 2.66].map((ga, gi) => (
-            <group key={gi} position={[Math.cos(ga) * 2.1, 3.6 + Math.sin(ga) * 2.1, 0]}>
-              {[-0.18, 0.0, 0.18].map((ox, oi) => (
-                <mesh
-                  key={oi}
-                  position={[ox, -0.08 - (oi % 2) * 0.12, oi === 1 ? 0.16 : -0.1]}
-                >
-                  <sphereGeometry args={[0.11 + (oi % 2) * 0.03, 8, 6]} />
-                  <meshStandardMaterial
-                    color={oi === 1 ? '#F2D5DF' : gi % 2 === 0 ? '#B79FD6' : '#E2A6BA'}
-                    roughness={0.88}
-                  />
-                </mesh>
-              ))}
+          {/* Layered alpha-feathered hanging Giverny wisteria curtains draped along wrought-iron arch */}
+          {[0.48, 1.02, 1.57, 2.12, 2.66].map((ga, gi) => (
+            <group
+              key={gi}
+              position={[Math.cos(ga) * 2.1, 3.6 + Math.sin(ga) * 2.1 - 0.56, 0]}
+              rotation={[0, 0, (ga - Math.PI * 0.5) * 0.14]}
+            >
+              <mesh position={[0, 0, 0.08]}>
+                <planeGeometry args={[1.28, 1.24]} />
+                <meshBasicMaterial
+                  map={wisteriaTex}
+                  transparent
+                  alphaTest={0.04}
+                  opacity={0.94}
+                  side={THREE.DoubleSide}
+                  depthWrite={false}
+                />
+              </mesh>
+              <mesh position={[0.06, -0.06, -0.14]} rotation={[0, 0.52, 0]}>
+                <planeGeometry args={[1.08, 1.08]} />
+                <meshBasicMaterial
+                  map={wisteriaTex}
+                  color="#F3ECF6"
+                  transparent
+                  alphaTest={0.04}
+                  opacity={0.82}
+                  side={THREE.DoubleSide}
+                  depthWrite={false}
+                />
+              </mesh>
             </group>
           ))}
         </group>
@@ -1288,22 +1363,26 @@ export const Floor07ProustGarden: React.FC = () => {
       <InstancedNatureGLB
         url={NATURE_MODEL_PATHS.willow1}
         transforms={willow1Transforms}
-        materialOverride={{ foliageColor: '#567D52', trunkColor: '#5A4838', roughness: 0.9 }}
+        smoothNormals
+        materialOverride={{ foliageColor: '#5F8258', trunkColor: '#5A4838', roughness: 0.9 }}
       />
       <InstancedNatureGLB
         url={NATURE_MODEL_PATHS.willow2}
         transforms={willow2Transforms}
-        materialOverride={{ foliageColor: '#6A8F5E', trunkColor: '#5A4838', roughness: 0.9 }}
+        smoothNormals
+        materialOverride={{ foliageColor: '#709464', trunkColor: '#5A4838', roughness: 0.9 }}
       />
       <InstancedNatureGLB
         url={NATURE_MODEL_PATHS.commonTree1}
         transforms={bgTreeTransforms}
-        materialOverride={{ foliageColor: '#4E7A4B', trunkColor: '#584636', roughness: 0.91 }}
+        smoothNormals
+        materialOverride={{ foliageColor: '#537B50', trunkColor: '#584636', roughness: 0.91 }}
       />
       <InstancedNatureGLB
         url={NATURE_MODEL_PATHS.bush1}
         transforms={bushTransforms}
-        materialOverride={{ foliageColor: '#4A754A', roughness: 0.92 }}
+        smoothNormals
+        materialOverride={{ foliageColor: '#4E764C', roughness: 0.92 }}
       />
       <InstancedNatureGLB
         url={NATURE_MODEL_PATHS.flowers}

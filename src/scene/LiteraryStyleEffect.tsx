@@ -238,12 +238,13 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor)
     vec2 diff = (uv - uWaveOrigin) * vec2(aspect, 1.0);
     float dist = length(diff);
     float waveR = uWaveProgress * max(aspect, 1.0) * 1.45;
-    float edgeMask = smoothstep(waveR - 0.06, waveR + 0.02, dist);
+    float edgeMask = smoothstep(waveR - 0.18, waveR + 0.12, dist);
     vec3 fromCol = applyLiteraryStyle(inputColor.rgb, uv, uWaveFromStyle);
     vec3 toCol = applyLiteraryStyle(inputColor.rgb, uv, uWaveToStyle);
     styled = mix(toCol, fromCol, edgeMask);
-    float rim = exp(-pow((dist - waveR) / 0.038, 2.0)) * (1.0 - smoothstep(0.85, 1.0, uWaveProgress));
-    styled += vec3(0.96, 0.86, 0.64) * rim * 0.34;
+    // Whisper-subtle warm gold atmospheric veil instead of a harsh white donut
+    float rim = exp(-pow((dist - waveR) / 0.065, 2.0)) * (1.0 - smoothstep(0.75, 1.0, uWaveProgress));
+    styled += vec3(0.95, 0.85, 0.62) * rim * 0.075;
   } else {
     styled = applyLiteraryStyle(inputColor.rgb, uv, uStyleId);
   }

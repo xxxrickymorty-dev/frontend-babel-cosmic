@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { useGLTF } from '@react-three/drei';
 import { useDispose } from './biomes/shared';
 
@@ -70,6 +71,8 @@ interface InstancedNatureGLBProps {
   materialOverride?: NatureMaterialOverride;
   castShadow?: boolean;
   receiveShadow?: boolean;
+  /** Weld coincident vertices before computing vertex normals to soften faceted low-poly canopies. */
+  smoothNormals?: boolean;
 }
 
 const InstancedNatureGLBInner: React.FC<InstancedNatureGLBProps> = ({
@@ -78,6 +81,7 @@ const InstancedNatureGLBInner: React.FC<InstancedNatureGLBProps> = ({
   materialOverride,
   castShadow = false,
   receiveShadow = true,
+  smoothNormals = false,
 }) => {
   const gltf = useGLTF(url);
   const meshRefs = useRef<Array<THREE.InstancedMesh | null>>([]);
@@ -112,11 +116,25 @@ const InstancedNatureGLBInner: React.FC<InstancedNatureGLBProps> = ({
     const toDispose: Array<{ dispose: () => void }> = [];
 
     for (const item of collected) {
-      item.geo.translate(-center.x, -combinedBox.min.y, -center.z);
-      item.geo.scale(invH, invH, invH);
-      item.geo.computeVertexNormals();
-      item.geo.computeBoundingSphere();
-      toDispose.push(item.geo);
+      let finalGeo = item.geo;
+      finalGeo.translate(-center.x, -combinedBox.min.y, -center.z);
+      finalGeo.scale(invH, invH, invH);
+      if (smoothNormals) {
+        try {
+          // Strip existing split normals so mergeVertices welds across hard facet boundaries
+          finalGeo.deleteAttribute('normal');
+          const welded = mergeVertices(finalGeo, 1e-3);
+          if (welded && welded.attributes.position.count > 0) {
+            finalGeo.dispose();
+            finalGeo = welded;
+          }
+        } catch {
+          // Keep original geometry safely if attribute mismatch occurs
+        }
+      }
+      finalGeo.computeVertexNormals();
+      finalGeo.computeBoundingSphere();
+      toDispose.push(finalGeo);
 
       const src = item.mat;
       const kind = classifyNatureMaterial(src);
@@ -164,12 +182,13 @@ const InstancedNatureGLBInner: React.FC<InstancedNatureGLBProps> = ({
       }
       toDispose.push(mat);
 
-      builtSubmeshes.push({ geometry: item.geo, material: mat });
+      builtSubmeshes.push({ geometry: finalGeo, material: mat });
     }
 
     return { submeshes: builtSubmeshes, disposables: toDispose };
   }, [
     gltf.scene,
+    smoothNormals,
     materialOverride?.foliageColor,
     materialOverride?.trunkColor,
     materialOverride?.snowColor,
