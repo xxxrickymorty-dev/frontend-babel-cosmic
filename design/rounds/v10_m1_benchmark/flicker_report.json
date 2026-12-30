@@ -1,0 +1,33 @@
+{
+  "round": "v10_m1_benchmark",
+  "url": "http://127.0.0.1:4173",
+  "threshold": 12,
+  "measuredAt": "2026-12-30T05:59:03Z",
+  "summary": {
+    "avgFrozenDiffPct": 0.0,
+    "avgLiveAdjDiffPct": 1.8413,
+    "avgMicroShiftDiffPct": 3.2165,
+    "maxLiveAdjDiffPct": 1.8413,
+    "maxMicroShiftDiffPct": 3.2165,
+    "pass": true
+  },
+  "presets": {
+    "7f_hero": {
+      "url": "http://127.0.0.1:4173/?clean=1&cam=7f_hero",
+      "threshold": 12,
+      "frozenAdjPct": 0.0,
+      "frozenMeanAbs": 0.0,
+      "frozenP99": 0.0,
+      "liveAdjPct": 1.8413,
+      "liveMeanAbs": 0.9488,
+      "liveP99": 21.0,
+      "microShiftPct": 3.2165,
+      "microShiftMeanAbs": 1.444,
+      "microShiftP99": 48.0,
+      "liveDiffImage": "design\\rounds\\v10_m1_benchmark\\flicker\\7f_hero_live_diff.png",
+      "microShiftDiffImage": "design\\rounds\\v10_m1_benchmark\\flicker\\7f_hero_microshift_diff.png",
+      "consoleErrors": [],
+      "pass": true
+    }
+  }
+}

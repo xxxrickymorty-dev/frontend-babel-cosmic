@@ -7,10 +7,20 @@ import { getProceduralPBRSuite } from '../pbrTextures';
 import {
   CC0_MODEL_PATHS,
   InstancedCC0GLB,
+  InstancedNatureGLB,
+  NATURE_MODEL_PATHS,
   preloadActCC0Models,
   type CC0InstanceTransform,
+  type NatureInstanceTransform,
 } from '../NatureAssets';
 import { ParallaxHorizonBand } from '../ParallaxBackdrop';
+import {
+  buildCurvedFoliageCardGeo,
+  buildRealisticSpruceTrunkGeo,
+  createBotanicalCardMaterial,
+  generateAlpineSpruceBoughMatrices,
+  scatterGroundedTrees,
+} from '../RealisticFoliage';
 import {
   buildSculptedTerrainGeometry,
   createRealisticWaterMaterial,
@@ -1795,20 +1805,20 @@ const SNOW_TERRAIN_OPTS: SculptedTerrainOptions = {
   shape: 'ring',
   innerRadius: 8.2,
   outerRadius: 76,
-  segments: 38,
-  radialSegments: 96,
+  segments: 42,
+  radialSegments: 108,
   baseY: -1.42,
-  amplitude: 2.35,
-  ridgeAmount: 0.44,
-  freq: 0.055,
+  amplitude: 2.85,
+  ridgeAmount: 0.56,
+  freq: 0.058,
   octaves: 5,
   seed: 10.7,
-  flatCenterRadius: 11.2,
+  flatCenterRadius: 11.4,
   flatCenterFade: 5.5,
-  slopeColorLow: '#C4D6EC',
-  slopeColorHigh: '#ECF4FC',
-  hollowColor: '#6E88AE',
-  steepColor: '#485668',
+  slopeColorLow: '#BACCE4',
+  slopeColorHigh: '#F2F6FC',
+  hollowColor: '#8CA3C0',
+  steepColor: '#3A4352',
   uvScale: 0.11,
   heightFn: (x, z, computedY) => {
     const r = Math.hypot(x, z);
@@ -1818,8 +1828,32 @@ const SNOW_TERRAIN_OPTS: SculptedTerrainOptions = {
       const dz = z - SNOW_PIER_COORDS[k][1];
       mound += Math.exp(-(dx * dx + dz * dz) / 8.5) * 0.56;
     }
-    const outerRise = Math.max(0, (r - 24) / 50) * 3.4;
+    const outerRise = Math.max(0, (r - 23.5) / 46) * 5.8;
     return computedY + mound + outerRise;
+  },
+};
+
+const ALPINE_PEAK_RING_OPTS: SculptedTerrainOptions = {
+  shape: 'ring',
+  innerRadius: 42,
+  outerRadius: 74,
+  segments: 20,
+  radialSegments: 96,
+  baseY: 0.2,
+  amplitude: 11.5,
+  ridgeAmount: 0.78,
+  freq: 0.065,
+  octaves: 5,
+  seed: 22.9,
+  slopeColorLow: '#445875',
+  slopeColorHigh: '#EBF3FC',
+  hollowColor: '#25354F',
+  steepColor: '#2B3442',
+  uvScale: 0.08,
+  heightFn: (x, z, computedY) => {
+    const r = Math.hypot(x, z);
+    const arch = Math.sin(THREE.MathUtils.clamp((r - 42) / 32, 0, 1) * Math.PI);
+    return Math.max(-0.8, computedY * arch - 0.8 + arch * 3.8);
   },
 };
 
@@ -1836,6 +1870,7 @@ export const Floor10TolstoyWinter: React.FC = () => {
   const coachKit = useMemo(() => buildPullmanCoachKit(), []);
   const coalPileGeo = useMemo(() => buildCoalPileGeo(), []);
   const snowfieldGeo = useMemo(() => buildSculptedTerrainGeometry(SNOW_TERRAIN_OPTS), []);
+  const alpinePeakRingGeo = useMemo(() => buildSculptedTerrainGeometry(ALPINE_PEAK_RING_OPTS), []);
   const mountainGeo = useMemo(() => buildMountainRidgeGeo(52, 8.8, 11.2, 0.25, '#2E476B', '#0E1A2E'), []);
   const mountainMidGeo = useMemo(() => buildMountainRidgeGeo(41, 5.2, 7.6, 1.85, '#1F3350', '#0A1322'), []);
 
@@ -1935,23 +1970,23 @@ export const Floor10TolstoyWinter: React.FC = () => {
     const created: THREE.Material[] = [];
     // Lift crushed jet-black boiler & tender steel with cool moonlight rim while preserving crisp gleaming brass bands!
     const liftedBoiler = locoBoilerMat.clone();
-    liftedBoiler.color.set('#46566C');
-    liftedBoiler.emissive.set('#162334');
-    liftedBoiler.emissiveIntensity = 0.36;
-    liftedBoiler.roughness = 0.38;
-    liftedBoiler.metalness = 0.72;
+    liftedBoiler.color.set('#5C708A');
+    liftedBoiler.emissive.set('#22344C');
+    liftedBoiler.emissiveIntensity = 0.48;
+    liftedBoiler.roughness = 0.36;
+    liftedBoiler.metalness = 0.68;
     const liftedCab = locoCabMat.clone();
-    liftedCab.color.set('#425064');
-    liftedCab.emissive.set('#142030');
-    liftedCab.emissiveIntensity = 0.34;
-    liftedCab.roughness = 0.44;
-    liftedCab.metalness = 0.58;
+    liftedCab.color.set('#566882');
+    liftedCab.emissive.set('#203046');
+    liftedCab.emissiveIntensity = 0.46;
+    liftedCab.roughness = 0.42;
+    liftedCab.metalness = 0.54;
     const liftedTender = locoTenderMat.clone();
-    liftedTender.color.set('#4C5C74');
-    liftedTender.emissive.set('#182638');
-    liftedTender.emissiveIntensity = 0.36;
-    liftedTender.roughness = 0.42;
-    liftedTender.metalness = 0.64;
+    liftedTender.color.set('#60728E');
+    liftedTender.emissive.set('#24364E');
+    liftedTender.emissiveIntensity = 0.48;
+    liftedTender.roughness = 0.40;
+    liftedTender.metalness = 0.60;
     const liftedBrass = new THREE.MeshStandardMaterial({
       color: '#E6BD66',
       emissive: '#5E4212',
@@ -1994,6 +2029,8 @@ export const Floor10TolstoyWinter: React.FC = () => {
   const sconceRef = useRef<THREE.InstancedMesh>(null);
   const parapetRef = useRef<THREE.InstancedMesh>(null);
   const lampRef = useRef<THREE.InstancedMesh>(null);
+  const spruceTrunkRef = useRef<THREE.InstancedMesh>(null);
+  const spruceBoughRef = useRef<THREE.InstancedMesh>(null);
   const trainRef = useRef<THREE.Group>(null);
   const steamRefs = useRef<Array<THREE.Sprite | null>>([]);
   const steamCount = 20;
@@ -2004,7 +2041,16 @@ export const Floor10TolstoyWinter: React.FC = () => {
   const sleeperCount = 96;
   const iciclesPerSpan = 7;
 
-  const { snowGeo, snowSpruceTransforms, alpineSpruceTransforms, dwarfPineTransforms, snowRockTransforms } = useMemo(() => {
+  const {
+    snowGeo,
+    spruceTrunkGeo,
+    spruceBoughGeo,
+    spruceBarkMat,
+    spruceBoughMat,
+    spruceSpecs,
+    spruceBoughData,
+    snowRockTransforms,
+  } = useMemo(() => {
     const pos = new Float32Array(snowCount * 3);
     for (let i = 0; i < snowCount; i++) {
       const a = (i * 2.39996) % (Math.PI * 2);
@@ -2016,90 +2062,96 @@ export const Floor10TolstoyWinter: React.FC = () => {
     const sGeo = new THREE.BufferGeometry();
     sGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
 
-    const isClearSightline = (x: number, z: number) => {
-      const normA = (Math.atan2(z, x) + Math.PI * 2) % (Math.PI * 2);
-      const rad = Math.hypot(x, z);
-      // Strictly keep Pullman coach windows, bookcase, locomotive & headlight beam sky clear!
-      if (rad < 20.5 && normA > 1.82 && normA < 3.18) return false;
-      if (rad >= 20.5 && rad < 46 && normA > 1.66 && normA < 3.10) return false;
-      return true;
+    const isClearSightline = (_x: number, _z: number, angle: number, rad: number) => {
+      // Strictly keep viaduct rails, Pullman coach windows, locomotive & headlight beam sky clear!
+      if (Math.abs(rad - 19.2) < 4.2) return true;
+      if (rad < 21.0 && angle > 1.80 && angle < 3.20) return true;
+      if (rad >= 21.0 && rad < 44.0 && angle > 1.68 && angle < 3.08) return true;
+      return false;
     };
 
-    const snowSpruces: CC0InstanceTransform[] = [];
-    for (let i = 0; i < 20; i++) {
-      const a = (i / 20) * Math.PI * 2 + 0.08;
-      const r = i % 3 === 0 ? 13.4 : 25.0 + (i % 4) * 3.2;
-      const x = Math.cos(a) * r;
-      const z = Math.sin(a) * r;
-      if (!isClearSightline(x, z)) continue;
-      const y = sampleSculptedTerrainHeight(SNOW_TERRAIN_OPTS, x, z);
-      snowSpruces.push({
-        position: [x, y - 0.16, z],
-        height: r < 20 ? 4.4 + (i % 3) * 0.7 : 7.8 + (i % 4) * 1.35,
-        scaleXZ: 0.94 + (i % 3) * 0.08,
-        rotationY: a * 1.7 + i * 0.6,
-      });
-    }
+    const innerTrees = scatterGroundedTrees({
+      count: 14,
+      minRadius: 11.8,
+      maxRadius: 15.2,
+      minSpacing: 3.1,
+      heightRange: [4.2, 6.2],
+      terrainOpts: SNOW_TERRAIN_OPTS,
+      seed: 1001,
+      exclude: isClearSightline,
+      sinkY: 0.14,
+    });
+    const outerTrees = scatterGroundedTrees({
+      count: 34,
+      minRadius: 23.6,
+      maxRadius: 38.5,
+      minSpacing: 4.4,
+      heightRange: [7.2, 12.2],
+      terrainOpts: SNOW_TERRAIN_OPTS,
+      seed: 1002,
+      exclude: isClearSightline,
+      sinkY: 0.18,
+    });
+    const allSpruces = [...innerTrees, ...outerTrees];
+    const boughData = generateAlpineSpruceBoughMatrices(allSpruces, 1010);
 
-    const alpineSpruces: CC0InstanceTransform[] = [];
-    for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * Math.PI * 2 + 0.24;
-      const r = 28.0 + (i % 3) * 4.5;
-      const x = Math.cos(a) * r;
-      const z = Math.sin(a) * r;
-      if (!isClearSightline(x, z)) continue;
+    // Only 6 hero Poly Haven photogrammetry boulders tinted cool alpine granite-snow -> silky 60 FPS!
+    const rocks: CC0InstanceTransform[] = [
+      { a: 1.54, r: 14.0, h: 1.45 },
+      { a: 3.36, r: 14.6, h: 1.55 },
+      { a: 3.68, r: 24.4, h: 2.15 },
+      { a: 4.62, r: 25.2, h: 2.35 },
+      { a: 5.56, r: 24.8, h: 2.05 },
+      { a: 0.72, r: 24.2, h: 1.85 },
+    ].map((rk, idx) => {
+      const x = Math.cos(rk.a) * rk.r;
+      const z = Math.sin(rk.a) * rk.r;
       const y = sampleSculptedTerrainHeight(SNOW_TERRAIN_OPTS, x, z);
-      alpineSpruces.push({
-        position: [x, y - 0.18, z],
-        height: 9.2 + (i % 4) * 1.5,
-        scaleXZ: 0.95 + (i % 3) * 0.08,
-        rotationY: -a + i * 0.9,
-      });
-    }
+      return {
+        position: [x, y - 0.28, z],
+        height: rk.h,
+        scaleXZ: 1.24,
+        rotationY: idx * 1.15,
+      };
+    });
 
-    const dwarfPines: CC0InstanceTransform[] = [];
-    for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * Math.PI * 2 + 0.15;
-      const r = i % 2 === 0 ? 13.0 + (i % 3) * 1.1 : 23.2 + (i % 3) * 1.6;
-      const x = Math.cos(a) * r;
-      const z = Math.sin(a) * r;
-      if (!isClearSightline(x, z)) continue;
-      const y = sampleSculptedTerrainHeight(SNOW_TERRAIN_OPTS, x, z);
-      dwarfPines.push({
-        position: [x, y - 0.12, z],
-        height: 1.65 + (i % 3) * 0.45,
-        scaleXZ: 1.12,
-        rotationY: i * 1.35,
-      });
-    }
-
-    const rocks: CC0InstanceTransform[] = [];
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2 + 0.35;
-      const r = i % 2 === 0 ? 13.2 + (i % 3) * 1.4 : 23.8 + (i % 3) * 2.1;
-      const x = Math.cos(a) * r;
-      const z = Math.sin(a) * r;
-      const y = sampleSculptedTerrainHeight(SNOW_TERRAIN_OPTS, x, z);
-      rocks.push({
-        position: [x, y - 0.22, z],
-        height: 1.15 + (i % 3) * 0.45,
-        scaleXZ: 1.18,
-        rotationY: i * 0.9,
-      });
-    }
+    const barkMat = new THREE.MeshStandardMaterial({
+      map: pbr.barkPineAlbedo,
+      normalMap: pbr.barkPineNormal,
+      normalScale: new THREE.Vector2(0.88, 0.88),
+      roughnessMap: pbr.barkPineRoughness,
+      color: '#6E5E54',
+      emissive: '#141D2A',
+      emissiveIntensity: 0.22,
+      roughness: 0.94,
+    });
+    const boughMat = createBotanicalCardMaterial(pbr.botanicalSnowSpruce, {
+      alphaTest: 0.24,
+      roughness: 0.88,
+      emissive: '#22364E',
+      emissiveIntensity: 0.36,
+    });
 
     return {
       snowGeo: sGeo,
-      snowSpruceTransforms: snowSpruces,
-      alpineSpruceTransforms: alpineSpruces,
-      dwarfPineTransforms: dwarfPines,
+      spruceTrunkGeo: buildRealisticSpruceTrunkGeo(101),
+      spruceBoughGeo: buildCurvedFoliageCardGeo(1.0, 1.0, 0.14, 0.18, 3, 4, true),
+      spruceBarkMat: barkMat,
+      spruceBoughMat: boughMat,
+      spruceSpecs: allSpruces,
+      spruceBoughData: boughData,
       snowRockTransforms: rocks,
     };
-  }, []);
+  }, [pbr]);
 
   useDispose([
     snowGeo,
     snowfieldGeo,
+    alpinePeakRingGeo,
+    spruceTrunkGeo,
+    spruceBoughGeo,
+    spruceBarkMat,
+    spruceBoughMat,
     mountainGeo,
     mountainMidGeo,
     coalPileGeo,
@@ -2137,6 +2189,28 @@ export const Floor10TolstoyWinter: React.FC = () => {
     () => Array.from({ length: snowCount }, (_, i) => 0.45 + (i % 5) * 0.14),
     []
   );
+
+  useEffect(() => {
+    const dummy = new THREE.Object3D();
+    if (spruceTrunkRef.current && spruceBoughRef.current) {
+      spruceSpecs.forEach((tr, i) => {
+        const xz = tr.scaleXZ ?? 1.0;
+        dummy.position.set(tr.x, tr.y, tr.z);
+        dummy.rotation.set(0, tr.rotY, 0);
+        dummy.scale.set(tr.height * xz, tr.height, tr.height * xz);
+        dummy.updateMatrix();
+        spruceTrunkRef.current!.setMatrixAt(i, dummy.matrix);
+      });
+      spruceTrunkRef.current.instanceMatrix.needsUpdate = true;
+
+      spruceBoughData.matrices.forEach((m, i) => {
+        spruceBoughRef.current!.setMatrixAt(i, m);
+        spruceBoughRef.current!.setColorAt(i, spruceBoughData.colors[i]);
+      });
+      spruceBoughRef.current.instanceMatrix.needsUpdate = true;
+      if (spruceBoughRef.current.instanceColor) spruceBoughRef.current.instanceColor.needsUpdate = true;
+    }
+  }, [spruceSpecs, spruceBoughData]);
 
   useEffect(() => {
     const dummy = new THREE.Object3D();
@@ -2326,8 +2400,8 @@ export const Floor10TolstoyWinter: React.FC = () => {
           normalScale={new THREE.Vector2(0.84, 0.84)}
           roughnessMap={pbr.terrainSnowRoughness}
           vertexColors
-          emissive="#1C2E46"
-          emissiveIntensity={0.28}
+          emissive="#243854"
+          emissiveIntensity={0.36}
           roughness={0.90}
           metalness={0.02}
         />
@@ -2338,7 +2412,20 @@ export const Floor10TolstoyWinter: React.FC = () => {
         <sphereGeometry args={[76, 32, 20]} />
       </mesh>
 
-      {/* Distant layered twilight alpine mountain ridges (fog-blended deep indigo forest silhouettes, zero white pyramids!) */}
+      {/* Distant layered sculpted 3D alpine peaks + twilight silhouettes */}
+      <mesh geometry={alpinePeakRingGeo} receiveShadow={false}>
+        <meshStandardMaterial
+          map={pbr.terrainSnowAlbedo}
+          normalMap={pbr.terrainCliffNormal}
+          normalScale={new THREE.Vector2(0.75, 0.75)}
+          roughnessMap={pbr.terrainSnowRoughness}
+          vertexColors
+          emissive="#16243B"
+          emissiveIntensity={0.34}
+          roughness={0.94}
+          metalness={0.0}
+        />
+      </mesh>
       <mesh position={[0, -0.6, 0]} geometry={mountainGeo}>
         <meshBasicMaterial vertexColors side={THREE.BackSide} fog />
       </mesh>
@@ -2516,32 +2603,22 @@ export const Floor10TolstoyWinter: React.FC = () => {
         parallaxY={0.75}
         parallaxRot={0.03}
       />
-      {/* Real CC0 snow-laden boreal spruces, alpine spruces, dwarf mountain pines & snow boulders */}
-      <InstancedCC0GLB
-        url={CC0_MODEL_PATHS.snow_spruce}
-        transforms={snowSpruceTransforms}
-        materialOptions={{ roughnessMin: 0.86, envMapIntensity: 0.55, emissive: '#142436', emissiveIntensity: 0.28 }}
-        castShadow={false}
-        receiveShadow
+      {/* Realistic GAFA-style instanced boreal spruce forest (Poly Haven barkPine + snow_spruce_bough alphaToCoverage) */}
+      <instancedMesh
+        ref={spruceTrunkRef}
+        args={[spruceTrunkGeo, spruceBarkMat, spruceSpecs.length]}
+        frustumCulled={false}
       />
-      <InstancedCC0GLB
-        url={CC0_MODEL_PATHS.alpine_spruce}
-        transforms={alpineSpruceTransforms}
-        materialOptions={{ roughnessMin: 0.88, envMapIntensity: 0.50, emissive: '#122030', emissiveIntensity: 0.26 }}
-        castShadow={false}
-        receiveShadow
+      <instancedMesh
+        ref={spruceBoughRef}
+        args={[spruceBoughGeo, spruceBoughMat, spruceBoughData.matrices.length]}
+        frustumCulled={false}
       />
+      {/* Hero Poly Haven photogrammetry alpine boulders seated into sculpted snowfield */}
       <InstancedCC0GLB
-        url={CC0_MODEL_PATHS.dwarf_pine}
-        transforms={dwarfPineTransforms}
-        materialOptions={{ roughnessMin: 0.88, envMapIntensity: 0.52, emissive: '#142436', emissiveIntensity: 0.24 }}
-        castShadow={false}
-        receiveShadow
-      />
-      <InstancedCC0GLB
-        url={CC0_MODEL_PATHS.snow_boulder}
+        url={CC0_MODEL_PATHS.ph_boulder_01}
         transforms={snowRockTransforms}
-        materialOptions={{ roughnessMin: 0.90, envMapIntensity: 0.58, emissive: '#1A283A', emissiveIntensity: 0.24 }}
+        materialOptions={{ tintColor: '#BCCBDD', roughnessMin: 0.90, envMapIntensity: 0.52, emissive: '#18263A', emissiveIntensity: 0.24 }}
         castShadow={false}
         receiveShadow
       />
@@ -2759,50 +2836,21 @@ export const Floor11MarquezMacondo: React.FC = () => {
   const iceA = 2.20;
   const belfryA = 2.66;
 
-  const { palmTallTransforms, palmYoungTransforms, colonialWallTransforms } = useMemo(() => {
-    const tall: CC0InstanceTransform[] = [
-      { position: [Math.cos(1.88) * 16.8, -0.35, Math.sin(1.88) * 16.8], height: 7.4, scaleXZ: 1.0, rotationY: 0.4 },
-      { position: [Math.cos(2.08) * 17.4, 0.25, Math.sin(2.08) * 17.4], height: 8.2, scaleXZ: 0.96, rotationY: 1.7 },
-      { position: [Math.cos(2.44) * 18.6, 3.85, Math.sin(2.44) * 18.6], height: 4.8, scaleXZ: 0.94, rotationY: 2.3 },
-      { position: [Math.cos(4.45) * 17.8, 0.1, Math.sin(4.45) * 17.8], height: 7.6, scaleXZ: 1.0, rotationY: 3.1 },
-      { position: [Math.cos(5.18) * 18.6, 0.2, Math.sin(5.18) * 18.6], height: 8.4, scaleXZ: 0.98, rotationY: 4.5 },
-      { position: [Math.cos(5.75) * 17.4, 0.0, Math.sin(5.75) * 17.4], height: 7.2, scaleXZ: 0.96, rotationY: 5.2 },
-    ];
-    const young: CC0InstanceTransform[] = [
-      { position: [Math.cos(1.96) * 16.4, 0.1, Math.sin(1.96) * 16.4], height: 3.2, scaleXZ: 1.05, rotationY: 0.8 },
-      { position: [Math.cos(2.50) * 18.4, 4.15, Math.sin(2.50) * 18.4], height: 2.2, scaleXZ: 1.08, rotationY: 1.9 },
-      { position: [Math.cos(2.76) * 18.2, 4.25, Math.sin(2.76) * 18.2], height: 2.4, scaleXZ: 1.05, rotationY: 2.9 },
-      { position: [Math.cos(2.86) * 18.5, 4.05, Math.sin(2.86) * 18.5], height: 2.1, scaleXZ: 1.12, rotationY: 0.3 },
-      { position: [Math.cos(4.20) * 17.6, 0.8, Math.sin(4.20) * 17.6], height: 3.4, scaleXZ: 1.08, rotationY: 3.6 },
-      { position: [Math.cos(5.45) * 18.0, 0.7, Math.sin(5.45) * 18.0], height: 3.1, scaleXZ: 1.05, rotationY: 4.8 },
-    ];
-
-    // Compose 4 shuttered colonial_building facade bays around each village house footprint
-    const walls: CC0InstanceTransform[] = [];
-    for (const h of villageHouses) {
-      const cx = Math.cos(h.a) * h.r;
-      const cz = Math.sin(h.a) * h.r;
-      const yaw = -h.a + Math.PI * 0.5 + h.rot;
-      const cosY = Math.cos(yaw);
-      const sinY = Math.sin(yaw);
-      const sides: Array<[number, number, number, number]> = [
-        [0, h.d * 0.5, 0, h.w / 3.14],
-        [0, -h.d * 0.5, Math.PI, h.w / 3.14],
-        [h.w * 0.5, 0, Math.PI * 0.5, h.d / 3.14],
-        [-h.w * 0.5, 0, -Math.PI * 0.5, h.d / 3.14],
-      ];
-      for (const [lx, lz, rotOff, widthScale] of sides) {
-        const wx = cx + lx * cosY + lz * sinY;
-        const wz = cz - lx * sinY + lz * cosY;
-        walls.push({
-          position: [wx, h.y - 0.12, wz],
-          scale: [widthScale * 1.04, (h.h + 0.18) / 3.4, 0.85],
-          rotationY: yaw + rotOff,
-        });
-      }
-    }
-    return { palmTallTransforms: tall, palmYoungTransforms: young, colonialWallTransforms: walls };
-  }, [villageHouses]);
+  const { palmTransforms, macondoBushTransforms } = useMemo(() => {
+    const palms: NatureInstanceTransform[] = [1.82, 2.08, 4.45, 5.18, 5.75].map((a, i) => ({
+      position: [Math.cos(a) * (17.2 + (i % 3) * 1.4), 0.2, Math.sin(a) * (17.2 + (i % 3) * 1.4)],
+      height: 5.7 + (i % 3) * 0.72,
+      scaleXZ: 0.96,
+      rotationY: a + i * 0.85,
+    }));
+    const bushes: NatureInstanceTransform[] = [2.46, 2.58, 2.74, 2.86, 2.92, 4.2, 5.0, 5.6].map((a, i) => ({
+      position: [Math.cos(a) * (17.8 + (i % 2) * 0.8), i < 5 ? 4.3 : 1.0, Math.sin(a) * (17.8 + (i % 2) * 0.8)],
+      height: 1.05 + (i % 3) * 0.22,
+      scaleXZ: 1.15,
+      rotationY: i * 1.2,
+    }));
+    return { palmTransforms: palms, macondoBushTransforms: bushes };
+  }, []);
 
   return (
     <CulledFloor floorIdx={10}>
@@ -2821,43 +2869,32 @@ export const Floor11MarquezMacondo: React.FC = () => {
         </sprite>
       ))}
 
-      {/* Sculpted lush Macondo tropical moss hillside textured with genuine ambientCG Moss002 PBR */}
-      <group position={[Math.cos(2.67) * 19.0, 4.05, Math.sin(2.67) * 19.0]} rotation={[0, -2.67 + Math.PI * 0.5, 0]}>
-        <mesh geometry={macondoHillGeo} receiveShadow>
-          <meshStandardMaterial
-            map={pbr.terrainMossAlbedo}
-            normalMap={pbr.terrainMossNormal}
-            normalScale={new THREE.Vector2(0.75, 0.75)}
-            roughnessMap={pbr.terrainMossRoughness}
-            vertexColors
-            color="#B8C294"
-            roughness={0.92}
-          />
+      {/* Elevated Macondo hillside cloud-island & charming terracotta colonial village */}
+      <group position={[Math.cos(2.67) * 19.0, 4.35, Math.sin(2.67) * 19.0]} rotation={[0, -2.67 + Math.PI * 0.5, 0]}>
+        <mesh scale={[7.8, 0.92, 3.0]}>
+          <sphereGeometry args={[1, 20, 12]} />
+          <meshStandardMaterial color="#E6C59E" roughness={0.95} />
         </mesh>
       </group>
-      {/* Real CC0 shuttered colonial facade walls composing Macondo village houses */}
-      <InstancedCC0GLB
-        url={CC0_MODEL_PATHS.colonial_building}
-        transforms={colonialWallTransforms}
-        groundToZero
-        materialOptions={{ tintColor: '#ECD3B0', roughnessMin: 0.84, envMapIntensity: 0.55 }}
-        castShadow={false}
-        receiveShadow
-      />
       {villageHouses.map((h, idx) => (
         <group
           key={`house-${idx}`}
           position={[Math.cos(h.a) * h.r, h.y, Math.sin(h.a) * h.r]}
           rotation={[0, -h.a + Math.PI * 0.5 + h.rot, 0]}
         >
-          {/* Warm glowing interior core behind shuttered colonial openings */}
-          <mesh position={[0, h.h * 0.48, 0]}>
-            <boxGeometry args={[h.w * 0.78, h.h * 0.86, h.d * 0.78]} />
-            <meshStandardMaterial color="#E6BA80" emissive="#D88A38" emissiveIntensity={0.48} roughness={0.88} />
+          <mesh position={[0, h.h * 0.5, 0]}>
+            <boxGeometry args={[h.w, h.h, h.d]} />
+            <meshStandardMaterial map={pbr.travertineAlbedo} normalMap={pbr.concreteWallNormal} normalScale={new THREE.Vector2(0.35, 0.35)} color={h.wall} roughness={0.9} />
           </mesh>
-          <mesh geometry={pitchedRoofGeo} position={[0, h.h + 0.52, 0]} scale={[h.w * 0.94, 1.05, h.d * 0.94]}>
+          <mesh geometry={pitchedRoofGeo} position={[0, h.h + 0.48, 0]} scale={[h.w * 0.86, 1.05, h.d * 0.86]}>
             <meshStandardMaterial color={h.roof} roughness={0.86} />
           </mesh>
+          {[-0.4, 0.4].map((wx) => (
+            <mesh key={wx} position={[wx, h.h * 0.54, h.d * 0.51]}>
+              <boxGeometry args={[0.28, 0.48, 0.06]} />
+              <meshStandardMaterial color="#FFE3A8" emissive="#FFA63E" emissiveIntensity={1.2} />
+            </mesh>
+          ))}
         </group>
       ))}
       {/* Colonial church belfry cleanly separated right of dirigible with warm terracotta sunset rim */}
@@ -2996,20 +3033,15 @@ export const Floor11MarquezMacondo: React.FC = () => {
         </mesh>
       </group>
 
-      {/* Real CC0 tall & young coconut palms seated on the Macondo hillside & mist perimeter */}
-      <InstancedCC0GLB
-        url={CC0_MODEL_PATHS.palm_tall}
-        transforms={palmTallTransforms}
-        materialOptions={{ roughnessMin: 0.82, envMapIntensity: 0.62 }}
-        castShadow={false}
-        receiveShadow
+      <InstancedNatureGLB
+        url={NATURE_MODEL_PATHS.palmTree1}
+        transforms={palmTransforms}
+        materialOverride={{ foliageColor: '#4E7A48', trunkColor: '#6C4F38', roughness: 0.9 }}
       />
-      <InstancedCC0GLB
-        url={CC0_MODEL_PATHS.palm_young}
-        transforms={palmYoungTransforms}
-        materialOptions={{ roughnessMin: 0.84, envMapIntensity: 0.60 }}
-        castShadow={false}
-        receiveShadow
+      <InstancedNatureGLB
+        url={NATURE_MODEL_PATHS.bush1}
+        transforms={macondoBushTransforms}
+        materialOverride={{ foliageColor: '#567B42', roughness: 0.92 }}
       />
       <instancedMesh ref={butterfliesRef} args={[undefined, undefined, butterflyCount]} frustumCulled={false}>
         <planeGeometry args={[1, 0.65, 2, 1]} />
@@ -3107,17 +3139,6 @@ export const Floor12FitzgeraldDeco: React.FC = () => {
         fogEnd: 72,
       }),
     [pbr, beaconWorldPos]
-  );
-  const stoneQuayTransforms = useMemo<CC0InstanceTransform[]>(
-    () => [
-      { position: [Math.cos(1.56) * 20.2, -2.05, Math.sin(1.56) * 20.2], height: 2.35, scaleXZ: 1.35, rotationY: -1.56 + Math.PI * 0.5 },
-      { position: [Math.cos(1.70) * 20.8, -2.05, Math.sin(1.70) * 20.8], height: 2.25, scaleXZ: 1.25, rotationY: -1.70 + Math.PI * 0.5 },
-      { position: [Math.cos(2.16) * 21.8, -2.05, Math.sin(2.16) * 21.8], height: 2.35, scaleXZ: 1.35, rotationY: -2.16 + Math.PI * 0.5 },
-      { position: [Math.cos(2.04) * 22.4, -2.05, Math.sin(2.04) * 22.4], height: 2.25, scaleXZ: 1.25, rotationY: -2.04 + Math.PI * 0.5 },
-      { position: [Math.cos(2.90) * 22.6, -2.05, Math.sin(2.90) * 22.6], height: 2.25, scaleXZ: 1.30, rotationY: -2.90 + Math.PI * 0.5 },
-      { position: [Math.cos(dockA + 0.08) * 19.6, -2.05, Math.sin(dockA + 0.08) * 19.6], height: 2.15, scaleXZ: 1.25, rotationY: -dockA + Math.PI * 0.5 },
-    ],
-    [dockA]
   );
   const waterMeshRef = useRef<THREE.Mesh>(null);
   useLocalReflectionProbe({
@@ -3471,14 +3492,7 @@ export const Floor12FitzgeraldDeco: React.FC = () => {
         <planeGeometry args={[3.6, 10.5]} />
         <meshBasicMaterial map={emeraldHaloTex} color="#18EB86" transparent opacity={0.36} blending={THREE.AdditiveBlending} depthWrite={false} />
       </mesh>
-      {/* Real CC0 stone_quay waterfront stonework anchoring the right Art Deco towers & pier */}
-      <InstancedCC0GLB
-        url={CC0_MODEL_PATHS.stone_quay}
-        transforms={stoneQuayTransforms}
-        materialOptions={{ tintColor: '#7A8698', roughnessMin: 0.86, envMapIntensity: 0.48 }}
-        castShadow={false}
-        receiveShadow
-      />
+      {/* 12F bay water kept on createRealisticWaterMaterial; toy stone_quay reverted to clean 06a6caf waterfront */}
 
       {/* Instanced Empire State–inspired stepped Art Deco towers (6 draw calls for 9 towers!) */}
       {empireLayers.map((layer, idx) => (

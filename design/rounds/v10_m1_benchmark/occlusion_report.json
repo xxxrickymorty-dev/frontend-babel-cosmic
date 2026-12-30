@@ -1,0 +1,68 @@
+{
+  "round": "v10_m1_benchmark",
+  "url": "http://127.0.0.1:4173",
+  "measuredAt": "2026-12-30T05:59:18Z",
+  "summary": {
+    "maxBgMeanGreenDelta": 2.348,
+    "avgFgMeanGreenDelta": 14.1672,
+    "haloBleedClean": true,
+    "pass": true
+  },
+  "presets": {
+    "7f_closeup": {
+      "n8aoOnPath": "design\\rounds\\v10_m1_benchmark\\7f_closeup_n8ao_on.png",
+      "n8aoOffPath": "design\\rounds\\v10_m1_benchmark\\7f_closeup_n8ao_off.png",
+      "deltaImage": "design\\rounds\\v10_m1_benchmark\\occlusion_7f_closeup_delta.png",
+      "frameRgbMeanDelta": 5.3769,
+      "bgMeanGreenDelta": 2.348,
+      "fgMeanGreenDelta": 14.1672,
+      "fgToBgRatio": 6.034,
+      "bgPatches": {
+        "sky_top_right": {
+          "box": [
+            979,
+            36,
+            1382,
+            216
+          ],
+          "meanAbsGreenDelta": 2.5007,
+          "p95AbsGreenDelta": 11.0
+        },
+        "water_right": {
+          "box": [
+            1036,
+            504,
+            1382,
+            702
+          ],
+          "meanAbsGreenDelta": 2.1954,
+          "p95AbsGreenDelta": 9.0
+        }
+      },
+      "fgPatches": {
+        "bookcase_contact": {
+          "box": [
+            57,
+            324,
+            503,
+            684
+          ],
+          "meanAbsGreenDelta": 9.4676,
+          "p95AbsGreenDelta": 28.0
+        },
+        "pilgrim_feet": {
+          "box": [
+            547,
+            522,
+            892,
+            792
+          ],
+          "meanAbsGreenDelta": 18.8668,
+          "p95AbsGreenDelta": 71.0
+        }
+      },
+      "haloBleedClean": true,
+      "consoleErrors": []
+    }
+  }
+}

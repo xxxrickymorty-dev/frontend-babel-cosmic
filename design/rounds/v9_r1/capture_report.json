@@ -1,0 +1,699 @@
+{
+  "round": "v9_r1",
+  "url": "http://localhost:5189",
+  "shots": {
+    "1f_hero": {
+      "path": "design\\rounds\\v9_r1\\1f_hero.png",
+      "url": "http://localhost:5189/?clean=1&cam=1f_hero",
+      "camId": "1f_hero",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 60.5,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-30T01:23:17Z"
+    },
+    "2f_hero": {
+      "path": "design\\rounds\\v9_r1\\2f_hero.png",
+      "url": "http://localhost:5189/?clean=1&cam=2f_hero",
+      "camId": "2f_hero",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 60.6,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-30T01:23:30Z"
+    },
+    "3f_hero": {
+      "path": "design\\rounds\\v9_r1\\3f_hero.png",
+      "url": "http://localhost:5189/?clean=1&cam=3f_hero",
+      "camId": "3f_hero",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 60.5,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-30T01:23:40Z"
+    },
+    "4f_hero": {
+      "path": "design\\rounds\\v9_r1\\4f_hero.png",
+      "url": "http://localhost:5189/?clean=1&cam=4f_hero",
+      "camId": "4f_hero",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 1.2,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-30T01:23:55Z"
+    },
+    "5f_hero": {
+      "path": "design\\rounds\\v9_r1\\5f_hero.png",
+      "url": "http://localhost:5189/?clean=1&cam=5f_hero",
+      "camId": "5f_hero",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 61.7,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-30T01:24:11Z"
+    },
+    "6f_hero": {
+      "path": "design\\rounds\\v9_r1\\6f_hero.png",
+      "url": "http://localhost:5189/?clean=1&cam=6f_hero",
+      "camId": "6f_hero",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 61.7,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-30T01:24:27Z"
+    },
+    "7f_hero": {
+      "path": "design\\rounds\\v9_r1\\7f_hero.png",
+      "url": "http://localhost:5189/?clean=1&cam=7f_hero",
+      "camId": "7f_hero",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 61.7,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-30T01:24:39Z"
+    },
+    "8f_hero": {
+      "path": "design\\rounds\\v9_r1\\8f_hero.png",
+      "url": "http://localhost:5189/?clean=1&cam=8f_hero",
+      "camId": "8f_hero",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 60.9,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-30T01:24:52Z"
+    },
+    "9f_hero": {
+      "path": "design\\rounds\\v9_r1\\9f_hero.png",
+      "url": "http://localhost:5189/?clean=1&cam=9f_hero",
+      "camId": "9f_hero",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 2.5,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-30T01:25:11Z"
+    },
+    "10f_hero": {
+      "path": "design\\rounds\\v9_r1\\10f_hero.png",
+      "url": "http://localhost:5189/?clean=1&cam=10f_hero",
+      "camId": "10f_hero",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 61.5,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-30T01:25:22Z"
+    },
+    "11f_hero": {
+      "path": "design\\rounds\\v9_r1\\11f_hero.png",
+      "url": "http://localhost:5189/?clean=1&cam=11f_hero",
+      "camId": "11f_hero",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 60.7,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-30T01:25:33Z"
+    },
+    "12f_hero": {
+      "path": "design\\rounds\\v9_r1\\12f_hero.png",
+      "url": "http://localhost:5189/?clean=1&cam=12f_hero",
+      "camId": "12f_hero",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 60.9,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-30T01:25:45Z"
+    },
+    "13f_hero": {
+      "path": "design\\rounds\\v9_r1\\13f_hero.png",
+      "url": "http://localhost:5189/?clean=1&cam=13f_hero",
+      "camId": "13f_hero",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 60.5,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-30T01:25:56Z"
+    },
+    "14f_hero": {
+      "path": "design\\rounds\\v9_r1\\14f_hero.png",
+      "url": "http://localhost:5189/?clean=1&cam=14f_hero",
+      "camId": "14f_hero",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 60.6,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-30T01:26:07Z"
+    },
+    "15f_hero": {
+      "path": "design\\rounds\\v9_r1\\15f_hero.png",
+      "url": "http://localhost:5189/?clean=1&cam=15f_hero",
+      "camId": "15f_hero",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 60.7,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-30T01:26:18Z"
+    },
+    "16f_hero": {
+      "path": "design\\rounds\\v9_r1\\16f_hero.png",
+      "url": "http://localhost:5189/?clean=1&cam=16f_hero",
+      "camId": "16f_hero",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 60.7,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-30T01:26:29Z"
+    },
+    "17f_hero": {
+      "path": "design\\rounds\\v9_r1\\17f_hero.png",
+      "url": "http://localhost:5189/?clean=1&cam=17f_hero",
+      "camId": "17f_hero",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 60.5,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-30T01:26:39Z"
+    },
+    "18f_hero": {
+      "path": "design\\rounds\\v9_r1\\18f_hero.png",
+      "url": "http://localhost:5189/?clean=1&cam=18f_hero",
+      "camId": "18f_hero",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 51.8,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-30T01:26:49Z"
+    },
+    "19f_hero": {
+      "path": "design\\rounds\\v9_r1\\19f_hero.png",
+      "url": "http://localhost:5189/?clean=1&cam=19f_hero",
+      "camId": "19f_hero",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 60.4,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-30T01:26:59Z"
+    },
+    "20f_hero": {
+      "path": "design\\rounds\\v9_r1\\20f_hero.png",
+      "url": "http://localhost:5189/?clean=1&cam=20f_hero",
+      "camId": "20f_hero",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 60.3,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-30T01:27:15Z"
+    },
+    "7f_closeup": {
+      "path": "design\\rounds\\v9_r1\\7f_closeup.png",
+      "url": "http://localhost:5189/?clean=1&cam=7f_closeup",
+      "camId": "7f_closeup",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 50.8,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-30T01:27:24Z"
+    },
+    "1f_low": {
+      "path": "design\\rounds\\v9_r1\\1f_low.png",
+      "url": "http://localhost:5189/?clean=1&cam=1f_low",
+      "camId": "1f_low",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 60.4,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-30T01:27:34Z"
+    },
+    "5f_low": {
+      "path": "design\\rounds\\v9_r1\\5f_low.png",
+      "url": "http://localhost:5189/?clean=1&cam=5f_low",
+      "camId": "5f_low",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 60.6,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-30T01:27:45Z"
+    },
+    "7f_low": {
+      "path": "design\\rounds\\v9_r1\\7f_low.png",
+      "url": "http://localhost:5189/?clean=1&cam=7f_low",
+      "camId": "7f_low",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 60.5,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-30T01:27:55Z"
+    },
+    "8f_low": {
+      "path": "design\\rounds\\v9_r1\\8f_low.png",
+      "url": "http://localhost:5189/?clean=1&cam=8f_low",
+      "camId": "8f_low",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 48.2,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-30T01:28:04Z"
+    },
+    "10f_low": {
+      "path": "design\\rounds\\v9_r1\\10f_low.png",
+      "url": "http://localhost:5189/?clean=1&cam=10f_low",
+      "camId": "10f_low",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 59.8,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-30T01:28:14Z"
+    },
+    "12f_low": {
+      "path": "design\\rounds\\v9_r1\\12f_low.png",
+      "url": "http://localhost:5189/?clean=1&cam=12f_low",
+      "camId": "12f_low",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 42.4,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-30T01:28:25Z"
+    },
+    "14f_low": {
+      "path": "design\\rounds\\v9_r1\\14f_low.png",
+      "url": "http://localhost:5189/?clean=1&cam=14f_low",
+      "camId": "14f_low",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 40.9,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-30T01:28:33Z"
+    },
+    "17f_low": {
+      "path": "design\\rounds\\v9_r1\\17f_low.png",
+      "url": "http://localhost:5189/?clean=1&cam=17f_low",
+      "camId": "17f_low",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 60.4,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-30T01:28:40Z"
+    },
+    "20f_low": {
+      "path": "design\\rounds\\v9_r1\\20f_low.png",
+      "url": "http://localhost:5189/?clean=1&cam=20f_low",
+      "camId": "20f_low",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 56.5,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-30T01:28:48Z"
+    }
+  },
+  "hudCheck": {
+    "path": "design\\rounds\\v9_r1\\hud_default.png",
+    "hudVisibleInDefault": true,
+    "debugPanelVisibleInDefault": false,
+    "debugPanelVisibleInDebug": true,
+    "cleanModeOverlayCount": 0,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedUrls": []
+  },
+  "mobileCheck": {
+    "path": "design\\rounds\\v9_r1\\mobile_390x844.png",
+    "width": 390,
+    "height": 844,
+    "scrubberVisible": true,
+    "headerOverflow": false,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedUrls": []
+  },
+  "auditCrops": {
+    "frames": {
+      "10f_hero": {
+        "path": "design\\rounds\\v9_r1\\10f_hero_1080p.png",
+        "fps": 60.6,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failedUrls": []
+      },
+      "12f_hero": {
+        "path": "design\\rounds\\v9_r1\\12f_hero_1080p.png",
+        "fps": 60.7,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failedUrls": []
+      },
+      "7f_closeup": {
+        "path": "design\\rounds\\v9_r1\\7f_closeup_1080p.png",
+        "fps": 60.4,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failedUrls": []
+      },
+      "17f_hero": {
+        "path": "design\\rounds\\v9_r1\\17f_hero_1080p.png",
+        "fps": 60.7,
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failedUrls": []
+      }
+    },
+    "crops": {
+      "crop_10f_train_smoke.png": "design\\rounds\\v9_r1\\crop_10f_train_smoke.png",
+      "crop_12f_tower_pier_water.png": "design\\rounds\\v9_r1\\crop_12f_tower_pier_water.png",
+      "crop_7f_spines_canopy.png": "design\\rounds\\v9_r1\\crop_7f_spines_canopy.png",
+      "crop_pilgrim_cloak_boots.png": "design\\rounds\\v9_r1\\crop_pilgrim_cloak_boots.png",
+      "crop_17f_castle_stairs.png": "design\\rounds\\v9_r1\\crop_17f_castle_stairs.png"
+    },
+    "comparisons": {
+      "crop_10f_train_smoke.png": "design\\rounds\\v9_r1\\compare_crop_10f_train_smoke.png",
+      "crop_12f_tower_pier_water.png": "design\\rounds\\v9_r1\\compare_crop_12f_tower_pier_water.png",
+      "crop_7f_spines_canopy.png": "design\\rounds\\v9_r1\\compare_crop_7f_spines_canopy.png",
+      "crop_pilgrim_cloak_boots.png": "design\\rounds\\v9_r1\\compare_crop_pilgrim_cloak_boots.png",
+      "crop_17f_castle_stairs.png": "design\\rounds\\v9_r1\\compare_crop_17f_castle_stairs.png"
+    }
+  },
+  "flickerCheck": {
+    "round": "v9_r1",
+    "url": "http://localhost:5189",
+    "threshold": 12,
+    "measuredAt": "2026-12-30T01:30:36Z",
+    "summary": {
+      "avgFrozenDiffPct": 0.0,
+      "avgLiveAdjDiffPct": 1.7266,
+      "avgMicroShiftDiffPct": 2.1964,
+      "maxLiveAdjDiffPct": 2.2999,
+      "maxMicroShiftDiffPct": 3.3981,
+      "pass": true
+    },
+    "presets": {
+      "2f_hero": {
+        "url": "http://localhost:5189/?clean=1&cam=2f_hero",
+        "threshold": 12,
+        "frozenAdjPct": 0.0,
+        "frozenMeanAbs": 0.0,
+        "frozenP99": 0.0,
+        "liveAdjPct": 1.5616,
+        "liveMeanAbs": 0.772,
+        "liveP99": 22.0,
+        "microShiftPct": 1.5377,
+        "microShiftMeanAbs": 0.8023,
+        "microShiftP99": 24.0,
+        "liveDiffImage": "design\\rounds\\v9_r1\\flicker\\2f_hero_live_diff.png",
+        "microShiftDiffImage": "design\\rounds\\v9_r1\\flicker\\2f_hero_microshift_diff.png",
+        "consoleErrors": [],
+        "pass": true
+      },
+      "7f_hero": {
+        "url": "http://localhost:5189/?clean=1&cam=7f_hero",
+        "threshold": 12,
+        "frozenAdjPct": 0.0,
+        "frozenMeanAbs": 0.0,
+        "frozenP99": 0.0,
+        "liveAdjPct": 1.7489,
+        "liveMeanAbs": 0.9489,
+        "liveP99": 27.0,
+        "microShiftPct": 1.7594,
+        "microShiftMeanAbs": 0.9426,
+        "microShiftP99": 29.0,
+        "liveDiffImage": "design\\rounds\\v9_r1\\flicker\\7f_hero_live_diff.png",
+        "microShiftDiffImage": "design\\rounds\\v9_r1\\flicker\\7f_hero_microshift_diff.png",
+        "consoleErrors": [],
+        "pass": true
+      },
+      "10f_hero": {
+        "url": "http://localhost:5189/?clean=1&cam=10f_hero",
+        "threshold": 12,
+        "frozenAdjPct": 0.0,
+        "frozenMeanAbs": 0.0,
+        "frozenP99": 0.0,
+        "liveAdjPct": 2.2999,
+        "liveMeanAbs": 1.2231,
+        "liveP99": 39.0,
+        "microShiftPct": 3.3981,
+        "microShiftMeanAbs": 1.7455,
+        "microShiftP99": 61.0,
+        "liveDiffImage": "design\\rounds\\v9_r1\\flicker\\10f_hero_live_diff.png",
+        "microShiftDiffImage": "design\\rounds\\v9_r1\\flicker\\10f_hero_microshift_diff.png",
+        "consoleErrors": [],
+        "pass": true
+      },
+      "20f_hero": {
+        "url": "http://localhost:5189/?clean=1&cam=20f_hero",
+        "threshold": 12,
+        "frozenAdjPct": 0.0,
+        "frozenMeanAbs": 0.0,
+        "frozenP99": 0.0,
+        "liveAdjPct": 1.2959,
+        "liveMeanAbs": 0.6553,
+        "liveP99": 20.0,
+        "microShiftPct": 2.0904,
+        "microShiftMeanAbs": 0.9158,
+        "microShiftP99": 39.0,
+        "liveDiffImage": "design\\rounds\\v9_r1\\flicker\\20f_hero_live_diff.png",
+        "microShiftDiffImage": "design\\rounds\\v9_r1\\flicker\\20f_hero_microshift_diff.png",
+        "consoleErrors": [],
+        "pass": true
+      }
+    }
+  },
+  "occlusionCheck": {
+    "round": "v9_r1",
+    "url": "http://localhost:5189",
+    "measuredAt": "2026-12-30T01:31:06Z",
+    "summary": {
+      "maxBgMeanGreenDelta": 2.3565,
+      "avgFgMeanGreenDelta": 10.1024,
+      "haloBleedClean": true,
+      "pass": true
+    },
+    "presets": {
+      "7f_closeup": {
+        "n8aoOnPath": "design\\rounds\\v9_r1\\7f_closeup_n8ao_on.png",
+        "n8aoOffPath": "design\\rounds\\v9_r1\\7f_closeup_n8ao_off.png",
+        "deltaImage": "design\\rounds\\v9_r1\\occlusion_7f_closeup_delta.png",
+        "frameRgbMeanDelta": 6.9765,
+        "bgMeanGreenDelta": 2.3565,
+        "fgMeanGreenDelta": 19.7213,
+        "fgToBgRatio": 8.369,
+        "bgPatches": {
+          "sky_top_right": {
+            "box": [
+              979,
+              36,
+              1382,
+              216
+            ],
+            "meanAbsGreenDelta": 2.8856,
+            "p95AbsGreenDelta": 13.0
+          },
+          "water_right": {
+            "box": [
+              1036,
+              504,
+              1382,
+              702
+            ],
+            "meanAbsGreenDelta": 1.8273,
+            "p95AbsGreenDelta": 8.0
+          }
+        },
+        "fgPatches": {
+          "bookcase_contact": {
+            "box": [
+              57,
+              324,
+              503,
+              684
+            ],
+            "meanAbsGreenDelta": 9.5488,
+            "p95AbsGreenDelta": 28.0
+          },
+          "pilgrim_feet": {
+            "box": [
+              547,
+              522,
+              892,
+              792
+            ],
+            "meanAbsGreenDelta": 29.8937,
+            "p95AbsGreenDelta": 118.0
+          }
+        },
+        "haloBleedClean": true,
+        "consoleErrors": []
+      },
+      "10f_hero": {
+        "n8aoOnPath": "design\\rounds\\v9_r1\\10f_hero_n8ao_on.png",
+        "n8aoOffPath": "design\\rounds\\v9_r1\\10f_hero_n8ao_off.png",
+        "deltaImage": "design\\rounds\\v9_r1\\occlusion_10f_hero_delta.png",
+        "frameRgbMeanDelta": 0.3517,
+        "bgMeanGreenDelta": 0.3464,
+        "fgMeanGreenDelta": 0.4836,
+        "fgToBgRatio": 1.396,
+        "bgPatches": {
+          "sky_upper": {
+            "box": [
+              144,
+              36,
+              1267,
+              180
+            ],
+            "meanAbsGreenDelta": 0.6766,
+            "p95AbsGreenDelta": 4.0
+          },
+          "sky_right": {
+            "box": [
+              1007,
+              144,
+              1382,
+              324
+            ],
+            "meanAbsGreenDelta": 0.0162,
+            "p95AbsGreenDelta": 0.0
+          }
+        },
+        "fgPatches": {
+          "stair_contact": {
+            "box": [
+              259,
+              522,
+              806,
+              828
+            ],
+            "meanAbsGreenDelta": 0.6937,
+            "p95AbsGreenDelta": 2.0
+          },
+          "bookcase_contact": {
+            "box": [
+              835,
+              495,
+              1324,
+              810
+            ],
+            "meanAbsGreenDelta": 0.2735,
+            "p95AbsGreenDelta": 0.0
+          }
+        },
+        "haloBleedClean": true,
+        "consoleErrors": []
+      }
+    }
+  }
+}

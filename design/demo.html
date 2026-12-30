@@ -1,0 +1,856 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>BABEL 20F · Demo 展示页</title>
+<style>
+  :root {
+    --bg: #F1F5F9;
+    --surface: #FFFFFF;
+    --surface-soft: #F8FAFC;
+    --ink-1: #0F172A;
+    --ink-2: #475569;
+    --ink-3: #64748B;
+    --line: #E2E8F0;
+    --accent: #0F766E;
+    --accent-soft: #CCFBF1;
+    --accent-ink: #115E59;
+    --ok-bg: #ECFDF5;
+    --ok-ink: #065F46;
+    --warn-bg: #FFFBEB;
+    --warn-ink: #92400E;
+    --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+    --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.07), 0 2px 6px rgba(15, 23, 42, 0.04);
+    --radius: 14px;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--ink-1);
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.5;
+  }
+
+  .wrap {
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 24px 24px 56px;
+  }
+
+  /* Header */
+  .topbar {
+    background: var(--surface);
+    border-top: 4px solid var(--accent);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-md);
+    padding: 20px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .brand-badge {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+
+  .brand h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .brand-meta {
+    margin-top: 2px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--ink-3);
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .pill-teal { background: var(--accent-soft); color: var(--accent-ink); }
+  .pill-ok { background: var(--ok-bg); color: var(--ok-ink); }
+  .pill-warn { background: var(--warn-bg); color: var(--warn-ink); }
+
+  .nav-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    border: none;
+    cursor: pointer;
+    transition: transform 0.12s ease, background 0.15s ease;
+  }
+
+  .btn:hover { transform: translateY(-1px); }
+  .btn-primary { background: var(--accent); color: #FFFFFF; box-shadow: var(--shadow-sm); }
+  .btn-primary:hover { background: #115E59; }
+  .btn-ghost { background: var(--bg); color: var(--ink-2); }
+  .btn-ghost:hover { background: #E2E8F0; color: var(--ink-1); }
+
+  /* KPI Row */
+  .kpi-grid {
+    margin-top: 18px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .kpi-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .kpi-card.anchor {
+    border-left: 4px solid var(--accent);
+    background: linear-gradient(135deg, #F0FDFA 0%, #FFFFFF 65%);
+  }
+
+  .kpi-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-3);
+  }
+
+  .kpi-val {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--ink-1);
+    line-height: 1.1;
+  }
+
+  .kpi-sub {
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+
+  /* Section */
+  .section {
+    margin-top: 22px;
+    background: var(--surface);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-md);
+    padding: 20px 24px 24px;
+  }
+
+  .section-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .section-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ink-1);
+  }
+
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .tab {
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: none;
+    background: var(--bg);
+    color: var(--ink-2);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+
+  .tab:hover { background: #E2E8F0; color: var(--ink-1); }
+  .tab.active { background: var(--ink-1); color: #FFFFFF; }
+
+  /* Hero Viewer */
+  .hero-stage {
+    position: relative;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #0F172A;
+    aspect-ratio: 16 / 10;
+    max-height: 540px;
+    width: 100%;
+  }
+
+  .hero-stage img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .hero-bar {
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.78);
+    backdrop-filter: blur(8px);
+    color: #F8FAFC;
+    font-size: 13px;
+  }
+
+  .hero-bar strong { font-weight: 600; }
+
+  .thumb-strip {
+    margin-top: 12px;
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .thumb {
+    border: none;
+    padding: 0;
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--bg);
+    cursor: pointer;
+    text-align: left;
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+  }
+
+  .thumb:hover { transform: translateY(-2px); }
+  .thumb.active {
+    outline: 2.5px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  .thumb img {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    display: block;
+  }
+
+  .thumb span {
+    display: block;
+    padding: 5px 7px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Compare Slider */
+  .compare-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+
+  .compare-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .compare-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    color: var(--ink-2);
+  }
+
+  .compare-meta strong { color: var(--ink-1); }
+
+  .slider-wrap {
+    position: relative;
+    border-radius: 12px;
+    overflow: hidden;
+    aspect-ratio: 16 / 10;
+    background: #0F172A;
+    user-select: none;
+  }
+
+  .slider-wrap img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+  }
+
+  .slider-after {
+    clip-path: inset(0 0 0 50%);
+  }
+
+  .slider-line {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 2px;
+    background: #FFFFFF;
+    box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.25);
+    pointer-events: none;
+  }
+
+  .slider-handle {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
+    background: #FFFFFF;
+    color: var(--ink-1);
+    transform: translate(-50%, -50%);
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    font-weight: 700;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.28);
+    pointer-events: none;
+  }
+
+  .slider-range {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: ew-resize;
+    margin: 0;
+  }
+
+  .slider-tag {
+    position: absolute;
+    top: 10px;
+    padding: 3px 9px;
+    border-radius: 6px;
+    background: rgba(15, 23, 42, 0.72);
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 600;
+    pointer-events: none;
+  }
+
+  .slider-tag.left { left: 10px; }
+  .slider-tag.right { right: 10px; }
+
+  /* Gallery */
+  .gallery {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .card {
+    background: var(--surface-soft);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+    transition: transform 0.14s ease, box-shadow 0.14s ease;
+  }
+
+  .card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+  }
+
+  .card img {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    display: block;
+    background: #CBD5E1;
+  }
+
+  .card-body {
+    padding: 10px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-1);
+  }
+
+  .card-act {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-3);
+  }
+
+  /* Metrics Table */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  th {
+    text-align: left;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-3);
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+    color: var(--ink-2);
+  }
+
+  tr:last-child td { border-bottom: none; }
+  .num { text-align: right; color: var(--ink-1); font-weight: 600; }
+
+  /* Lightbox */
+  .lightbox {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.88);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    z-index: 50;
+  }
+
+  .lightbox.open { display: flex; }
+
+  .lightbox-inner {
+    max-width: 1180px;
+    width: 100%;
+    background: #0F172A;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  }
+
+  .lightbox-inner img {
+    width: 100%;
+    max-height: 76vh;
+    object-fit: contain;
+    display: block;
+    background: #020617;
+  }
+
+  .lightbox-foot {
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: #E2E8F0;
+    font-size: 13px;
+  }
+
+  @media (max-width: 1024px) {
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .thumb-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .compare-grid { grid-template-columns: 1fr; }
+    .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  @media (max-width: 640px) {
+    .wrap { padding: 14px 14px 40px; }
+    .kpi-grid { grid-template-columns: 1fr; }
+    .gallery { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+          <path d="M2 17l10 5 10-5"/>
+          <path d="M2 12l10 5 10-5"/>
+        </svg>
+      </div>
+      <div>
+        <h1>BABEL 20F · Demo 展示页</h1>
+        <div class="brand-meta">
+          <span class="pill pill-teal">feat/babel-20f-world</span>
+          <span class="pill pill-ok">v10 M1 样板通过</span>
+        </div>
+      </div>
+    </div>
+    <nav class="nav-links">
+      <a class="btn btn-primary" href="http://localhost:5173" target="_blank" rel="noopener">打开 3D 实时场景</a>
+      <a class="btn btn-ghost" href="milestone1_benchmark_review.html">M1 样板审片台</a>
+      <a class="btn btn-ghost" href="progress.html">进度总览</a>
+      <a class="btn btn-ghost" href="album/index.html">摄影集</a>
+    </nav>
+  </header>
+
+  <section class="kpi-grid" aria-label="核心指标">
+    <div class="kpi-card anchor">
+      <div class="kpi-label">7F 特写帧率</div>
+      <div class="kpi-val">57.6 FPS</div>
+      <div class="kpi-sub">1440×900 · 0 控制台报错</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">7F 全景帧率</div>
+      <div class="kpi-val">38.8 FPS</div>
+      <div class="kpi-sub">v10_m1_benchmark</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">闪烁检测 (Live / Shift)</div>
+      <div class="kpi-val">1.84% / 3.22%</div>
+      <div class="kpi-sub"><span class="pill pill-ok">阈值 &lt; 12% 通过</span></div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">N8AO 接触比 (FG / BG)</div>
+      <div class="kpi-val">6.03×</div>
+      <div class="kpi-sub"><span class="pill pill-ok">无光晕溢出</span></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2 class="section-title">主视角预览</h2>
+      <div class="tabs" id="heroInfoBadge">
+        <span class="pill pill-teal" id="heroSourcePill">v10_m1_benchmark</span>
+      </div>
+    </div>
+    <div class="hero-stage">
+      <img id="heroImg" src="rounds/v10_m1_benchmark/7f_hero.png" alt="7F Hero" />
+      <div class="hero-bar">
+        <strong id="heroCaption">7F · 垂柳河岸全景</strong>
+        <button class="btn btn-ghost" id="heroZoomBtn" type="button" style="padding:5px 10px;font-size:12px;">放大查看</button>
+      </div>
+    </div>
+    <div class="thumb-strip" id="thumbStrip"></div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2 class="section-title">N8AO 接触阴影对比（拖动滑块）</h2>
+    </div>
+    <div class="compare-grid">
+      <div class="compare-box">
+        <div class="compare-meta">
+          <strong>7F 特写 · v10 M1</strong>
+          <span>FG 14.17 / BG 2.35</span>
+        </div>
+        <div class="slider-wrap" data-slider>
+          <img src="rounds/v10_m1_benchmark/7f_closeup_n8ao_off.png" alt="7F N8AO Off" />
+          <img class="slider-after" src="rounds/v10_m1_benchmark/7f_closeup_n8ao_on.png" alt="7F N8AO On" />
+          <span class="slider-tag left">OFF</span>
+          <span class="slider-tag right">ON</span>
+          <div class="slider-line"></div>
+          <div class="slider-handle">↔</div>
+          <input class="slider-range" type="range" min="0" max="100" value="50" aria-label="对比滑块 7F" />
+        </div>
+      </div>
+      <div class="compare-box">
+        <div class="compare-meta">
+          <strong>10F 全景 · round1</strong>
+          <span>拖动检视前后景层次</span>
+        </div>
+        <div class="slider-wrap" data-slider>
+          <img src="rounds/round1/10f_hero_n8ao_off.png" alt="10F N8AO Off" />
+          <img class="slider-after" src="rounds/round1/10f_hero_n8ao_on.png" alt="10F N8AO On" />
+          <span class="slider-tag left">OFF</span>
+          <span class="slider-tag right">ON</span>
+          <div class="slider-line"></div>
+          <div class="slider-handle">↔</div>
+          <input class="slider-range" type="range" min="0" max="100" value="50" aria-label="对比滑块 10F" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2 class="section-title">20 层楼景观图鉴</h2>
+      <div class="tabs" id="actTabs">
+        <button class="tab active" data-act="ALL">全部 (20)</button>
+        <button class="tab" data-act="Act I">Act I</button>
+        <button class="tab" data-act="Act II">Act II</button>
+        <button class="tab" data-act="Act III">Act III</button>
+        <button class="tab" data-act="Act IV">Act IV</button>
+        <button class="tab" data-act="Act V">Act V</button>
+      </div>
+    </div>
+    <div class="gallery" id="gallery"></div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2 class="section-title">v10 M1 基准指标明细</h2>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>检测项</th>
+          <th>镜头</th>
+          <th>状态</th>
+          <th class="num">实测值</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>帧率（1440×900）</td>
+          <td>7f_closeup</td>
+          <td><span class="pill pill-ok">PASS</span></td>
+          <td class="num">57.6 FPS</td>
+        </tr>
+        <tr>
+          <td>帧率（1440×900）</td>
+          <td>7f_hero</td>
+          <td><span class="pill pill-warn">WATCH</span></td>
+          <td class="num">38.8 FPS</td>
+        </tr>
+        <tr>
+          <td>静止帧差异（frozenAdjPct）</td>
+          <td>7f_hero</td>
+          <td><span class="pill pill-ok">PASS</span></td>
+          <td class="num">0.00%</td>
+        </tr>
+        <tr>
+          <td>实时帧间差异（liveAdjPct）</td>
+          <td>7f_hero</td>
+          <td><span class="pill pill-ok">PASS</span></td>
+          <td class="num">1.84%</td>
+        </tr>
+        <tr>
+          <td>微移差异（microShiftPct）</td>
+          <td>7f_hero</td>
+          <td><span class="pill pill-ok">PASS</span></td>
+          <td class="num">3.22%</td>
+        </tr>
+        <tr>
+          <td>N8AO 背景绿通道漂移</td>
+          <td>7f_closeup</td>
+          <td><span class="pill pill-ok">PASS</span></td>
+          <td class="num">2.35</td>
+        </tr>
+        <tr>
+          <td>N8AO 前景绿通道响应</td>
+          <td>7f_closeup</td>
+          <td><span class="pill pill-ok">PASS</span></td>
+          <td class="num">14.17</td>
+        </tr>
+        <tr>
+          <td>N8AO 前景 / 背景比值</td>
+          <td>7f_closeup</td>
+          <td><span class="pill pill-ok">PASS</span></td>
+          <td class="num">6.03×</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+</div>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="图片预览">
+  <div class="lightbox-inner">
+    <img id="lbImg" src="" alt="" />
+    <div class="lightbox-foot">
+      <span id="lbTitle"></span>
+      <button class="btn btn-ghost" id="lbClose" type="button" style="padding:5px 12px;font-size:12px;">关闭 (Esc)</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const HERO_SHOTS = [
+    { label: '7F 全景', title: '7F · 垂柳河岸全景', src: 'rounds/v10_m1_benchmark/7f_hero.png', tag: 'v10_m1_benchmark' },
+    { label: '7F 特写', title: '7F · 书架与朝圣者特写', src: 'rounds/v10_m1_benchmark/7f_closeup.png', tag: 'v10_m1_benchmark' },
+    { label: '5F 全景', title: '5F · 样板镜头', src: 'rounds/round1/5f_hero.png', tag: 'round1' },
+    { label: '10F 全景', title: '10F · 列车蒸汽', src: 'rounds/round1/10f_hero.png', tag: 'round1' },
+    { label: '11F 全景', title: '11F · 样板镜头', src: 'rounds/round1/11f_hero.png', tag: 'round1' },
+    { label: '12F 全景', title: '12F · 塔楼码头', src: 'rounds/round1/12f_hero.png', tag: 'round1' },
+    { label: '17F 全景', title: '17F · 城堡阶梯', src: 'rounds/round1/17f_hero.png', tag: 'round1' },
+    { label: '18F 全景', title: '18F · 样板镜头', src: 'rounds/round1/18f_hero.png', tag: 'round1' },
+  ];
+
+  const FLOORS = [
+    { id: '1F', act: 'Act I', src: 'rounds/v9_r1/1f_hero.png' },
+    { id: '2F', act: 'Act I', src: 'rounds/v9_r1/2f_hero.png' },
+    { id: '3F', act: 'Act I', src: 'rounds/v9_r1/3f_hero.png' },
+    { id: '4F', act: 'Act I', src: 'rounds/v9_r1/4f_hero.png' },
+    { id: '5F', act: 'Act II', src: 'rounds/round1/5f_hero.png' },
+    { id: '6F', act: 'Act II', src: 'rounds/v9_r1/6f_hero.png' },
+    { id: '7F', act: 'Act II', src: 'rounds/v10_m1_benchmark/7f_hero.png' },
+    { id: '8F', act: 'Act II', src: 'rounds/v9_r1/8f_hero.png' },
+    { id: '9F', act: 'Act III', src: 'rounds/v9_r1/9f_hero.png' },
+    { id: '10F', act: 'Act III', src: 'rounds/round1/10f_hero.png' },
+    { id: '11F', act: 'Act III', src: 'rounds/round1/11f_hero.png' },
+    { id: '12F', act: 'Act III', src: 'rounds/round1/12f_hero.png' },
+    { id: '13F', act: 'Act IV', src: 'rounds/v9_r1/13f_hero.png' },
+    { id: '14F', act: 'Act IV', src: 'rounds/v9_r1/14f_hero.png' },
+    { id: '15F', act: 'Act IV', src: 'rounds/v9_r1/15f_hero.png' },
+    { id: '16F', act: 'Act IV', src: 'rounds/v9_r1/16f_hero.png' },
+    { id: '17F', act: 'Act V', src: 'rounds/round1/17f_hero.png' },
+    { id: '18F', act: 'Act V', src: 'rounds/round1/18f_hero.png' },
+    { id: '19F', act: 'Act V', src: 'rounds/v9_r1/19f_hero.png' },
+    { id: '20F', act: 'Act V', src: 'rounds/v9_r1/20f_hero.png' },
+  ];
+
+  // Hero switcher
+  const heroImg = document.getElementById('heroImg');
+  const heroCaption = document.getElementById('heroCaption');
+  const heroSourcePill = document.getElementById('heroSourcePill');
+  const thumbStrip = document.getElementById('thumbStrip');
+
+  HERO_SHOTS.forEach((shot, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'thumb' + (i === 0 ? ' active' : '');
+    btn.type = 'button';
+    btn.innerHTML = `<img src="${shot.src}" alt="${shot.label}" loading="lazy" /><span>${shot.label}</span>`;
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.thumb').forEach(el => el.classList.remove('active'));
+      btn.classList.add('active');
+      heroImg.src = shot.src;
+      heroImg.alt = shot.title;
+      heroCaption.textContent = shot.title;
+      heroSourcePill.textContent = shot.tag;
+    });
+    thumbStrip.appendChild(btn);
+  });
+
+  // Lightbox
+  const lightbox = document.getElementById('lightbox');
+  const lbImg = document.getElementById('lbImg');
+  const lbTitle = document.getElementById('lbTitle');
+  const lbClose = document.getElementById('lbClose');
+
+  function openLightbox(src, title) {
+    lbImg.src = src;
+    lbTitle.textContent = title;
+    lightbox.classList.add('open');
+  }
+  function closeLightbox() {
+    lightbox.classList.remove('open');
+  }
+
+  document.getElementById('heroZoomBtn').addEventListener('click', () => {
+    openLightbox(heroImg.src, heroCaption.textContent);
+  });
+  lbClose.addEventListener('click', closeLightbox);
+  lightbox.addEventListener('click', (e) => {
+    if (e.target === lightbox) closeLightbox();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeLightbox();
+  });
+
+  // Sliders
+  document.querySelectorAll('[data-slider]').forEach((wrap) => {
+    const range = wrap.querySelector('.slider-range');
+    const after = wrap.querySelector('.slider-after');
+    const line = wrap.querySelector('.slider-line');
+    const handle = wrap.querySelector('.slider-handle');
+    const update = (v) => {
+      after.style.clipPath = `inset(0 0 0 ${v}%)`;
+      line.style.left = `${v}%`;
+      handle.style.left = `${v}%`;
+    };
+    range.addEventListener('input', (e) => update(e.target.value));
+    update(50);
+  });
+
+  // Gallery
+  const gallery = document.getElementById('gallery');
+  function renderGallery(act) {
+    gallery.innerHTML = '';
+    const items = act === 'ALL' ? FLOORS : FLOORS.filter(f => f.act === act);
+    items.forEach((f) => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `
+        <img src="${f.src}" alt="${f.id}" loading="lazy" />
+        <div class="card-body">
+          <span class="card-title">${f.id}</span>
+          <span class="card-act">${f.act}</span>
+        </div>
+      `;
+      card.addEventListener('click', () => openLightbox(f.src, `${f.id} · ${f.act}`));
+      gallery.appendChild(card);
+    });
+  }
+
+  document.getElementById('actTabs').addEventListener('click', (e) => {
+    const tab = e.target.closest('.tab');
+    if (!tab) return;
+    document.querySelectorAll('#actTabs .tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    renderGallery(tab.dataset.act);
+  });
+
+  renderGallery('ALL');
+</script>
+</body>
+</html>

@@ -295,6 +295,15 @@ export const CC0_MODEL_PATHS = {
   ph_fern_02: '/models/cc0/ph_fern_02.glb',
   ph_street_lamp_01: '/models/cc0/ph_street_lamp_01.glb',
   ph_rock_moss_01: '/models/cc0/ph_rock_moss_01.glb',
+  ph_boulder_01: '/models/cc0/ph_boulder_01.glb',
+  ph_tree_stump_01: '/models/cc0/ph_tree_stump_01.glb',
+  ph_coastal_rock_01: '/models/cc0/ph_coastal_rock_01.glb',
+  ph_shrub_03: '/models/cc0/ph_shrub_03.glb',
+  ph_shrub_04: '/models/cc0/ph_shrub_04.glb',
+
+  // Sketchfab CC-BY 4.0 weeping willows (evolveduk, vervoortward — web-optimized GLBs)
+  sf_willow_evolveduk: '/models/cc0/sf_willow_evolveduk.glb',
+  sf_willow_leaning: '/models/cc0/sf_willow_leaning.glb',
 } as const;
 
 export type CC0ModelKey = keyof typeof CC0_MODEL_PATHS;
@@ -311,20 +320,12 @@ const ACT_CC0_PRELOAD: Record<1 | 2 | 3 | 4 | 5, readonly CC0ModelKey[]> = {
     'cliff_face',
   ],
   2: [
-    'cherry_blossom',
-    'scots_pine',
-    'japan_arched_bridge',
-    'willow_mature',
-    'willow_dense',
-    'lily_pads_3d',
+    'sf_willow_evolveduk',
+    'ph_shrub_03',
+    'ph_shrub_04',
     'ph_fern_02',
-    'ph_rock_moss_01',
-    'keepers_cottage',
-    'keepers_outbuilding',
-    'coast_garden_wall',
-    'cliff_face',
-    'cliff_eroded',
-    'coast_boulder',
+    'ph_coastal_rock_01',
+    'ph_tree_stump_01',
   ],
   3: [
     'ph_street_lamp_01',

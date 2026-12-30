@@ -1,0 +1,35 @@
+{
+  "round": "v9_r1",
+  "summary": "FAIL — P0 BLOCKERS & STYLE REGRESSION (mean 6.23/10, -1.78 vs v8_r2 8.01). Technical hygiene passed (0 console/page errors, 0 404s, flicker frozen=0.000% pass, N8AO clean 8.37x/1.40x, HUD/mobile pass), AND Poly Haven photogrammetry (ph_rock_moss_01, ph_fern_02, moon_rock_01/03) + 20F seamless lectern + 1F/7F water are clear wins. HOWEVER: (1) P0 black screen on 17F hero/low/1080p (14KB); (2) P0 camera blocked by cliff wall on 18F; (3) 3DAssets.dev GLBs are flat-shaded low-poly toy/blockout assets (icosphere ball willows on 7F, GREEN ball cherry blossoms on 5F, baby-blue box cottage on 8F, cauliflower snow spruce & top overhang on 10F, Lego-block cliffs on 3F/8F/18F, giant palm on 11F) causing severe regression vs v8_r2; (4) FPS gate failed on 4F (1.2 transient), 9F (2.5), 14F_low (40.9), 12F_low (42.4), 8F_low (48.2), 7F_closeup (50.8), 18F (51.8).",
+  "fpsBaselineAvg": 60.0,
+  "fpsCurrentAvg": 53.3,
+  "floors": {
+    "1F": { "score": 7.6, "p0": 0, "p1": 1, "owner": "@biomes-cc0-low", "note": "Photogrammetry ph_rock_moss_01 & ocean caustics look strong; P1: floating vertical seaweed blade & tiny brown round cap over right rock." },
+    "2F": { "score": 6.4, "p0": 0, "p1": 1, "owner": "@biomes-cc0-low", "note": "P1: dark sculpted terrain ring cuts horizontally across left amphitheater columns; bare scots_pine poles stick up above rim." },
+    "3F": { "score": 5.8, "p0": 0, "p1": 1, "owner": "@biomes-cc0-low", "note": "P1: stacked rectangular Lego-block cliff_face under right stairs; flat tan low-poly china_pavilion roof." },
+    "4F": { "score": 7.5, "p0": 0, "p1": 1, "owner": "@coordinator", "note": "Visuals clean (untouched); P1 FPS transient capture dip to 1.2 FPS — re-verify in v9_r2." },
+    "5F": { "score": 5.3, "p0": 0, "p1": 2, "owner": "@biomes-cc0-low", "note": "P1: 3DAssets cherry_blossom renders GREEN low-poly icosphere balls (not pink!); faceted black crystal coast_boulder islet & floating grey pillar under stairs." },
+    "6F": { "score": 7.7, "p0": 0, "p1": 0, "owner": "@coordinator", "note": "Clean untouched baseline, 61.7 FPS." },
+    "7F": { "score": 6.6, "p0": 0, "p1": 2, "owner": "@biomes-cc0-low", "note": "WIN: Poly Haven ph_rock_moss_01, ph_fern_02 & reflective Monet pond look super realistic. P1 REGRESSION: 3DAssets willow_mature/dense are giant faceted soccer-ball icospheres (revert to v8 drooping feathered willows!); 7f_closeup 50.8 FPS." },
+    "8F": { "score": 5.2, "p0": 0, "p1": 2, "owner": "@biomes-cc0-low", "note": "P1 REGRESSION: 3DAssets keepers_cottage is a flat baby-blue box house with cyan rectangle windows; cliff_face is block walls; storm sea foam blown out flat white; 8f_low 48.2 FPS." },
+    "9F": { "score": 4.8, "p0": 0, "p1": 2, "owner": "@biomes-cc0-high", "note": "P1: Poly Haven ph_street_lamp_01 scaled colossally — giant black poles slice straight across Big Ben clock face; 9f_hero collapsed to 2.5 FPS (30.6k tris x6)." },
+    "10F": { "score": 4.6, "p0": 0, "p1": 2, "owner": "@biomes-cc0-high", "note": "P1 REGRESSION: giant flat olive-brown blocky overhang fills top center + blobby teal cauliflower snow_spruce puffs flank locomotive." },
+    "11F": { "score": 5.0, "p0": 0, "p1": 2, "owner": "@biomes-cc0-high", "note": "P1: colossal palm_tall trunk & bowling-ball coconuts fill left edge; dark moss hill patch appears floating under stairs." },
+    "12F": { "score": 7.9, "p0": 0, "p1": 1, "owner": "@biomes-cc0-high", "note": "Beacon & towers strong; P1: bay water looks patchy chalky-blue vs v8 deep midnight navy, awkward stone_quay wall behind pilings, 12f_low 42.4 FPS." },
+    "13F": { "score": 7.5, "p0": 0, "p1": 0, "owner": "@coordinator", "note": "Clean untouched baseline, 60.5 FPS." },
+    "14F": { "score": 7.8, "p0": 0, "p1": 1, "owner": "@biomes-cc0-high", "note": "WIN: Poly Haven moon_rock_01/03 look crisp & grounded. P1: lunar mare floor near-pitch-black hiding sculpted craters; 14f_low 40.9 FPS." },
+    "15F": { "score": 7.7, "p0": 0, "p1": 0, "owner": "@coordinator", "note": "Clean untouched baseline, 60.7 FPS." },
+    "16F": { "score": 8.0, "p0": 0, "p1": 0, "owner": "@biomes-cc0-high", "note": "Clean, 60.7 FPS; P2: Droplet still reads matte pale-blue rather than mirror chrome." },
+    "17F": { "score": 1.0, "p0": 1, "p1": 0, "owner": "@biomes-cc0-high", "note": "P0 BLOCKER: 100% pitch black screen across 17f_hero, 17f_low, and 17f_hero_1080p (14KB PNG)! Camera likely inside cliff_eroded/gothic_parapet geometry." },
+    "18F": { "score": 1.5, "p0": 1, "p1": 1, "owner": "@biomes-cc0-high", "note": "P0 BLOCKER: entire 18f_hero view occluded by giant flat beige-olive cliff wall in front of camera; 51.8 FPS." },
+    "19F": { "score": 7.9, "p0": 0, "p1": 0, "owner": "@coordinator", "note": "Clean untouched baseline, 60.4 FPS." },
+    "20F": { "score": 8.7, "p0": 0, "p1": 0, "owner": "@biomes-cc0-high", "note": "TOP SHOWCASE! Central lectern pedestal vertical UV seam 100% eliminated; museum-grade travertine, sunbeams & dais, 60.3 FPS." }
+  },
+  "crossCutting": {
+    "fps": "FAIL: 4F=1.2 (transient?), 9F=2.5, 14f_low=40.9, 12f_low=42.4, 8f_low=48.2, 7f_closeup=50.8 (60.4 in 1080p), 18F=51.8, 20f_low=56.5.",
+    "consoleErrors": "PASS: 0 console errors, 0 page errors, 0 404s across all 30 shots + HUD + mobile + audit + flicker + occlusion.",
+    "flickerOcclusion": "PASS: frozenAdjPct=0.000% on 2F/7F/10F/20F; N8AO haloBleedClean=True (7F ratio=8.37x, 10F ratio=1.40x).",
+    "styleHarmony": "FAIL: 3DAssets.dev GLBs are flat-shaded low-poly stylized assets that clash harshly with museum PBR staircase, pilgrim cloak, and Poly Haven photogrammetry.",
+    "uiChecks": "PASS: hudVisible=True, debugDefault=False, debugMode=True, mobile scrubber=True/overflow=False."
+  }
+}

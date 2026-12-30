@@ -1,0 +1,289 @@
+{
+  "pbr": [
+    {
+      "prefix": "bark_willow",
+      "slug": "bark_brown_01",
+      "title": "Bark Brown 01",
+      "source": "Poly Haven",
+      "license": "CC0 1.0",
+      "url": "https://polyhaven.com/a/bark_brown_01",
+      "bytes": 792278,
+      "status": "downloaded"
+    },
+    {
+      "prefix": "bark_pine",
+      "slug": "pine_bark",
+      "title": "Pine Bark",
+      "source": "Poly Haven",
+      "license": "CC0 1.0",
+      "url": "https://polyhaven.com/a/pine_bark",
+      "bytes": 585096,
+      "status": "downloaded"
+    },
+    {
+      "prefix": "river_pebbles",
+      "slug": "river_small_rocks",
+      "title": "River Small Rocks",
+      "source": "Poly Haven",
+      "license": "CC0 1.0",
+      "url": "https://polyhaven.com/a/river_small_rocks",
+      "bytes": 893140,
+      "status": "downloaded"
+    },
+    {
+      "prefix": "mud_bank",
+      "slug": "mud_forest",
+      "title": "Mud Forest",
+      "source": "Poly Haven",
+      "license": "CC0 1.0",
+      "url": "https://polyhaven.com/a/mud_forest",
+      "bytes": 781924,
+      "status": "downloaded"
+    }
+  ],
+  "models": [
+    {
+      "file": "ph_boulder_01.glb",
+      "bytes": 2458020,
+      "kb": 2400.4,
+      "meshes": 1,
+      "primitives": 1,
+      "materials": 1,
+      "textures": 3,
+      "images": 3,
+      "triangles": 97964,
+      "raw_bbox_m": [
+        2.53,
+        0.88,
+        1.23
+      ],
+      "world_bbox_m": [
+        2.53,
+        0.88,
+        1.23
+      ],
+      "source": "Poly Haven",
+      "slug": "namaqualand_boulder_02",
+      "title": "Namaqualand Boulder 02",
+      "authors": [
+        "Greg Zaal",
+        "Rico Cilliers"
+      ],
+      "license": "cc0-1.0",
+      "url": "https://polyhaven.com/a/namaqualand_boulder_02",
+      "filename": "ph_boulder_01.glb",
+      "size_kb": 2400.4
+    },
+    {
+      "file": "ph_tree_stump_01.glb",
+      "bytes": 1150856,
+      "kb": 1123.9,
+      "meshes": 1,
+      "primitives": 1,
+      "materials": 1,
+      "textures": 3,
+      "images": 3,
+      "triangles": 41046,
+      "raw_bbox_m": [
+        1.43,
+        0.57,
+        1.59
+      ],
+      "world_bbox_m": [
+        1.43,
+        0.57,
+        1.59
+      ],
+      "source": "Poly Haven",
+      "slug": "tree_stump_01",
+      "title": "Tree Stump 01",
+      "authors": [
+        "Rob Tuytel"
+      ],
+      "license": "cc0-1.0",
+      "url": "https://polyhaven.com/a/tree_stump_01",
+      "filename": "ph_tree_stump_01.glb",
+      "size_kb": 1123.9
+    },
+    {
+      "file": "ph_coastal_rock_01.glb",
+      "bytes": 1571396,
+      "kb": 1534.6,
+      "meshes": 1,
+      "primitives": 1,
+      "materials": 1,
+      "textures": 3,
+      "images": 3,
+      "triangles": 64826,
+      "raw_bbox_m": [
+        2.41,
+        1.47,
+        3.07
+      ],
+      "world_bbox_m": [
+        2.41,
+        1.47,
+        3.07
+      ],
+      "source": "Poly Haven",
+      "slug": "namaqualand_boulder_03",
+      "title": "Namaqualand Boulder 03",
+      "authors": [
+        "Jenelle van Heerden",
+        "Dario Barresi"
+      ],
+      "license": "cc0-1.0",
+      "url": "https://polyhaven.com/a/namaqualand_boulder_03",
+      "filename": "ph_coastal_rock_01.glb",
+      "size_kb": 1534.6
+    },
+    {
+      "file": "sf_willow_evolveduk.glb",
+      "bytes": 1487952,
+      "kb": 1453.1,
+      "meshes": 2,
+      "primitives": 2,
+      "materials": 2,
+      "textures": 5,
+      "images": 5,
+      "triangles": 9082,
+      "raw_bbox_m": [
+        829.75,
+        772.94,
+        810.39
+      ],
+      "filename": "sf_willow_evolveduk.glb",
+      "slug": "willow-422de2372f3d46dfb314a0cd5da512fe",
+      "title": "Willow (evolveduk)",
+      "source": "Sketchfab",
+      "license": "CC-BY 4.0",
+      "url": "https://sketchfab.com/3d-models/willow-422de2372f3d46dfb314a0cd5da512fe",
+      "size_kb": 1453.1
+    },
+    {
+      "file": "sf_willow_leaning.glb",
+      "bytes": 1848196,
+      "kb": 1804.9,
+      "meshes": 661,
+      "primitives": 661,
+      "materials": 3,
+      "textures": 6,
+      "images": 6,
+      "triangles": 6258,
+      "raw_bbox_m": [
+        434.16,
+        505.0,
+        290.43
+      ],
+      "filename": "sf_willow_leaning.glb",
+      "slug": "willow-tree-7bd70b487fae4f3eb70d4e69394e97b4",
+      "title": "Willow Tree (vervoortward)",
+      "source": "Sketchfab",
+      "license": "CC-BY 4.0",
+      "url": "https://sketchfab.com/3d-models/willow-tree-7bd70b487fae4f3eb70d4e69394e97b4",
+      "size_kb": 1804.9
+    },
+    {
+      "file": "ph_shrub_03.glb",
+      "bytes": 341420,
+      "kb": 333.4,
+      "meshes": 4,
+      "primitives": 4,
+      "materials": 1,
+      "textures": 3,
+      "images": 3,
+      "triangles": 8287,
+      "raw_bbox_m": [
+        0.22,
+        0.4,
+        0.15
+      ],
+      "world_bbox_m": [
+        0.22,
+        0.4,
+        0.15
+      ],
+      "source": "Poly Haven",
+      "slug": "shrub_03",
+      "title": "Shrub 03",
+      "authors": [
+        "Rico Cilliers"
+      ],
+      "license": "CC0 1.0",
+      "url": "https://polyhaven.com/a/shrub_03",
+      "filename": "ph_shrub_03.glb",
+      "size_kb": 333.4
+    },
+    {
+      "file": "ph_shrub_04.glb",
+      "bytes": 834648,
+      "kb": 815.1,
+      "meshes": 1,
+      "primitives": 1,
+      "materials": 1,
+      "textures": 3,
+      "images": 3,
+      "triangles": 27327,
+      "raw_bbox_m": [
+        0.58,
+        0.22,
+        0.15
+      ],
+      "world_bbox_m": [
+        0.58,
+        0.22,
+        0.15
+      ],
+      "source": "Poly Haven",
+      "slug": "shrub_04",
+      "title": "Shrub 04",
+      "authors": [
+        "Rico Cilliers"
+      ],
+      "license": "CC0 1.0",
+      "url": "https://polyhaven.com/a/shrub_04",
+      "filename": "ph_shrub_04.glb",
+      "size_kb": 815.1
+    }
+  ],
+  "hdri": [
+    {
+      "filename": "golden_dusk_2k.hdr",
+      "slug": "table_mountain_1_puresky",
+      "title": "Table Mountain 1 (Pure Sky)",
+      "source": "Poly Haven",
+      "license": "CC0 1.0",
+      "url": "https://polyhaven.com/a/table_mountain_1_puresky",
+      "size_kb": 5057.7,
+      "status": "downloaded"
+    },
+    {
+      "filename": "moonlit_night_2k.hdr",
+      "slug": "moonlit_golf",
+      "title": "Moonlit Golf",
+      "source": "Poly Haven",
+      "license": "CC0 1.0",
+      "url": "https://polyhaven.com/a/moonlit_golf",
+      "size_kb": 6818.3,
+      "status": "downloaded"
+    }
+  ],
+  "botanical": [
+    {
+      "filename": "willow_curtain_hd.webp",
+      "size_kb": 197.6
+    },
+    {
+      "filename": "sakura_bough.webp",
+      "size_kb": 58.3
+    },
+    {
+      "filename": "snow_spruce_bough.webp",
+      "size_kb": 142.1
+    },
+    {
+      "filename": "marsh_reeds.webp",
+      "size_kb": 19.5
+    }
+  ]
+}

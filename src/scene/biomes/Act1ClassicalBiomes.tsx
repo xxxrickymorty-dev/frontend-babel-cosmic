@@ -1,25 +1,14 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+﻿import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { useFrame } from '@react-three/fiber';
 import { SPIRAL_CONFIG } from '../../world/contracts';
 import { getProceduralPBRSuite } from '../pbrTextures';
-import {
-  CC0_MODEL_PATHS,
-  InstancedCC0GLB,
-  SingleCC0GLB,
-  preloadActCC0Models,
-  type CC0InstanceTransform,
-} from '../NatureAssets';
-import {
-  buildSculptedTerrainGeometry,
-  createRealisticWaterMaterial,
-  sampleSculptedTerrainHeight,
-  type SculptedTerrainOptions,
-} from '../TerrainWater';
+import { InstancedNatureGLB, NATURE_MODEL_PATHS, type NatureInstanceTransform } from '../NatureAssets';
 import { ParallaxHorizonBand } from '../ParallaxBackdrop';
 import { FORMA_MODEL_PATHS, preloadFloorFormaModels, useEnhancedGLTF } from '../FormaAssets';
 import {
+  createOceanSurfaceMaterial,
   createUnderwaterCausticsMaterial,
   createVolumetricBeamMaterial,
 } from '../CosmicShaders';
@@ -33,54 +22,22 @@ import {
   STONE_NORMAL_SCALE,
   applyWorldBoxUVs,
   buildAnimatedWaterfallMaterial,
+  buildBoulderSkirtGeometry,
   buildChamferedObeliskShaftGeometry,
   buildCleanRingSlabGeometry,
   buildFeatheredMistBandMaterial,
   buildFlutedColumnShaftGeo,
+  buildPitchedEaveRoofGeo,
   buildSculptedBookcaseFootingGeo,
   buildTaperedKelpClusterGeo,
   createGlareNodeTexture,
   createLanternFlameTexture,
   createMistBandTexture,
   createWaterRippleNormalTexture,
+  getSeabedHeight,
   isFloorNear,
   useDispose,
 } from './shared';
-
-const SEABED_TERRAIN_OPTS: SculptedTerrainOptions = {
-  shape: 'ring',
-  innerRadius: 1.5,
-  outerRadius: 80,
-  segments: 38,
-  radialSegments: 64,
-  baseY: -0.22,
-  amplitude: 1.05,
-  ridgeAmount: 0.22,
-  freq: 0.075,
-  octaves: 3,
-  seed: 1.7,
-  flatCenterRadius: 5.2,
-  flatCenterFade: 4.5,
-  rippleAmount: 0.22,
-  rippleDir: [0.88, 0.46],
-  rippleFreq: 0.62,
-  shoreSlope: {
-    shoreRadius: 22,
-    width: 14,
-    innerY: -0.2,
-    outerY: 0.85,
-    shoreTintColor: '#3B848E',
-  },
-  slopeColorLow: '#4E9DA4',
-  slopeColorHigh: '#78B9BA',
-  hollowColor: '#2A636E',
-  steepColor: '#3D7E87',
-  uvScale: 0.16,
-};
-
-function getAegeanSeabedY(x: number, z: number): number {
-  return sampleSculptedTerrainHeight(SEABED_TERRAIN_OPTS, x, z);
-}
 
 /** Helper: compute exact midpoint, quaternion & length to connect two 3D points with a cylinder */
 function computeSegmentTransform(
@@ -362,6 +319,56 @@ function createSnellsWindowTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+/** Alpha-cutout painterly Chinese ink-wash pine needle bough card */
+function createInkPineBoughTexture(): THREE.CanvasTexture {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  ctx.clearRect(0, 0, size, size);
+
+  const cx = size * 0.5;
+  const cy = size * 0.62;
+  ctx.strokeStyle = '#3F352C';
+  ctx.lineCap = 'round';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(cx - 32, cy + 16);
+  ctx.quadraticCurveTo(cx, cy, cx + 30, cy + 12);
+  ctx.stroke();
+
+  const fans = [
+    { x: cx - 58, y: cy - 6, r: 44, col: '#2D423E' },
+    { x: cx - 22, y: cy - 28, r: 52, col: '#364F49' },
+    { x: cx + 24, y: cy - 26, r: 50, col: '#314944' },
+    { x: cx + 60, y: cy - 4, r: 42, col: '#2B403D' },
+    { x: cx, y: cy - 44, r: 46, col: '#405B53' },
+    { x: cx - 36, y: cy - 18, r: 36, col: '#4A655A' },
+    { x: cx + 38, y: cy - 16, r: 36, col: '#476258' },
+  ];
+
+  fans.forEach((f, fi) => {
+    for (let i = 0; i < 44; i++) {
+      const t = i / 43;
+      const ang = -Math.PI * 0.94 + t * Math.PI * 0.88 + Math.sin(i * 3.1 + fi) * 0.08;
+      const len = f.r * (0.68 + ((i * 19 + fi * 7) % 13) * 0.032);
+      ctx.strokeStyle = i % 3 === 0 ? '#233633' : i % 3 === 1 ? f.col : '#567267';
+      ctx.lineWidth = i % 4 === 0 ? 2.5 : 1.6;
+      ctx.beginPath();
+      ctx.moveTo(f.x, f.y + 8);
+      ctx.lineTo(f.x + Math.cos(ang) * len, f.y + 8 + Math.sin(ang) * len * 0.72);
+      ctx.stroke();
+    }
+  });
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 /** Fine engraved astronomical zodiac / armillary ring band texture on alpha */
 function createZodiacBandTexture(): THREE.CanvasTexture {
   const w = 1024;
@@ -542,7 +549,6 @@ export const Floor01HomerSea: React.FC = () => {
 
   useEffect(() => {
     preloadFloorFormaModels(1);
-    preloadActCC0Models(1);
   }, []);
 
   const rippleNormal = useMemo(() => createWaterRippleNormalTexture(), []);
@@ -550,65 +556,28 @@ export const Floor01HomerSea: React.FC = () => {
   const snellTex = useMemo(() => createSnellsWindowTexture(), []);
   const calmSandNormalScale = useMemo(() => new THREE.Vector2(0.55, 0.55), []);
   const causticsMat = useMemo(() => createUnderwaterCausticsMaterial(), []);
-  const oceanSurfaceMat = useMemo(
-    () =>
-      createRealisticWaterMaterial({
-        normalMapA: pbr.waterNormalA,
-        normalMapB: pbr.waterNormalB,
-        normalScale: 0.42,
-        normalTiling: 0.16,
-        flowDir: [0.78, 0.42],
-        flowSpeed: 0.22,
-        shallowColor: '#4CBAC4',
-        deepColor: '#0E4A60',
-        absorptionColor: '#136072',
-        shoreMode: 'inward',
-        shoreRadius: 10.5,
-        depthStart: 0.0,
-        depthEnd: 34.0,
-        waveHeight: 0.26,
-        waveFreq: 0.22,
-        waveSpeed: 0.92,
-        waveChop: 0.20,
-        foamColor: '#E2F8FA',
-        foamAmount: 0.28,
-        foamWidth: 2.2,
-        whitecapAmount: 0.18,
-        skyHorizon: '#C8F4F8',
-        skyZenith: '#72DCE6',
-        reflectTint: '#D8F8FA',
-        envIntensity: 0.62,
-        fresnelPower: 2.6,
-        fresnelBias: 0.08,
-        sunDir: [-0.42, 0.72, 0.54],
-        sunColor: '#F4FFFF',
-        sparkleIntensity: 0.34,
-        sparkleSharpness: 48,
-        fogColor: '#3B9CA8',
-        fogStart: 36,
-        fogEnd: 78,
-        opacity: 0.74,
-        shallowAlpha: 0.44,
-        doubleSided: true,
-      }),
-    [pbr.waterNormalA, pbr.waterNormalB]
-  );
+  const oceanSurfaceMat = useMemo(() => createOceanSurfaceMaterial(), []);
   const beamMat = useMemo(() => createVolumetricBeamMaterial('#DCF9FF', 0.085, 2.3), []);
   const beamWideMat = useMemo(() => createVolumetricBeamMaterial('#9CF0F8', 0.055, 2.7), []);
 
   const bubblesRef = useRef<THREE.InstancedMesh>(null);
+  const rocksRef = useRef<THREE.InstancedMesh>(null);
+  const rockSkirtsRef = useRef<THREE.InstancedMesh>(null);
   const kelpRef = useRef<THREE.InstancedMesh>(null);
   const fishRef = useRef<THREE.InstancedMesh>(null);
   const amphoraeRef = useRef<THREE.InstancedMesh>(null);
 
   const bubbleCount = 96;
-  const kelpCount = 60;
+  const rockCount = 40;
+  const kelpCount = 68;
   const fishCount = 44;
   const amphoraCount = 14;
 
   const {
     seabedGeo,
     causticsGeo,
+    boulderGeo,
+    boulderSkirtGeo,
     kelpGeo,
     footingGeo,
     flutedColGeo,
@@ -618,20 +587,46 @@ export const Floor01HomerSea: React.FC = () => {
     bubbleGeo,
     riggingSegments,
   } = useMemo(() => {
-    const sGeo = buildSculptedTerrainGeometry(SEABED_TERRAIN_OPTS);
+    const sGeo = new THREE.RingGeometry(0.001, 80, 88, 42);
+    sGeo.rotateX(-Math.PI / 2);
+    const sPos = sGeo.attributes.position;
+    const sUv = sGeo.attributes.uv;
+    for (let i = 0; i < sPos.count; i++) {
+      const x = sPos.getX(i);
+      const z = sPos.getZ(i);
+      sPos.setY(i, getSeabedHeight(x, z));
+      sUv.setXY(i, x * 0.34 + 0.5, z * 0.34 + 0.5);
+    }
+    sUv.needsUpdate = true;
+    sGeo.computeVertexNormals();
 
-    const cGeo = new THREE.RingGeometry(1.5, 36, 56, 20);
+    const cGeo = new THREE.RingGeometry(0.001, 36, 64, 24);
     cGeo.rotateX(-Math.PI / 2);
     const cPos = cGeo.attributes.position;
     const cUv = cGeo.attributes.uv;
     for (let i = 0; i < cPos.count; i++) {
       const x = cPos.getX(i);
       const z = cPos.getZ(i);
-      cPos.setY(i, getAegeanSeabedY(x, z) + 0.055);
+      cPos.setY(i, getSeabedHeight(x, z) + 0.045);
       cUv.setXY(i, x / 72 + 0.5, z / 72 + 0.5);
     }
     cUv.needsUpdate = true;
     cGeo.computeVertexNormals();
+
+    // Smooth water-worn Mediterranean reef boulders (no raw faceted icosahedra!)
+    const bGeo = new THREE.SphereGeometry(1, 20, 14);
+    const bPos = bGeo.attributes.position;
+    for (let i = 0; i < bPos.count; i++) {
+      const x = bPos.getX(i);
+      const y = bPos.getY(i);
+      const z = bPos.getZ(i);
+      const strata = 0.14 * Math.sin(x * 2.6 + z * 2.2) * Math.cos(y * 2.4 - x * 1.1);
+      const undul = 0.06 * Math.cos(x * 4.4 - z * 3.8);
+      const topFlatten = y > 0.4 ? 0.84 : 1.0;
+      const s = 1.0 + strata + undul;
+      bPos.setXYZ(i, x * s * 1.24, (y < 0 ? y * 0.50 : y * 0.78 * topFlatten) * s, z * s * 1.08);
+    }
+    bGeo.computeVertexNormals();
 
     const slGeo = new THREE.PlaneGeometry(3.8, 3.2, 12, 12);
     const slPos = slGeo.attributes.position;
@@ -693,6 +688,8 @@ export const Floor01HomerSea: React.FC = () => {
     return {
       seabedGeo: sGeo,
       causticsGeo: cGeo,
+      boulderGeo: bGeo,
+      boulderSkirtGeo: buildBoulderSkirtGeometry(20),
       kelpGeo: buildTaperedKelpClusterGeo(),
       footingGeo: fGeo,
       flutedColGeo: buildFlutedColumnShaftGeo(0.42, 0.34, 14, 10),
@@ -713,6 +710,8 @@ export const Floor01HomerSea: React.FC = () => {
     snellTex,
     seabedGeo,
     causticsGeo,
+    boulderGeo,
+    boulderSkirtGeo,
     kelpGeo,
     footingGeo,
     flutedColGeo,
@@ -722,84 +721,6 @@ export const Floor01HomerSea: React.FC = () => {
     bubbleGeo,
   ]);
 
-  const {
-    heroReefTransforms,
-    coastBoulderTransforms,
-    brazierTransforms1f,
-    wellTransforms1f,
-  } = useMemo(() => {
-    // 6 Poly Haven photogrammetry mossy rock outcrops right in the hero Aegean foreground (replaces smooth grey blobs!)
-    const heroAngles: Array<{ a: number; r: number; h: number; sxz: number; rot: number; col: string }> = [
-      { a: 3.16, r: 10.6, h: 1.55, sxz: 1.22, rot: 0.4, col: '#84B4AE' },
-      { a: 3.36, r: 11.9, h: 1.95, sxz: 1.18, rot: 1.7, col: '#70A09E' },
-      { a: 2.94, r: 12.6, h: 1.38, sxz: 1.25, rot: 2.9, col: '#89B6B0' },
-      { a: 2.18, r: 13.8, h: 1.85, sxz: 1.16, rot: 4.2, col: '#6E9EA0' },
-      { a: 2.66, r: 14.8, h: 1.68, sxz: 1.12, rot: 5.1, col: '#7AA8A5' },
-      { a: 3.68, r: 13.6, h: 1.74, sxz: 1.15, rot: 0.9, col: '#69989B' },
-    ];
-    const heroRocks: CC0InstanceTransform[] = heroAngles.map((hr) => {
-      const x = Math.cos(hr.a) * hr.r;
-      const z = Math.sin(hr.a) * hr.r;
-      return {
-        position: [x, getAegeanSeabedY(x, z) - 0.16, z],
-        height: hr.h,
-        scaleXZ: hr.sxz,
-        rotationY: hr.rot,
-        color: hr.col,
-      };
-    });
-
-    // 32 lightweight CC0 coast boulders scattering the full seabed ring
-    const bCols = ['#74A4A0', '#5E8E8D', '#80ACA6', '#4E7D83'];
-    const boulders: CC0InstanceTransform[] = Array.from({ length: 32 }, (_, i) => {
-      const a = (i / 32) * Math.PI * 2 + (i % 3) * 0.11;
-      const r = 10.2 + (i % 6) * 2.0;
-      const x = Math.cos(a) * r;
-      const z = Math.sin(a) * r;
-      const h = 0.72 + (i % 4) * 0.34;
-      return {
-        position: [x, getAegeanSeabedY(x, z) - h * 0.18, z],
-        height: h,
-        scaleXZ: 1.1 + (i % 3) * 0.18,
-        rotationY: a + i * 0.7,
-        tiltX: ((i % 5) - 2) * 0.05,
-        tiltZ: (((i + 2) % 5) - 2) * 0.04,
-        color: bCols[i % bCols.length],
-      };
-    });
-
-    // Submerged classical Greek braziers & wellheads framing temple ruin courts
-    const brzs: CC0InstanceTransform[] = [2.14, 2.74, 3.06, 3.55].map((a, i) => {
-      const r = 14.5 + (i % 2) * 1.4;
-      const x = Math.cos(a) * r;
-      const z = Math.sin(a) * r;
-      return {
-        position: [x, getAegeanSeabedY(x, z) - 0.08, z],
-        height: 1.45,
-        rotationY: -a + Math.PI * 0.5,
-        color: '#8CB4B0',
-      };
-    });
-    const wells: CC0InstanceTransform[] = [2.04, 3.24].map((a) => {
-      const r = 16.4;
-      const x = Math.cos(a) * r;
-      const z = Math.sin(a) * r;
-      return {
-        position: [x, getAegeanSeabedY(x, z) - 0.08, z],
-        height: 1.25,
-        rotationY: -a,
-        color: '#95B8B2',
-      };
-    });
-
-    return {
-      heroReefTransforms: heroRocks,
-      coastBoulderTransforms: boulders,
-      brazierTransforms1f: brzs,
-      wellTransforms1f: wells,
-    };
-  }, []);
-
   const ruinTransforms: PavilionTransform[] = useMemo(() => {
     const degs = [22, 68, 122, 168, 208, 286, 338];
     return degs.map((deg, i) => {
@@ -807,7 +728,7 @@ export const Floor01HomerSea: React.FC = () => {
       const r = i === 2 || i === 3 ? 19.6 : 16.5 + (i % 3) * 1.2;
       const x = Math.cos(a) * r;
       const z = Math.sin(a) * r;
-      const groundY = getAegeanSeabedY(x, z);
+      const groundY = getSeabedHeight(x, z);
       const yLift = i === 2 || i === 3 ? 0.42 : -0.95;
       return {
         position: [x, groundY + yLift, z],
@@ -835,10 +756,10 @@ export const Floor01HomerSea: React.FC = () => {
     () =>
       Array.from({ length: kelpCount }, (_, i) => {
         const a = (i / kelpCount) * Math.PI * 2 + (i % 3) * 0.09;
-        const r = 11.4 + (i % 6) * 1.85;
+        const r = 10.6 + (i % 6) * 1.85;
         const x = Math.cos(a) * r;
         const z = Math.sin(a) * r;
-        return { x, z, a, baseY: getAegeanSeabedY(x, z) - 0.24, h: 1.75 + (i % 5) * 0.36, phase: i * 0.65 };
+        return { x, z, a, baseY: getSeabedHeight(x, z) - 0.24, h: 2.0 + (i % 5) * 0.42, phase: i * 0.65 };
       }),
     []
   );
@@ -859,6 +780,39 @@ export const Floor01HomerSea: React.FC = () => {
   const dummy = useMemo(() => new THREE.Object3D(), []);
 
   useEffect(() => {
+    if (rocksRef.current) {
+      const rPalette = [
+        new THREE.Color('#6F9B96'),
+        new THREE.Color('#5A8784'),
+        new THREE.Color('#7FA29A'),
+        new THREE.Color('#4B777D'),
+      ];
+      for (let i = 0; i < rockCount; i++) {
+        const a = (i / rockCount) * Math.PI * 2 + (i % 3) * 0.1;
+        const r = 10.4 + (i % 6) * 1.8;
+        const x = Math.cos(a) * r;
+        const z = Math.sin(a) * r;
+        const s = 0.68 + (i % 4) * 0.34;
+        const gy = getSeabedHeight(x, z);
+        dummy.position.set(x, gy - 0.34 * s, z);
+        dummy.rotation.set((i % 5) * 0.08, a + i * 0.6, ((i + 2) % 5) * 0.06);
+        dummy.scale.set(s * 1.28, s * 0.88, s * 1.12);
+        dummy.updateMatrix();
+        rocksRef.current.setMatrixAt(i, dummy.matrix);
+        rocksRef.current.setColorAt(i, rPalette[i % rPalette.length]);
+
+        if (rockSkirtsRef.current) {
+          dummy.position.set(x, gy - 0.16 * s, z);
+          dummy.rotation.set(0, a + i * 0.5, 0);
+          dummy.scale.set(s * 1.62, s * 0.44, s * 1.38);
+          dummy.updateMatrix();
+          rockSkirtsRef.current.setMatrixAt(i, dummy.matrix);
+        }
+      }
+      rocksRef.current.instanceMatrix.needsUpdate = true;
+      if (rocksRef.current.instanceColor) rocksRef.current.instanceColor.needsUpdate = true;
+      if (rockSkirtsRef.current) rockSkirtsRef.current.instanceMatrix.needsUpdate = true;
+    }
     if (kelpRef.current) {
       const cols = [
         new THREE.Color('#1B5E54'),
@@ -877,7 +831,7 @@ export const Floor01HomerSea: React.FC = () => {
         const r = 11.4 + (i % 4) * 1.45;
         const x = Math.cos(a) * r;
         const z = Math.sin(a) * r;
-        const gy = getAegeanSeabedY(x, z);
+        const gy = getSeabedHeight(x, z);
         dummy.position.set(x, gy + 0.18, z);
         dummy.rotation.set(i % 3 === 0 ? 1.15 : 0.24, a + i * 0.9, i % 2 === 0 ? 0.35 : -0.25);
         dummy.scale.setScalar(0.95 + (i % 3) * 0.2);
@@ -958,7 +912,7 @@ export const Floor01HomerSea: React.FC = () => {
   const shipA = 2.46;
   const shipX = Math.cos(shipA) * 15.8;
   const shipZ = Math.sin(shipA) * 15.8;
-  const shipY = getAegeanSeabedY(shipX, shipZ);
+  const shipY = getSeabedHeight(shipX, shipZ);
 
   return (
     <CulledFloor floorIdx={0}>
@@ -966,8 +920,7 @@ export const Floor01HomerSea: React.FC = () => {
         <meshStandardMaterial
           normalMap={rippleNormal}
           normalScale={calmSandNormalScale}
-          vertexColors
-          color="#FFFFFF"
+          color="#549CA4"
           roughness={0.86}
         />
       </mesh>
@@ -1042,7 +995,7 @@ export const Floor01HomerSea: React.FC = () => {
         const r = idx < 2 ? 15.8 : 13.8;
         const x = Math.cos(a) * r;
         const z = Math.sin(a) * r;
-        const gy = getAegeanSeabedY(x, z);
+        const gy = getSeabedHeight(x, z);
         return (
           <group key={`sunken-col-${idx}`} position={[x, gy - 0.72, z]} rotation={[0.02 * (idx - 1), -a, 0.018]}>
             <mesh position={[0, 0.4, 0]} receiveShadow>
@@ -1098,7 +1051,7 @@ export const Floor01HomerSea: React.FC = () => {
         <primitive object={causticsMat} attach="material" />
       </mesh>
       <mesh position={[0, FH - 0.12, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[76, 64]} />
+        <circleGeometry args={[76, 80]} />
         <primitive object={oceanSurfaceMat} attach="material" />
       </mesh>
       <mesh position={[-11.8, FH - 0.18, 9.6]} rotation={[Math.PI / 2, 0, 0]}>
@@ -1117,50 +1070,20 @@ export const Floor01HomerSea: React.FC = () => {
           <primitive object={b.wide ? beamWideMat : beamMat} attach="material" />
         </mesh>
       ))}
-      {/* Real Poly Haven photogrammetry mossy rock reef formations (replaces smooth sphere blobs!) */}
-      <InstancedCC0GLB
-        url={CC0_MODEL_PATHS.ph_rock_moss_01}
-        transforms={heroReefTransforms}
-        normalizeHeight={1}
-        castShadow={false}
-        receiveShadow
-        materialOptions={{
-          tintColor: '#96C0BA',
-          roughnessMin: 0.78,
-          emissive: '#103640',
-          emissiveIntensity: 0.18,
-        }}
-      />
-      <InstancedCC0GLB
-        url={CC0_MODEL_PATHS.coast_boulder}
-        transforms={coastBoulderTransforms}
-        normalizeHeight={1}
-        castShadow={false}
-        receiveShadow
-        materialOptions={{
-          tintColor: '#8FB9B4',
-          roughnessMin: 0.82,
-          emissive: '#0D303A',
-          emissiveIntensity: 0.16,
-        }}
-      />
-      {/* Classical Greek ruin braziers & wellheads seated on sculpted seabed */}
-      <InstancedCC0GLB
-        url={CC0_MODEL_PATHS.greek_ruin_brazier}
-        transforms={brazierTransforms1f}
-        normalizeHeight={1}
-        castShadow={false}
-        receiveShadow
-        materialOptions={{ tintColor: '#94BCB6', roughnessMin: 0.74 }}
-      />
-      <InstancedCC0GLB
-        url={CC0_MODEL_PATHS.greek_well}
-        transforms={wellTransforms1f}
-        normalizeHeight={1}
-        castShadow={false}
-        receiveShadow
-        materialOptions={{ tintColor: '#9BBDB8', roughnessMin: 0.84 }}
-      />
+      <instancedMesh ref={rockSkirtsRef} args={[boulderSkirtGeo, undefined, rockCount]} receiveShadow frustumCulled={false}>
+        <meshStandardMaterial normalMap={rippleNormal} normalScale={calmSandNormalScale} color="#3B8490" roughness={0.92} />
+      </instancedMesh>
+      <instancedMesh ref={rocksRef} args={[boulderGeo, undefined, rockCount]} receiveShadow frustumCulled={false}>
+        <meshStandardMaterial
+          map={pbr.travertineAlbedo}
+          normalMap={pbr.travertineNormal}
+          normalScale={STONE_NORMAL_SCALE}
+          color="#FFFFFF"
+          emissive="#103640"
+          emissiveIntensity={0.22}
+          roughness={0.94}
+        />
+      </instancedMesh>
       <instancedMesh ref={amphoraeRef} args={[amphoraGeo, undefined, amphoraCount]} receiveShadow frustumCulled={false}>
         <meshStandardMaterial color="#966A50" roughness={0.86} />
       </instancedMesh>
@@ -1191,67 +1114,6 @@ export const Floor02SophoclesTheater: React.FC = () => {
   const stepAshlar = useMemo(() => createClassicalAshlarTextures('#ECE4D4', '#C4B8A4', 2, 1), []);
   const oliveTex = useMemo(() => createOliveFoliageTexture(), []);
   const flameTex = useMemo(() => createLanternFlameTexture(), []);
-
-  useEffect(() => {
-    preloadActCC0Models(1);
-  }, []);
-
-  const hillsideOpts = useMemo<SculptedTerrainOptions>(
-    () => ({
-      shape: 'ring',
-      innerRadius: 21.8,
-      outerRadius: 58,
-      segments: 20,
-      radialSegments: 56,
-      baseY: 2.8,
-      amplitude: 5.4,
-      ridgeAmount: 0.35,
-      freq: 0.052,
-      octaves: 3,
-      seed: 2.9,
-      shoreSlope: {
-        shoreRadius: 25.0,
-        width: 7.0,
-        innerY: 2.2,
-        outerY: 6.4,
-        shoreTintColor: '#B8AC96',
-      },
-      slopeColorLow: '#C4B89E',
-      slopeColorHigh: '#DDD4C0',
-      hollowColor: '#9C9482',
-      steepColor: '#8B8172',
-      uvScale: 0.14,
-    }),
-    []
-  );
-  const hillsideGeo = useMemo(() => buildSculptedTerrainGeometry(hillsideOpts), [hillsideOpts]);
-
-  const { pineTransforms2f, brazierTransforms2f, wellTransforms2f } = useMemo(() => {
-    const pines: CC0InstanceTransform[] = [1.85, 2.12, 2.34, 2.58, 2.84, 3.12, 3.65, 4.35, 5.15, 5.85].map(
-      (a, i) => {
-        const r = 25.8 + (i % 3) * 3.4;
-        const x = Math.cos(a) * r;
-        const z = Math.sin(a) * r;
-        return {
-          position: [x, sampleSculptedTerrainHeight(hillsideOpts, x, z) - 0.35, z],
-          height: 11.2 + (i % 4) * 1.4,
-          scaleXZ: 1.05,
-          rotationY: -a + i * 1.1,
-        };
-      }
-    );
-    const brzs: CC0InstanceTransform[] = [2.36, 2.74, 3.65, 5.2].map((a) => ({
-      position: [Math.cos(a) * 13.9, 0.85, Math.sin(a) * 13.9],
-      height: 1.45,
-      rotationY: -a + Math.PI * 0.5,
-    }));
-    const wells: CC0InstanceTransform[] = [2.08, 2.86].map((a) => ({
-      position: [Math.cos(a) * 16.8, 1.65, Math.sin(a) * 16.8],
-      height: 1.25,
-      rotationY: -a,
-    }));
-    return { pineTransforms2f: pines, brazierTransforms2f: brzs, wellTransforms2f: wells };
-  }, [hillsideOpts]);
 
   const colRef = useRef<THREE.InstancedMesh>(null);
   const capRef = useRef<THREE.InstancedMesh>(null);
@@ -1389,7 +1251,6 @@ export const Floor02SophoclesTheater: React.FC = () => {
     stepAshlar.albedo,
     stepAshlar.normal,
     oliveTex,
-    hillsideGeo,
     ...stepRings.map((r) => r.geo),
     mainSlabGeo,
     skeneCorniceGeo,
@@ -1700,54 +1561,24 @@ export const Floor02SophoclesTheater: React.FC = () => {
         </group>
       ))}
 
-      {/* Sculpted Mediterranean stony hillside framing the amphitheater colonnade */}
-      <mesh geometry={hillsideGeo} receiveShadow>
-        <meshStandardMaterial
-          map={pbr.terrainCliffAlbedo}
-          normalMap={pbr.terrainCliffNormal}
-          roughnessMap={pbr.terrainCliffRoughness}
-          normalScale={STONE_NORMAL_SCALE}
-          vertexColors
-          color="#FFFFFF"
-          roughness={0.94}
-        />
-      </mesh>
-      {/* Real CC0 Scots pine Mediterranean skyline trees crowning the amphitheater hillside */}
-      <InstancedCC0GLB
-        url={CC0_MODEL_PATHS.scots_pine}
-        transforms={pineTransforms2f}
-        normalizeHeight={1}
-        castShadow={false}
-        receiveShadow
-        materialOptions={{
-          tintColor: '#98A886',
-          doubleSideFoliage: true,
-          alphaToCoverage: true,
-          roughnessMin: 0.85,
-        }}
-      />
-      {/* Real CC0 Greek ruin braziers (glowing flame sprites aligned overhead!) & courtyard wellheads */}
-      <InstancedCC0GLB
-        url={CC0_MODEL_PATHS.greek_ruin_brazier}
-        transforms={brazierTransforms2f}
-        normalizeHeight={1}
-        castShadow={false}
-        receiveShadow
-        materialOptions={{ roughnessMin: 0.72 }}
-      />
-      <InstancedCC0GLB
-        url={CC0_MODEL_PATHS.greek_well}
-        transforms={wellTransforms2f}
-        normalizeHeight={1}
-        castShadow={false}
-        receiveShadow
-        materialOptions={{ roughnessMin: 0.84 }}
-      />
       {braziers.map((b, i) => (
         <group key={`brazier-${i}`} position={b.pos}>
+          {[0, 1, 2].map((leg) => {
+            const la = (leg / 3) * Math.PI * 2;
+            return (
+              <mesh key={leg} position={[Math.cos(la) * 0.28, 0.62, Math.sin(la) * 0.28]} rotation={[Math.sin(la) * 0.18, 0, -Math.cos(la) * 0.18]}>
+                <cylinderGeometry args={[0.036, 0.048, 1.32, 6]} />
+                <meshStandardMaterial color="#5E4930" metalness={0.8} roughness={0.4} />
+              </mesh>
+            );
+          })}
+          <mesh position={[0, 1.24, 0]}>
+            <cylinderGeometry args={[0.46, 0.18, 0.28, 14]} />
+            <meshStandardMaterial color={BRUSHED_BRASS_HEX} metalness={0.84} roughness={0.34} />
+          </mesh>
           <mesh position={[0, 1.38, 0]}>
-            <sphereGeometry args={[0.24, 10, 6]} />
-            <meshStandardMaterial color="#FFB85C" emissive="#FF7A1C" emissiveIntensity={1.55} roughness={0.5} />
+            <sphereGeometry args={[0.26, 10, 6]} />
+            <meshStandardMaterial color="#FFB85C" emissive="#FF7A1C" emissiveIntensity={1.5} roughness={0.5} />
           </mesh>
           <mesh
             ref={(el) => {
@@ -1785,12 +1616,81 @@ const CALLIGRAPHY_SCROLL_SPECS = [
   { url: '/textures/calligraphy_scroll_2.webp', aspect: 332 / 1024 },
 ] as const;
 
-/** 3F · 李白 · 蜀道云山 (Authentic CC0 china_pavilion, china_stone_bridge, scots_pine perched on cliff_face crags + calligraphy scrolls & roaring waterfalls) */
-export const Floor03LiBaiMountains: React.FC = () => {
-  useEffect(() => {
-    preloadActCC0Models(1);
-  }, []);
+/** Gnarled ink-wash cliff pine with TAPERED curved multi-segment bark limbs & layered pine-needle cards */
+const InkCliffPine: React.FC<{
+  position: [number, number, number];
+  rotationY?: number;
+  scale?: number;
+  boughTex: THREE.Texture;
+  leanDir?: number;
+}> = ({ position, rotationY = 0, scale = 1, boughTex, leanDir = 1 }) => {
+  const { trunkSegs, branchSegs } = useMemo(() => {
+    const trunkPts: [number, number, number][] = [
+      [0, -1.2, 0],
+      [0.24 * leanDir, 0.35, 0.12],
+      [-0.14 * leanDir, 1.85, -0.06],
+      [0.62 * leanDir, 3.05, 0.14],
+      [1.52 * leanDir, 3.55, 0.22],
+    ];
+    const tSegs = trunkPts.slice(0, -1).map((p0, i) => ({
+      ...computeSegmentTransform(p0, trunkPts[i + 1]),
+      rBot: 0.23 - i * 0.042,
+      rTop: 0.188 - i * 0.042,
+    }));
 
+    const branchPts: [number, number, number][] = [
+      [-0.08 * leanDir, 1.9, -0.05],
+      [-0.82 * leanDir, 2.38, 0.32],
+      [-1.58 * leanDir, 2.58, 0.42],
+    ];
+    const bSegs = branchPts.slice(0, -1).map((p0, i) => ({
+      ...computeSegmentTransform(p0, branchPts[i + 1]),
+      rBot: 0.115 - i * 0.036,
+      rTop: 0.078 - i * 0.034,
+    }));
+    return { trunkSegs: tSegs, branchSegs: bSegs };
+  }, [leanDir]);
+
+  const boughs = [
+    { pos: [1.55 * leanDir, 3.65, 0.28] as [number, number, number], s: [3.05, 1.95, 1] as [number, number, number], r: [0.1, 0, -0.08 * leanDir] as [number, number, number] },
+    { pos: [0.72 * leanDir, 3.3, 0.45] as [number, number, number], s: [2.6, 1.75, 1] as [number, number, number], r: [0.06, 0.35, 0.06 * leanDir] as [number, number, number] },
+    { pos: [-1.45 * leanDir, 2.75, 0.48] as [number, number, number], s: [2.65, 1.68, 1] as [number, number, number], r: [0.08, -0.22, 0.1 * leanDir] as [number, number, number] },
+    { pos: [0.15 * leanDir, 3.92, 0.05] as [number, number, number], s: [2.85, 1.9, 1] as [number, number, number], r: [-0.08, 0.15, 0.0] as [number, number, number] },
+    { pos: [1.2 * leanDir, 3.45, -0.2] as [number, number, number], s: [2.4, 1.55, 1] as [number, number, number], r: [0.05, 0.9, -0.04 * leanDir] as [number, number, number] },
+  ];
+
+  return (
+    <group position={position} rotation={[0, rotationY, 0]} scale={scale}>
+      {trunkSegs.map((seg, i) => (
+        <mesh key={`ts-${i}`} position={seg.position} quaternion={seg.quaternion}>
+          <cylinderGeometry args={[seg.rTop, seg.rBot, seg.length + 0.06, 7]} />
+          <meshStandardMaterial color="#4B4035" roughness={0.96} />
+        </mesh>
+      ))}
+      {branchSegs.map((seg, i) => (
+        <mesh key={`bs-${i}`} position={seg.position} quaternion={seg.quaternion}>
+          <cylinderGeometry args={[seg.rTop, seg.rBot, seg.length + 0.05, 6]} />
+          <meshStandardMaterial color="#504438" roughness={0.96} />
+        </mesh>
+      ))}
+      {boughs.map((b, bi) => (
+        <mesh key={bi} position={b.pos} rotation={b.r} scale={b.s}>
+          <planeGeometry args={[1, 1]} />
+          <meshStandardMaterial
+            map={boughTex}
+            alphaTest={0.28}
+            transparent
+            roughness={0.95}
+            side={THREE.DoubleSide}
+          />
+        </mesh>
+      ))}
+    </group>
+  );
+};
+
+/** 3F · 李白 · 蜀道云山 (Visible Tang calligraphy scrolls, roaring dual waterfalls, tapered ink pines & arched cranes) */
+export const Floor03LiBaiMountains: React.FC = () => {
   const scrollTextures = useMemo(() => {
     const loader = new THREE.TextureLoader();
     return CALLIGRAPHY_SCROLL_SPECS.map(({ url }) => {
@@ -1802,6 +1702,7 @@ export const Floor03LiBaiMountains: React.FC = () => {
       return tex;
     });
   }, []);
+  const pineBoughTex = useMemo(() => createInkPineBoughTexture(), []);
   const mistBandTex = useMemo(() => createMistBandTexture(), []);
   const flameTex = useMemo(() => createLanternFlameTexture(), []);
   const waterfallMat = useMemo(() => buildAnimatedWaterfallMaterial('#F8FCFF'), []);
@@ -1814,7 +1715,7 @@ export const Floor03LiBaiMountains: React.FC = () => {
     []
   );
 
-  const { craneGeo } = useMemo(() => {
+  const { lowerEaveGeo, upperEaveGeo, craneGeo } = useMemo(() => {
     const cParts: THREE.BufferGeometry[] = [];
     const bodyShape = new THREE.Shape();
     bodyShape.moveTo(0, -0.34);
@@ -1847,6 +1748,8 @@ export const Floor03LiBaiMountains: React.FC = () => {
     for (const p of cParts) p.dispose();
 
     return {
+      lowerEaveGeo: buildPitchedEaveRoofGeo(3.45, 1.48, 6, 7, 0.44),
+      upperEaveGeo: buildPitchedEaveRoofGeo(2.26, 1.28, 6, 6, 0.34),
       craneGeo: mergedCrane,
     };
   }, []);
@@ -1855,30 +1758,24 @@ export const Floor03LiBaiMountains: React.FC = () => {
   const sprayPtsRef = useRef<THREE.Points>(null);
   const craneCount = 12;
 
-  // Real CC0 cliff_face crag clusters rising out of the ink cloud sea beneath pavilions & mountain pines
-  const cliffFaceTransforms3f = useMemo<CC0InstanceTransform[]>(
+  // Remove isolated blocky rock4 on lower-right dead white floor; frame roaring waterfall with layered rocky gorge!
+  const scrollRockTransforms = useMemo<NatureInstanceTransform[]>(
     () => [
-      { position: [Math.cos(2.56) * 16.5, -5.2, Math.sin(2.56) * 16.5], height: 7.8, scaleXZ: 1.12, rotationY: -2.56 + Math.PI * 0.5, color: '#8A9AA2' },
-      { position: [Math.cos(2.48) * 17.8, -5.8, Math.sin(2.48) * 17.8], height: 7.2, scaleXZ: 1.05, rotationY: -2.48 + Math.PI * 0.42, color: '#788993' },
-      { position: [Math.cos(2.04) * 15.6, -3.2, Math.sin(2.04) * 15.6], height: 6.2, scaleXZ: 0.96, rotationY: -2.04 + Math.PI * 0.55, color: '#8898A0' },
-      { position: [Math.cos(1.78) * 17.6, -4.4, Math.sin(1.78) * 17.6], height: 7.2, scaleXZ: 1.08, rotationY: -1.78 + Math.PI * 0.48, color: '#7E8F98' },
-      { position: [Math.cos(2.96) * 14.0, -1.6, Math.sin(2.96) * 14.0], height: 7.0, scaleXZ: 0.92, rotationY: -2.96 + Math.PI * 0.5, color: '#758690' },
-      { position: [Math.cos(2.84) * 19.6, -3.4, Math.sin(2.84) * 19.6], height: 8.6, scaleXZ: 1.18, rotationY: -2.84 + Math.PI * 0.52, color: '#84949E' },
-      { position: [Math.cos(4.18) * 17.2, -5.8, Math.sin(4.18) * 17.2], height: 7.6, scaleXZ: 1.12, rotationY: -4.18 + Math.PI * 0.5, color: '#7F9099' },
-      { position: [Math.cos(4.9) * 17.4, -4.2, Math.sin(4.9) * 17.4], height: 7.4, scaleXZ: 1.08, rotationY: -4.9 + Math.PI * 0.5, color: '#8596A0' },
+      { position: [Math.cos(1.68) * 14.88, -2.55, Math.sin(1.68) * 14.88], height: 2.65, scaleXZ: 0.72, rotationY: -1.68 },
+      { position: [Math.cos(2.16) * 14.88, -2.35, Math.sin(2.16) * 14.88], height: 2.8, scaleXZ: 0.76, rotationY: -2.16 + 0.7 },
+      { position: [Math.cos(4.35) * 14.88, -2.55, Math.sin(4.35) * 14.88], height: 2.65, scaleXZ: 0.72, rotationY: -4.35 + 2.1 },
     ],
     []
   );
 
-  // Real CC0 Scots pines perched atop the cliff_face crags (replacing flat stick ink pines!)
-  const scotsPineTransforms3f = useMemo<CC0InstanceTransform[]>(
+  const heroPines = useMemo(
     () => [
-      { position: [Math.cos(2.04) * 15.2, 2.35, Math.sin(2.04) * 15.2], height: 6.2, scaleXZ: 1.04, rotationY: -2.04 + 1.1 },
-      { position: [Math.cos(1.78) * 17.4, 2.25, Math.sin(1.78) * 17.4], height: 7.6, scaleXZ: 1.08, rotationY: -1.78 + 2.2 },
-      { position: [Math.cos(2.96) * 13.8, 4.95, Math.sin(2.96) * 13.8], height: 6.4, scaleXZ: 0.98, rotationY: -2.96 + 0.8 },
-      { position: [Math.cos(2.84) * 19.4, 4.45, Math.sin(2.84) * 19.4], height: 7.8, scaleXZ: 1.12, rotationY: -2.84 + 1.9 },
-      { position: [Math.cos(3.8) * 16.4, 1.4, Math.sin(3.8) * 16.4], height: 6.8, scaleXZ: 1.05, rotationY: -3.8 + 0.5 },
-      { position: [Math.cos(4.9) * 17.2, 2.6, Math.sin(4.9) * 17.2], height: 7.2, scaleXZ: 1.06, rotationY: -4.9 + 1.5 },
+      { pos: [Math.cos(2.04) * 14.4, 0.85, Math.sin(2.04) * 14.4] as [number, number, number], rotY: -2.04 + 1.55, scale: 1.08, lean: 1 },
+      { pos: [Math.cos(1.78) * 16.5, 0.35, Math.sin(1.78) * 16.5] as [number, number, number], rotY: -1.78 + 1.4, scale: 1.22, lean: 1 },
+      { pos: [Math.cos(2.96) * 12.6, 4.95, Math.sin(2.96) * 12.6] as [number, number, number], rotY: -2.96 + 1.62, scale: 1.15, lean: -1 },
+      { pos: [Math.cos(2.8) * 19.2, 3.6, Math.sin(2.8) * 19.2] as [number, number, number], rotY: -2.8 + 1.5, scale: 1.25, lean: -1 },
+      { pos: [Math.cos(3.8) * 16.2, 1.2, Math.sin(3.8) * 16.2] as [number, number, number], rotY: -3.8 + 1.5, scale: 1.12, lean: 1 },
+      { pos: [Math.cos(4.9) * 16.8, 1.4, Math.sin(4.9) * 16.8] as [number, number, number], rotY: -4.9 + 1.5, scale: 1.18, lean: -1 },
     ],
     []
   );
@@ -1909,8 +1806,11 @@ export const Floor03LiBaiMountains: React.FC = () => {
 
   useDispose([
     ...scrollTextures,
+    pineBoughTex,
     waterfallMat,
     ...mistMats,
+    lowerEaveGeo,
+    upperEaveGeo,
     craneGeo,
     sprayGeo,
     sprayMat,
@@ -2006,32 +1906,74 @@ export const Floor03LiBaiMountains: React.FC = () => {
         <primitive object={mistMats[2]} attach="material" />
       </mesh>
 
-      {/* Authentic CC0 china_pavilion perched on real cliff_face crags rising out of the ink cloud sea */}
+      {/* Hero tiered cliffside pavilion (观瀑亭) with red-lacquer collar & upturned eave ribs */}
       {[
-        { ang: 2.56, r: 16.4, y: 1.65, h: 7.4 },
-        { ang: 4.18, r: 17.2, y: 0.85, h: 6.8 },
+        { ang: 2.56, r: 16.4, y: 2.35 },
+        { ang: 4.18, r: 17.2, y: 1.4 },
       ].map((p, pIdx) => (
         <group
           key={`pavilion-${pIdx}`}
           position={[Math.cos(p.ang) * p.r, p.y, Math.sin(p.ang) * p.r]}
           rotation={[0, -p.ang + Math.PI * 0.5, 0]}
         >
-          <mesh position={[0, -0.45, 2.35]}>
+          <mesh position={[0, -4.1, 0]}>
+            <cylinderGeometry args={[2.2, 3.6, 8.6, 12]} />
+            <meshStandardMaterial color="#44525D" roughness={0.95} />
+          </mesh>
+          <mesh position={[0, -0.55, 2.35]}>
             <planeGeometry args={[7.4, 3.2]} />
             <meshBasicMaterial map={mistBandTex} color="#F6EFE2" transparent opacity={0.62} depthWrite={false} side={THREE.DoubleSide} />
           </mesh>
-          <SingleCC0GLB
-            url={CC0_MODEL_PATHS.china_pavilion}
-            normalizeHeight={p.h}
-            castShadow={false}
-            receiveShadow
-            materialOptions={{ roughnessMin: 0.72, tintColor: '#E8E4DA' }}
-          />
-          <mesh position={[0, 3.1, 0]}>
-            <sphereGeometry args={[0.24, 12, 10]} />
+          <mesh position={[0, 0.35, 0]}>
+            <cylinderGeometry args={[2.38, 2.38, 0.24, 6]} />
+            <meshStandardMaterial color="#6D4132" roughness={0.86} />
+          </mesh>
+          <mesh position={[0, 0.85, 0]}>
+            <cylinderGeometry args={[2.18, 2.18, 0.52, 6, 1, true]} />
+            <meshStandardMaterial color="#7C342B" roughness={0.82} side={THREE.DoubleSide} />
+          </mesh>
+          {/* Red-lacquer dougong frieze collar */}
+          <mesh position={[0, 2.48, 0]}>
+            <cylinderGeometry args={[1.95, 1.95, 0.28, 6]} />
+            <meshStandardMaterial color="#8A342B" roughness={0.78} />
+          </mesh>
+          {[0, 1, 2, 3, 4, 5].map((c) => {
+            const ca = (c / 6) * Math.PI * 2;
+            return (
+              <mesh key={c} position={[Math.cos(ca) * 1.68, 1.72, Math.sin(ca) * 1.68]}>
+                <cylinderGeometry args={[0.1, 0.12, 2.56, 8]} />
+                <meshStandardMaterial color="#80352C" roughness={0.76} />
+              </mesh>
+            );
+          })}
+          <mesh geometry={lowerEaveGeo} position={[0, 2.55, 0]}>
+            <meshStandardMaterial color="#354852" roughness={0.84} side={THREE.DoubleSide} />
+          </mesh>
+          <mesh geometry={upperEaveGeo} position={[0, 3.85, 0]}>
+            <meshStandardMaterial color="#3B505A" roughness={0.84} side={THREE.DoubleSide} />
+          </mesh>
+          {[0, 1, 2, 3, 4, 5].map((ri) => {
+            const ra = (ri / 6) * Math.PI * 2;
+            return (
+              <mesh
+                key={`rafter-${ri}`}
+                position={[Math.cos(ra) * 1.85, 2.75, Math.sin(ra) * 1.85]}
+                rotation={[0, -ra, 0.34]}
+              >
+                <boxGeometry args={[2.25, 0.08, 0.09]} />
+                <meshStandardMaterial color="#243036" roughness={0.88} />
+              </mesh>
+            );
+          })}
+          <mesh position={[0, 5.26, 0]}>
+            <sphereGeometry args={[0.2, 10, 8]} />
+            <meshStandardMaterial color="#B59348" roughness={0.38} metalness={0.76} />
+          </mesh>
+          <mesh position={[0, 2.1, 0]}>
+            <sphereGeometry args={[0.26, 12, 10]} />
             <meshStandardMaterial color="#FFE2B0" emissive="#FFAA48" emissiveIntensity={1.35} roughness={0.4} />
           </mesh>
-          <mesh position={[0, 3.1, 0.28]}>
+          <mesh position={[0, 2.1, 0.25]}>
             <planeGeometry args={[1.15, 1.15]} />
             <meshBasicMaterial
               map={flameTex}
@@ -2042,26 +1984,30 @@ export const Floor03LiBaiMountains: React.FC = () => {
               side={THREE.DoubleSide}
             />
           </mesh>
-          <mesh position={[2.85, 0.35, -0.25]} rotation={[0.04, 0, -0.04]}>
+          {pIdx === 0 && (
+            <group position={[-4.2, -0.1, 0.4]} rotation={[0, 0, -0.12]}>
+              <mesh>
+                <boxGeometry args={[5.4, 0.14, 0.85]} />
+                <meshStandardMaterial color="#5E3E2A" roughness={0.92} />
+              </mesh>
+              {[-1.8, -0.6, 0.6, 1.8].map((bx, bi) => (
+                <mesh key={bi} position={[bx, -0.95, 0.1]} rotation={[0.42, 0, 0]}>
+                  <cylinderGeometry args={[0.08, 0.1, 2.1, 6]} />
+                  <meshStandardMaterial color="#4A3222" roughness={0.94} />
+                </mesh>
+              ))}
+            </group>
+          )}
+          <mesh position={[2.65, 0.35, -0.25]} rotation={[0.04, 0, -0.04]}>
             <planeGeometry args={[2.05, 13.0]} />
             <primitive object={waterfallMat} attach="material" />
           </mesh>
-          <mesh position={[2.85, -4.4, 0.1]}>
+          <mesh position={[2.65, -4.4, 0.1]}>
             <planeGeometry args={[4.8, 2.8]} />
             <meshBasicMaterial map={mistBandTex} color="#F2EDE2" transparent opacity={0.55} depthWrite={false} side={THREE.DoubleSide} />
           </mesh>
         </group>
       ))}
-      {/* Authentic CC0 Chinese stone arch bridge spanning the roaring gorge left of hero pavilion */}
-      <SingleCC0GLB
-        url={CC0_MODEL_PATHS.china_stone_bridge}
-        position={[Math.cos(2.26) * 16.8, 1.25, Math.sin(2.26) * 16.8]}
-        rotation={[0, -2.26 + Math.PI * 0.5, 0]}
-        normalizeHeight={2.6}
-        castShadow={false}
-        receiveShadow
-        materialOptions={{ roughnessMin: 0.85, tintColor: '#D5D2C8' }}
-      />
 
       {/* Clear unobstructed Left-Cliff & Right-Under-Stair roaring waterfalls */}
       <group position={[Math.cos(1.92) * 18.8, 3.2, Math.sin(1.92) * 18.8]} rotation={[0, -1.92 - Math.PI * 0.5, 0]}>
@@ -2090,27 +2036,22 @@ export const Floor03LiBaiMountains: React.FC = () => {
         </mesh>
       </group>
 
-      {/* Real CC0 cliff_face crags & scots_pine mountain trees */}
-      <InstancedCC0GLB
-        url={CC0_MODEL_PATHS.cliff_face}
-        transforms={cliffFaceTransforms3f}
-        normalizeHeight={1}
-        castShadow={false}
-        receiveShadow
-        materialOptions={{ tintColor: '#8A9AA2', roughnessMin: 0.88 }}
-      />
-      <InstancedCC0GLB
-        url={CC0_MODEL_PATHS.scots_pine}
-        transforms={scotsPineTransforms3f}
-        normalizeHeight={1}
-        castShadow={false}
-        receiveShadow
-        materialOptions={{
-          tintColor: '#667E76',
-          doubleSideFoliage: true,
-          alphaToCoverage: true,
-          roughnessMin: 0.86,
-        }}
+      {heroPines.map((p, pi) => (
+        <InkCliffPine
+          key={`ink-pine-${pi}`}
+          position={p.pos}
+          rotationY={p.rotY}
+          scale={p.scale}
+          boughTex={pineBoughTex}
+          leanDir={p.lean}
+        />
+      ))}
+
+      <InstancedNatureGLB
+        url={NATURE_MODEL_PATHS.rock4}
+        transforms={scrollRockTransforms}
+        smoothNormals
+        materialOverride={{ tintAll: '#647682', roughness: 0.96 }}
       />
       <instancedMesh ref={cranesRef} args={[craneGeo, undefined, craneCount]} frustumCulled={false}>
         <meshStandardMaterial color="#38444C" roughness={0.76} side={THREE.DoubleSide} />

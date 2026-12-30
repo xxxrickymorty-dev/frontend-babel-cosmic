@@ -1,0 +1,67 @@
+{
+  "round": "v10_m1_benchmark",
+  "url": "http://127.0.0.1:4173",
+  "threshold": 12,
+  "measuredAt": "2026-12-30T05:27:54Z",
+  "summary": {
+    "avgFrozenDiffPct": 0.0,
+    "avgLiveAdjDiffPct": 2.684,
+    "avgMicroShiftDiffPct": 3.6099,
+    "maxLiveAdjDiffPct": 3.4411,
+    "maxMicroShiftDiffPct": 5.1571,
+    "pass": false
+  },
+  "presets": {
+    "5f_hero": {
+      "url": "http://127.0.0.1:4173/?clean=1&cam=5f_hero",
+      "threshold": 12,
+      "frozenAdjPct": 0.0,
+      "frozenMeanAbs": 0.0,
+      "frozenP99": 0.0,
+      "liveAdjPct": 2.79,
+      "liveMeanAbs": 1.2532,
+      "liveP99": 47.0,
+      "microShiftPct": 3.3561,
+      "microShiftMeanAbs": 1.3641,
+      "microShiftP99": 52.0,
+      "liveDiffImage": "design\\rounds\\round1\\flicker\\5f_hero_live_diff.png",
+      "microShiftDiffImage": "design\\rounds\\round1\\flicker\\5f_hero_microshift_diff.png",
+      "consoleErrors": [],
+      "pass": false
+    },
+    "7f_hero": {
+      "url": "http://127.0.0.1:4173/?clean=1&cam=7f_hero",
+      "threshold": 12,
+      "frozenAdjPct": 0.0,
+      "frozenMeanAbs": 0.0,
+      "frozenP99": 0.0,
+      "liveAdjPct": 1.821,
+      "liveMeanAbs": 0.9982,
+      "liveP99": 29.0,
+      "microShiftPct": 2.3166,
+      "microShiftMeanAbs": 1.2243,
+      "microShiftP99": 38.0,
+      "liveDiffImage": "design\\rounds\\round1\\flicker\\7f_hero_live_diff.png",
+      "microShiftDiffImage": "design\\rounds\\round1\\flicker\\7f_hero_microshift_diff.png",
+      "consoleErrors": [],
+      "pass": true
+    },
+    "10f_hero": {
+      "url": "http://127.0.0.1:4173/?clean=1&cam=10f_hero",
+      "threshold": 12,
+      "frozenAdjPct": 0.0,
+      "frozenMeanAbs": 0.0,
+      "frozenP99": 0.0,
+      "liveAdjPct": 3.4411,
+      "liveMeanAbs": 1.6548,
+      "liveP99": 48.0,
+      "microShiftPct": 5.1571,
+      "microShiftMeanAbs": 2.456,
+      "microShiftP99": 75.0,
+      "liveDiffImage": "design\\rounds\\round1\\flicker\\10f_hero_live_diff.png",
+      "microShiftDiffImage": "design\\rounds\\round1\\flicker\\10f_hero_microshift_diff.png",
+      "consoleErrors": [],
+      "pass": false
+    }
+  }
+}

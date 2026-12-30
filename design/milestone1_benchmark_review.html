@@ -1,0 +1,803 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>BABEL 20F · Milestone 1 自然资产样板审片台</title>
+<style>
+  :root {
+    --bg: #F1F5F9;
+    --surface: #FFFFFF;
+    --ink-1: #0F172A;
+    --ink-2: #475569;
+    --ink-3: #64748B;
+    --accent: #0F766E;
+    --accent-soft: #CCFBF1;
+    --accent-ink: #115E59;
+    --ok-bg: #ECFDF5;
+    --ok-ink: #065F46;
+    --warn-bg: #FFFBEB;
+    --warn-ink: #92400E;
+    --line: #E2E8F0;
+    --shadow: 0 6px 18px rgba(15, 23, 42, 0.06), 0 2px 4px rgba(15, 23, 42, 0.04);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--ink-1);
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+  .page {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 24px 28px 48px;
+  }
+  header {
+    background: var(--surface);
+    border-top: 4px solid var(--accent);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    padding: 20px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--ink-1);
+  }
+  .sub {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--ink-3);
+  }
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .seg {
+    display: inline-flex;
+    background: var(--bg);
+    padding: 3px;
+    border-radius: 8px;
+    gap: 2px;
+  }
+  .seg button {
+    border: 0;
+    background: transparent;
+    color: var(--ink-2);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background .15s, color .15s;
+  }
+  .seg button.active {
+    background: var(--surface);
+    color: var(--accent-ink);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+  }
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 18px;
+  }
+  .kpi {
+    background: var(--surface);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    padding: 16px 18px;
+  }
+  .kpi.anchor {
+    background: var(--accent-soft);
+    border-left: 4px solid var(--accent);
+  }
+  .kpi-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-3);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .kpi.anchor .kpi-label {
+    color: var(--accent-ink);
+  }
+  .kpi-val {
+    margin-top: 6px;
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--ink-1);
+    line-height: 1.1;
+  }
+  .kpi.anchor .kpi-val {
+    color: var(--accent-ink);
+  }
+  .kpi-sub {
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+  .kpi.anchor .kpi-sub {
+    color: var(--accent-ink);
+  }
+  section {
+    margin-top: 26px;
+  }
+  .sec-title {
+    margin: 0 0 12px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink-2);
+    letter-spacing: 0.02em;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .card {
+    background: var(--surface);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    padding: 18px;
+    margin-bottom: 18px;
+  }
+  .card-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .title-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .title-row h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .floor-pill {
+    background: var(--ink-1);
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 6px;
+  }
+  .metrics-inline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .badge {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .badge-ok { background: var(--ok-bg); color: var(--ok-ink); }
+  .badge-warn { background: var(--warn-bg); color: var(--warn-ink); }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 10px 0 14px;
+  }
+  .chip {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-2);
+    background: var(--bg);
+    padding: 2px 9px;
+    border-radius: 6px;
+  }
+  .compare-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+    gap: 12px;
+    align-items: stretch;
+  }
+  .slider-wrap, .target-wrap {
+    position: relative;
+    overflow: hidden;
+    border-radius: 8px;
+    background: #0F172A;
+    aspect-ratio: 16 / 10;
+    user-select: none;
+  }
+  .slider-wrap { cursor: ew-resize; }
+  .slider-wrap img, .target-wrap img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+  }
+  .img-before-clip {
+    position: absolute;
+    inset: 0 auto 0 0;
+    overflow: hidden;
+  }
+  .img-before-clip img {
+    width: auto;
+    height: 100%;
+    max-width: none;
+  }
+  .divider {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: #FFFFFF;
+    box-shadow: 0 0 8px rgba(0, 0, 0, 0.45);
+    transform: translateX(-1px);
+    pointer-events: none;
+  }
+  .handle {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
+    background: #FFFFFF;
+    color: var(--ink-1);
+    font-size: 13px;
+    font-weight: 700;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.35);
+  }
+  .img-tag {
+    position: absolute;
+    top: 10px;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 5px;
+    background: rgba(15, 23, 42, 0.78);
+    color: #FFFFFF;
+    pointer-events: none;
+  }
+  .tag-left { left: 10px; }
+  .tag-right { right: 10px; }
+  .cleanup-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .cleanup-item {
+    background: var(--surface);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .cleanup-img-wrap {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    background: #0F172A;
+  }
+  .cleanup-img-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .cleanup-meta {
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .cleanup-meta strong { font-size: 13px; color: var(--ink-1); }
+  .cleanup-meta span { font-size: 12px; color: var(--ink-3); }
+  .table-card {
+    background: var(--surface);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  th {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink-3);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  th.num, td.num { text-align: right; }
+  td {
+    padding: 10px 16px;
+    color: var(--ink-1);
+    border-bottom: 1px solid #F1F5F9;
+  }
+  tr:last-child td { border-bottom: 0; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+  .muted { color: var(--ink-3); }
+  @media (max-width: 980px) {
+    .kpi-row, .cleanup-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .compare-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div>
+      <h1>BABEL 20F · Milestone 1 样板间验收台</h1>
+      <p class="sub">路线 1A（Poly Haven CC0 实扫 + alphaToCoverage 图集树）· 按住空格瞬切前后</p>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="对比基线切换">
+        <button type="button" data-base="v8" class="active">对比 v8_r2</button>
+        <button type="button" data-base="v9">对比 v9_r1</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="kpi-row">
+    <div class="kpi anchor">
+      <div class="kpi-label">8 机位平均帧率</div>
+      <div class="kpi-val">57.8 FPS</div>
+      <div class="kpi-sub">最低 38.8 FPS</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">静止闪烁率</div>
+      <div class="kpi-val">0.000%</div>
+      <div class="kpi-sub">5F / 7F / 10F 零 Z-fighting</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">AO 漏影检测</div>
+      <div class="kpi-val">PASS</div>
+      <div class="kpi-sub">7F 6.03× · 10F 0.00×</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">运行时报错 / 404</div>
+      <div class="kpi-val">0 / 0</div>
+      <div class="kpi-sub">零控制台异常</div>
+    </div>
+  </div>
+
+  <section>
+    <div class="sec-title">
+      <span>核心样板间 · 拖动白线对比前后（右侧为靶图参考）</span>
+      <span class="muted">7F / 5F / 10F</span>
+    </div>
+    
+        <article class="card bench-card" data-id="7f_hero" data-v8="rounds/v8_r2/7f_hero.png" data-v9="rounds/v9_r1/7f_hero.png">
+          <div class="card-head">
+            <div class="title-row">
+              <span class="floor-pill">07F</span>
+              <h3>普鲁斯特 · 吉维尼睡莲池</h3>
+            </div>
+            <div class="metrics-inline">
+              <span class="badge badge-ok">38.8 FPS</span>
+              <span class="badge badge-ok">静止 0.000%</span>
+              <span class="badge badge-ok">动态抖动 PASS</span>
+            </div>
+          </div>
+          <div class="chips"><span class="chip">Sketchfab 实拍级垂柳</span><span class="chip">啤酒-朗伯池水</span><span class="chip">苔藓岸坡</span><span class="chip">Poly Haven 3D 灌木/岩</span></div>
+          <div class="compare-grid">
+            <div class="slider-wrap" tabindex="0" aria-label="普鲁斯特 · 吉维尼睡莲池 前后对比滑块">
+              <img class="img-after" src="rounds/v10_m1_benchmark/7f_hero.png" alt="普鲁斯特 · 吉维尼睡莲池 新版 v10" loading="lazy" />
+              <div class="img-before-clip" style="width: 50%;">
+                <img class="img-before" src="rounds/v8_r2/7f_hero.png" alt="普鲁斯特 · 吉维尼睡莲池 旧版" loading="lazy" />
+              </div>
+              <div class="divider" style="left: 50%;"><span class="handle">↔</span></div>
+              <span class="img-tag tag-left" data-role="before-label">v8_r2</span>
+              <span class="img-tag tag-right">v10</span>
+            </div>
+            <div class="target-wrap">
+              <img src="target_plates/20f/7f_hero_target.png" alt="普鲁斯特 · 吉维尼睡莲池 靶图" loading="lazy" />
+              <span class="img-tag tag-right">靶图</span>
+            </div>
+          </div>
+        </article>
+        
+        <article class="card bench-card" data-id="7f_closeup" data-v8="rounds/v8_r2/7f_closeup.png" data-v9="rounds/v9_r1/7f_closeup.png">
+          <div class="card-head">
+            <div class="title-row">
+              <span class="floor-pill">07F</span>
+              <h3>吉维尼岸线与柳枝近景</h3>
+            </div>
+            <div class="metrics-inline">
+              <span class="badge badge-ok">57.6 FPS</span>
+              <span class="badge badge-ok">静止 0.000%</span>
+              <span class="badge badge-ok">动态抖动 PASS</span>
+            </div>
+          </div>
+          <div class="chips"><span class="chip">evolveduk 倾斜岸柳</span><span class="chip">Poly Haven 3D 灌木</span><span class="chip">芦苇香蒲</span><span class="chip">树桩扫描件</span></div>
+          <div class="compare-grid">
+            <div class="slider-wrap" tabindex="0" aria-label="吉维尼岸线与柳枝近景 前后对比滑块">
+              <img class="img-after" src="rounds/v10_m1_benchmark/7f_closeup.png" alt="吉维尼岸线与柳枝近景 新版 v10" loading="lazy" />
+              <div class="img-before-clip" style="width: 50%;">
+                <img class="img-before" src="rounds/v8_r2/7f_closeup.png" alt="吉维尼岸线与柳枝近景 旧版" loading="lazy" />
+              </div>
+              <div class="divider" style="left: 50%;"><span class="handle">↔</span></div>
+              <span class="img-tag tag-left" data-role="before-label">v8_r2</span>
+              <span class="img-tag tag-right">v10</span>
+            </div>
+            <div class="target-wrap">
+              <img src="target_plates/20f/7f_closeup_target.png" alt="吉维尼岸线与柳枝近景 靶图" loading="lazy" />
+              <span class="img-tag tag-right">靶图</span>
+            </div>
+          </div>
+        </article>
+        
+        <article class="card bench-card" data-id="5f_hero" data-v8="rounds/v8_r2/5f_hero.png" data-v9="rounds/v9_r1/5f_hero.png">
+          <div class="card-head">
+            <div class="title-row">
+              <span class="floor-pill">05F</span>
+              <h3>松尾芭蕉 · 浮世绘河川</h3>
+            </div>
+            <div class="metrics-inline">
+              <span class="badge badge-ok">61.4 FPS</span>
+              <span class="badge badge-ok">静止 0.000%</span>
+              <span class="badge badge-ok">动态抖动 PASS</span>
+            </div>
+          </div>
+          <div class="chips"><span class="chip">bark_pine PBR</span><span class="chip">樱花/海松图集</span><span class="chip">双法线河水</span><span class="chip">卵石河岸</span></div>
+          <div class="compare-grid">
+            <div class="slider-wrap" tabindex="0" aria-label="松尾芭蕉 · 浮世绘河川 前后对比滑块">
+              <img class="img-after" src="rounds/v10_m1_benchmark/5f_hero.png" alt="松尾芭蕉 · 浮世绘河川 新版 v10" loading="lazy" />
+              <div class="img-before-clip" style="width: 50%;">
+                <img class="img-before" src="rounds/v8_r2/5f_hero.png" alt="松尾芭蕉 · 浮世绘河川 旧版" loading="lazy" />
+              </div>
+              <div class="divider" style="left: 50%;"><span class="handle">↔</span></div>
+              <span class="img-tag tag-left" data-role="before-label">v8_r2</span>
+              <span class="img-tag tag-right">v10</span>
+            </div>
+            <div class="target-wrap">
+              <img src="target_plates/20f/5f_hero_target.png" alt="松尾芭蕉 · 浮世绘河川 靶图" loading="lazy" />
+              <span class="img-tag tag-right">靶图</span>
+            </div>
+          </div>
+        </article>
+        
+        <article class="card bench-card" data-id="10f_hero" data-v8="rounds/v8_r2/10f_hero.png" data-v9="rounds/v9_r1/10f_hero.png">
+          <div class="card-head">
+            <div class="title-row">
+              <span class="floor-pill">10F</span>
+              <h3>托尔斯泰 · 阿尔卑斯雪峰</h3>
+            </div>
+            <div class="metrics-inline">
+              <span class="badge badge-ok">60.4 FPS</span>
+              <span class="badge badge-ok">静止 0.000%</span>
+              <span class="badge badge-warn">粒子飘落偏高</span>
+            </div>
+          </div>
+          <div class="chips"><span class="chip">3D 远山脊环</span><span class="chip">积雪云杉林</span><span class="chip">实扫雪岩</span><span class="chip">蒸汽机车高光</span></div>
+          <div class="compare-grid">
+            <div class="slider-wrap" tabindex="0" aria-label="托尔斯泰 · 阿尔卑斯雪峰 前后对比滑块">
+              <img class="img-after" src="rounds/v10_m1_benchmark/10f_hero.png" alt="托尔斯泰 · 阿尔卑斯雪峰 新版 v10" loading="lazy" />
+              <div class="img-before-clip" style="width: 50%;">
+                <img class="img-before" src="rounds/v8_r2/10f_hero.png" alt="托尔斯泰 · 阿尔卑斯雪峰 旧版" loading="lazy" />
+              </div>
+              <div class="divider" style="left: 50%;"><span class="handle">↔</span></div>
+              <span class="img-tag tag-left" data-role="before-label">v8_r2</span>
+              <span class="img-tag tag-right">v10</span>
+            </div>
+            <div class="target-wrap">
+              <img src="target_plates/20f/10f_hero_target.png" alt="托尔斯泰 · 阿尔卑斯雪峰 靶图" loading="lazy" />
+              <span class="img-tag tag-right">靶图</span>
+            </div>
+          </div>
+        </article>
+        
+  </section>
+
+  <section>
+    <div class="sec-title">
+      <span>高层回滚清创核验 · 玩具 GLB 与遮挡已清除</span>
+      <span class="muted">11F / 12F / 17F / 18F</span>
+    </div>
+    <div class="cleanup-grid">
+      
+      <div class="cleanup-item">
+        <div class="cleanup-img-wrap">
+          <img src="rounds/v10_m1_benchmark/11f_hero.png" alt="11F 马孔多" loading="lazy" />
+          <span class="img-tag tag-left">11F</span>
+          <span class="img-tag tag-right">60.5 FPS</span>
+        </div>
+        <div class="cleanup-meta">
+          <strong>马孔多</strong>
+          <span>移除低模棕榈与积木外墙</span>
+        </div>
+      </div>
+    
+      <div class="cleanup-item">
+        <div class="cleanup-img-wrap">
+          <img src="rounds/v10_m1_benchmark/12f_hero.png" alt="12F 长岛港湾" loading="lazy" />
+          <span class="img-tag tag-left">12F</span>
+          <span class="img-tag tag-right">61.2 FPS</span>
+        </div>
+        <div class="cleanup-meta">
+          <strong>长岛港湾</strong>
+          <span>移除低模石堤，保留物理海面</span>
+        </div>
+      </div>
+    
+      <div class="cleanup-item">
+        <div class="cleanup-img-wrap">
+          <img src="rounds/v10_m1_benchmark/17f_hero.png" alt="17F 布拉格城堡" loading="lazy" />
+          <span class="img-tag tag-left">17F</span>
+          <span class="img-tag tag-right">61.6 FPS</span>
+        </div>
+        <div class="cleanup-meta">
+          <strong>布拉格城堡</strong>
+          <span>修复黑屏遮挡，保留暖窗</span>
+        </div>
+      </div>
+    
+      <div class="cleanup-item">
+        <div class="cleanup-img-wrap">
+          <img src="rounds/v10_m1_benchmark/18f_hero.png" alt="18F 荒诞灯塔" loading="lazy" />
+          <span class="img-tag tag-left">18F</span>
+          <span class="img-tag tag-right">60.5 FPS</span>
+        </div>
+        <div class="cleanup-meta">
+          <strong>荒诞灯塔</strong>
+          <span>修复浮岩遮挡，换单块实扫巨石</span>
+        </div>
+      </div>
+    
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-title">
+      <span>新增 CC0 写实资产清单</span>
+      <span class="muted">16 项 · 全部免署名 CC0</span>
+    </div>
+    <div class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th>资产文件</th>
+            <th>规格</th>
+            <th>来源 ID / 说明</th>
+            <th>平台</th>
+            <th>协议</th>
+            <th class="num">体积</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+      <tr>
+        <td class="mono">bark_willow</td>
+        <td>PBR 1K WebP (3 通道)</td>
+        <td class="muted">bark_brown_01</td>
+        <td>Poly Haven</td>
+        <td><span class="badge badge-ok">CC0 1.0</span></td>
+        <td class="num">773.7 KB</td>
+      </tr>
+    
+      <tr>
+        <td class="mono">bark_pine</td>
+        <td>PBR 1K WebP (3 通道)</td>
+        <td class="muted">pine_bark</td>
+        <td>Poly Haven</td>
+        <td><span class="badge badge-ok">CC0 1.0</span></td>
+        <td class="num">571.4 KB</td>
+      </tr>
+    
+      <tr>
+        <td class="mono">river_pebbles</td>
+        <td>PBR 1K WebP (3 通道)</td>
+        <td class="muted">river_small_rocks</td>
+        <td>Poly Haven</td>
+        <td><span class="badge badge-ok">CC0 1.0</span></td>
+        <td class="num">872.2 KB</td>
+      </tr>
+    
+      <tr>
+        <td class="mono">mud_bank</td>
+        <td>PBR 1K WebP (3 通道)</td>
+        <td class="muted">mud_forest</td>
+        <td>Poly Haven</td>
+        <td><span class="badge badge-ok">CC0 1.0</span></td>
+        <td class="num">763.6 KB</td>
+      </tr>
+    
+      <tr>
+        <td class="mono">ph_boulder_01.glb</td>
+        <td>GLB (97,964 tris)</td>
+        <td class="muted">namaqualand_boulder_02</td>
+        <td>Poly Haven</td>
+        <td><span class="badge badge-ok">cc0-1.0</span></td>
+        <td class="num">2400.4 KB</td>
+      </tr>
+    
+      <tr>
+        <td class="mono">ph_tree_stump_01.glb</td>
+        <td>GLB (41,046 tris)</td>
+        <td class="muted">tree_stump_01</td>
+        <td>Poly Haven</td>
+        <td><span class="badge badge-ok">cc0-1.0</span></td>
+        <td class="num">1123.9 KB</td>
+      </tr>
+    
+      <tr>
+        <td class="mono">ph_coastal_rock_01.glb</td>
+        <td>GLB (64,826 tris)</td>
+        <td class="muted">namaqualand_boulder_03</td>
+        <td>Poly Haven</td>
+        <td><span class="badge badge-ok">cc0-1.0</span></td>
+        <td class="num">1534.6 KB</td>
+      </tr>
+    
+      <tr>
+        <td class="mono">sf_willow_evolveduk.glb</td>
+        <td>GLB (9,082 tris)</td>
+        <td class="muted">willow-422de2372f3d46dfb314a0cd5da512fe</td>
+        <td>Sketchfab</td>
+        <td><span class="badge badge-ok">CC-BY 4.0</span></td>
+        <td class="num">1453.1 KB</td>
+      </tr>
+    
+      <tr>
+        <td class="mono">ph_shrub_03.glb</td>
+        <td>GLB (8,287 tris)</td>
+        <td class="muted">shrub_03</td>
+        <td>Poly Haven</td>
+        <td><span class="badge badge-ok">CC0 1.0</span></td>
+        <td class="num">333.4 KB</td>
+      </tr>
+    
+      <tr>
+        <td class="mono">ph_shrub_04.glb</td>
+        <td>GLB (27,327 tris)</td>
+        <td class="muted">shrub_04</td>
+        <td>Poly Haven</td>
+        <td><span class="badge badge-ok">CC0 1.0</span></td>
+        <td class="num">815.1 KB</td>
+      </tr>
+    
+      <tr>
+        <td class="mono">golden_dusk_2k.hdr</td>
+        <td>HDRI 2K</td>
+        <td class="muted">table_mountain_1_puresky</td>
+        <td>Poly Haven</td>
+        <td><span class="badge badge-ok">CC0 1.0</span></td>
+        <td class="num">5057.7 KB</td>
+      </tr>
+    
+      <tr>
+        <td class="mono">moonlit_night_2k.hdr</td>
+        <td>HDRI 2K</td>
+        <td class="muted">moonlit_golf</td>
+        <td>Poly Haven</td>
+        <td><span class="badge badge-ok">CC0 1.0</span></td>
+        <td class="num">6818.3 KB</td>
+      </tr>
+    
+      <tr>
+        <td class="mono">willow_curtain_hd.webp</td>
+        <td>RGBA 图集 1024px</td>
+        <td class="muted">alphaToCoverage + edge bleed</td>
+        <td>程序绘制</td>
+        <td><span class="badge badge-ok">CC0</span></td>
+        <td class="num">197.6 KB</td>
+      </tr>
+    
+      <tr>
+        <td class="mono">sakura_bough.webp</td>
+        <td>RGBA 图集 1024px</td>
+        <td class="muted">alphaToCoverage + edge bleed</td>
+        <td>程序绘制</td>
+        <td><span class="badge badge-ok">CC0</span></td>
+        <td class="num">58.3 KB</td>
+      </tr>
+    
+      <tr>
+        <td class="mono">snow_spruce_bough.webp</td>
+        <td>RGBA 图集 1024px</td>
+        <td class="muted">alphaToCoverage + edge bleed</td>
+        <td>程序绘制</td>
+        <td><span class="badge badge-ok">CC0</span></td>
+        <td class="num">142.1 KB</td>
+      </tr>
+    
+      <tr>
+        <td class="mono">marsh_reeds.webp</td>
+        <td>RGBA 图集 1024px</td>
+        <td class="muted">alphaToCoverage + edge bleed</td>
+        <td>程序绘制</td>
+        <td><span class="badge badge-ok">CC0</span></td>
+        <td class="num">19.5 KB</td>
+      </tr>
+    
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  const sliders = Array.from(document.querySelectorAll('.slider-wrap'));
+  const syncClipWidth = () => {
+    sliders.forEach(wrap => {
+      const imgB = wrap.querySelector('.img-before');
+      if (imgB) imgB.style.width = wrap.clientWidth + 'px';
+    });
+  };
+  const setPos = (wrap, pct) => {
+    const clamped = Math.max(0, Math.min(100, pct));
+    wrap.querySelector('.img-before-clip').style.width = clamped + '%';
+    wrap.querySelector('.divider').style.left = clamped + '%';
+    wrap.dataset.pct = String(clamped);
+  };
+  sliders.forEach(wrap => {
+    setPos(wrap, 50);
+    let dragging = false;
+    const update = clientX => {
+      const rect = wrap.getBoundingClientRect();
+      setPos(wrap, ((clientX - rect.left) / rect.width) * 100);
+    };
+    wrap.addEventListener('pointerdown', e => {
+      dragging = true;
+      wrap.setPointerCapture(e.pointerId);
+      update(e.clientX);
+    });
+    wrap.addEventListener('pointermove', e => { if (dragging) update(e.clientX); });
+    wrap.addEventListener('pointerup', () => { dragging = false; });
+    wrap.addEventListener('pointercancel', () => { dragging = false; });
+  });
+  window.addEventListener('resize', syncClipWidth);
+  syncClipWidth();
+
+  // Baseline toggle (v8_r2 vs v9_r1)
+  document.querySelectorAll('.seg button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.seg button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const mode = btn.dataset.base;
+      document.querySelectorAll('.bench-card').forEach(card => {
+        const src = card.dataset[mode];
+        card.querySelector('.img-before').src = src;
+        card.querySelector('[data-role="before-label"]').textContent = mode === 'v8' ? 'v8_r2' : 'v9_r1';
+      });
+    });
+  });
+
+  // Spacebar quick-toggle (Astra Appendix 09)
+  let held = false;
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Space' && !held && document.activeElement?.tagName !== 'BUTTON') {
+      e.preventDefault();
+      held = true;
+      sliders.forEach(w => { w.dataset.prev = w.dataset.pct || '50'; setPos(w, 100); });
+    }
+  });
+  window.addEventListener('keyup', e => {
+    if (e.code === 'Space' && held) {
+      held = false;
+      sliders.forEach(w => setPos(w, Number(w.dataset.prev || '50')));
+    }
+  });
+})();
+</script>
+</body>
+</html>

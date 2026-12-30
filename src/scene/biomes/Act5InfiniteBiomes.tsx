@@ -6,8 +6,11 @@ import { FORMA_MODEL_PATHS, preloadActFormaModels, useEnhancedGLTF } from '../Fo
 import {
   CC0_MODEL_PATHS,
   InstancedCC0GLB,
+  InstancedNatureGLB,
+  NATURE_MODEL_PATHS,
   preloadActCC0Models,
   type CC0InstanceTransform,
+  type NatureInstanceTransform,
 } from '../NatureAssets';
 import { getProceduralPBRSuite } from '../pbrTextures';
 import { createRealisticWaterMaterial } from '../TerrainWater';
@@ -867,41 +870,8 @@ export const Floor17KafkaCastle: React.FC = () => {
   }, [escherStairModel, flightDefs, ashlarPBR]);
   useDispose(escherCustomMats);
 
-  // CC0 eroded cliff crags & Gothic stone parapets anchoring the Prague keeps in the chasm mist
-  const { cliffCragTransforms, gothicParapetTransforms } = useMemo(() => {
-    const crags: CC0InstanceTransform[] = castleSpecs.map((c, i) => ({
-      position: [Math.cos(c.a) * (c.r - 0.8), c.y + 1.8 - (i % 2) * 0.6, Math.sin(c.a) * (c.r - 0.8)],
-      height: 5.8 + (i % 3) * 1.1,
-      scaleXZ: 1.35 + (i % 2) * 0.2,
-      rotationY: -c.a + i * 0.9,
-    }));
-    const parapets: CC0InstanceTransform[] = [
-      { position: [Math.cos(2.34) * 17.4, 6.42, Math.sin(2.34) * 17.4], height: 1.15, scaleXZ: 1.25, rotationY: -2.34 + Math.PI * 0.5 },
-      { position: [Math.cos(2.34) * 18.6, 6.42, Math.sin(2.34) * 18.6], height: 1.15, scaleXZ: 1.25, rotationY: -2.34 + Math.PI * 0.5 },
-      { position: [Math.cos(2.69) * 18.2, 7.62, Math.sin(2.69) * 18.2], height: 1.15, scaleXZ: 1.25, rotationY: -2.69 + Math.PI * 0.5 },
-      { position: [Math.cos(2.69) * 19.4, 7.62, Math.sin(2.69) * 19.4], height: 1.15, scaleXZ: 1.25, rotationY: -2.69 + Math.PI * 0.5 },
-    ];
-    return { cliffCragTransforms: crags, gothicParapetTransforms: parapets };
-  }, [castleSpecs]);
-
   return (
     <CulledFloor floorIdx={16}>
-      {/* CC0 eroded cliff crags anchoring the Prague Gothic keeps out of the chasm mist */}
-      <InstancedCC0GLB
-        url={CC0_MODEL_PATHS.cliff_eroded}
-        transforms={cliffCragTransforms}
-        materialOptions={{ tintColor: '#56647A', roughnessMin: 0.90, emissive: '#141E2C', emissiveIntensity: 0.40, envMapIntensity: 0.45 }}
-        castShadow={false}
-        receiveShadow={false}
-      />
-      {/* CC0 Gothic stone parapets crowning the high sky-bridges */}
-      <InstancedCC0GLB
-        url={CC0_MODEL_PATHS.gothic_parapet}
-        transforms={gothicParapetTransforms}
-        materialOptions={{ tintColor: '#8C9AB0', roughnessMin: 0.88, emissive: '#1E2A3C', emissiveIntensity: 0.42, envMapIntensity: 0.50 }}
-        castShadow={false}
-        receiveShadow={false}
-      />
       {/* Watertight Forma 17f_gothic_tower.glb Prague Gothic keeps lifted +2.2m so full arched warm lancet windows clear the oak bookcase */}
       {castleSpecs.map((c, i) => {
         const x = Math.cos(c.a) * c.r;
@@ -1113,6 +1083,54 @@ function createMediterraneanLimestoneTextures(): {
   };
 }
 
+/** Layered, terraced striated Mediterranean limestone headland geometry with crevice AO vertex colors */
+function buildStratifiedLimestoneCliffGeo(
+  widthX: number,
+  heightY: number,
+  depthZ: number,
+  seed: number
+): THREE.BufferGeometry {
+  const geo = new THREE.CylinderGeometry(0.62, 1.18, 1.0, 28, 14, false);
+  const pos = geo.attributes.position;
+  const cols = new Float32Array(pos.count * 3);
+  const tmpCol = new THREE.Color();
+
+  for (let i = 0; i < pos.count; i++) {
+    let x = pos.getX(i);
+    const yNorm = pos.getY(i) + 0.5;
+    let z = pos.getZ(i);
+    const r = Math.hypot(x, z);
+    const ang = Math.atan2(z, x);
+    const strataFreq = 4.2;
+    const strataWave = Math.sin(yNorm * strataFreq * Math.PI * 2 + seed) * 0.055;
+    const ledgeStep = Math.floor(yNorm * 4.0) / 4.0;
+    const shelfOut = Math.sin((yNorm - ledgeStep) * 4.0 * Math.PI) * 0.032;
+    const crag =
+      Math.cos(ang * 5.0 + seed * 1.7) * 0.14 +
+      Math.sin(ang * 9.0 - yNorm * 4.2 + seed) * 0.08 +
+      Math.cos(ang * 13.0 + yNorm * 7.0) * 0.04;
+    const slopeTop = yNorm > 0.85 ? (x * 0.18 + z * 0.08) : 0;
+    if (r > 0.02) {
+      const radialMul = 1.0 + strataWave + shelfOut + crag * (1.0 - yNorm * 0.25);
+      x *= radialMul;
+      z *= radialMul;
+    }
+    pos.setXYZ(i, x * widthX, yNorm * heightY + slopeTop, z * depthZ);
+    const ledgeShade = 0.89 + 0.11 * (Math.sin(yNorm * strataFreq * Math.PI * 2 + seed) * 0.5 + 0.5);
+    const topSun = yNorm > 0.88 ? 1.06 : 0.82 + yNorm * 0.22;
+    const seaDark = yNorm < 0.18 ? 0.68 + (yNorm / 0.18) * 0.32 : 1.0;
+    const shade = Math.max(0.38, Math.min(1.12, ledgeShade * topSun * seaDark));
+    tmpCol.setRGB(shade * 1.02, shade * 0.99, shade * 0.93);
+    cols[i * 3] = tmpCol.r;
+    cols[i * 3 + 1] = tmpCol.g;
+    cols[i * 3 + 2] = tmpCol.b;
+  }
+
+  geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+  geo.computeVertexNormals();
+  return applyWorldBoxUVs(geo, 0.24);
+}
+
 /** 18F · 加缪 · 荒诞灯塔 (Golden Mediterranean noon sun, sparkling azure sea, layered limestone headland w/ Sisyphus boulder, lighthouse w/ Fresnel beam) */
 export const Floor18CamusLighthouse: React.FC = () => {
   const pbr = useMemo(() => getProceduralPBRSuite(), []);
@@ -1180,6 +1198,24 @@ export const Floor18CamusLighthouse: React.FC = () => {
   });
   const horizonShimmerMat = useMemo(() => buildFeatheredMistBandMaterial('#B8D8EE', 0.28), []);
 
+  const cliffGeoMain = useMemo(() => buildStratifiedLimestoneCliffGeo(4.2, 7.6, 3.6, 1.1), []);
+  const cliffGeoLeft = useMemo(() => buildStratifiedLimestoneCliffGeo(3.4, 5.8, 3.0, 3.7), []);
+  const cliffGeoRight = useMemo(() => buildStratifiedLimestoneCliffGeo(2.9, 4.9, 2.7, 5.9), []);
+  const cliffMat = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        map: limestonePBR.albedo,
+        normalMap: pbr.concreteWallNormal,
+        normalScale: new THREE.Vector2(0.56, 0.56),
+        roughnessMap: pbr.concreteWallRoughness,
+        vertexColors: true,
+        color: '#E6DCCA',
+        roughness: 0.96,
+        metalness: 0.01,
+      }),
+    [limestonePBR, pbr]
+  );
+
   useDispose([
     noonBeamMat,
     seaMat,
@@ -1187,6 +1223,10 @@ export const Floor18CamusLighthouse: React.FC = () => {
     limestonePBR.albedo,
     limestonePBR.normal,
     limestonePBR.roughness,
+    cliffGeoMain,
+    cliffGeoLeft,
+    cliffGeoRight,
+    cliffMat,
   ]);
 
   useFrame((state, delta) => {
@@ -1199,52 +1239,24 @@ export const Floor18CamusLighthouse: React.FC = () => {
     }
   });
 
-  // Real CC0 coastal limestone headland modules + Poly Haven photogrammetry Sisyphus boulder
-  const {
-    cliffFaceTransforms,
-    cliffTopTransforms,
-    cliffErodedTransforms,
-    coastBoulderTransforms,
-    sisyphusRockTransforms,
-  } = useMemo(() => {
-    const inwardYaw = (ang: number) => Math.atan2(-Math.cos(ang), -Math.sin(ang));
-    const faces: CC0InstanceTransform[] = [
-      { position: [Math.cos(rockA - 0.02) * 16.0, -2.5, Math.sin(rockA - 0.02) * 16.0], height: 7.4, scaleXZ: 1.25, rotationY: inwardYaw(rockA - 0.02) + 0.08 },
-      { position: [Math.cos(rockA - 0.16) * 16.8, -2.6, Math.sin(rockA - 0.16) * 16.8], height: 6.2, scaleXZ: 1.15, rotationY: inwardYaw(rockA - 0.16) - 0.38 },
-      { position: [Math.cos(rockA + 0.13) * 16.6, -2.6, Math.sin(rockA + 0.13) * 16.6], height: 5.8, scaleXZ: 1.15, rotationY: inwardYaw(rockA + 0.13) + 0.42 },
-      { position: [Math.cos(rockA - 0.06) * 19.2, -2.6, Math.sin(rockA - 0.06) * 19.2], height: 8.2, scaleXZ: 1.35, rotationY: inwardYaw(rockA) + Math.PI * 0.72 },
-      { position: [Math.cos(rockA + 0.08) * 19.4, -2.6, Math.sin(rockA + 0.08) * 19.4], height: 7.6, scaleXZ: 1.30, rotationY: inwardYaw(rockA) - Math.PI * 0.65 },
+  // Restored 06a6caf coastal limestone headland + talus + olive shrubs, keeping Poly Haven ph_rock_moss_01 Sisyphus boulder
+  const { talusRocks, oliveShrubs, sisyphusRockTransforms } = useMemo(() => {
+    const talus: NatureInstanceTransform[] = [
+      { position: [Math.cos(rockA - 0.17) * 15.2, -2.3, Math.sin(rockA - 0.17) * 15.2], height: 1.85, scaleXZ: 1.35, rotationY: 0.9 },
+      { position: [Math.cos(rockA + 0.16) * 15.6, -2.3, Math.sin(rockA + 0.16) * 15.6], height: 1.65, scaleXZ: 1.25, rotationY: 2.4 },
     ];
-    const tops: CC0InstanceTransform[] = [
-      { position: [Math.cos(rockA - 0.02) * 16.8, 3.35, Math.sin(rockA - 0.02) * 16.8], height: 1.95, scaleXZ: 1.35, rotationY: inwardYaw(rockA) },
-      { position: [Math.cos(rockA - 0.14) * 17.6, 2.35, Math.sin(rockA - 0.14) * 17.6], height: 1.65, scaleXZ: 1.05, rotationY: inwardYaw(rockA - 0.14) + 0.8 },
+    const shrubs: NatureInstanceTransform[] = [
+      { position: [Math.cos(rockA - 0.14) * 16.1, 2.35, Math.sin(rockA - 0.14) * 16.1], height: 1.15, scaleXZ: 1.18, rotationY: 0.3 },
+      { position: [Math.cos(rockA + 0.09) * 15.9, 3.05, Math.sin(rockA + 0.09) * 15.9], height: 1.05, scaleXZ: 1.22, rotationY: 1.8 },
+      { position: [Math.cos(rockA + 0.18) * 17.0, 1.85, Math.sin(rockA + 0.18) * 17.0], height: 0.95, scaleXZ: 1.15, rotationY: 2.6 },
     ];
-    const eroded: CC0InstanceTransform[] = [
-      { position: [Math.cos(rockA - 0.21) * 15.6, -2.55, Math.sin(rockA - 0.21) * 15.6], height: 3.6, scaleXZ: 1.25, rotationY: inwardYaw(rockA) + 0.6 },
-      { position: [Math.cos(rockA + 0.18) * 16.0, -2.55, Math.sin(rockA + 0.18) * 16.0], height: 3.2, scaleXZ: 1.18, rotationY: inwardYaw(rockA) - 0.5 },
-      { position: [Math.cos(lhA) * 18.0, -2.4, Math.sin(lhA) * 18.0], height: 3.4, scaleXZ: 1.55, rotationY: inwardYaw(lhA) + 0.2 },
-    ];
-    const boulders: CC0InstanceTransform[] = [
-      { position: [Math.cos(rockA - 0.22) * 14.3, -2.45, Math.sin(rockA - 0.22) * 14.3], height: 1.45, scaleXZ: 1.22, rotationY: 0.4 },
-      { position: [Math.cos(rockA - 0.11) * 14.0, -2.42, Math.sin(rockA - 0.11) * 14.0], height: 1.25, scaleXZ: 1.32, rotationY: 1.8 },
-      { position: [Math.cos(rockA + 0.06) * 14.2, -2.45, Math.sin(rockA + 0.06) * 14.2], height: 1.35, scaleXZ: 1.18, rotationY: 2.7 },
-      { position: [Math.cos(rockA + 0.19) * 14.9, -2.42, Math.sin(rockA + 0.19) * 14.9], height: 1.15, scaleXZ: 1.28, rotationY: 3.5 },
-      { position: [Math.cos(lhA - 0.12) * 17.5, -2.42, Math.sin(lhA - 0.12) * 17.5], height: 1.55, scaleXZ: 1.28, rotationY: 0.9 },
-      { position: [Math.cos(lhA + 0.11) * 17.4, -2.42, Math.sin(lhA + 0.11) * 17.4], height: 1.40, scaleXZ: 1.24, rotationY: 2.1 },
-      { position: [Math.cos(rockA - 0.05) * 16.4, 4.45, Math.sin(rockA - 0.05) * 16.4], height: 0.72, scaleXZ: 1.15, rotationY: 1.4 },
-      { position: [Math.cos(rockA + 0.05) * 16.5, 4.35, Math.sin(rockA + 0.05) * 16.5], height: 0.62, scaleXZ: 1.18, rotationY: 2.9 },
-    ];
-    // Poly Haven photogrammetry ph_rock_moss_01 tinted sun-bleached limestone as Sisyphus boulder (only 3 instances -> 60 FPS!)
+    // Single-rock Poly Haven photogrammetry ph_boulder_01 tinted sun-bleached limestone as Sisyphus boulder
     const sisyphus: CC0InstanceTransform[] = [
-      { position: [Math.cos(rockA - 0.01) * 16.6, 4.72, Math.sin(rockA - 0.01) * 16.6], height: 2.25, scaleXZ: 1.05, rotationY: 1.2 },
-      { position: [Math.cos(rockA - 0.17) * 15.1, -2.35, Math.sin(rockA - 0.17) * 15.1], height: 1.85, scaleXZ: 1.20, rotationY: 0.7 },
-      { position: [Math.cos(rockA + 0.16) * 15.5, -2.35, Math.sin(rockA + 0.16) * 15.5], height: 1.65, scaleXZ: 1.15, rotationY: 2.4 },
+      { position: [Math.cos(rockA - 0.02) * 16.0, 4.72, Math.sin(rockA - 0.02) * 16.0], height: 2.05, scaleXZ: 1.05, rotationY: 1.2 },
     ];
     return {
-      cliffFaceTransforms: faces,
-      cliffTopTransforms: tops,
-      cliffErodedTransforms: eroded,
-      coastBoulderTransforms: boulders,
+      talusRocks: talus,
+      oliveShrubs: shrubs,
       sisyphusRockTransforms: sisyphus,
     };
   }, []);
@@ -1338,41 +1350,48 @@ export const Floor18CamusLighthouse: React.FC = () => {
         </group>
       </group>
 
-      {/* Real CC0 coastal limestone headland cliffs, grass crowns, eroded crags, boulders & Poly Haven Sisyphus boulder */}
+      {/* Layered striated Mediterranean limestone coastal headland cliff (restored 06a6caf framing) */}
+      <group>
+        <mesh
+          geometry={cliffGeoMain}
+          material={cliffMat}
+          position={[Math.cos(rockA - 0.02) * 16.4, -2.6, Math.sin(rockA - 0.02) * 16.4]}
+          rotation={[0, -rockA + 0.5, 0]}
+          receiveShadow
+        />
+        <mesh
+          geometry={cliffGeoLeft}
+          material={cliffMat}
+          position={[Math.cos(rockA - 0.16) * 17.0, -2.6, Math.sin(rockA - 0.16) * 17.0]}
+          rotation={[0, -rockA - 0.8, 0]}
+          receiveShadow
+        />
+        <mesh
+          geometry={cliffGeoRight}
+          material={cliffMat}
+          position={[Math.cos(rockA + 0.14) * 17.2, -2.6, Math.sin(rockA + 0.14) * 17.2]}
+          rotation={[0, -rockA + 1.4, 0]}
+          receiveShadow
+        />
+      </group>
+      {/* Single-rock Poly Haven photogrammetry Sisyphus limestone boulder seated cleanly on headland crest */}
       <InstancedCC0GLB
-        url={CC0_MODEL_PATHS.cliff_face}
-        transforms={cliffFaceTransforms}
-        materialOptions={{ tintColor: '#ECE2CE', roughnessMin: 0.88, envMapIntensity: 0.62 }}
-        castShadow={false}
-        receiveShadow
-      />
-      <InstancedCC0GLB
-        url={CC0_MODEL_PATHS.cliff_top_grass}
-        transforms={cliffTopTransforms}
-        materialOptions={{ tintColor: '#D6D4BE', roughnessMin: 0.90, envMapIntensity: 0.58 }}
-        castShadow={false}
-        receiveShadow
-      />
-      <InstancedCC0GLB
-        url={CC0_MODEL_PATHS.cliff_eroded}
-        transforms={cliffErodedTransforms}
-        materialOptions={{ tintColor: '#DDD2BC', roughnessMin: 0.90, envMapIntensity: 0.58 }}
-        castShadow={false}
-        receiveShadow
-      />
-      <InstancedCC0GLB
-        url={CC0_MODEL_PATHS.coast_boulder}
-        transforms={coastBoulderTransforms}
-        materialOptions={{ tintColor: '#E4DAC6', roughnessMin: 0.88, envMapIntensity: 0.62 }}
-        castShadow={false}
-        receiveShadow
-      />
-      <InstancedCC0GLB
-        url={CC0_MODEL_PATHS.ph_rock_moss_01}
+        url={CC0_MODEL_PATHS.ph_boulder_01}
         transforms={sisyphusRockTransforms}
         materialOptions={{ tintColor: '#E8DEC8', roughnessMin: 0.88, envMapIntensity: 0.62 }}
         castShadow={false}
         receiveShadow
+      />
+      <InstancedNatureGLB
+        url={NATURE_MODEL_PATHS.rock1}
+        transforms={talusRocks}
+        materialOverride={{ tintAll: '#B5A892', roughness: 0.95 }}
+      />
+      <InstancedNatureGLB
+        url={NATURE_MODEL_PATHS.bush2}
+        transforms={oliveShrubs}
+        smoothNormals
+        materialOverride={{ tintAll: '#566E4E', roughness: 0.92 }}
       />
       <mesh position={[Math.cos(rockA) * 16.2, -2.14, Math.sin(rockA) * 16.2]} rotation={[-Math.PI * 0.5, 0, 0]}>
         <planeGeometry args={[14.0, 14.0]} />

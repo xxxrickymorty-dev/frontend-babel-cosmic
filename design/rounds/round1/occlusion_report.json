@@ -1,0 +1,123 @@
+{
+  "round": "v10_m1_benchmark",
+  "url": "http://127.0.0.1:4173",
+  "measuredAt": "2026-12-30T05:28:27Z",
+  "summary": {
+    "maxBgMeanGreenDelta": 1.8394,
+    "avgFgMeanGreenDelta": 9.2783,
+    "haloBleedClean": true,
+    "pass": true
+  },
+  "presets": {
+    "7f_closeup": {
+      "n8aoOnPath": "design\\rounds\\round1\\7f_closeup_n8ao_on.png",
+      "n8aoOffPath": "design\\rounds\\round1\\7f_closeup_n8ao_off.png",
+      "deltaImage": "design\\rounds\\round1\\occlusion_7f_closeup_delta.png",
+      "frameRgbMeanDelta": 6.3408,
+      "bgMeanGreenDelta": 1.8394,
+      "fgMeanGreenDelta": 17.8421,
+      "fgToBgRatio": 9.7,
+      "bgPatches": {
+        "sky_top_right": {
+          "box": [
+            979,
+            36,
+            1382,
+            216
+          ],
+          "meanAbsGreenDelta": 2.5663,
+          "p95AbsGreenDelta": 12.0
+        },
+        "water_right": {
+          "box": [
+            1036,
+            504,
+            1382,
+            702
+          ],
+          "meanAbsGreenDelta": 1.1124,
+          "p95AbsGreenDelta": 6.0
+        }
+      },
+      "fgPatches": {
+        "bookcase_contact": {
+          "box": [
+            57,
+            324,
+            503,
+            684
+          ],
+          "meanAbsGreenDelta": 9.7712,
+          "p95AbsGreenDelta": 28.0
+        },
+        "pilgrim_feet": {
+          "box": [
+            547,
+            522,
+            892,
+            792
+          ],
+          "meanAbsGreenDelta": 25.913,
+          "p95AbsGreenDelta": 88.0
+        }
+      },
+      "haloBleedClean": true,
+      "consoleErrors": []
+    },
+    "10f_hero": {
+      "n8aoOnPath": "design\\rounds\\round1\\10f_hero_n8ao_on.png",
+      "n8aoOffPath": "design\\rounds\\round1\\10f_hero_n8ao_off.png",
+      "deltaImage": "design\\rounds\\round1\\occlusion_10f_hero_delta.png",
+      "frameRgbMeanDelta": 0.8308,
+      "bgMeanGreenDelta": 0.7424,
+      "fgMeanGreenDelta": 0.7145,
+      "fgToBgRatio": 0.962,
+      "bgPatches": {
+        "sky_upper": {
+          "box": [
+            144,
+            36,
+            1267,
+            180
+          ],
+          "meanAbsGreenDelta": 1.4808,
+          "p95AbsGreenDelta": 11.0
+        },
+        "sky_right": {
+          "box": [
+            1007,
+            144,
+            1382,
+            324
+          ],
+          "meanAbsGreenDelta": 0.0041,
+          "p95AbsGreenDelta": 0.0
+        }
+      },
+      "fgPatches": {
+        "stair_contact": {
+          "box": [
+            259,
+            522,
+            806,
+            828
+          ],
+          "meanAbsGreenDelta": 0.9812,
+          "p95AbsGreenDelta": 2.0
+        },
+        "bookcase_contact": {
+          "box": [
+            835,
+            495,
+            1324,
+            810
+          ],
+          "meanAbsGreenDelta": 0.4478,
+          "p95AbsGreenDelta": 1.0
+        }
+      },
+      "haloBleedClean": true,
+      "consoleErrors": []
+    }
+  }
+}

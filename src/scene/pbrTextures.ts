@@ -63,14 +63,35 @@ export interface ProceduralPBRSuite {
   terrainMossNormal: THREE.Texture;
   terrainMossRoughness: THREE.Texture;
 
+  terrainRiverPebblesAlbedo: THREE.Texture;
+  terrainRiverPebblesNormal: THREE.Texture;
+  terrainRiverPebblesRoughness: THREE.Texture;
+
+  terrainMudBankAlbedo: THREE.Texture;
+  terrainMudBankNormal: THREE.Texture;
+  terrainMudBankRoughness: THREE.Texture;
+
+  // Poly Haven CC0 bark PBR sets (/textures/bark/*.webp)
+  barkWillowAlbedo: THREE.Texture;
+  barkWillowNormal: THREE.Texture;
+  barkWillowRoughness: THREE.Texture;
+
+  barkPineAlbedo: THREE.Texture;
+  barkPineNormal: THREE.Texture;
+  barkPineRoughness: THREE.Texture;
+
   waterNormalA: THREE.Texture;
   waterNormalB: THREE.Texture;
 
   // High-res feathered RGBA botanical atlases (tailored for alphaToCoverage: true)
   botanicalWisteria: THREE.Texture;
   botanicalWillow: THREE.Texture;
+  botanicalWillowHD: THREE.Texture;
   botanicalLilyPad: THREE.Texture;
   botanicalPineBough: THREE.Texture;
+  botanicalSakura: THREE.Texture;
+  botanicalSnowSpruce: THREE.Texture;
+  botanicalMarshReeds: THREE.Texture;
 
   // Specialized celestial & editorial textures
   printedPageAlbedo: THREE.CanvasTexture;
@@ -193,14 +214,34 @@ export function getProceduralPBRSuite(): ProceduralPBRSuite {
   const terrainMossNormal = loadPBRTexture('/textures/terrain/moss_ground_normal.webp', false, 4, 4);
   const terrainMossRoughness = loadPBRTexture('/textures/terrain/moss_ground_roughness.webp', false, 4, 4);
 
+  const terrainRiverPebblesAlbedo = loadPBRTexture('/textures/terrain/river_pebbles_albedo.webp', true, 3, 3);
+  const terrainRiverPebblesNormal = loadPBRTexture('/textures/terrain/river_pebbles_normal.webp', false, 3, 3);
+  const terrainRiverPebblesRoughness = loadPBRTexture('/textures/terrain/river_pebbles_roughness.webp', false, 3, 3);
+
+  const terrainMudBankAlbedo = loadPBRTexture('/textures/terrain/mud_bank_albedo.webp', true, 3, 3);
+  const terrainMudBankNormal = loadPBRTexture('/textures/terrain/mud_bank_normal.webp', false, 3, 3);
+  const terrainMudBankRoughness = loadPBRTexture('/textures/terrain/mud_bank_roughness.webp', false, 3, 3);
+
+  const barkWillowAlbedo = loadPBRTexture('/textures/bark/bark_willow_albedo.webp', true, 1, 1);
+  const barkWillowNormal = loadPBRTexture('/textures/bark/bark_willow_normal.webp', false, 1, 1);
+  const barkWillowRoughness = loadPBRTexture('/textures/bark/bark_willow_roughness.webp', false, 1, 1);
+
+  const barkPineAlbedo = loadPBRTexture('/textures/bark/bark_pine_albedo.webp', true, 1, 1);
+  const barkPineNormal = loadPBRTexture('/textures/bark/bark_pine_normal.webp', false, 1, 1);
+  const barkPineRoughness = loadPBRTexture('/textures/bark/bark_pine_roughness.webp', false, 1, 1);
+
   const waterNormalA = loadPBRTexture('/textures/terrain/water_normal_a.webp', false, 4, 4);
   const waterNormalB = loadPBRTexture('/textures/terrain/water_normal_b.webp', false, 4, 4);
 
   // 7. Feathered RGBA Botanical Alpha Atlases (ClampToEdge for clean alphaToCoverage silhouettes)
   const botanicalWisteria = loadPBRTexture('/textures/botanical/wisteria_cluster.webp', true, 1, 1, true);
   const botanicalWillow = loadPBRTexture('/textures/botanical/willow_frond.webp', true, 1, 1, true);
+  const botanicalWillowHD = loadPBRTexture('/textures/botanical/willow_curtain_hd.webp', true, 1, 1, true);
   const botanicalLilyPad = loadPBRTexture('/textures/botanical/lily_pad_veined.webp', true, 1, 1, true);
   const botanicalPineBough = loadPBRTexture('/textures/botanical/ukiyoe_pine_bough.webp', true, 1, 1, true);
+  const botanicalSakura = loadPBRTexture('/textures/botanical/sakura_bough.webp', true, 1, 1, true);
+  const botanicalSnowSpruce = loadPBRTexture('/textures/botanical/snow_spruce_bough.webp', true, 1, 1, true);
+  const botanicalMarshReeds = loadPBRTexture('/textures/botanical/marsh_reeds.webp', true, 1, 1, true);
 
   // 8. Crisp 512x512 Double-Page Archival Codex Manuscript (bold iron-gall ink, crimson rubric & crimson ribbon)
   const [pgC, pgCtx] = makeCanvas(512, 512);
@@ -372,12 +413,28 @@ export function getProceduralPBRSuite(): ProceduralPBRSuite {
     terrainMossAlbedo,
     terrainMossNormal,
     terrainMossRoughness,
+    terrainRiverPebblesAlbedo,
+    terrainRiverPebblesNormal,
+    terrainRiverPebblesRoughness,
+    terrainMudBankAlbedo,
+    terrainMudBankNormal,
+    terrainMudBankRoughness,
+    barkWillowAlbedo,
+    barkWillowNormal,
+    barkWillowRoughness,
+    barkPineAlbedo,
+    barkPineNormal,
+    barkPineRoughness,
     waterNormalA,
     waterNormalB,
     botanicalWisteria,
     botanicalWillow,
+    botanicalWillowHD,
     botanicalLilyPad,
     botanicalPineBough,
+    botanicalSakura,
+    botanicalSnowSpruce,
+    botanicalMarshReeds,
     printedPageAlbedo,
     saturnAlbedo,
     saturnRingMap,

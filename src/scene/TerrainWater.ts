@@ -553,6 +553,7 @@ export function createRealisticWaterMaterial(
         float shoreNoise = (fbm2(wpXZ * 0.18 + vec2(t * 0.05, -t * 0.04)) - 0.5) * 1.35;
         float depthNorm = 0.65;
         float shoreDist = 999.0;
+        float signedShoreDist = 999.0;
 
         if (uShoreMode > 1.5) {
           // Uniform river / open channel with organic depth streaks
@@ -561,31 +562,42 @@ export function createRealisticWaterMaterial(
         } else if (uShoreRadius > 0.001) {
           if (uShoreMode > 0.5) {
             // Outward pond / lake: deep at center, shallow at outer bank
-            shoreDist = max(0.0, uShoreRadius - rad + shoreNoise * 0.65);
+            signedShoreDist = (uShoreRadius - rad) + shoreNoise * 0.65;
+            shoreDist = max(0.0, signedShoreDist);
+            depthNorm = clamp(
+              (shoreDist - uDepthStart) / max(uDepthEnd - uDepthStart, 0.05),
+              0.0,
+              1.0
+            );
           } else {
-            // Inward sea around headland / reef: shallow near shoreRadius, deep seaward
-            shoreDist = max(0.0, rad - uShoreRadius + shoreNoise * 0.65);
+            // Inward sea around headland / reef / pier: shallow band hugs shoreRadius,
+            // deepening BOTH seaward and well inside open water so the viewing channel
+            // under the spiral stairs never locks to a flat shallow sheet.
+            signedShoreDist = (rad - uShoreRadius) + shoreNoise * 0.65;
+            shoreDist = abs(signedShoreDist);
+            float seawardDepth = max(0.0, signedShoreDist);
+            float innerDeepen = max(0.0, -signedShoreDist - 1.6) * 0.95;
+            depthNorm = clamp(
+              (max(seawardDepth, innerDeepen) - uDepthStart) / max(uDepthEnd - uDepthStart, 0.05),
+              0.0,
+              1.0
+            );
           }
-          depthNorm = clamp(
-            (shoreDist - uDepthStart) / max(uDepthEnd - uDepthStart, 0.05),
-            0.0,
-            1.0
-          );
         } else {
           float freeVar = fbm2(wpXZ * 0.07 + flow * t * 0.03);
           depthNorm = clamp(0.35 + freeVar * 0.60, 0.0, 1.0);
         }
 
         // Exponential Beer-Lambert absorption curve + subtle subsurface swell glow
-        float opticalDepth = depthNorm * 3.4;
+        float opticalDepth = depthNorm * 3.8;
         float transmittance = exp(-opticalDepth);
         float swellGlow = (uWaveHeight > 0.0001)
-          ? smoothstep(-uWaveHeight * 0.65, uWaveHeight * 0.78, vWaveH) * 0.24
-          : clamp(fbm2(wpXZ * 0.25 + combinedTS * 1.4) - 0.35, 0.0, 1.0) * 0.14;
+          ? smoothstep(-uWaveHeight * 0.65, uWaveHeight * 0.78, vWaveH) * 0.18
+          : clamp(fbm2(wpXZ * 0.25 + combinedTS * 1.4) - 0.35, 0.0, 1.0) * 0.11;
 
-        vec3 bodyCol = mix(uDeepColor, uShallowColor, clamp(transmittance + swellGlow * (1.0 - depthNorm * 0.4), 0.0, 1.0));
+        vec3 bodyCol = mix(uDeepColor, uShallowColor, clamp(transmittance + swellGlow * (1.0 - depthNorm * 0.55), 0.0, 1.0));
         // Subtle wavelength-dependent absorption tint mid-shelf
-        float midShelf = sin(depthNorm * 3.14159265) * 0.22;
+        float midShelf = sin(depthNorm * 3.14159265) * 0.16;
         bodyCol = mix(bodyCol, uAbsorptionColor, midShelf);
 
         // NaN-safe local cube reflection probe + analytic sky fallback
@@ -607,7 +619,7 @@ export function createRealisticWaterMaterial(
         float microGlint = pow(ndhSun, uSparkleSharpness) * uSparkleIntensity;
         float glitterNoise = smoothstep(0.48, 0.86, fbm2(wpXZ * 1.65 + n.xz * 4.5 + vec2(t * 0.42, -t * 0.31)));
         float sunSpark = pow(ndhSun, uSparkleSharpness * 2.2) * glitterNoise * uSparkleIntensity * 1.35;
-        float sunPath = pow(ndhSun, 10.0) * uSparkleIntensity * 0.18;
+        float sunPath = pow(ndhSun, 10.0) * uSparkleIntensity * 0.12;
         col += uSunColor * (microGlint + sunSpark + sunPath);
 
         // Optional lighthouse / harbor beacon shimmer across waves
@@ -620,25 +632,33 @@ export function createRealisticWaterMaterial(
           col += uBeaconColor * (bSpec + bStrip) * uBeaconIntensity;
         }
 
-        // Shoreline contact foam (broken organic lace, zero solid cartoon ring)
+        // Shoreline contact foam (strictly hugs the actual coastline band; never floods open water!)
         float foamMask = 0.0;
         if (uFoamAmount > 0.001 && uShoreRadius > 0.001 && uShoreMode < 1.5) {
-          float shoreWave = sin(shoreDist * 2.6 - uTime * 1.7 + shoreNoise * 3.1) * 0.5 + 0.5;
-          float band = 1.0 - smoothstep(0.0, uFoamWidth, shoreDist);
-          float lace = fbm2(wpXZ * 0.92 - flow * t * 0.22 + combinedTS * 2.2);
-          float laceCut = smoothstep(0.32, 0.74, lace + band * 0.28 + shoreWave * 0.12);
-          foamMask = max(foamMask, band * laceCut * uFoamAmount);
+          float foamBandDist = (uShoreMode > 0.5)
+            ? max(0.0, signedShoreDist)
+            : abs(signedShoreDist);
+          float shoreWave = sin(foamBandDist * 2.6 - uTime * 1.7 + shoreNoise * 3.1) * 0.5 + 0.5;
+          float band = 1.0 - smoothstep(0.0, uFoamWidth * 0.85, foamBandDist);
+          // Fade out strictly inland/away on inward coastlines so interior sea stays deep & dark
+          float inwardFade = (uShoreMode > 0.5) ? 1.0 : smoothstep(-uFoamWidth * 0.55, 0.15, signedShoreDist);
+          float lace = fbm2(wpXZ * 1.05 - flow * t * 0.22 + combinedTS * 2.2);
+          float laceCut = smoothstep(0.46, 0.84, lace + band * 0.14 + shoreWave * 0.08);
+          foamMask = max(foamMask, band * inwardFade * laceCut * uFoamAmount * 0.68);
         }
 
-        // Breaking wave-crest whitecaps
+        // Breaking wave-crest whitecaps (delicate broken wind-crest lace, zero solid white sheets)
         if (uWhitecapAmount > 0.001 && uWaveHeight > 0.0001) {
-          float capLace = fbm2(wpXZ * 0.74 + combinedTS * 1.6 - flow * t * 0.35);
-          float cap = smoothstep(0.38, 0.86, vCrest) * smoothstep(0.34, 0.72, capLace);
-          float streak = smoothstep(0.76, 0.96, capLace) * smoothstep(0.18, 0.65, vCrest) * 0.35;
-          foamMask = max(foamMask, (cap * 0.78 + streak) * uWhitecapAmount);
+          float capLace = fbm2(wpXZ * 0.96 + combinedTS * 1.8 - flow * t * 0.35);
+          float cap = smoothstep(0.56, 0.95, vCrest) * smoothstep(0.46, 0.82, capLace);
+          float streak = smoothstep(0.82, 0.98, capLace) * smoothstep(0.32, 0.72, vCrest) * 0.22;
+          foamMask = max(foamMask, (cap * 0.56 + streak) * uWhitecapAmount);
         }
 
-        col = mix(col, uFoamColor, clamp(foamMask, 0.0, 0.85));
+        // Attenuate foam luminance gently under dark/storm skies so night surf never blows out white
+        float skyLum = dot(uSkyHorizon, vec3(0.2126, 0.7152, 0.0722));
+        vec3 ambientFoamCol = mix(uFoamColor * 0.34, uFoamColor, smoothstep(0.03, 0.34, skyLum));
+        col = mix(col, ambientFoamCol, clamp(foamMask, 0.0, 0.56));
 
         // Atmospheric horizon distance fog
         if (uFogEnd > uFogStart) {
