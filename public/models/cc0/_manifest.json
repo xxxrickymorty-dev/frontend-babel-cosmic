@@ -1,0 +1,881 @@
+{
+  "models": [
+    {
+      "file": "alpine_spruce.glb",
+      "bytes": 402708,
+      "kb": 393.3,
+      "meshes": 141,
+      "primitives": 141,
+      "materials": 2,
+      "textures": 0,
+      "images": 0,
+      "triangles": 6548,
+      "raw_bbox_m": [
+        65534.0,
+        65534.0,
+        65534.0
+      ],
+      "world_bbox_m": [
+        8.59,
+        20.46,
+        8.75
+      ],
+      "source": "3dassets.dev",
+      "slug": "alpine-and-arctic-biomes-alpine-spruce-573fdddd",
+      "title": "Mature alpine spruce (Snow, Ice and Mountain Nature)",
+      "license": "cc0-1.0",
+      "url": "https://3dassets.dev/assets/alpine-and-arctic-biomes-alpine-spruce-573fdddd"
+    },
+    {
+      "file": "cherry_blossom.glb",
+      "bytes": 145460,
+      "kb": 142.1,
+      "meshes": 3,
+      "primitives": 3,
+      "materials": 3,
+      "textures": 0,
+      "images": 0,
+      "triangles": 2976,
+      "raw_bbox_m": [
+        49140.0,
+        65534.0,
+        47132.0
+      ],
+      "world_bbox_m": [
+        6.66,
+        15.78,
+        6.46
+      ],
+      "source": "3dassets.dev",
+      "slug": "temperate-forest-ecology-wild-cherry-in-blossom-983af861",
+      "title": "Wild cherry in blossom (Forest Trees and Woodland Plants)",
+      "license": "cc0-1.0",
+      "url": "https://3dassets.dev/assets/temperate-forest-ecology-wild-cherry-in-blossom-983af861"
+    },
+    {
+      "file": "china_pavilion.glb",
+      "bytes": 129284,
+      "kb": 126.3,
+      "meshes": 6,
+      "primitives": 6,
+      "materials": 6,
+      "textures": 0,
+      "images": 0,
+      "triangles": 4388,
+      "raw_bbox_m": [
+        65534.0,
+        65534.0,
+        65534.0
+      ],
+      "world_bbox_m": [
+        6.6,
+        7.7,
+        6.6
+      ],
+      "source": "3dassets.dev",
+      "slug": "imperial-china-palace-and-garden-water-pavilion-477e41ba",
+      "title": "Water Pavilion (Imperial China Palace and Garden)",
+      "license": "cc0-1.0",
+      "url": "https://3dassets.dev/assets/imperial-china-palace-and-garden-water-pavilion-477e41ba"
+    },
+    {
+      "file": "china_stone_bridge.glb",
+      "bytes": 45324,
+      "kb": 44.3,
+      "meshes": 1,
+      "primitives": 1,
+      "materials": 1,
+      "textures": 0,
+      "images": 0,
+      "triangles": 1728,
+      "raw_bbox_m": [
+        65534.0,
+        30114.0,
+        23402.0
+      ],
+      "world_bbox_m": [
+        8.4,
+        3.86,
+        3.0
+      ],
+      "source": "3dassets.dev",
+      "slug": "imperial-china-palace-and-garden-arched-stone-bridge-f54cac4b",
+      "title": "Arched Stone Bridge (Imperial China Palace and Garden)",
+      "license": "cc0-1.0",
+      "url": "https://3dassets.dev/assets/imperial-china-palace-and-garden-arched-stone-bridge-f54cac4b"
+    },
+    {
+      "file": "cliff_eroded.glb",
+      "bytes": 241776,
+      "kb": 236.1,
+      "meshes": 3,
+      "primitives": 3,
+      "materials": 3,
+      "textures": 9,
+      "images": 9,
+      "triangles": 3940,
+      "raw_bbox_m": [
+        65534.0,
+        41148.0,
+        32370.0
+      ],
+      "world_bbox_m": [
+        4.15,
+        2.5,
+        2.17
+      ],
+      "source": "3dassets.dev",
+      "slug": "bellroot-fen-floodward-marches-seasonal-flood-scar-cli-70cf6c5a",
+      "title": "Seasonal Flood Scar Cliff (Bellroot Fen Floodward Marches)",
+      "license": "cc0-1.0",
+      "url": "https://3dassets.dev/assets/bellroot-fen-floodward-marches-seasonal-flood-scar-cli-70cf6c5a"
+    },
+    {
+      "file": "cliff_face.glb",
+      "bytes": 22452,
+      "kb": 21.9,
+      "meshes": 2,
+      "primitives": 2,
+      "materials": 2,
+      "textures": 0,
+      "images": 0,
+      "triangles": 432,
+      "raw_bbox_m": [
+        65534.0,
+        47572.0,
+        17362.0
+      ],
+      "world_bbox_m": [
+        6.01,
+        4.73,
+        1.59
+      ],
+      "source": "3dassets.dev",
+      "slug": "lighthouse-and-rocky-coast-cliff-face-module-7c597253",
+      "title": "Cliff Face Module (Lighthouse and Rocky Coast)",
+      "license": "cc0-1.0",
+      "url": "https://3dassets.dev/assets/lighthouse-and-rocky-coast-cliff-face-module-7c597253"
+    },
+    {
+      "file": "cliff_top_grass.glb",
+      "bytes": 35352,
+      "kb": 34.5,
+      "meshes": 2,
+      "primitives": 2,
+      "materials": 2,
+      "textures": 0,
+      "images": 0,
+      "triangles": 700,
+      "raw_bbox_m": [
+        65534.0,
+        37316.0,
+        65534.0
+      ],
+      "world_bbox_m": [
+        6.0,
+        2.22,
+        6.0
+      ],
+      "source": "3dassets.dev",
+      "slug": "lighthouse-and-rocky-coast-cliff-top-grass-module-05e7110d",
+      "title": "Cliff Top Grass Module (Lighthouse and Rocky Coast)",
+      "license": "cc0-1.0",
+      "url": "https://3dassets.dev/assets/lighthouse-and-rocky-coast-cliff-top-grass-module-05e7110d"
+    },
+    {
+      "file": "coast_boulder.glb",
+      "bytes": 6452,
+      "kb": 6.3,
+      "meshes": 1,
+      "primitives": 1,
+      "materials": 1,
+      "textures": 0,
+      "images": 0,
+      "triangles": 112,
+      "raw_bbox_m": [
+        62150.0,
+        65534.0,
+        59854.0
+      ],
+      "world_bbox_m": [
+        0.66,
+        0.7,
+        0.64
+      ],
+      "source": "3dassets.dev",
+      "slug": "lighthouse-and-rocky-coast-boulder-small-528ea98b",
+      "title": "Boulder Small (Lighthouse and Rocky Coast)",
+      "license": "cc0-1.0",
+      "url": "https://3dassets.dev/assets/lighthouse-and-rocky-coast-boulder-small-528ea98b"
+    },
+    {
+      "file": "coast_garden_wall.glb",
+      "bytes": 23664,
+      "kb": 23.1,
+      "meshes": 2,
+      "primitives": 2,
+      "materials": 2,
+      "textures": 0,
+      "images": 0,
+      "triangles": 456,
+      "raw_bbox_m": [
+        65534.0,
+        17666.0,
+        12328.0
+      ],
+      "world_bbox_m": [
+        3.19,
+        1.04,
+        0.6
+      ],
+      "source": "3dassets.dev",
+      "slug": "lighthouse-and-rocky-coast-garden-wall-module-d55de559",
+      "title": "Garden Wall Module (Lighthouse and Rocky Coast)",
+      "license": "cc0-1.0",
+      "url": "https://3dassets.dev/assets/lighthouse-and-rocky-coast-garden-wall-module-d55de559"
+    },
+    {
+      "file": "colonial_building.glb",
+      "bytes": 78056,
+      "kb": 76.2,
+      "meshes": 5,
+      "primitives": 5,
+      "materials": 4,
+      "textures": 2,
+      "images": 2,
+      "triangles": 288,
+      "raw_bbox_m": [
+        60502.0,
+        65534.0,
+        11176.0
+      ],
+      "world_bbox_m": [
+        3.14,
+        3.4,
+        0.58
+      ],
+      "source": "3dassets.dev",
+      "slug": "pirate-port-and-tall-ships-colonial-shuttered-wall-b82e360f",
+      "title": "Colonial Shuttered Wall Section (Pirate Port and Tall Ships)",
+      "license": "cc0-1.0",
+      "url": "https://3dassets.dev/assets/pirate-port-and-tall-ships-colonial-shuttered-wall-b82e360f"
+    },
+    {
+      "file": "dwarf_pine.glb",
+      "bytes": 72396,
+      "kb": 70.7,
+      "meshes": 2,
+      "primitives": 2,
+      "materials": 2,
+      "textures": 0,
+      "images": 0,
+      "triangles": 1470,
+      "raw_bbox_m": [
+        65534.0,
+        65534.0,
+        64350.0
+      ],
+      "world_bbox_m": [
+        3.19,
+        3.27,
+        3.13
+      ],
+      "source": "3dassets.dev",
+      "slug": "alpine-and-arctic-biomes-dwarf-mountain-pine-a9bf34c9",
+      "title": "Dwarf mountain pine (Snow, Ice and Mountain Nature)",
+      "license": "cc0-1.0",
+      "url": "https://3dassets.dev/assets/alpine-and-arctic-biomes-dwarf-mountain-pine-a9bf34c9"
+    },
+    {
+      "file": "gothic_parapet.glb",
+      "bytes": 112460,
+      "kb": 109.8,
+      "meshes": 2,
+      "primitives": 2,
+      "materials": 2,
+      "textures": 1,
+      "images": 1,
+      "triangles": 1824,
+      "raw_bbox_m": [
+        65534.0,
+        18026.0,
+        8848.0
+      ],
+      "world_bbox_m": [
+        4.0,
+        1.26,
+        0.54
+      ],
+      "source": "3dassets.dev",
+      "slug": "vampire-crypt-and-gothic-cathedral-gothic-parapet-d35ca801",
+      "title": "Gothic Parapet (Vampire Crypt and Gothic Cathedral)",
+      "license": "cc0-1.0",
+      "url": "https://3dassets.dev/assets/vampire-crypt-and-gothic-cathedral-gothic-parapet-d35ca801"
+    },
+    {
+      "file": "greek_ruin_brazier.glb",
+      "bytes": 11280,
+      "kb": 11.0,
+      "meshes": 3,
+      "primitives": 3,
+      "materials": 3,
+      "textures": 0,
+      "images": 0,
+      "triangles": 184,
+      "raw_bbox_m": [
+        65534.0,
+        56358.0,
+        65534.0
+      ],
+      "world_bbox_m": [
+        1.0,
+        1.42,
+        1.0
+      ],
+      "source": "3dassets.dev",
+      "slug": "mythic-underworld-and-olympus-ember-brazier-c636d069",
+      "title": "Ember Brazier (Greek Mythology: Underworld and Olympus)",
+      "license": "cc0-1.0",
+      "url": "https://3dassets.dev/assets/mythic-underworld-and-olympus-ember-brazier-c636d069"
+    },
+    {
+      "file": "greek_well.glb",
+      "bytes": 9820,
+      "kb": 9.6,
+      "meshes": 2,
+      "primitives": 2,
+      "materials": 2,
+      "textures": 0,
+      "images": 0,
+      "triangles": 168,
+      "raw_bbox_m": [
+        65534.0,
+        34956.0,
+        65534.0
+      ],
+      "world_bbox_m": [
+        2.1,
+        1.12,
+        2.1
+      ],
+      "source": "3dassets.dev",
+      "slug": "mythic-underworld-and-olympus-offering-well-fa16092c",
+      "title": "Offering Well (Greek Mythology: Underworld and Olympus)",
+      "license": "cc0-1.0",
+      "url": "https://3dassets.dev/assets/mythic-underworld-and-olympus-offering-well-fa16092c"
+    },
+    {
+      "file": "japan_arched_bridge.glb",
+      "bytes": 33288,
+      "kb": 32.5,
+      "meshes": 2,
+      "primitives": 2,
+      "materials": 2,
+      "textures": 0,
+      "images": 0,
+      "triangles": 656,
+      "raw_bbox_m": [
+        23834.0,
+        23346.0,
+        65534.0
+      ],
+      "world_bbox_m": [
+        1.48,
+        1.55,
+        4.36
+      ],
+      "source": "3dassets.dev",
+      "slug": "feudal-japan-castle-town-arched-garden-bridge-4e4fd5f3",
+      "title": "Arched Garden Bridge (Feudal Japan Castle Town)",
+      "license": "cc0-1.0",
+      "url": "https://3dassets.dev/assets/feudal-japan-castle-town-arched-garden-bridge-4e4fd5f3"
+    },
+    {
+      "file": "keepers_cottage.glb",
+      "bytes": 37628,
+      "kb": 36.7,
+      "meshes": 8,
+      "primitives": 8,
+      "materials": 7,
+      "textures": 0,
+      "images": 0,
+      "triangles": 656,
+      "raw_bbox_m": [
+        65534.0,
+        65534.0,
+        62374.0
+      ],
+      "world_bbox_m": [
+        7.58,
+        4.76,
+        7.21
+      ],
+      "source": "3dassets.dev",
+      "slug": "lighthouse-and-rocky-coast-keepers-cottage-849682a8",
+      "title": "Keeper's Cottage (Lighthouse and Rocky Coast)",
+      "license": "cc0-1.0",
+      "url": "https://3dassets.dev/assets/lighthouse-and-rocky-coast-keepers-cottage-849682a8"
+    },
+    {
+      "file": "keepers_outbuilding.glb",
+      "bytes": 13504,
+      "kb": 13.2,
+      "meshes": 8,
+      "primitives": 8,
+      "materials": 7,
+      "textures": 0,
+      "images": 0,
+      "triangles": 164,
+      "raw_bbox_m": [
+        65534.0,
+        65534.0,
+        52102.0
+      ],
+      "world_bbox_m": [
+        4.4,
+        3.19,
+        3.38
+      ],
+      "source": "3dassets.dev",
+      "slug": "lighthouse-and-rocky-coast-keepers-outbuilding-642d212f",
+      "title": "Keeper's Outbuilding (Lighthouse and Rocky Coast)",
+      "license": "cc0-1.0",
+      "url": "https://3dassets.dev/assets/lighthouse-and-rocky-coast-keepers-outbuilding-642d212f"
+    },
+    {
+      "file": "lily_pads_3d.glb",
+      "bytes": 44108,
+      "kb": 43.1,
+      "meshes": 3,
+      "primitives": 3,
+      "materials": 3,
+      "textures": 0,
+      "images": 0,
+      "triangles": 868,
+      "raw_bbox_m": [
+        65534.0,
+        46812.0,
+        65534.0
+      ],
+      "world_bbox_m": [
+        0.98,
+        0.09,
+        0.75
+      ],
+      "source": "3dassets.dev",
+      "slug": "quiet-lake-fishing-lily-pads-b998ba2d",
+      "title": "Lily Pads and Blossom (Quiet Lake Fishing)",
+      "license": "cc0-1.0",
+      "url": "https://3dassets.dev/assets/quiet-lake-fishing-lily-pads-b998ba2d"
+    },
+    {
+      "file": "moon_rock_01.glb",
+      "bytes": 513172,
+      "kb": 501.1,
+      "meshes": 4,
+      "primitives": 4,
+      "materials": 1,
+      "textures": 3,
+      "images": 3,
+      "triangles": 18668,
+      "raw_bbox_m": [
+        0.21,
+        0.08,
+        0.11
+      ],
+      "world_bbox_m": [
+        0.21,
+        0.08,
+        0.11
+      ],
+      "source": "Poly Haven",
+      "slug": "moon_rock_01",
+      "title": "Moon Rock 01",
+      "authors": [
+        "Greg Zaal",
+        "Rico Cilliers",
+        "Jenelle van Heerden",
+        "Dario Barresi"
+      ],
+      "license": "cc0-1.0",
+      "url": "https://polyhaven.com/a/moon_rock_01"
+    },
+    {
+      "file": "moon_rock_03.glb",
+      "bytes": 198128,
+      "kb": 193.5,
+      "meshes": 1,
+      "primitives": 1,
+      "materials": 1,
+      "textures": 3,
+      "images": 3,
+      "triangles": 5598,
+      "raw_bbox_m": [
+        0.11,
+        0.06,
+        0.09
+      ],
+      "world_bbox_m": [
+        0.11,
+        0.06,
+        0.09
+      ],
+      "source": "Poly Haven",
+      "slug": "moon_rock_03",
+      "title": "Moon Rock 03",
+      "authors": [
+        "Greg Zaal",
+        "Rico Cilliers",
+        "Jenelle van Heerden"
+      ],
+      "license": "cc0-1.0",
+      "url": "https://polyhaven.com/a/moon_rock_03"
+    },
+    {
+      "file": "palm_tall.glb",
+      "bytes": 213916,
+      "kb": 208.9,
+      "meshes": 15,
+      "primitives": 15,
+      "materials": 4,
+      "textures": 0,
+      "images": 0,
+      "triangles": 4244,
+      "raw_bbox_m": [
+        59574.0,
+        65534.0,
+        60158.0
+      ],
+      "world_bbox_m": [
+        5.99,
+        8.59,
+        5.93
+      ],
+      "source": "3dassets.dev",
+      "slug": "tropical-island-ecology-coconut-palm-tall-7b181376",
+      "title": "Tall coconut palm (Tropical Island and Palm Trees)",
+      "license": "cc0-1.0",
+      "url": "https://3dassets.dev/assets/tropical-island-ecology-coconut-palm-tall-7b181376"
+    },
+    {
+      "file": "palm_young.glb",
+      "bytes": 213960,
+      "kb": 208.9,
+      "meshes": 15,
+      "primitives": 15,
+      "materials": 4,
+      "textures": 0,
+      "images": 0,
+      "triangles": 4244,
+      "raw_bbox_m": [
+        60118.0,
+        65534.0,
+        60646.0
+      ],
+      "world_bbox_m": [
+        1.95,
+        2.79,
+        1.93
+      ],
+      "source": "3dassets.dev",
+      "slug": "tropical-island-ecology-coconut-palm-young-20e8a037",
+      "title": "Young coconut palm (Tropical Island and Palm Trees)",
+      "license": "cc0-1.0",
+      "url": "https://3dassets.dev/assets/tropical-island-ecology-coconut-palm-young-20e8a037"
+    },
+    {
+      "file": "ph_fern_02.glb",
+      "bytes": 248264,
+      "kb": 242.4,
+      "meshes": 4,
+      "primitives": 4,
+      "materials": 1,
+      "textures": 3,
+      "images": 3,
+      "triangles": 6232,
+      "raw_bbox_m": [
+        0.99,
+        0.43,
+        0.89
+      ],
+      "world_bbox_m": [
+        0.99,
+        0.43,
+        0.89
+      ],
+      "source": "Poly Haven",
+      "slug": "fern_02",
+      "title": "Fern 02",
+      "authors": [
+        "Rob Tuytel",
+        "Rico Cilliers"
+      ],
+      "license": "cc0-1.0",
+      "url": "https://polyhaven.com/a/fern_02"
+    },
+    {
+      "file": "ph_rock_moss_01.glb",
+      "bytes": 1556492,
+      "kb": 1520.0,
+      "meshes": 6,
+      "primitives": 6,
+      "materials": 1,
+      "textures": 3,
+      "images": 3,
+      "triangles": 63127,
+      "raw_bbox_m": [
+        2.66,
+        1.77,
+        3.37
+      ],
+      "world_bbox_m": [
+        2.66,
+        1.77,
+        3.37
+      ],
+      "source": "Poly Haven",
+      "slug": "rock_moss_set_01",
+      "title": "Rock Moss Set 01",
+      "authors": [
+        "Kless Gyzen"
+      ],
+      "license": "cc0-1.0",
+      "url": "https://polyhaven.com/a/rock_moss_set_01"
+    },
+    {
+      "file": "ph_street_lamp_01.glb",
+      "bytes": 855132,
+      "kb": 835.1,
+      "meshes": 1,
+      "primitives": 3,
+      "materials": 3,
+      "textures": 9,
+      "images": 4,
+      "triangles": 30610,
+      "raw_bbox_m": [
+        0.7,
+        3.87,
+        0.39
+      ],
+      "world_bbox_m": [
+        0.7,
+        3.87,
+        0.39
+      ],
+      "source": "Poly Haven",
+      "slug": "street_lamp_01",
+      "title": "Street Lamp 01",
+      "authors": [
+        "Josh Dean"
+      ],
+      "license": "cc0-1.0",
+      "url": "https://polyhaven.com/a/street_lamp_01"
+    },
+    {
+      "file": "scots_pine.glb",
+      "bytes": 100780,
+      "kb": 98.4,
+      "meshes": 2,
+      "primitives": 2,
+      "materials": 2,
+      "textures": 0,
+      "images": 0,
+      "triangles": 2062,
+      "raw_bbox_m": [
+        62918.0,
+        65534.0,
+        65534.0
+      ],
+      "world_bbox_m": [
+        11.42,
+        19.41,
+        11.9
+      ],
+      "source": "3dassets.dev",
+      "slug": "temperate-forest-ecology-scots-pine-mature-818bd1b5",
+      "title": "Mature Scots pine (Forest Trees and Woodland Plants)",
+      "license": "cc0-1.0",
+      "url": "https://3dassets.dev/assets/temperate-forest-ecology-scots-pine-mature-818bd1b5"
+    },
+    {
+      "file": "snow_boulder.glb",
+      "bytes": 87820,
+      "kb": 85.8,
+      "meshes": 2,
+      "primitives": 2,
+      "materials": 2,
+      "textures": 0,
+      "images": 0,
+      "triangles": 1792,
+      "raw_bbox_m": [
+        65534.0,
+        46340.0,
+        53734.0
+      ],
+      "world_bbox_m": [
+        2.11,
+        1.52,
+        1.73
+      ],
+      "source": "3dassets.dev",
+      "slug": "alpine-and-arctic-biomes-snow-boulder-8a2d3ed9",
+      "title": "Snow-covered boulder (Snow, Ice and Mountain Nature)",
+      "license": "cc0-1.0",
+      "url": "https://3dassets.dev/assets/alpine-and-arctic-biomes-snow-boulder-8a2d3ed9"
+    },
+    {
+      "file": "snow_spruce.glb",
+      "bytes": 523600,
+      "kb": 511.3,
+      "meshes": 181,
+      "primitives": 181,
+      "materials": 3,
+      "textures": 0,
+      "images": 0,
+      "triangles": 8508,
+      "raw_bbox_m": [
+        65534.0,
+        65534.0,
+        65534.0
+      ],
+      "world_bbox_m": [
+        5.71,
+        13.02,
+        5.18
+      ],
+      "source": "3dassets.dev",
+      "slug": "alpine-and-arctic-biomes-snow-laden-spruce-c5a1a02a",
+      "title": "Snow-laden spruce (Snow, Ice and Mountain Nature)",
+      "license": "cc0-1.0",
+      "url": "https://3dassets.dev/assets/alpine-and-arctic-biomes-snow-laden-spruce-c5a1a02a"
+    },
+    {
+      "file": "stone_quay.glb",
+      "bytes": 139020,
+      "kb": 135.8,
+      "meshes": 3,
+      "primitives": 3,
+      "materials": 3,
+      "textures": 2,
+      "images": 2,
+      "triangles": 1512,
+      "raw_bbox_m": [
+        65534.0,
+        19090.0,
+        65534.0
+      ],
+      "world_bbox_m": [
+        4.12,
+        1.2,
+        4.48
+      ],
+      "source": "3dassets.dev",
+      "slug": "pirate-port-and-tall-ships-stone-quay-section-338070a0",
+      "title": "Stone Quay Section (Pirate Port and Tall Ships)",
+      "license": "cc0-1.0",
+      "url": "https://3dassets.dev/assets/pirate-port-and-tall-ships-stone-quay-section-338070a0"
+    },
+    {
+      "file": "willow_dense.glb",
+      "bytes": 51432,
+      "kb": 50.2,
+      "meshes": 2,
+      "primitives": 2,
+      "materials": 2,
+      "textures": 0,
+      "images": 0,
+      "triangles": 1197,
+      "raw_bbox_m": [
+        53742.0,
+        65534.0,
+        44172.0
+      ],
+      "world_bbox_m": [
+        7.92,
+        12.4,
+        6.51
+      ],
+      "source": "3dassets.dev",
+      "slug": "dense-temperate-forest-flora-willow-mature-0548d882",
+      "title": "Willow Mature (Dense Temperate Forest Flora)",
+      "license": "cc0-1.0",
+      "url": "https://3dassets.dev/assets/dense-temperate-forest-flora-willow-mature-0548d882"
+    },
+    {
+      "file": "willow_mature.glb",
+      "bytes": 110540,
+      "kb": 107.9,
+      "meshes": 2,
+      "primitives": 2,
+      "materials": 2,
+      "textures": 0,
+      "images": 0,
+      "triangles": 2265,
+      "raw_bbox_m": [
+        47020.0,
+        65534.0,
+        49068.0
+      ],
+      "world_bbox_m": [
+        9.19,
+        12.9,
+        9.59
+      ],
+      "source": "3dassets.dev",
+      "slug": "temperate-forest-ecology-white-willow-mature-7dfd213b",
+      "title": "Mature white willow (Forest Trees and Woodland Plants)",
+      "license": "cc0-1.0",
+      "url": "https://3dassets.dev/assets/temperate-forest-ecology-white-willow-mature-7dfd213b"
+    }
+  ],
+  "ambientcg": [
+    {
+      "prefix": "snow",
+      "assetId": "Snow014",
+      "source": "ambientCG",
+      "url": "https://ambientcg.com/view?id=Snow014",
+      "license": "cc0-1.0",
+      "sizes_kb": {
+        "albedo": 36.4,
+        "normal": 167.9,
+        "roughness": 196.5
+      }
+    },
+    {
+      "prefix": "cliff_rock",
+      "assetId": "Rock030",
+      "source": "ambientCG",
+      "url": "https://ambientcg.com/view?id=Rock030",
+      "license": "cc0-1.0",
+      "sizes_kb": {
+        "albedo": 312.9,
+        "normal": 545.0,
+        "roughness": 150.9
+      }
+    },
+    {
+      "prefix": "moss_ground",
+      "assetId": "Moss002",
+      "source": "ambientCG",
+      "url": "https://ambientcg.com/view?id=Moss002",
+      "license": "cc0-1.0",
+      "sizes_kb": {
+        "albedo": 380.2,
+        "normal": 484.9,
+        "roughness": 235.0
+      }
+    }
+  ],
+  "water_normals": [
+    {
+      "file": "water_normal_a.webp",
+      "kb": 53.8
+    },
+    {
+      "file": "water_normal_b.webp",
+      "kb": 70.6
+    }
+  ],
+  "total_models_mb": 5.99,
+  "errors": []
+}

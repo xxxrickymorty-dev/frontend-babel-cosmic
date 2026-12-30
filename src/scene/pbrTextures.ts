@@ -50,6 +50,22 @@ export interface ProceduralPBRSuite {
   metalWearNormal: THREE.Texture;
   metalWearRoughness: THREE.Texture;
 
+  // CC0 ambientCG terrain & dual-flow water normal maps (/textures/terrain/*.webp)
+  terrainSnowAlbedo: THREE.Texture;
+  terrainSnowNormal: THREE.Texture;
+  terrainSnowRoughness: THREE.Texture;
+
+  terrainCliffAlbedo: THREE.Texture;
+  terrainCliffNormal: THREE.Texture;
+  terrainCliffRoughness: THREE.Texture;
+
+  terrainMossAlbedo: THREE.Texture;
+  terrainMossNormal: THREE.Texture;
+  terrainMossRoughness: THREE.Texture;
+
+  waterNormalA: THREE.Texture;
+  waterNormalB: THREE.Texture;
+
   // High-res feathered RGBA botanical atlases (tailored for alphaToCoverage: true)
   botanicalWisteria: THREE.Texture;
   botanicalWillow: THREE.Texture;
@@ -163,6 +179,22 @@ export function getProceduralPBRSuite(): ProceduralPBRSuite {
 
   const metalWearNormal = loadPBRTexture('/textures/scans/metal_wear_normal.webp', false, 3, 3);
   const metalWearRoughness = loadPBRTexture('/textures/scans/metal_wear_roughness.webp', false, 3, 3);
+
+  // 6b. ambientCG CC0 terrain & dual-flow water normal maps (/textures/terrain/*.webp)
+  const terrainSnowAlbedo = loadPBRTexture('/textures/terrain/snow_albedo.webp', true, 4, 4);
+  const terrainSnowNormal = loadPBRTexture('/textures/terrain/snow_normal.webp', false, 4, 4);
+  const terrainSnowRoughness = loadPBRTexture('/textures/terrain/snow_roughness.webp', false, 4, 4);
+
+  const terrainCliffAlbedo = loadPBRTexture('/textures/terrain/cliff_rock_albedo.webp', true, 3, 3);
+  const terrainCliffNormal = loadPBRTexture('/textures/terrain/cliff_rock_normal.webp', false, 3, 3);
+  const terrainCliffRoughness = loadPBRTexture('/textures/terrain/cliff_rock_roughness.webp', false, 3, 3);
+
+  const terrainMossAlbedo = loadPBRTexture('/textures/terrain/moss_ground_albedo.webp', true, 4, 4);
+  const terrainMossNormal = loadPBRTexture('/textures/terrain/moss_ground_normal.webp', false, 4, 4);
+  const terrainMossRoughness = loadPBRTexture('/textures/terrain/moss_ground_roughness.webp', false, 4, 4);
+
+  const waterNormalA = loadPBRTexture('/textures/terrain/water_normal_a.webp', false, 4, 4);
+  const waterNormalB = loadPBRTexture('/textures/terrain/water_normal_b.webp', false, 4, 4);
 
   // 7. Feathered RGBA Botanical Alpha Atlases (ClampToEdge for clean alphaToCoverage silhouettes)
   const botanicalWisteria = loadPBRTexture('/textures/botanical/wisteria_cluster.webp', true, 1, 1, true);
@@ -331,6 +363,17 @@ export function getProceduralPBRSuite(): ProceduralPBRSuite {
     fabricRoughness,
     metalWearNormal,
     metalWearRoughness,
+    terrainSnowAlbedo,
+    terrainSnowNormal,
+    terrainSnowRoughness,
+    terrainCliffAlbedo,
+    terrainCliffNormal,
+    terrainCliffRoughness,
+    terrainMossAlbedo,
+    terrainMossNormal,
+    terrainMossRoughness,
+    waterNormalA,
+    waterNormalB,
     botanicalWisteria,
     botanicalWillow,
     botanicalLilyPad,

@@ -3,7 +3,18 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { pilgrimTelemetry } from '../../world/contracts';
 import { FORMA_MODEL_PATHS, preloadActFormaModels, useEnhancedGLTF } from '../FormaAssets';
+import {
+  CC0_MODEL_PATHS,
+  InstancedCC0GLB,
+  preloadActCC0Models,
+  type CC0InstanceTransform,
+} from '../NatureAssets';
 import { getProceduralPBRSuite } from '../pbrTextures';
+import {
+  buildSculptedTerrainGeometry,
+  sampleSculptedTerrainHeight,
+  type SculptedTerrainOptions,
+} from '../TerrainWater';
 import {
   createGalacticDustLaneMaterial,
   createGalaxyPointsMaterial,
@@ -17,10 +28,42 @@ import {
   createGlareNodeTexture,
   createMistBandTexture,
   createSoftGlowTexture,
-  getLunarHeight,
   isFloorNear,
   useDispose,
 } from './shared';
+
+const LUNAR_TERRAIN_OPTS: SculptedTerrainOptions = {
+  shape: 'ring',
+  innerRadius: 0.1,
+  outerRadius: 78,
+  segments: 38,
+  radialSegments: 96,
+  baseY: -2.25,
+  amplitude: 1.55,
+  ridgeAmount: 0.28,
+  freq: 0.062,
+  octaves: 4,
+  seed: 14.3,
+  flatCenterRadius: 6.5,
+  flatCenterFade: 6.5,
+  craters: [
+    { x: 9.0, z: 16.5, radius: 6.2, depth: 1.12, rimHeight: 0.78 },
+    { x: -11.5, z: 22.0, radius: 8.5, depth: 1.42, rimHeight: 0.94 },
+    { x: 22.0, z: 24.0, radius: 7.4, depth: 1.22, rimHeight: 0.85 },
+    { x: -2.0, z: 32.0, radius: 10.5, depth: 1.65, rimHeight: 1.12 },
+    { x: -22.0, z: 8.0, radius: 6.8, depth: 1.05, rimHeight: 0.72 },
+    { x: 18.0, z: -6.0, radius: 5.8, depth: 0.92, rimHeight: 0.65 },
+    { x: 4.5, z: 11.2, radius: 3.1, depth: 0.52, rimHeight: 0.38 },
+    { x: 14.0, z: 11.5, radius: 3.6, depth: 0.58, rimHeight: 0.42 },
+    { x: -6.8, z: 13.8, radius: 2.8, depth: 0.44, rimHeight: 0.32 },
+    { x: 27.5, z: 12.0, radius: 9.2, depth: 1.48, rimHeight: 0.98 },
+  ],
+  slopeColorLow: '#A2A6AC',
+  slopeColorHigh: '#DDDCD6',
+  hollowColor: '#585E66',
+  steepColor: '#72767C',
+  uvScale: 0.085,
+};
 
 /** 13F · 圣埃克苏佩里 · 玫瑰 (Planet B-612 + velvet layered rose in crystal cloche + baobab + smoke wisps + lamplighter asteroid) */
 export const Floor13LittlePrinceB612: React.FC = () => {
@@ -477,6 +520,7 @@ export const Floor14VerneLunar: React.FC = () => {
   const verneRocketModel = useEnhancedGLTF(FORMA_MODEL_PATHS.verneRocket14f);
   useEffect(() => {
     preloadActFormaModels(4);
+    preloadActCC0Models(4);
   }, []);
   const { rocketClone, rocketCustomMats } = useMemo(() => {
     const clone = verneRocketModel.clone(true);
@@ -509,14 +553,58 @@ export const Floor14VerneLunar: React.FC = () => {
   const plumeGlowTex = useMemo(() => createSoftGlowTexture('#FFF6CC', '#FF9838'), []);
   const rockShadowTex = useMemo(() => createSoftGlowTexture('#0A0D12', '#0A0D12'), []);
   const basaltNormalScale = useMemo(() => new THREE.Vector2(0.95, 0.95), []);
-  const rocksRef = useRef<THREE.InstancedMesh>(null);
   const rockShadowsRef = useRef<THREE.InstancedMesh>(null);
   const earthRef = useRef<THREE.Mesh>(null);
   const earthCloudRef = useRef<THREE.Mesh>(null);
   const projRef = useRef<THREE.Group>(null);
   const dishHeadRef = useRef<THREE.Group>(null);
   const dustRef = useRef<THREE.Points>(null);
-  const rockCount = 46;
+
+  const { moonRock01Transforms, moonRock03Transforms, allShadowTransforms } = useMemo(() => {
+    const r01: CC0InstanceTransform[] = [];
+    const r03: CC0InstanceTransform[] = [];
+    const shadows: Array<{ x: number; y: number; z: number; s: number }> = [];
+
+    // 10 hero Poly Haven moon_rock_01 photogrammetry boulders across mare & foreground crater rims
+    for (let i = 0; i < 10; i++) {
+      const a = 1.65 + (i / 10) * 2.15 + (i % 2) * 0.18 + (i > 6 ? 1.5 : 0);
+      const r = 10.8 + (i % 4) * 3.4;
+      const x = Math.cos(a) * r;
+      const z = Math.sin(a) * r;
+      const y = sampleSculptedTerrainHeight(LUNAR_TERRAIN_OPTS, x, z);
+      const h = 0.56 + (i % 4) * 0.19;
+      r01.push({
+        position: [x, y - h * 0.18, z],
+        height: h,
+        scaleXZ: 1.05 + (i % 3) * 0.12,
+        rotationY: a * 2.3 + i * 1.1,
+        tiltX: ((i % 3) - 1) * 0.08,
+        tiltZ: (((i + 1) % 3) - 1) * 0.08,
+      });
+      shadows.push({ x, y: y + 0.04, z, s: h * 2.35 });
+    }
+
+    // 18 scattered Poly Haven moon_rock_03 photogrammetry regolith cobbles
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * Math.PI * 2 + (i % 3) * 0.09;
+      const r = 10.2 + (i % 5) * 2.9;
+      const x = Math.cos(a) * r;
+      const z = Math.sin(a) * r;
+      const y = sampleSculptedTerrainHeight(LUNAR_TERRAIN_OPTS, x, z);
+      const h = 0.30 + (i % 4) * 0.12;
+      r03.push({
+        position: [x, y - h * 0.16, z],
+        height: h,
+        scaleXZ: 1.0 + (i % 2) * 0.18,
+        rotationY: a * 3.1 + i * 0.7,
+        tiltX: ((i % 3) - 1) * 0.1,
+      });
+      shadows.push({ x, y: y + 0.04, z, s: h * 2.15 });
+    }
+
+    return { moonRock01Transforms: r01, moonRock03Transforms: r03, allShadowTransforms: shadows };
+  }, []);
+  const rockShadowCount = allShadowTransforms.length;
 
   // Replace pale limestone/alabaster on the cloned observatory upper drum with weathered lunar stone masonry & cast-iron PBR
   const { obsLunarClone, obsCustomMats } = useMemo(() => {
@@ -575,7 +663,6 @@ export const Floor14VerneLunar: React.FC = () => {
 
   const {
     lunarTerrainGeo,
-    boulderGeo,
     dishGeo,
     columbiadHullGeo,
     trajGeo,
@@ -584,30 +671,7 @@ export const Floor14VerneLunar: React.FC = () => {
     brassRimMat,
     exhaustWakeMat,
   } = useMemo(() => {
-    const tGeo = new THREE.RingGeometry(0.001, 78, 56, 24);
-    tGeo.rotateX(-Math.PI / 2);
-    const pos = tGeo.attributes.position;
-    const uv = tGeo.attributes.uv;
-    for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i);
-      const z = pos.getZ(i);
-      pos.setY(i, getLunarHeight(x, z));
-      uv.setXY(i, x * 0.048 + 0.5, z * 0.048 + 0.5);
-    }
-    uv.needsUpdate = true;
-    tGeo.computeVertexNormals();
-
-    // Detail 1 (80 tris) keeps sculpted faceted boulders while cutting 75% of vertex cost vs detail 2
-    const bGeo = new THREE.IcosahedronGeometry(1, 1);
-    const bPos = bGeo.attributes.position;
-    for (let i = 0; i < bPos.count; i++) {
-      const x = bPos.getX(i);
-      const y = bPos.getY(i);
-      const z = bPos.getZ(i);
-      const k = 1.0 + 0.22 * Math.sin(x * 3.1 + z * 2.4) * Math.cos(y * 2.8);
-      bPos.setXYZ(i, x * k, y * k * 0.72, z * k);
-    }
-    bGeo.computeVertexNormals();
+    const tGeo = buildSculptedTerrainGeometry(LUNAR_TERRAIN_OPTS);
 
     const dishPts: THREE.Vector2[] = [];
     for (let i = 0; i <= 12; i++) {
@@ -703,7 +767,6 @@ export const Floor14VerneLunar: React.FC = () => {
 
     return {
       lunarTerrainGeo: tGeo,
-      boulderGeo: bGeo,
       dishGeo: new THREE.LatheGeometry(dishPts, 22),
       columbiadHullGeo: hull,
       trajGeo: trGeo,
@@ -716,7 +779,6 @@ export const Floor14VerneLunar: React.FC = () => {
 
   useDispose([
     lunarTerrainGeo,
-    boulderGeo,
     dishGeo,
     columbiadHullGeo,
     trajGeo,
@@ -729,32 +791,18 @@ export const Floor14VerneLunar: React.FC = () => {
   ]);
 
   useEffect(() => {
-    if (!rocksRef.current) return;
+    if (!rockShadowsRef.current) return;
     const dummy = new THREE.Object3D();
-    for (let i = 0; i < rockCount; i++) {
-      const a = (i / rockCount) * Math.PI * 2 + (i % 3) * 0.11;
-      const r = 10.6 + (i % 7) * 3.1;
-      const x = Math.cos(a) * r;
-      const z = Math.sin(a) * r;
-      const y = getLunarHeight(x, z);
-      const s = 0.28 + (i % 5) * 0.18;
-      dummy.position.set(x, y - s * 0.42, z);
-      dummy.rotation.set((i % 4) * 0.2, a * 1.7, ((i + 1) % 3) * 0.25);
-      dummy.scale.set(s * 1.38, s * 0.78, s * 1.18);
+    for (let i = 0; i < allShadowTransforms.length; i++) {
+      const sh = allShadowTransforms[i];
+      dummy.position.set(sh.x, sh.y, sh.z);
+      dummy.rotation.set(-Math.PI * 0.5, 0, 0);
+      dummy.scale.set(sh.s, sh.s * 0.9, 1);
       dummy.updateMatrix();
-      rocksRef.current.setMatrixAt(i, dummy.matrix);
-
-      if (rockShadowsRef.current) {
-        dummy.position.set(x, y + 0.05, z);
-        dummy.rotation.set(-Math.PI * 0.5, 0, 0);
-        dummy.scale.set(s * 2.6, s * 2.3, 1);
-        dummy.updateMatrix();
-        rockShadowsRef.current.setMatrixAt(i, dummy.matrix);
-      }
+      rockShadowsRef.current.setMatrixAt(i, dummy.matrix);
     }
-    rocksRef.current.instanceMatrix.needsUpdate = true;
-    if (rockShadowsRef.current) rockShadowsRef.current.instanceMatrix.needsUpdate = true;
-  }, []);
+    rockShadowsRef.current.instanceMatrix.needsUpdate = true;
+  }, [allShadowTransforms]);
 
   useFrame((state, delta) => {
     if (!isFloorNear(13, 0.85)) return;
@@ -781,23 +829,47 @@ export const Floor14VerneLunar: React.FC = () => {
   const obsA = 2.20;
   const obsX = Math.cos(obsA) * 22.0;
   const obsZ = Math.sin(obsA) * 22.0;
-  const obsY = getLunarHeight(obsX, obsZ);
+  const obsY = sampleSculptedTerrainHeight(LUNAR_TERRAIN_OPTS, obsX, obsZ);
 
   const dishA = 3.68;
   const dishX = Math.cos(dishA) * 24.5;
   const dishZ = Math.sin(dishA) * 24.5;
-  const dishY = getLunarHeight(dishX, dishZ);
+  const dishY = sampleSculptedTerrainHeight(LUNAR_TERRAIN_OPTS, dishX, dishZ);
 
   return (
     <CulledFloor floorIdx={13}>
       <mesh geometry={lunarTerrainGeo} position={[0, -0.75, 0]} receiveShadow>
-        <meshStandardMaterial map={pbr.lunarGravelAlbedo} normalMap={pbr.lunarGravelNormal} normalScale={basaltNormalScale} roughnessMap={pbr.lunarGravelRoughness} color="#C8C6C2" roughness={0.96} />
+        <meshStandardMaterial
+          map={pbr.lunarGravelAlbedo}
+          normalMap={pbr.lunarGravelNormal}
+          normalScale={basaltNormalScale}
+          roughnessMap={pbr.lunarGravelRoughness}
+          vertexColors
+          color="#C8C6C2"
+          roughness={0.96}
+        />
       </mesh>
-      <instancedMesh ref={rocksRef} args={[boulderGeo, undefined, rockCount]} position={[0, -0.75, 0]} frustumCulled={false}>
-        <meshStandardMaterial map={pbr.lunarGravelAlbedo} normalMap={pbr.lunarGravelNormal} normalScale={new THREE.Vector2(0.88, 0.88)} roughnessMap={pbr.lunarGravelRoughness} color="#A6A8AC" roughness={0.94} />
-      </instancedMesh>
+      {/* Real Poly Haven photogrammetry moon_rock_01 & moon_rock_03 grounded across lunar craters */}
+      <group position={[0, -0.75, 0]}>
+        <InstancedCC0GLB
+          url={CC0_MODEL_PATHS.moon_rock_01}
+          transforms={moonRock01Transforms}
+          normalizeHeight={1.0}
+          materialOptions={{ tintColor: '#C4C2BC', roughnessMin: 0.90, envMapIntensity: 0.65 }}
+          castShadow={false}
+          receiveShadow
+        />
+        <InstancedCC0GLB
+          url={CC0_MODEL_PATHS.moon_rock_03}
+          transforms={moonRock03Transforms}
+          normalizeHeight={1.0}
+          materialOptions={{ tintColor: '#BAB9B4', roughnessMin: 0.92, envMapIntensity: 0.60 }}
+          castShadow={false}
+          receiveShadow
+        />
+      </group>
       {/* Grounded contact shadow patches underneath scattered lunar rocks */}
-      <instancedMesh ref={rockShadowsRef} args={[undefined, undefined, rockCount]} position={[0, -0.75, 0]} frustumCulled={false}>
+      <instancedMesh ref={rockShadowsRef} args={[undefined, undefined, rockShadowCount]} position={[0, -0.75, 0]} frustumCulled={false}>
         <planeGeometry args={[1.45, 1.45]} />
         <meshBasicMaterial map={rockShadowTex} color="#06080C" transparent opacity={0.62} depthWrite={false} polygonOffset polygonOffsetFactor={-1} />
       </instancedMesh>
@@ -1330,20 +1402,25 @@ export const Floor16LiuCixinThreeBody: React.FC = () => {
         </mesh>
       </group>
 
-      {/* Hero Mirror-Chrome Strong-Interaction "Droplet" Probe (水滴) w/ sleek tapered plasma wake */}
+      {/* Hero Mirror-Chrome Strong-Interaction "Droplet" Probe (水滴) w/ sleek tapered plasma wake & boosted specular mirror */}
       <group ref={dropletRef} position={[Math.cos(2.24) * 11.4, 7.15, Math.sin(2.24) * 11.4]}>
         <mesh geometry={dropletGeo} scale={1.12}>
           <meshPhysicalMaterial
             color="#FFFFFF"
-            emissive="#B8D8FF"
-            emissiveIntensity={0.38}
+            emissive="#C8E2FF"
+            emissiveIntensity={0.46}
             metalness={1.0}
-            roughness={0.01}
+            roughness={0.006}
             clearcoat={1.0}
-            clearcoatRoughness={0.01}
-            envMapIntensity={4.6}
+            clearcoatRoughness={0.006}
+            reflectivity={1.0}
+            envMapIntensity={5.4}
           />
         </mesh>
+        {/* Subtle crisp starlight mirror glint along rounded forward nose crest */}
+        <sprite position={[-0.18, 0.28, -0.58]} scale={[0.92, 0.92, 1]}>
+          <spriteMaterial map={nozzleGlowTex} color="#FFFFFF" transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.44} />
+        </sprite>
         {/* Subtle focused ion-pinch glow precisely at tail tip (no detached giant round orb!) */}
         <sprite position={[0, 0, 1.88]} scale={[0.64, 0.64, 1]}>
           <spriteMaterial map={nozzleGlowTex} transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.68} />

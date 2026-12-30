@@ -1,18 +1,30 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { useFrame } from '@react-three/fiber';
 import { getProceduralPBRSuite } from '../pbrTextures';
-import { InstancedNatureGLB, NATURE_MODEL_PATHS, type NatureInstanceTransform } from '../NatureAssets';
+import {
+  CC0_MODEL_PATHS,
+  InstancedCC0GLB,
+  InstancedNatureGLB,
+  NATURE_MODEL_PATHS,
+  SingleCC0GLB,
+  preloadActCC0Models,
+  type CC0InstanceTransform,
+  type NatureInstanceTransform,
+} from '../NatureAssets';
+import {
+  buildSculptedTerrainGeometry,
+  createRealisticWaterMaterial,
+  sampleSculptedTerrainHeight,
+  type SculptedTerrainOptions,
+} from '../TerrainWater';
 import { ParallaxHorizonBand } from '../ParallaxBackdrop';
 import { FORMA_MODEL_PATHS, preloadFloorFormaModels, useEnhancedGLTF } from '../FormaAssets';
 import {
   createHokusaiWaveMaterial,
-  createVolumetricBeamMaterial,
   createVolumetricCloudDomeMaterial,
 } from '../CosmicShaders';
 import {
-  createFresnelWaterMaterial,
   useLocalReflectionProbe,
 } from '../LocalReflections';
 import {
@@ -275,133 +287,6 @@ function createChimneySmokePlumeTex(): THREE.CanvasTexture {
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.needsUpdate = true;
-  return tex;
-}
-
-/** Darker weathered coastal granite ashlar texture for 8F keeper's cottage walls */
-function createCoastalStoneWallTex(): THREE.CanvasTexture {
-  const S = 256;
-  const c = document.createElement('canvas');
-  c.width = c.height = S;
-  const ctx = c.getContext('2d')!;
-  ctx.fillStyle = '#4A515A';
-  ctx.fillRect(0, 0, S, S);
-  const rows = 9;
-  const rh = S / rows;
-  let seed = 881;
-  const rand = () => {
-    seed = (seed * 16807) % 2147483647;
-    return (seed - 1) / 2147483646;
-  };
-  for (let r = 0; r < rows; r++) {
-    let x = -(r % 2) * 20;
-    while (x < S) {
-      const bw = 30 + Math.floor(rand() * 28);
-      const lum = 88 + Math.floor(rand() * 44);
-      ctx.fillStyle = `rgb(${lum + 4}, ${lum + 2}, ${lum})`;
-      ctx.fillRect(x + 2, r * rh + 2, bw - 3, rh - 3);
-      ctx.fillStyle = 'rgba(255,250,240,0.06)';
-      ctx.fillRect(x + 2, r * rh + 2, bw - 3, 3);
-      x += bw;
-    }
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(2, 1);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.needsUpdate = true;
-  return tex;
-}
-
-/** Alpha-cutout organic Edo woodblock cloud-pad pine needles for 5F */
-function createUkiyoePineTex(): THREE.CanvasTexture {
-  const S = 256;
-  const c = document.createElement('canvas');
-  c.width = c.height = S;
-  const ctx = c.getContext('2d')!;
-  ctx.clearRect(0, 0, S, S);
-
-  // Branch stem silhouette inside pine pad
-  ctx.strokeStyle = '#382E26';
-  ctx.lineWidth = 6;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(128, 224);
-  ctx.quadraticCurveTo(120, 170, 92, 134);
-  ctx.moveTo(122, 176);
-  ctx.quadraticCurveTo(148, 150, 176, 132);
-  ctx.stroke();
-
-  const pads = [
-    { x: 128, y: 92, rx: 64, ry: 34 },
-    { x: 74, y: 126, rx: 56, ry: 30 },
-    { x: 184, y: 128, rx: 54, ry: 28 },
-    { x: 124, y: 148, rx: 70, ry: 34 },
-    { x: 96, y: 74, rx: 42, ry: 22 },
-  ];
-  // Layered soft organic mass base before woodblock needle strokes
-  pads.forEach((p, idx) => {
-    const grad = ctx.createRadialGradient(p.x, p.y - 6, 4, p.x, p.y, p.rx);
-    grad.addColorStop(0, idx === 4 ? '#4F7A66' : '#3A6354');
-    grad.addColorStop(0.68, '#284A43');
-    grad.addColorStop(1, '#1A3130');
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.ellipse(p.x, p.y, p.rx * 0.86, p.ry * 0.86, 0, 0, Math.PI * 2);
-    ctx.fill();
-  });
-  // Delicate short woodblock tufts radiating along upper rims
-  pads.forEach((p) => {
-    for (let i = 0; i < 42; i++) {
-      const a = -Math.PI * 1.04 + (i / 41) * Math.PI * 1.08;
-      const sx = p.x + Math.cos(a) * p.rx * 0.42;
-      const sy = p.y + Math.sin(a) * p.ry * 0.35;
-      const len = p.rx * (0.48 + ((i * 13) % 7) * 0.045);
-      ctx.strokeStyle = i % 3 === 0 ? '#18302E' : i % 3 === 1 ? '#2F574B' : '#58846D';
-      ctx.lineWidth = i % 4 === 0 ? 3.2 : 2.2;
-      ctx.beginPath();
-      ctx.moveTo(sx, sy + 6);
-      ctx.lineTo(p.x + Math.cos(a) * (p.rx * 0.45 + len * 0.56), p.y + Math.sin(a) * (p.ry * 0.45 + len * 0.34));
-      ctx.stroke();
-    }
-  });
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  tex.needsUpdate = true;
-  return tex;
-}
-
-/** Alpha-cutout painterly ukiyo-e cherry blossom cloud card for 5F */
-function createUkiyoeSakuraTex(): THREE.CanvasTexture {
-  const S = 256;
-  const c = document.createElement('canvas');
-  c.width = c.height = S;
-  const ctx = c.getContext('2d')!;
-  ctx.clearRect(0, 0, S, S);
-  const rand = (s: number) => {
-    const v = Math.sin(s * 97.3 + 41.7) * 43758.5453;
-    return v - Math.floor(v);
-  };
-  const palette = ['#FCEEF2', '#F8D4DE', '#F0B6C8', '#E69FB8', '#FFF6F8'];
-  for (let i = 0; i < 160; i++) {
-    const a = rand(i * 3.1) * Math.PI * 2;
-    const rad = Math.pow(rand(i * 5.7), 0.62) * 96;
-    const px = S * 0.5 + Math.cos(a) * rad * 1.12;
-    const py = S * 0.5 + Math.sin(a) * rad * 0.68;
-    const br = 7 + rand(i * 11.3) * 11;
-    ctx.fillStyle = palette[i % palette.length];
-    ctx.globalAlpha = 0.88;
-    ctx.beginPath();
-    ctx.ellipse(px, py, br * 1.12, br * 0.85, rand(i) * Math.PI, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.globalAlpha = 1;
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
   tex.needsUpdate = true;
   return tex;
 }
@@ -848,24 +733,6 @@ function buildLotusBlossomGeo(): THREE.BufferGeometry {
   return merged;
 }
 
-/** Builds a smooth water-worn irregular fieldstone boulder for natural pond embankments (乱石驳岸) */
-function buildPondStoneBoulderGeo(): THREE.BufferGeometry {
-  const geo = new THREE.SphereGeometry(1, 14, 10);
-  const pos = geo.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    const y = pos.getY(i);
-    const z = pos.getZ(i);
-    const n1 = Math.sin(x * 2.8 + z * 1.9) * Math.cos(y * 2.2 - x * 1.3) * 0.14;
-    const n2 = Math.cos(x * 4.7 - z * 3.9 + y * 1.8) * 0.06;
-    const flatTop = y > 0.35 ? 0.72 : 1.0;
-    const s = 1.0 + n1 + n2;
-    pos.setXYZ(i, x * s * 1.28, y * s * 0.62 * flatTop, z * s * 0.92);
-  }
-  geo.computeVertexNormals();
-  return geo;
-}
-
 /** 5F · 松尾芭蕉 · 浮世道 (Mt. Fuji in vista, Forma Myojin Torii, drum bridge, river lanterns, non-clipping wave bands & notched sakura) */
 export const Floor05BashoUkiyoe: React.FC = () => {
   const pbr = useMemo(() => getProceduralPBRSuite(), []);
@@ -887,6 +754,7 @@ export const Floor05BashoUkiyoe: React.FC = () => {
 
   useEffect(() => {
     preloadFloorFormaModels(5);
+    preloadActCC0Models(2);
   }, []);
 
   const waveMat = useMemo(() => createHokusaiWaveMaterial(), []);
@@ -894,38 +762,50 @@ export const Floor05BashoUkiyoe: React.FC = () => {
   const flameTex = useMemo(() => createLanternFlameTexture(), []);
   const foamTex = useMemo(() => createSeaFoamRingTexture(), []);
   const fujiSnowTex = useMemo(() => createFujiSnowTexture(), []);
-  const ukiyoePineTex = useMemo(() => createUkiyoePineTex(), []);
-  const ukiyoeSakuraTex = useMemo(() => createUkiyoeSakuraTex(), []);
   const cloudBandMat = useMemo(() => buildFeatheredMistBandMaterial('#F4ECE0', 0.48), []);
   const waveCrestMistMat = useMemo(() => buildFeatheredMistBandMaterial('#2B5580', 0.34), []);
   const edoSeaRef = useRef<THREE.Mesh>(null);
   const edoSeaMat = useMemo(
     () =>
-      createFresnelWaterMaterial({
-        deepColor: '#133052',
-        shallowColor: '#214E7E',
+      createRealisticWaterMaterial({
+        normalMapA: pbr.waterNormalA,
+        normalMapB: pbr.waterNormalB,
+        normalScale: 0.46,
+        normalTiling: 0.16,
+        flowDir: [0.85, 0.44],
+        flowSpeed: 0.25,
+        deepColor: '#112B4C',
+        shallowColor: '#2E6796',
+        absorptionColor: '#18426A',
+        shoreMode: 'inward',
+        shoreRadius: 11.5,
+        depthStart: 0.0,
+        depthEnd: 34.0,
+        waveHeight: 0.26,
+        waveFreq: 0.22,
+        waveSpeed: 0.96,
+        waveChop: 0.19,
+        foamColor: '#EAF2FA',
+        foamAmount: 0.56,
+        foamWidth: 2.2,
+        whitecapAmount: 0.26,
         skyHorizon: '#EDE4D4',
-        skyZenith: '#C8D6E4',
+        skyZenith: '#C0D2E2',
         foliageBounce: '#527392',
-        foliageStrength: 0.08,
+        foliageStrength: 0.12,
         reflectTint: '#DFE8F2',
-        envIntensity: 0.34,
-        fresnelPower: 2.8,
+        envIntensity: 0.54,
+        fresnelPower: 2.7,
         fresnelBias: 0.08,
-        rippleScale: 0.85,
-        rippleStrength: 0.10,
-        rippleSpeed: 0.14,
         sunDir: [-0.32, 0.55, 0.72],
         sunColor: '#FFE8B8',
-        sparkleIntensity: 0.18,
-        sparkleSharpness: 32,
-        edgeDarkenStart: 48,
-        edgeDarkenEnd: 22,
+        sparkleIntensity: 0.28,
+        sparkleSharpness: 38,
         fogColor: '#CAD3DA',
-        fogStart: 38,
+        fogStart: 40,
         fogEnd: 82,
       }),
-    []
+    [pbr.waterNormalA, pbr.waterNormalB]
   );
   useLocalReflectionProbe({
     floorIdx: 4,
@@ -938,7 +818,7 @@ export const Floor05BashoUkiyoe: React.FC = () => {
   const riverLanternsRef = useRef<THREE.Group>(null);
   const petalCount = 135;
 
-  const { fujiSlopeGeo, fujiCapGeo, petalGeo, pineTrunkLeftGeo, pineTrunkRightGeo, sakuraTrunkGeo } = useMemo(() => {
+  const { fujiSlopeGeo, fujiCapGeo, petalGeo } = useMemo(() => {
     // Graceful concave volcanic profile for Mt. Fuji (Hokusai silhouette)
     const fPts: THREE.Vector2[] = [];
     const cPts: THREE.Vector2[] = [];
@@ -954,61 +834,6 @@ export const Floor05BashoUkiyoe: React.FC = () => {
     fPts.push(new THREE.Vector2(0, 23.2));
     cPts.push(new THREE.Vector2(0, 23.48));
 
-    // Sculpted curved windswept woodblock pine trunks & branches (NO straight brown sticks!)
-    const mkCurvedTrunk = (pts: THREE.Vector3[], rBase: number, rTip: number) => {
-      const curve = new THREE.CatmullRomCurve3(pts);
-      const g = new THREE.TubeGeometry(curve, 18, rBase, 8, false);
-      const pos = g.attributes.position;
-      for (let i = 0; i < pos.count; i++) {
-        const ring = Math.floor(i / 9);
-        const t = ring / 18;
-        const center = curve.getPointAt(Math.min(1, t));
-        const taper = 1 - t * (1 - rTip / rBase);
-        pos.setXYZ(
-          i,
-          center.x + (pos.getX(i) - center.x) * taper,
-          center.y + (pos.getY(i) - center.y) * taper,
-          center.z + (pos.getZ(i) - center.z) * taper
-        );
-      }
-      g.computeVertexNormals();
-      return g;
-    };
-
-    const pLeft = mkCurvedTrunk(
-      [
-        new THREE.Vector3(-0.6, -4.6, 0.1),
-        new THREE.Vector3(-0.1, -3.1, 0.0),
-        new THREE.Vector3(0.55, -1.6, -0.15),
-        new THREE.Vector3(-0.25, -0.35, 0.08),
-        new THREE.Vector3(-0.85, 0.72, 0.18),
-      ],
-      0.29,
-      0.09
-    );
-    const pRight = mkCurvedTrunk(
-      [
-        new THREE.Vector3(0.45, -4.8, 0.0),
-        new THREE.Vector3(0.05, -3.2, -0.12),
-        new THREE.Vector3(-0.48, -1.7, 0.08),
-        new THREE.Vector3(0.18, -0.4, 0.12),
-        new THREE.Vector3(0.75, 0.68, 0.05),
-      ],
-      0.32,
-      0.10
-    );
-    const skBranch = mkCurvedTrunk(
-      [
-        new THREE.Vector3(0, -2.5, 0),
-        new THREE.Vector3(-0.28, -1.1, 0.1),
-        new THREE.Vector3(0.15, 0.35, -0.05),
-        new THREE.Vector3(-0.35, 1.8, 0.15),
-        new THREE.Vector3(-0.95, 2.75, 0.2),
-      ],
-      0.26,
-      0.075
-    );
-
     // Flip UV.y on cap lathe so top of snow texture (y=0) maps cleanly to Mt. Fuji summit!
     const fcGeo = new THREE.LatheGeometry(cPts, 48);
     const fcUv = fcGeo.attributes.uv;
@@ -1021,13 +846,10 @@ export const Floor05BashoUkiyoe: React.FC = () => {
       fujiSlopeGeo: new THREE.LatheGeometry(fPts, 48),
       fujiCapGeo: fcGeo,
       petalGeo: new THREE.PlaneGeometry(0.18, 0.16),
-      pineTrunkLeftGeo: pLeft,
-      pineTrunkRightGeo: pRight,
-      sakuraTrunkGeo: skBranch,
     };
   }, []);
 
-  useDispose([waveMat, edoSeaMat, cloudBandMat, waveCrestMistMat, fujiSnowTex, ukiyoePineTex, ukiyoeSakuraTex, fujiSlopeGeo, fujiCapGeo, petalGeo, pineTrunkLeftGeo, pineTrunkRightGeo, sakuraTrunkGeo]);
+  useDispose([waveMat, edoSeaMat, cloudBandMat, waveCrestMistMat, fujiSnowTex, fujiSlopeGeo, fujiCapGeo, petalGeo]);
 
   const petalSeeds = useMemo(
     () =>
@@ -1081,26 +903,52 @@ export const Floor05BashoUkiyoe: React.FC = () => {
   const toriiAngles = [2.42, 4.18, 5.42];
   const riverLanternAngles = [2.22, 2.34, 2.52, 2.64, 2.78, 2.94, 3.12, 3.28];
 
-  const { sakuraTransforms, edoRockTransforms } = useMemo(() => {
-    const sakuras: NatureInstanceTransform[] = [1.82, 2.12, 3.04, 4.46, 5.12, 5.74].map((a, i) => ({
-      position: [Math.cos(a) * (17.2 + (i % 2) * 2.4), -2.45, Math.sin(a) * (17.2 + (i % 2) * 2.4)],
-      height: 5.8 + (i % 3) * 0.72,
-      scaleXZ: 1.05,
-      rotationY: a + i * 0.8,
+  const { cherryTransforms5f, pineTransforms5f, rockTransforms5f } = useMemo(() => {
+    const cherries: CC0InstanceTransform[] = [
+      { a: 1.72, r: 16.5, h: 7.4 },
+      { a: 2.08, r: 18.2, h: 8.6 },
+      { a: 3.04, r: 16.8, h: 7.8 },
+      { a: 3.30, r: 19.2, h: 8.2 },
+      { a: 4.46, r: 17.8, h: 7.6 },
+      { a: 5.12, r: 18.6, h: 8.4 },
+      { a: 5.74, r: 17.2, h: 7.2 },
+    ].map((c, i) => ({
+      position: [Math.cos(c.a) * c.r, -2.55, Math.sin(c.a) * c.r],
+      height: c.h,
+      scaleXZ: 1.08,
+      rotationY: -c.a + i * 0.9,
     }));
-    const pines: NatureInstanceTransform[] = [1.56, 2.02, 3.16, 4.68, 5.26, 5.95].map((a, i) => ({
-      position: [Math.cos(a) * (19.6 + (i % 2) * 2.2), -2.45, Math.sin(a) * (19.6 + (i % 2) * 2.2)],
-      height: 6.2 + (i % 3) * 0.85,
-      scaleXZ: 0.96,
-      rotationY: -a + i * 0.6,
+    const pines: CC0InstanceTransform[] = [
+      { a: 1.56, r: 19.6, h: 8.8 },
+      { a: 1.92, r: 14.8, h: 7.2 },
+      { a: 3.16, r: 18.4, h: 9.2 },
+      { a: 4.68, r: 19.8, h: 8.6 },
+      { a: 5.26, r: 19.2, h: 8.0 },
+      { a: 5.95, r: 19.5, h: 8.4 },
+    ].map((p, i) => ({
+      position: [Math.cos(p.a) * p.r, -2.55, Math.sin(p.a) * p.r],
+      height: p.h,
+      scaleXZ: 1.04,
+      rotationY: -p.a + i * 1.1,
     }));
-    const rocks: NatureInstanceTransform[] = [1.72, 2.24, 2.96, 4.12, 4.92, 5.56].map((a, i) => ({
-      position: [Math.cos(a) * (15.8 + (i % 3) * 1.4), -2.65, Math.sin(a) * (15.8 + (i % 3) * 1.4)],
-      height: 2.1 + (i % 3) * 0.6,
-      scaleXZ: 1.35,
-      rotationY: i * 1.1,
-    }));
-    return { sakuraTransforms: sakuras, edoPineTransforms: pines, edoRockTransforms: rocks };
+    // Coastal islet boulders anchoring cherry_blossom & scots_pine roots naturally at the waterline!
+    const rocks: CC0InstanceTransform[] = [
+      ...cherries.map((c, i) => ({
+        position: [c.position[0] + (i % 2 === 0 ? 0.5 : -0.4), -2.75, c.position[2]] as [number, number, number],
+        height: 1.55 + (i % 3) * 0.35,
+        scaleXZ: 2.2,
+        rotationY: i * 1.3,
+        color: '#4E5E6C',
+      })),
+      ...pines.map((p, i) => ({
+        position: [p.position[0], -2.75, p.position[2]] as [number, number, number],
+        height: 1.85 + (i % 3) * 0.35,
+        scaleXZ: 2.4,
+        rotationY: i * 1.7 + 0.5,
+        color: '#465666',
+      })),
+    ];
+    return { cherryTransforms5f: cherries, pineTransforms5f: pines, rockTransforms5f: rocks };
   }, []);
 
   return (
@@ -1159,27 +1007,16 @@ export const Floor05BashoUkiyoe: React.FC = () => {
         <primitive object={cloudBandMat} attach="material" />
       </mesh>
 
-      {/* Arched vermilion wooden drum bridge (太鼓桥) framed cleanly left of Torii pillar */}
-      <group position={[Math.cos(1.94) * 13.6, -0.78, Math.sin(1.94) * 13.6]} rotation={[0, -1.94 + Math.PI * 0.5, 0]}>
-        <mesh>
-          <torusGeometry args={[4.4, 0.42, 8, 28, Math.PI]} />
-          <meshStandardMaterial color="#B83226" roughness={0.52} />
-        </mesh>
-        {[-0.42, 0.42].map((rz, ri) => (
-          <group key={`br-${ri}`} position={[0, 0, rz]}>
-            <mesh position={[0, 0.65, 0]}>
-              <torusGeometry args={[4.4, 0.085, 6, 28, Math.PI]} />
-              <meshStandardMaterial color="#CC3E2E" roughness={0.48} />
-            </mesh>
-            {[0.28, 0.55, 0.82, 1.09, 1.36, 1.57, 1.78, 2.05, 2.32, 2.59, 2.86].map((ba, bi) => (
-              <mesh key={bi} position={[Math.cos(ba) * 4.4, Math.sin(ba) * 4.4 + 0.33, 0]}>
-                <cylinderGeometry args={[0.045, 0.052, 0.68, 6]} />
-                <meshStandardMaterial color="#A82C22" roughness={0.58} />
-              </mesh>
-            ))}
-          </group>
-        ))}
-      </group>
+      {/* Authentic CC0 vermilion-accented Japanese arched bridge (replaces crude red torus bridge!) */}
+      <SingleCC0GLB
+        url={CC0_MODEL_PATHS.japan_arched_bridge}
+        position={[Math.cos(1.96) * 13.8, -2.55, Math.sin(1.96) * 13.8]}
+        rotation={[0, -1.96, 0]}
+        normalizeHeight={3.65}
+        castShadow={false}
+        receiveShadow
+        materialOptions={{ roughnessMin: 0.62 }}
+      />
 
       {/* Delicate white woodblock foam ripple rings wrapping submerged right-stair sakura & pine trunks */}
       {[
@@ -1263,61 +1100,39 @@ export const Floor05BashoUkiyoe: React.FC = () => {
         </group>
       ))}
 
-      {/* Sculpted curved windswept woodblock pine boughs + airy sakura cloud-card tree (ZERO straight sticks!) */}
-      {[
-        { a: 1.88, r: 14.5, y: 4.9, s: 5.2, geo: pineTrunkLeftGeo },
-        { a: 3.16, r: 18.8, y: 2.3, s: 5.6, geo: pineTrunkRightGeo },
-      ].map((pt, pi) => (
-        <group key={`upine-${pi}`} position={[Math.cos(pt.a) * pt.r, pt.y, Math.sin(pt.a) * pt.r]} rotation={[0, -pt.a - Math.PI * 0.5, 0]}>
-          <mesh geometry={pt.geo}>
-            <meshStandardMaterial color="#42342A" roughness={0.94} />
-          </mesh>
-          <mesh position={[pi === 0 ? -0.6 : 0.6, 0.72, 0.16]} scale={[pi === 1 ? -1 : 1, 1, 1]}>
-            <planeGeometry args={[pt.s * 1.15, pt.s * 0.58]} />
-            <meshStandardMaterial map={pbr.botanicalPineBough} alphaTest={0.28} alphaToCoverage roughness={0.90} side={THREE.DoubleSide} />
-          </mesh>
-          <mesh position={[pi === 0 ? 0.5 : -0.5, 1.42, -0.04]} rotation={[0, 0.35, pi === 0 ? -0.06 : 0.06]} scale={[pi === 1 ? -1 : 1, 1, 1]}>
-            <planeGeometry args={[pt.s * 0.96, pt.s * 0.48]} />
-            <meshStandardMaterial map={pbr.botanicalPineBough} alphaTest={0.28} alphaToCoverage roughness={0.90} side={THREE.DoubleSide} />
-          </mesh>
-          <mesh position={[pi === 0 ? -1.4 : 1.35, -0.38, 0.1]} rotation={[0, -0.25, pi === 0 ? 0.12 : -0.12]} scale={[pi === 1 ? -1 : 1, 1, 1]}>
-            <planeGeometry args={[pt.s * 0.78, pt.s * 0.39]} />
-            <meshStandardMaterial map={pbr.botanicalPineBough} alphaTest={0.28} alphaToCoverage roughness={0.90} side={THREE.DoubleSide} />
-          </mesh>
-        </group>
-      ))}
-      {/* Curved woodblock cherry blossom tree in right vista (replaces straight Y-stick commonTree1!) */}
-      {[
-        { a: 3.04, r: 17.2, y: 0.05, s: 5.4, rot: 0.18 },
-        { a: 2.02, r: 17.8, y: 0.05, s: 5.0, rot: -0.35 },
-      ].map((st, si) => (
-        <group key={`usak-${si}`} position={[Math.cos(st.a) * st.r, st.y, Math.sin(st.a) * st.r]} rotation={[0, -st.a + Math.PI * 0.5 + st.rot, 0]}>
-          <mesh geometry={sakuraTrunkGeo}>
-            <meshStandardMaterial color="#3E2D26" roughness={0.93} />
-          </mesh>
-          <mesh position={[-0.75, 2.75, 0.18]}>
-            <planeGeometry args={[st.s, st.s * 0.72]} />
-            <meshStandardMaterial map={ukiyoeSakuraTex} alphaTest={0.28} alphaToCoverage roughness={0.9} side={THREE.DoubleSide} />
-          </mesh>
-          <mesh position={[0.45, 2.25, -0.12]} rotation={[0, 0.42, 0.06]}>
-            <planeGeometry args={[st.s * 0.85, st.s * 0.64]} />
-            <meshStandardMaterial map={ukiyoeSakuraTex} alphaTest={0.28} alphaToCoverage roughness={0.9} side={THREE.DoubleSide} />
-          </mesh>
-          <mesh position={[-0.1, 3.25, 0.05]} rotation={[0, -0.25, -0.04]}>
-            <planeGeometry args={[st.s * 0.76, st.s * 0.58]} />
-            <meshStandardMaterial map={ukiyoeSakuraTex} alphaTest={0.28} alphaToCoverage roughness={0.9} side={THREE.DoubleSide} />
-          </mesh>
-        </group>
-      ))}
-      <InstancedNatureGLB
-        url={NATURE_MODEL_PATHS.commonTree1}
-        transforms={sakuraTransforms.filter((_, i) => i >= 3)}
-        materialOverride={{ foliageColor: '#F3BCCB', trunkColor: '#3D2C26', roughness: 0.9 }}
+      {/* Real CC0 cherry_blossom, scots_pine & rocky shoreline islets (COMPLETELY replaces curved tube trunks!) */}
+      <InstancedCC0GLB
+        url={CC0_MODEL_PATHS.cherry_blossom}
+        transforms={cherryTransforms5f}
+        normalizeHeight={1}
+        castShadow={false}
+        receiveShadow
+        materialOptions={{
+          doubleSideFoliage: true,
+          alphaToCoverage: true,
+          roughnessMin: 0.84,
+        }}
       />
-      <InstancedNatureGLB
-        url={NATURE_MODEL_PATHS.rock1}
-        transforms={edoRockTransforms}
-        materialOverride={{ tintAll: '#314252', roughness: 0.92 }}
+      <InstancedCC0GLB
+        url={CC0_MODEL_PATHS.scots_pine}
+        transforms={pineTransforms5f}
+        normalizeHeight={1}
+        castShadow={false}
+        receiveShadow
+        materialOptions={{
+          tintColor: '#6C8B76',
+          doubleSideFoliage: true,
+          alphaToCoverage: true,
+          roughnessMin: 0.85,
+        }}
+      />
+      <InstancedCC0GLB
+        url={CC0_MODEL_PATHS.coast_boulder}
+        transforms={rockTransforms5f}
+        normalizeHeight={1}
+        castShadow={false}
+        receiveShadow
+        materialOptions={{ roughnessMin: 0.86 }}
       />
 
       <instancedMesh ref={sakuraRef} args={[petalGeo, undefined, petalCount]} frustumCulled={false}>
@@ -1797,144 +1612,6 @@ export const Floor06ShakespeareGlobe: React.FC = () => {
   );
 };
 
-/** Lush feathered wisteria vine & raceme cascade texture for 7F Giverny wrought-iron pergolas (ZERO square top!) */
-function createWisteriaCurtainTexture(): THREE.CanvasTexture {
-  const w = 256;
-  const h = 384;
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d')!;
-  ctx.clearRect(0, 0, w, h);
-
-  const rand = (s: number) => {
-    const v = Math.sin(s * 127.1 + 311.7) * 43758.5453;
-    return v - Math.floor(v);
-  };
-
-  // Organic arched olive-green leafy vine crown fading smoothly at BOTH left/right/top margins (no straight bar!)
-  for (let i = 0; i < 86; i++) {
-    const u = rand(i * 4.3 + 1);
-    const archH = Math.sin(u * Math.PI); // 0 at edges -> 1 at center crown
-    const lx = 18 + u * (w - 36);
-    const ly = 26 + (1 - archH) * 48 + (rand(i * 9.1) - 0.5) * 34;
-    const rw = 10 + rand(i * 6.7) * 14 * (0.45 + 0.55 * archH);
-    const rh = 5 + rand(i * 11.3) * 8;
-    ctx.save();
-    ctx.translate(lx, ly);
-    ctx.rotate((rand(i * 3.9) - 0.5) * 2.2);
-    ctx.fillStyle =
-      i % 4 === 0 ? '#4B7144' : i % 4 === 1 ? '#648E54' : i % 4 === 2 ? '#80A865' : '#96B874';
-    ctx.beginPath();
-    ctx.ellipse(0, 0, rw, rh, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  }
-
-  // Graceful teardrop hanging lavender, lilac & blush-ivory wisteria flower racemes
-  const racemes = [
-    { x: 34, y0: 66, len: 165, hue: '#A78DD2' },
-    { x: 58, y0: 54, len: 230, hue: '#C9A8DE' },
-    { x: 84, y0: 44, len: 280, hue: '#9C82CC' },
-    { x: 112, y0: 42, len: 310, hue: '#DFB6DC' },
-    { x: 138, y0: 42, len: 295, hue: '#B496DA' },
-    { x: 164, y0: 46, len: 265, hue: '#CBA5DE' },
-    { x: 190, y0: 54, len: 215, hue: '#E2B8DA' },
-    { x: 216, y0: 68, len: 155, hue: '#A48AD0' },
-  ];
-  for (const r of racemes) {
-    const steps = 26;
-    for (let s = 0; s < steps; s++) {
-      const f = s / (steps - 1);
-      const sway = Math.sin(f * 3.6 + r.x * 0.05) * 6;
-      const y = r.y0 + f * r.len;
-      const spread = Math.sin(Math.pow(Math.max(0, 1 - f), 0.72) * Math.PI * 0.5) * 14 + (1 - f) * 4;
-      const count = f < 0.65 ? 4 : f < 0.85 ? 2 : 1;
-      for (let k = 0; k < count; k++) {
-        const ox = sway + Math.sin(s * 2.5 + k * 2.2 + r.x) * spread;
-        const rad = (1 - f * 0.56) * (8.5 - k * 0.9);
-        ctx.fillStyle = s % 5 === 0 ? '#F4E6F6' : s % 7 === 0 ? '#8C74BC' : r.hue;
-        ctx.globalAlpha = (1 - f * 0.18) * (0.85 + 0.15 * rand(s * 13 + k));
-        ctx.beginPath();
-        ctx.ellipse(r.x + ox, y + k * 1.5, rad * 0.85, rad * 1.15, (k - 1) * 0.28, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-  }
-  ctx.globalAlpha = 1;
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  tex.needsUpdate = true;
-  return tex;
-}
-
-/** 7F · 普鲁斯特 · 花园 (Giverny Monet lily pond + sage arched footbridge + CC0 weeping willows, shrubs & flowers + 2.5D Monet parallax horizon) */
-// ============================================================================
-// 7F Private Botanical Helpers (Painterly Impressionist Willow Canopies & Shrubs)
-// ============================================================================
-
-/** Painterly 512×512 weeping-willow branchlet & lance-leaf alpha curtain texture (zero Play-Doh blobs!) */
-function createWillowFrondTexture(): THREE.CanvasTexture {
-  const S = 512;
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = S;
-  const ctx = canvas.getContext('2d')!;
-  ctx.clearRect(0, 0, S, S);
-
-  const rand = (seed: number) => {
-    const s = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
-    return s - Math.floor(s);
-  };
-
-  // Draw 18 graceful hanging willow shoots with alternating sunlit & cool-olive tapered lance leaves
-  const strands = 18;
-  for (let i = 0; i < strands; i++) {
-    const x0 = 28 + (i / (strands - 1)) * (S - 56) + (rand(i * 11.3) - 0.5) * 18;
-    const len = 290 + rand(i * 17.7) * 205;
-    const sway = (rand(i * 23.1) - 0.5) * 44;
-
-    ctx.strokeStyle = 'rgba(72, 92, 58, 0.72)';
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.moveTo(x0, 0);
-    ctx.quadraticCurveTo(x0 + sway * 0.45, len * 0.48, x0 + sway, len);
-    ctx.stroke();
-
-    const leafCount = 24 + Math.floor(rand(i * 31.7) * 12);
-    for (let j = 0; j < leafCount; j++) {
-      const t = 0.04 + (j / leafCount) * 0.94;
-      const it = 1 - t;
-      const px = it * it * x0 + 2 * it * t * (x0 + sway * 0.45) + t * t * (x0 + sway);
-      const py = 2 * it * t * (len * 0.48) + t * t * len;
-      const side = j % 2 === 0 ? -1 : 1;
-      const ang = side * (0.38 + rand(i * 7 + j * 13) * 0.52) + Math.PI * 0.5;
-      const lw = 6.5 + rand(i * 19 + j * 5) * 5.0;
-      const ll = 28 + rand(i * 29 + j * 7) * 22 * (1 - t * 0.35);
-
-      const tone = rand(i * 41 + j * 17);
-      if (tone > 0.72) ctx.fillStyle = 'rgba(162, 192, 128, 0.94)'; // Sunlit chartreuse tip
-      else if (tone > 0.38) ctx.fillStyle = 'rgba(116, 150, 102, 0.96)'; // Mid Monet sage
-      else ctx.fillStyle = 'rgba(78, 112, 82, 0.96)'; // Cool blue-green shadow
-
-      ctx.save();
-      ctx.translate(px, py);
-      ctx.rotate(ang);
-      ctx.beginPath();
-      ctx.ellipse(ll * 0.45, 0, ll * 0.55, lw * 0.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-  }
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  tex.needsUpdate = true;
-  return tex;
-}
-
 /** Painterly 256×256 Monet garden shrub & lavender/blush hydrangea cluster alpha card */
 function createGivernyShrubTexture(): THREE.CanvasTexture {
   const S = 256;
@@ -1982,168 +1659,51 @@ function createGivernyShrubTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-/** Sculpted gnarled Giverny willow trunk + 5 arching weeping primary boughs (normalized height ≈ 1.0, min.y = 0) */
-function buildGivernyWillowTrunkGeo(): THREE.BufferGeometry {
-  const parts: THREE.BufferGeometry[] = [];
-  const norm = (g: THREE.BufferGeometry) => {
-    const out = g.index ? g.toNonIndexed() : g.clone();
-    if (!out.getAttribute('normal')) out.computeVertexNormals();
-    if (!out.getAttribute('uv')) {
-      out.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(out.getAttribute('position').count * 2), 2));
-    }
-    for (const k of Object.keys(out.attributes)) {
-      if (k !== 'position' && k !== 'normal' && k !== 'uv') out.deleteAttribute(k);
-    }
-    g.dispose();
-    return out;
-  };
-
-  // Gnarled curved root trunk rising to fork at y = 0.52
-  const trunkCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0.0, 0.0, 0.0),
-    new THREE.Vector3(0.025, 0.18, -0.015),
-    new THREE.Vector3(-0.02, 0.38, 0.02),
-    new THREE.Vector3(0.0, 0.54, 0.0),
-  ]);
-  parts.push(norm(new THREE.TubeGeometry(trunkCurve, 12, 0.058, 8, false)));
-
-  // Flared root buttresses grounding cleanly into the garden soil
-  for (let r = 0; r < 4; r++) {
-    const a = (r / 4) * Math.PI * 2 + 0.3;
-    const rc = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(Math.cos(a) * 0.02, 0.14, Math.sin(a) * 0.02),
-      new THREE.Vector3(Math.cos(a) * 0.09, 0.03, Math.sin(a) * 0.09),
-      new THREE.Vector3(Math.cos(a) * 0.14, 0.0, Math.sin(a) * 0.14),
-    ]);
-    parts.push(norm(new THREE.TubeGeometry(rc, 6, 0.024, 6, false)));
-  }
-
-  // 5 graceful arching weeping primary boughs tucked cleanly INSIDE foliage curtains (zero poking brown stubs!)
-  for (let b = 0; b < 5; b++) {
-    const a = (b / 5) * Math.PI * 2 + (b % 2) * 0.18;
-    const reach = 0.21 + (b % 2) * 0.04;
-    const peak = 0.76 + (b % 3) * 0.04;
-    const bc = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 0.50, 0),
-      new THREE.Vector3(Math.cos(a) * reach * 0.4, 0.68, Math.sin(a) * reach * 0.4),
-      new THREE.Vector3(Math.cos(a) * reach * 0.85, peak, Math.sin(a) * reach * 0.85),
-    ]);
-    parts.push(norm(new THREE.TubeGeometry(bc, 8, 0.02, 6, false)));
-  }
-
-  const merged = mergeGeometries(parts, false) ?? parts[0];
-  for (const p of parts) {
-    if (p !== merged) p.dispose();
-  }
-  return merged;
-}
-
-/** Procedural veined Monet water-lily pad canvas texture */
-function createLilyPadTex(): THREE.CanvasTexture {
-  const S = 256;
-  const c = document.createElement('canvas');
-  c.width = c.height = S;
-  const ctx = c.getContext('2d')!;
-  const cx = S / 2;
-  const cy = S / 2;
-  const grad = ctx.createRadialGradient(cx, cy, 8, cx, cy, S * 0.48);
-  grad.addColorStop(0.0, '#729A64');
-  grad.addColorStop(0.55, '#527B4C');
-  grad.addColorStop(0.88, '#3B603A');
-  grad.addColorStop(1.0, '#6A8B5C');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, S, S);
-  // Delicate radial veins from pad center
-  for (let i = 0; i < 18; i++) {
-    const a = (i / 18) * Math.PI * 2;
-    ctx.strokeStyle = i % 2 === 0 ? 'rgba(176, 206, 146, 0.42)' : 'rgba(42, 68, 42, 0.28)';
-    ctx.lineWidth = i % 3 === 0 ? 2.6 : 1.6;
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.lineTo(cx + Math.cos(a) * S * 0.48, cy + Math.sin(a) * S * 0.48);
-    ctx.stroke();
-  }
-  ctx.fillStyle = '#334F2E';
-  ctx.beginPath();
-  ctx.arc(cx, cy, 7, 0, Math.PI * 2);
-  ctx.fill();
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.needsUpdate = true;
-  return tex;
-}
-
-/** Sunlit dappled Giverny meadow grass & wildflower texture preventing flat green turf */
-function createGivernyMeadowTex(): THREE.CanvasTexture {
-  const S = 512;
-  const c = document.createElement('canvas');
-  c.width = c.height = S;
-  const ctx = c.getContext('2d')!;
-  ctx.fillStyle = '#7E9864';
-  ctx.fillRect(0, 0, S, S);
-  const rand = (s: number) => {
-    const v = Math.sin(s * 113.7 + 271.9) * 43758.5453;
-    return v - Math.floor(v);
-  };
-  // Warm golden sunlit patches & cool olive shadow mottling
-  for (let i = 0; i < 240; i++) {
-    const x = rand(i * 3.3) * S;
-    const y = rand(i * 7.1) * S;
-    const r = 14 + rand(i * 11.9) * 42;
-    ctx.fillStyle =
-      i % 4 === 0 ? 'rgba(202, 206, 128, 0.34)' : i % 4 === 1 ? 'rgba(78, 108, 66, 0.28)' : i % 4 === 2 ? 'rgba(154, 178, 108, 0.26)' : 'rgba(218, 212, 152, 0.24)';
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  // Delicate Impressionist wildflower flecks (lavender, blush pink, buttercup cream)
-  const flCols = ['#D4C2E4', '#F2D0D8', '#F6E8B0', '#E8E0F0'];
-  for (let i = 0; i < 210; i++) {
-    const x = rand(i * 17.3 + 5) * S;
-    const y = rand(i * 23.1 + 9) * S;
-    ctx.fillStyle = flCols[i % flCols.length];
-    ctx.beginPath();
-    ctx.arc(x, y, 1.8 + rand(i * 5.7) * 2.2, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(5, 5);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.needsUpdate = true;
-  return tex;
-}
-
 export const Floor07ProustGarden: React.FC = () => {
+  useEffect(() => {
+    preloadActCC0Models(2);
+  }, []);
+
   const pbr = useMemo(() => getProceduralPBRSuite(), []);
   const pondMeshRef = useRef<THREE.Mesh>(null);
   const pondMat = useMemo(
     () =>
-      createFresnelWaterMaterial({
-        deepColor: '#193B3D',
-        shallowColor: '#2E625E',
+      createRealisticWaterMaterial({
+        normalMapA: pbr.waterNormalA,
+        normalMapB: pbr.waterNormalB,
+        normalScale: 0.24,
+        normalTiling: 0.26,
+        flowDir: [0.65, 0.35],
+        flowSpeed: 0.10,
+        deepColor: '#122E32',
+        shallowColor: '#488276',
+        absorptionColor: '#1A4440',
+        shoreMode: 'outward',
+        shoreRadius: 13.9,
+        depthStart: 0.0,
+        depthEnd: 5.5,
+        shallowAlpha: 0.56,
+        opacity: 0.96,
+        foamColor: '#EAF2E8',
+        foamAmount: 0.14,
+        foamWidth: 0.75,
         skyHorizon: '#F2DEC2',
         skyZenith: '#B9CCE0',
-        foliageBounce: '#789660',
-        foliageStrength: 0.34,
+        foliageBounce: '#72945B',
+        foliageStrength: 0.42,
         reflectTint: '#F4EDE0',
-        envIntensity: 0.84,
+        envIntensity: 0.92,
         fresnelPower: 2.35,
         fresnelBias: 0.16,
-        rippleScale: 1.05,
-        rippleStrength: 0.14,
-        rippleSpeed: 0.14,
         sunDir: [-0.52, 0.38, 0.76],
         sunColor: '#FFE8BA',
-        sparkleIntensity: 0.32,
-        sparkleSharpness: 42.0,
-        edgeDarkenStart: 13.9,
-        edgeDarkenEnd: 11.4,
+        sparkleIntensity: 0.34,
+        sparkleSharpness: 46.0,
         fogColor: '#EFE4D2',
         fogStart: 30,
         fogEnd: 65,
       }),
-    []
+    [pbr.waterNormalA, pbr.waterNormalB]
   );
   useLocalReflectionProbe({
     floorIdx: 6,
@@ -2151,193 +1711,203 @@ export const Floor07ProustGarden: React.FC = () => {
     hideDuringCaptureRef: pondMeshRef,
     targetMaterial: pondMat,
   });
-  const meadowTex = useMemo(() => createGivernyMeadowTex(), []);
-  const lilyPadTex = useMemo(() => createLilyPadTex(), []);
   const cloudDomeMat7f = useMemo(() => createVolumetricCloudDomeMaterial('7f_morning'), []);
   const farMistMat = useMemo(() => buildFeatheredMistBandMaterial('#F6E2C4', 0.48), []);
   const petalTex = useMemo(() => createPetalAlphaTexture(), []);
-  const wisteriaTex = useMemo(() => createWisteriaCurtainTexture(), []);
-  const willowFrondTex = useMemo(() => createWillowFrondTexture(), []);
   const shrubCardTex = useMemo(() => createGivernyShrubTexture(), []);
 
-  const lilyPadsRef = useRef<THREE.InstancedMesh>(null);
   const lilyBloomsRef = useRef<THREE.InstancedMesh>(null);
   const petalsRef = useRef<THREE.InstancedMesh>(null);
-  const pondStonesRef = useRef<THREE.InstancedMesh>(null);
-  const willowTrunksRef = useRef<THREE.InstancedMesh>(null);
-  const willowCurtainsRef = useRef<THREE.InstancedMesh>(null);
-  const shrubCardsRef = useRef<THREE.InstancedMesh>(null);
 
-  const lilyCount = 64;
   const bloomCount = 24;
   const petalCount = 48;
-  const pondStoneCount = 76;
+
+  const bankOpts = useMemo<SculptedTerrainOptions>(
+    () => ({
+      shape: 'ring',
+      innerRadius: 11.2,
+      outerRadius: 38,
+      segments: 24,
+      radialSegments: 64,
+      baseY: 0.0,
+      amplitude: 0.78,
+      ridgeAmount: 0.18,
+      freq: 0.082,
+      octaves: 3,
+      seed: 7.3,
+      shoreSlope: {
+        shoreRadius: 13.9,
+        width: 2.6,
+        innerY: -0.78,
+        outerY: 0.42,
+        shoreTintColor: '#56614A',
+      },
+      slopeColorLow: '#A4B882',
+      slopeColorHigh: '#CDD49B',
+      hollowColor: '#667E56',
+      steepColor: '#5A6852',
+      uvScale: 0.18,
+    }),
+    []
+  );
+  const bankGeo = useMemo(() => buildSculptedTerrainGeometry(bankOpts), [bankOpts]);
 
   const {
-    pondStoneGeo,
-    lilyPadGeo,
     lotusGeo,
     petalGeo,
-    willowTrunkGeo,
-    willowCurtainGeo,
-    shrubCardGeo,
     pavTransforms,
-    willowSpecs,
-    willowCurtainMats,
-    willowCurtainColors,
-    shrubCardMats,
-    shrubCardColors,
+    willowMatureTransforms,
+    willowDenseTransforms,
+    lilyPad3dTransforms,
+    heroMossRockTransforms,
+    bankBoulderTransforms,
+    fernTransforms,
     flowerTransforms,
   } = useMemo(() => {
-    // Square UV [0..1] plane for high-res feathered veined lily pad atlas with alphaToCoverage
-    const lpGeo = new THREE.PlaneGeometry(0.94, 0.94);
-    lpGeo.rotateX(-Math.PI * 0.5);
+    const sampleBankY = (x: number, z: number) => sampleSculptedTerrainHeight(bankOpts, x, z);
 
-    // Tall graceful 1:2 portrait weeping willow frond cards matching botanicalWillow (512x1024)
-    const wcGeo = new THREE.PlaneGeometry(1.56, 3.12, 3, 4);
-    const wcPos = wcGeo.attributes.position;
-    for (let i = 0; i < wcPos.count; i++) {
-      const x = wcPos.getX(i);
-      const y = wcPos.getY(i);
-      const normY = 0.5 - y / 3.12;
-      wcPos.setZ(i, Math.sin((x / 0.78) * Math.PI * 0.5) * -0.18 + normY * normY * 0.24);
-    }
-    wcGeo.computeVertexNormals();
-
-    // Gently cupped Monet garden shrub alpha card
-    const scGeo = new THREE.PlaneGeometry(1.38, 1.15, 3, 2);
-    const scPos = scGeo.attributes.position;
-    for (let i = 0; i < scPos.count; i++) {
-      const x = scPos.getX(i);
-      scPos.setZ(i, -(x * x) * 0.16);
-    }
-    scGeo.computeVertexNormals();
-
-    // 14 Giverny weeping willow positions around outer pond & background vista (NO Play-Doh glb blobs!)
-    const wAngles = [
-      { a: 1.66, r: 17.6, h: 5.8 },
-      { a: 1.92, r: 18.4, h: 5.5 },
-      { a: 2.08, r: 18.2, h: 6.1 },
-      { a: 2.94, r: 18.2, h: 5.9 },
-      { a: 3.24, r: 18.8, h: 5.5 },
-      { a: 3.74, r: 18.0, h: 6.0 },
-      { a: 4.22, r: 18.4, h: 5.6 },
-      { a: 4.78, r: 18.2, h: 6.0 },
-      { a: 5.18, r: 18.8, h: 5.4 },
-      { a: 5.62, r: 18.2, h: 5.9 },
-      { a: 6.02, r: 18.6, h: 5.5 },
-      { a: 0.35, r: 22.8, h: 6.6 },
-      { a: 1.25, r: 23.4, h: 6.4 },
-      { a: 2.52, r: 24.4, h: 6.8 },
-    ];
-
-    const cMats: THREE.Matrix4[] = [];
-    const cCols: THREE.Color[] = [];
-    const frondPalette = [
-      new THREE.Color('#E8F2D6'), // Sunlit warm-sage frond
-      new THREE.Color('#D4E6C4'),
-      new THREE.Color('#B8D0B2'), // Mid olive-sage
-      new THREE.Color('#9ABAA0'), // Cool shadow inner curtain
-    ];
-    const dObj = new THREE.Object3D();
-
-    wAngles.forEach((ws, ti) => {
-      const tx = Math.cos(ws.a) * ws.r;
-      const tz = Math.sin(ws.a) * ws.r;
-      const curtainsPerTree = 12;
-      for (let ci = 0; ci < curtainsPerTree; ci++) {
-        const ringFrac = ci < 5 ? 0.54 : ci < 9 ? 0.9 : 1.15;
-        const ang = (ci / curtainsPerTree) * Math.PI * 2 + ti * 0.7;
-        const rad = ws.h * 0.34 * ringFrac;
-        const cy = -0.25 + ws.h * (ci < 5 ? 0.72 : 0.62) - (ci % 3) * 0.22;
-        dObj.position.set(tx + Math.cos(ang) * rad, cy, tz + Math.sin(ang) * rad);
-        dObj.rotation.set(0.08 + (ci % 3) * 0.04, -ang + Math.PI * 0.5, (ci % 2 === 0 ? 1 : -1) * 0.06);
-        const sc = (ws.h / 5.6) * (0.9 + (ci % 3) * 0.14);
-        dObj.scale.set(sc * (0.95 + (ci % 2) * 0.16), sc, 1);
-        dObj.updateMatrix();
-        cMats.push(dObj.matrix.clone());
-        cCols.push(frondPalette[ci < 3 ? 3 : (ci + ti) % 3]);
-      }
+    // 6 hero mature weeping willows (16 weeping branches each!) framing the pond & arched bridge
+    const wMature: CC0InstanceTransform[] = [
+      { a: 1.68, r: 17.6, h: 9.8 },
+      { a: 2.08, r: 18.4, h: 10.6 },
+      { a: 2.94, r: 18.2, h: 10.2 },
+      { a: 3.74, r: 18.4, h: 9.4 },
+      { a: 4.78, r: 18.2, h: 9.6 },
+      { a: 5.62, r: 18.4, h: 9.2 },
+    ].map((ws, i) => {
+      const x = Math.cos(ws.a) * ws.r;
+      const z = Math.sin(ws.a) * ws.r;
+      return {
+        position: [x, sampleBankY(x, z) - 0.18, z],
+        height: ws.h,
+        scaleXZ: 1.04,
+        rotationY: -ws.a + i * 0.9,
+      };
     });
 
-    // Crossed painterly Monet hydrangea & garden shrub clusters (2 crossed planes = -33% overdraw!)
-    const sMats: THREE.Matrix4[] = [];
-    const sCols: THREE.Color[] = [];
-    const shrubPalette = [
-      new THREE.Color('#E6EDE0'),
-      new THREE.Color('#DCE6D4'),
-      new THREE.Color('#C8DAC0'),
-      new THREE.Color('#CFD6E2'),
-    ];
-    for (let i = 0; i < 24; i++) {
-      const a = (i / 24) * Math.PI * 2 + 0.05;
-      const r = 14.32 + (i % 3) * 0.38;
-      const sx = Math.cos(a) * r;
-      const sz = Math.sin(a) * r;
-      const sc = 0.92 + (i % 3) * 0.18;
-      for (const yawOff of [0, 1.57]) {
-        dObj.position.set(sx, 0.30 * sc, sz);
-        dObj.rotation.set(-0.08, -a + yawOff, 0);
-        dObj.scale.setScalar(sc);
-        dObj.updateMatrix();
-        sMats.push(dObj.matrix.clone());
-        sCols.push(shrubPalette[(i + Math.round(yawOff)) % shrubPalette.length]);
-      }
-    }
-
-    // 28 Monet pastel lavender/rose flower clusters tucked along the curb
-    const flowers: NatureInstanceTransform[] = Array.from({ length: 28 }, (_, i) => {
-      const a = (i / 28) * Math.PI * 2 + 0.11;
-      const r = 14.12 + (i % 3) * 0.32;
+    // 6 lush dense weeping willows filling out the Impressionist canopy backdrop
+    const wDense: CC0InstanceTransform[] = [
+      { a: 1.92, r: 21.8, h: 9.2 },
+      { a: 2.52, r: 24.0, h: 9.8 },
+      { a: 3.24, r: 19.6, h: 8.6 },
+      { a: 4.22, r: 19.4, h: 8.4 },
+      { a: 5.18, r: 19.6, h: 8.2 },
+      { a: 0.35, r: 22.8, h: 9.6 },
+    ].map((ws, i) => {
+      const x = Math.cos(ws.a) * ws.r;
+      const z = Math.sin(ws.a) * ws.r;
       return {
-        position: [Math.cos(a) * r, -0.16, Math.sin(a) * r],
-        height: 0.56 + (i % 3) * 0.14,
+        position: [x, sampleBankY(x, z) - 0.2, z],
+        height: ws.h,
+        scaleXZ: 1.08,
+        rotationY: -ws.a + i * 1.4,
+      };
+    });
+
+    // 48 real 3D lily pads floating across foreground & outer pond surface (y = -0.17)
+    const lp3d: CC0InstanceTransform[] = Array.from({ length: 48 }, (_, i) => {
+      const a = (i * 2.39996) % (Math.PI * 2);
+      const r = i < 18 ? 7.35 + (i % 6) * 0.52 : 10.1 + (i % 7) * 0.48;
+      const sc = 0.78 + (i % 4) * 0.24;
+      return {
+        position: [Math.cos(a) * r, -0.175, Math.sin(a) * r],
+        height: 0.10 * sc,
+        scaleXZ: 1.0,
+        rotationY: a + i * 1.1,
+        color: i % 3 === 0 ? '#C8DEC0' : i % 3 === 1 ? '#DFF0D4' : '#B4CEAC',
+      };
+    });
+
+    // 6 hero Poly Haven photogrammetry mossy rocks lining the visible front pond bank
+    const heroRocks: CC0InstanceTransform[] = [1.86, 2.18, 2.66, 2.98, 3.26, 3.52].map((a, i) => {
+      const r = 13.7 + (i % 2) * 0.25;
+      const x = Math.cos(a) * r;
+      const z = Math.sin(a) * r;
+      return {
+        position: [x, sampleBankY(x, z) - 0.24, z],
+        height: 0.85 + (i % 3) * 0.22,
+        scaleXZ: 1.25,
+        rotationY: -a + i * 1.3,
+        color: i % 2 === 0 ? '#D4DCC8' : '#C2CCB8',
+      };
+    });
+
+    // 28 lightweight moss-tinted coast boulders wrapping the rest of the pond shore
+    const bCols = ['#AEB89E', '#9BA58E', '#C0C6B0', '#8E997F'];
+    const bankBoulders: CC0InstanceTransform[] = Array.from({ length: 28 }, (_, i) => {
+      const a = (i / 28) * Math.PI * 2 + Math.sin(i * 3.7) * 0.04;
+      const r = 13.75 + Math.sin(i * 5.3) * 0.35;
+      const x = Math.cos(a) * r;
+      const z = Math.sin(a) * r;
+      return {
+        position: [x, sampleBankY(x, z) - 0.16, z],
+        height: 0.45 + (i % 4) * 0.14,
+        scaleXZ: 1.3 + (i % 3) * 0.2,
+        rotationY: -a + i * 0.9,
+        color: bCols[i % bCols.length],
+      };
+    });
+
+    // 14 Poly Haven photogrammetry ferns nestled right along the sloped mossy bank
+    const ferns: CC0InstanceTransform[] = [
+      1.78, 1.98, 2.24, 2.52, 2.74, 2.90, 3.06, 3.18, 3.36, 3.58, 3.92, 4.45, 5.10, 5.75,
+    ].map((a, i) => {
+      const r = 14.35 + (i % 3) * 0.42;
+      const x = Math.cos(a) * r;
+      const z = Math.sin(a) * r;
+      return {
+        position: [x, sampleBankY(x, z) - 0.06, z],
+        height: 0.46 + (i % 3) * 0.12,
+        scaleXZ: 1.0,
+        rotationY: -a + i * 1.1,
+      };
+    });
+
+    // 22 Monet pastel lavender/rose flower clusters tucked along the upper bank
+    const flowers: NatureInstanceTransform[] = Array.from({ length: 22 }, (_, i) => {
+      const a = (i / 22) * Math.PI * 2 + 0.11;
+      const r = 14.6 + (i % 3) * 0.4;
+      const x = Math.cos(a) * r;
+      const z = Math.sin(a) * r;
+      return {
+        position: [x, sampleBankY(x, z) - 0.12, z],
+        height: 0.54 + (i % 3) * 0.14,
         scaleXZ: 1.15,
         rotationY: i * 0.85,
       };
     });
 
     return {
-      pondStoneGeo: buildPondStoneBoulderGeo(),
-      lilyPadGeo: lpGeo,
       lotusGeo: buildLotusBlossomGeo(),
       petalGeo: new THREE.PlaneGeometry(0.16, 0.14),
-      willowTrunkGeo: buildGivernyWillowTrunkGeo(),
-      willowCurtainGeo: wcGeo,
-      shrubCardGeo: scGeo,
       pavTransforms: [42, 145, 225, 315].map((deg) => {
         const a = (deg * Math.PI) / 180;
+        const x = Math.cos(a) * 19.5;
+        const z = Math.sin(a) * 19.5;
         return {
-          position: [Math.cos(a) * 19.5, 0, Math.sin(a) * 19.5],
+          position: [x, sampleBankY(x, z) - 0.1, z],
           rotation: [0, -a + Math.PI * 0.5, 0],
           scale: 1.15,
         };
       }) as PavilionTransform[],
-      willowSpecs: wAngles,
-      willowCurtainMats: cMats,
-      willowCurtainColors: cCols,
-      shrubCardMats: sMats,
-      shrubCardColors: sCols,
+      willowMatureTransforms: wMature,
+      willowDenseTransforms: wDense,
+      lilyPad3dTransforms: lp3d,
+      heroMossRockTransforms: heroRocks,
+      bankBoulderTransforms: bankBoulders,
+      fernTransforms: ferns,
       flowerTransforms: flowers,
     };
-  }, []);
+  }, [bankOpts]);
 
   useDispose([
     pondMat,
     cloudDomeMat7f,
-    meadowTex,
-    lilyPadTex,
     farMistMat,
-    pondStoneGeo,
-    lilyPadGeo,
+    bankGeo,
     lotusGeo,
     petalGeo,
-    wisteriaTex,
-    willowFrondTex,
     shrubCardTex,
-    willowTrunkGeo,
-    willowCurtainGeo,
-    shrubCardGeo,
   ]);
 
   const petalSeeds = useMemo(
@@ -2354,78 +1924,6 @@ export const Floor07ProustGarden: React.FC = () => {
   const dummy = useMemo(() => new THREE.Object3D(), []);
 
   useEffect(() => {
-    if (willowTrunksRef.current) {
-      willowSpecs.forEach((ws, i) => {
-        dummy.position.set(Math.cos(ws.a) * ws.r, -0.25, Math.sin(ws.a) * ws.r);
-        dummy.rotation.set(0, -ws.a + i * 0.95, 0);
-        dummy.scale.set(ws.h * 0.98, ws.h, ws.h * 0.98);
-        dummy.updateMatrix();
-        willowTrunksRef.current!.setMatrixAt(i, dummy.matrix);
-      });
-      willowTrunksRef.current.instanceMatrix.needsUpdate = true;
-    }
-    if (willowCurtainsRef.current) {
-      willowCurtainMats.forEach((m, i) => {
-        willowCurtainsRef.current!.setMatrixAt(i, m);
-        willowCurtainsRef.current!.setColorAt(i, willowCurtainColors[i]);
-      });
-      willowCurtainsRef.current.instanceMatrix.needsUpdate = true;
-      if (willowCurtainsRef.current.instanceColor) willowCurtainsRef.current.instanceColor.needsUpdate = true;
-    }
-    if (shrubCardsRef.current) {
-      shrubCardMats.forEach((m, i) => {
-        shrubCardsRef.current!.setMatrixAt(i, m);
-        shrubCardsRef.current!.setColorAt(i, shrubCardColors[i]);
-      });
-      shrubCardsRef.current.instanceMatrix.needsUpdate = true;
-      if (shrubCardsRef.current.instanceColor) shrubCardsRef.current.instanceColor.needsUpdate = true;
-    }
-    // Monet lily pads floating across BOTH outer pond AND visible foreground inner pond zone (r=7.2..13.2)
-    if (lilyPadsRef.current) {
-      const cols = [new THREE.Color('#476F4E'), new THREE.Color('#5A845C'), new THREE.Color('#3F6248'), new THREE.Color('#668F5E')];
-      for (let i = 0; i < lilyCount; i++) {
-        const a = (i * 2.39996) % (Math.PI * 2);
-        const r = i < 20 ? 7.35 + (i % 6) * 0.52 : 10.1 + (i % 7) * 0.48;
-        dummy.position.set(Math.cos(a) * r, -0.14, Math.sin(a) * r);
-        dummy.rotation.set(0, a + i * 1.1, 0);
-        dummy.scale.setScalar(0.76 + (i % 4) * 0.24);
-        dummy.updateMatrix();
-        lilyPadsRef.current.setMatrixAt(i, dummy.matrix);
-        lilyPadsRef.current.setColorAt(i, cols[i % cols.length]);
-      }
-      lilyPadsRef.current.instanceMatrix.needsUpdate = true;
-      if (lilyPadsRef.current.instanceColor) lilyPadsRef.current.instanceColor.needsUpdate = true;
-    }
-    // Natural weathered stone pond embankment ring (乱石驳岸) with mossy olive-limestone variation
-    if (pondStonesRef.current) {
-      const sCols = [
-        new THREE.Color('#B8B2A2'),
-        new THREE.Color('#9F9B8B'),
-        new THREE.Color('#C6BEAC'),
-        new THREE.Color('#8E967E'), // mossy damp stone
-        new THREE.Color('#A9A192'),
-      ];
-      for (let i = 0; i < pondStoneCount; i++) {
-        const frac = i / pondStoneCount;
-        const a = frac * Math.PI * 2 + Math.sin(i * 4.7) * 0.025;
-        const r = 13.78 + Math.sin(i * 7.3) * 0.24;
-        const wScale = 0.56 + ((i * 19) % 10) * 0.055;
-        const hScale = 0.36 + ((i * 13) % 7) * 0.048;
-        const dScale = 0.54 + ((i * 11) % 6) * 0.058;
-        dummy.position.set(Math.cos(a) * r, -0.14 + ((i * 5) % 3) * 0.045, Math.sin(a) * r);
-        dummy.rotation.set(
-          Math.sin(i * 3.1) * 0.10,
-          -a + Math.PI * 0.5 + Math.cos(i * 2.7) * 0.24,
-          Math.cos(i * 5.3) * 0.08
-        );
-        dummy.scale.set(wScale, hScale, dScale);
-        dummy.updateMatrix();
-        pondStonesRef.current.setMatrixAt(i, dummy.matrix);
-        pondStonesRef.current.setColorAt(i, sCols[i % sCols.length]);
-      }
-      pondStonesRef.current.instanceMatrix.needsUpdate = true;
-      if (pondStonesRef.current.instanceColor) pondStonesRef.current.instanceColor.needsUpdate = true;
-    }
     if (lilyBloomsRef.current) {
       const bCols = [
         new THREE.Color('#F8C8D6'),
@@ -2436,7 +1934,7 @@ export const Floor07ProustGarden: React.FC = () => {
       for (let i = 0; i < bloomCount; i++) {
         const a = (i * 2.39996 * 1.7) % (Math.PI * 2);
         const r = i < 10 ? 7.5 + (i % 5) * 0.58 : 10.25 + (i % 5) * 0.58;
-        dummy.position.set(Math.cos(a) * r, -0.15, Math.sin(a) * r);
+        dummy.position.set(Math.cos(a) * r, -0.14, Math.sin(a) * r);
         dummy.rotation.set(0, i * 0.8, 0);
         dummy.scale.setScalar(0.92 + (i % 3) * 0.22);
         dummy.updateMatrix();
@@ -2446,7 +1944,7 @@ export const Floor07ProustGarden: React.FC = () => {
       lilyBloomsRef.current.instanceMatrix.needsUpdate = true;
       if (lilyBloomsRef.current.instanceColor) lilyBloomsRef.current.instanceColor.needsUpdate = true;
     }
-  }, [dummy, willowSpecs, willowCurtainMats, willowCurtainColors, shrubCardMats, shrubCardColors]);
+  }, [dummy]);
 
   useFrame((state, delta) => {
     if (!isFloorNear(6, 0.85)) return;
@@ -2496,37 +1994,49 @@ export const Floor07ProustGarden: React.FC = () => {
         <cylinderGeometry args={[32, 32, 10.5, 32, 1, true]} />
         <primitive object={farMistMat} attach="material" />
       </mesh>
-      {/* Soft mossy Impressionist Giverny garden turf with CC0 leafy_grass scan detail */}
-      <mesh position={[0, -0.25, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <ringGeometry args={[13.5, 34, 56]} />
-        <meshStandardMaterial map={pbr.leafyGrassAlbedo} normalMap={pbr.leafyGrassNormal} normalScale={SOFT_CURB_NORMAL_SCALE} color="#C4D498" roughness={0.95} />
-      </mesh>
-      {/* Continuous full-disc Monet water-lily pond with LocalReflections probe + Fresnel ripples */}
-      <mesh ref={pondMeshRef} position={[0, -0.18, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[14.2, 64]} />
-        <primitive object={pondMat} attach="material" />
-      </mesh>
-      {/* Natural weathered fieldstone pond embankment ring (乱石驳岸) with CC0 concrete_wall_009 relief */}
-      <instancedMesh ref={pondStonesRef} args={[pondStoneGeo, undefined, pondStoneCount]} receiveShadow frustumCulled={false}>
+      {/* Sculpted mossy Giverny meadow bank dipping naturally INTO the pond water (ambientCG terrainMoss PBR!) */}
+      <mesh geometry={bankGeo} receiveShadow>
         <meshStandardMaterial
-          map={pbr.travertineAlbedo}
-          normalMap={pbr.concreteWallNormal}
-          roughnessMap={pbr.concreteWallRoughness}
-          normalScale={STONE_NORMAL_SCALE}
+          map={pbr.terrainMossAlbedo}
+          normalMap={pbr.terrainMossNormal}
+          roughnessMap={pbr.terrainMossRoughness}
+          normalScale={SOFT_CURB_NORMAL_SCALE}
+          vertexColors
           color="#FFFFFF"
           roughness={0.94}
         />
-      </instancedMesh>
-      {/* Submerged dark damp-stone shelf closing any micro gap under boulders */}
-      <mesh position={[0, -0.32, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[13.35, 14.45, 56]} />
-        <meshStandardMaterial color="#3B473C" roughness={0.96} />
       </mesh>
-
-      {/* Instanced floating veined lily pads (feathered botanical atlas + alphaToCoverage) & multi-petal lotus blossoms */}
-      <instancedMesh ref={lilyPadsRef} args={[lilyPadGeo, undefined, lilyCount]} frustumCulled={false}>
-        <meshStandardMaterial map={pbr.botanicalLilyPad} alphaTest={0.28} alphaToCoverage color="#EBF4E2" roughness={0.72} side={THREE.DoubleSide} />
-      </instancedMesh>
+      {/* Continuous deeply reflective shallow-to-deep Monet pond with LocalReflections probe */}
+      <mesh ref={pondMeshRef} position={[0, -0.18, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[15.0, 64]} />
+        <primitive object={pondMat} attach="material" />
+      </mesh>
+      {/* Real Poly Haven photogrammetry mossy rocks lining the hero bank + lightweight coast boulders */}
+      <InstancedCC0GLB
+        url={CC0_MODEL_PATHS.ph_rock_moss_01}
+        transforms={heroMossRockTransforms}
+        normalizeHeight={1}
+        castShadow={false}
+        receiveShadow
+        materialOptions={{ roughnessMin: 0.84 }}
+      />
+      <InstancedCC0GLB
+        url={CC0_MODEL_PATHS.coast_boulder}
+        transforms={bankBoulderTransforms}
+        normalizeHeight={1}
+        castShadow={false}
+        receiveShadow
+        materialOptions={{ tintColor: '#AEB89E', roughnessMin: 0.86 }}
+      />
+      {/* Real 3D CC0 lily pads floating across the reflective pond + sculpted multi-petal lotus blossoms */}
+      <InstancedCC0GLB
+        url={CC0_MODEL_PATHS.lily_pads_3d}
+        transforms={lilyPad3dTransforms}
+        normalizeHeight={1}
+        castShadow={false}
+        receiveShadow
+        materialOptions={{ roughnessMin: 0.62 }}
+      />
       <instancedMesh ref={lilyBloomsRef} args={[lotusGeo, undefined, bloomCount]} frustumCulled={false}>
         <meshStandardMaterial color="#FFFFFF" roughness={0.56} />
       </instancedMesh>
@@ -2637,37 +2147,43 @@ export const Floor07ProustGarden: React.FC = () => {
       ))}
 
       <InstancedFormaPavilions transforms={pavTransforms} tintHex="#F2E4CC" hideStele />
-      {/* Gnarled willow trunks + arching boughs + airy alpha-leaf weeping willow curtains (ZERO Play-Doh green blobs!) */}
-      <instancedMesh ref={willowTrunksRef} args={[willowTrunkGeo, undefined, willowSpecs.length]} frustumCulled={false}>
-        <meshStandardMaterial
-          map={pbr.oakAlbedo}
-          normalMap={pbr.oakNormal}
-          normalScale={new THREE.Vector2(0.45, 0.45)}
-          color="#6C5846"
-          roughness={0.92}
-        />
-      </instancedMesh>
-      <instancedMesh ref={willowCurtainsRef} args={[willowCurtainGeo, undefined, willowCurtainMats.length]} frustumCulled={false}>
-        <meshStandardMaterial
-          map={pbr.botanicalWillow}
-          alphaTest={0.26}
-          alphaToCoverage
-          roughness={0.86}
-          metalness={0.0}
-          side={THREE.DoubleSide}
-        />
-      </instancedMesh>
-      {/* Painterly Monet garden shrub clusters lining the natural fieldstone pond rim */}
-      <instancedMesh ref={shrubCardsRef} args={[shrubCardGeo, undefined, shrubCardMats.length]} frustumCulled={false}>
-        <meshStandardMaterial
-          map={shrubCardTex}
-          alphaTest={0.28}
-          alphaToCoverage
-          roughness={0.90}
-          metalness={0.0}
-          side={THREE.DoubleSide}
-        />
-      </instancedMesh>
+      {/* Real CC0 weeping willows (willow_mature + willow_dense) & Poly Haven photogrammetry ferns! */}
+      <InstancedCC0GLB
+        url={CC0_MODEL_PATHS.willow_mature}
+        transforms={willowMatureTransforms}
+        normalizeHeight={1}
+        castShadow={false}
+        receiveShadow
+        materialOptions={{
+          doubleSideFoliage: true,
+          alphaToCoverage: true,
+          roughnessMin: 0.84,
+        }}
+      />
+      <InstancedCC0GLB
+        url={CC0_MODEL_PATHS.willow_dense}
+        transforms={willowDenseTransforms}
+        normalizeHeight={1}
+        castShadow={false}
+        receiveShadow
+        materialOptions={{
+          doubleSideFoliage: true,
+          alphaToCoverage: true,
+          roughnessMin: 0.84,
+        }}
+      />
+      <InstancedCC0GLB
+        url={CC0_MODEL_PATHS.ph_fern_02}
+        transforms={fernTransforms}
+        normalizeHeight={1}
+        castShadow={false}
+        receiveShadow
+        materialOptions={{
+          doubleSideFoliage: true,
+          alphaToCoverage: true,
+          roughnessMin: 0.84,
+        }}
+      />
       <InstancedNatureGLB
         url={NATURE_MODEL_PATHS.flowers}
         transforms={flowerTransforms}
@@ -2712,56 +2228,63 @@ export const Floor08HugoStorm: React.FC = () => {
 
   useEffect(() => {
     preloadFloorFormaModels(8);
+    preloadActCC0Models(2);
   }, []);
 
   const lhMasonryTex = useMemo(() => createLighthouseMasonryTex(), []);
-  const cottageStoneTex = useMemo(() => createCoastalStoneWallTex(), []);
   const stormCloudTex = useMemo(() => createStormCloudBackdropTex(), []);
   const cloudDomeMat8f = useMemo(() => createVolumetricCloudDomeMaterial('8f_storm'), []);
   const foamTex = useMemo(() => createSeaFoamRingTexture(), []);
   const glareTex = useMemo(() => createGlareNodeTexture(), []);
   const smokeTex = useMemo(() => createChimneySmokePlumeTex(), []);
   const moonHaloTex = useMemo(() => createSoftGlowTexture('#F0F6FF', '#7DA4D6'), []);
-  const moonBeamMat = useMemo(() => createVolumetricBeamMaterial('#B8D0F0', 0.085, 2.6), []);
   const lightSweepMat = useMemo(() => createSoftLighthouseBeamMaterial('#FFE4A0', 0.34), []);
   const lightSweepWideMat = useMemo(() => createSoftLighthouseBeamMaterial('#FFD688', 0.14), []);
   const stormSeaRef = useRef<THREE.Mesh>(null);
   const oceanMat = useMemo(
     () =>
-      createFresnelWaterMaterial({
-        deepColor: '#071420',
-        shallowColor: '#163549',
+      createRealisticWaterMaterial({
+        normalMapA: pbr.waterNormalA,
+        normalMapB: pbr.waterNormalB,
+        normalScale: 0.62,
+        normalTiling: 0.16,
+        flowDir: [0.9, 0.3],
+        flowSpeed: 0.36,
+        deepColor: '#050F1A',
+        shallowColor: '#193C50',
+        absorptionColor: '#081C2C',
+        shoreMode: 'inward',
+        shoreRadius: 17.5,
+        depthStart: 0.0,
+        depthEnd: 28.0,
+        waveHeight: 0.62,
+        waveFreq: 0.28,
+        waveSpeed: 1.24,
+        waveChop: 0.28,
         skyHorizon: '#2E4356',
         skyZenith: '#16273A',
         foliageBounce: '#264256',
-        foliageStrength: 0.06,
+        foliageStrength: 0.08,
         reflectTint: '#C8DCF0',
-        envIntensity: 0.48,
-        fresnelPower: 2.8,
+        envIntensity: 0.56,
+        fresnelPower: 2.6,
         fresnelBias: 0.08,
-        rippleScale: 1.15,
-        rippleStrength: 0.24,
-        rippleSpeed: 0.28,
-        waveHeight: 0.52,
-        waveFreq: 0.28,
-        waveSpeed: 1.18,
-        waveChop: 0.24,
         sunDir: [-0.48, 0.56, 0.66],
         sunColor: '#DCEEFF',
-        sparkleIntensity: 0.38,
+        sparkleIntensity: 0.42,
         sparkleSharpness: 38.0,
-        foamColor: '#DCEAF6',
-        foamAmount: 0.76,
-        edgeDarkenStart: 42,
-        edgeDarkenEnd: 24,
+        foamColor: '#E4F0FA',
+        foamAmount: 0.85,
+        foamWidth: 3.4,
+        whitecapAmount: 0.80,
         fogColor: '#142230',
         fogStart: 38,
         fogEnd: 78,
         beaconPos: [Math.cos(2.64) * 21.5, 11.2, Math.sin(2.64) * 21.5],
         beaconColor: '#FFE09E',
-        beaconIntensity: 0.42,
+        beaconIntensity: 0.52,
       }),
-    []
+    [pbr.waterNormalA, pbr.waterNormalB]
   );
   useLocalReflectionProbe({
     floorIdx: 7,
@@ -2778,7 +2301,7 @@ export const Floor08HugoStorm: React.FC = () => {
   const cloudsRef = useRef<THREE.Mesh>(null);
   const rainCount = 48;
 
-  const { towerGeo, stripeGeo, rainGeo, oceanGeo, gableRoofGeo } = useMemo(() => {
+  const { towerGeo, stripeGeo, rainGeo, oceanGeo } = useMemo(() => {
     // Graceful curved hyperbolic masonry profile (Cordouan / Eddystone lighthouse) — smooth 48 segs, zero facets!
     const tPts: THREE.Vector2[] = [];
     const sPts: THREE.Vector2[] = [];
@@ -2795,36 +2318,16 @@ export const Floor08HugoStorm: React.FC = () => {
     twGeo.computeVertexNormals();
     const stGeo = new THREE.LatheGeometry(sPts, 48);
     stGeo.computeVertexNormals();
-    // Crisp pitched gable prism roof for keeper's cottage (NO pyramid cone!)
-    const rShape = new THREE.Shape();
-    rShape.moveTo(-1.45, 0);
-    rShape.lineTo(0, 1.15);
-    rShape.lineTo(1.45, 0);
-    rShape.lineTo(1.22, -0.14);
-    rShape.lineTo(0, 0.88);
-    rShape.lineTo(-1.22, -0.14);
-    rShape.closePath();
-    const gRoof = new THREE.ExtrudeGeometry(rShape, {
-      depth: 2.32,
-      bevelEnabled: true,
-      bevelThickness: 0.03,
-      bevelSize: 0.02,
-      bevelSegments: 1,
-    });
-    gRoof.translate(0, 0, -1.16);
-    gRoof.rotateY(Math.PI * 0.5);
 
     return {
       towerGeo: twGeo,
       stripeGeo: stGeo,
       rainGeo: new THREE.CylinderGeometry(0.006, 0.006, 0.88, 3),
-      // Crisp 56x56 storm swell grid for sharp turbulent whitecaps at 60 FPS
       oceanGeo: new THREE.PlaneGeometry(148, 148, 56, 56),
-      gableRoofGeo: gRoof,
     };
   }, []);
 
-  useDispose([moonBeamMat, lightSweepMat, lightSweepWideMat, oceanMat, cloudDomeMat8f, lhMasonryTex, cottageStoneTex, stormCloudTex, smokeTex, towerGeo, stripeGeo, rainGeo, oceanGeo, gableRoofGeo]);
+  useDispose([lightSweepMat, lightSweepWideMat, oceanMat, cloudDomeMat8f, lhMasonryTex, stormCloudTex, smokeTex, towerGeo, stripeGeo, rainGeo, oceanGeo]);
 
   const rainSeeds = useMemo(
     () =>
@@ -2877,8 +2380,8 @@ export const Floor08HugoStorm: React.FC = () => {
     }
   });
 
-  // Distant sculpted basalt sea stacks kept well clear of BOTH the 2.64 rad Fresnel beam sweep and 3.55 rad stair stringer
-  const { stacks, stackRocks1, stackRocks4 } = useMemo(() => {
+  // Real CC0 coastal cliffs, eroded crags, garden wall & wet boulders anchoring lighthouse & keeper's compound
+  const { stacks, cliffFace8f, cliffEroded8f, gardenWall8f, coastBoulder8f } = useMemo(() => {
     const list = [0.45, 1.38, 1.98, 4.18, 4.86, 5.58].map((a, i) => ({
       x: Math.cos(a) * (24.0 + (i % 3) * 4.2),
       z: Math.sin(a) * (24.0 + (i % 3) * 4.2),
@@ -2886,19 +2389,66 @@ export const Floor08HugoStorm: React.FC = () => {
       h: 6.2 + (i % 3) * 1.4,
       rot: i * 0.65,
     }));
-    const r1: NatureInstanceTransform[] = [];
-    const r4: NatureInstanceTransform[] = [];
-    list.forEach((s, i) => {
-      const tf: NatureInstanceTransform = {
-        position: [s.x, -2.05, s.z],
-        height: s.h,
-        scaleXZ: 0.72 + (i % 2) * 0.16,
-        rotationY: s.rot,
-      };
-      if (i % 2 === 0) r1.push(tf);
-      else r4.push(tf);
-    });
-    return { stacks: list, stackRocks1: r1, stackRocks4: r4 };
+
+    // Cliff faces forming the dramatic headland promontory beneath the lighthouse & keeper's cottage
+    const faces: CC0InstanceTransform[] = [
+      { a: 2.34, r: 17.8, y: -2.0, h: 6.4, sxz: 1.25 },
+      { a: 2.18, r: 18.8, y: -2.2, h: 6.0, sxz: 1.18 },
+      { a: 2.48, r: 18.6, y: -2.1, h: 5.8, sxz: 1.15 },
+      { a: 2.64, r: 19.6, y: -2.3, h: 5.2, sxz: 1.22 },
+      { a: 2.78, r: 21.0, y: -2.4, h: 4.8, sxz: 1.15 },
+      { a: 2.26, r: 21.4, y: -1.8, h: 6.2, sxz: 1.20 },
+      { a: 2.44, r: 22.8, y: -1.9, h: 5.6, sxz: 1.22 },
+      { a: 2.66, r: 24.4, y: -2.2, h: 5.2, sxz: 1.20 },
+    ].map((f, i) => ({
+      position: [Math.cos(f.a) * f.r, f.y, Math.sin(f.a) * f.r],
+      height: f.h,
+      scaleXZ: f.sxz,
+      rotationY: -f.a + Math.PI * 0.5 + (i % 2 === 0 ? 0.14 : -0.14),
+      color: '#6C7A8A',
+    }));
+
+    // Eroded coastal sea stacks & craggy ledges around headland & distant horizon
+    const eroded: CC0InstanceTransform[] = list.map((s, i) => ({
+      position: [s.x, -2.05, s.z],
+      height: s.h,
+      scaleXZ: 0.95 + (i % 2) * 0.18,
+      rotationY: s.rot,
+      color: '#5C6B7C',
+    }));
+
+    // Curved dry-stone coastal garden wall framing the keeper's compound
+    const walls: CC0InstanceTransform[] = [2.26, 2.38, 2.50, 2.60].map((a, i) => ({
+      position: [Math.cos(a) * 18.0 + (i - 1.5) * 0.15, 2.95, Math.sin(a) * 18.0],
+      height: 1.05,
+      scaleXZ: 1.0,
+      rotationY: -a + Math.PI * 0.5,
+      color: '#8C96A2',
+    }));
+
+    // Foreground & headland coastal boulders churning the surf foam
+    const boulders: CC0InstanceTransform[] = [
+      { pos: [11.6, -1.65, 7.6] as [number, number, number], h: 2.4, sxz: 1.4 },
+      { pos: [9.4, -1.75, 9.8] as [number, number, number], h: 1.85, sxz: 1.35 },
+      { pos: [13.8, -1.65, 5.2] as [number, number, number], h: 2.15, sxz: 1.45 },
+      { pos: [Math.cos(2.14) * 16.5, -1.85, Math.sin(2.14) * 16.5] as [number, number, number], h: 2.2, sxz: 1.4 },
+      { pos: [Math.cos(2.58) * 17.6, -1.8, Math.sin(2.58) * 17.6] as [number, number, number], h: 2.4, sxz: 1.5 },
+      { pos: [Math.cos(2.84) * 18.8, -1.85, Math.sin(2.84) * 18.8] as [number, number, number], h: 2.0, sxz: 1.35 },
+    ].map((b, i) => ({
+      position: b.pos,
+      height: b.h,
+      scaleXZ: b.sxz,
+      rotationY: i * 1.35,
+      color: '#465464',
+    }));
+
+    return {
+      stacks: list,
+      cliffFace8f: faces,
+      cliffEroded8f: eroded,
+      gardenWall8f: walls,
+      coastBoulder8f: boulders,
+    };
   }, []);
 
   const lhA = 2.64;
@@ -2992,159 +2542,81 @@ export const Floor08HugoStorm: React.FC = () => {
         </group>
       </group>
 
-      {/* Weathered coastal stone keeper's cottage on stratified basalt crag at world 2.36 rad, r=18.2m */}
+      {/* Real CC0 keeper's cottage, outbuilding & dry-stone coastal garden wall perched atop cliff_face promontory */}
       <group
-        position={[Math.cos(2.36) * 18.2, 4.95, Math.sin(2.36) * 18.2]}
-        rotation={[0, -2.36 - Math.PI * 0.5, 0]}
+        position={[Math.cos(2.34) * 19.0, 2.75, Math.sin(2.34) * 19.0]}
+        rotation={[0, -2.34 + 0.45, 0]}
       >
-        {/* Organic sculpted basalt cliff promontory grounding cottage (replaces flat dark cylinder/box wedge!) */}
-        <mesh position={[0, -3.55, 0]} scale={[3.2, 3.1, 2.7]}>
-          <dodecahedronGeometry args={[1.0, 2]} />
-          <meshStandardMaterial map={pbr.basaltAlbedo} normalMap={pbr.basaltNormal} normalScale={STONE_NORMAL_SCALE} color="#4B5868" roughness={0.94} />
+        <SingleCC0GLB
+          url={CC0_MODEL_PATHS.keepers_cottage}
+          normalizeHeight={4.9}
+          castShadow={false}
+          receiveShadow
+          materialOptions={{ roughnessMin: 0.84, tintColor: '#B8C0C8' }}
+        />
+        {/* Warm hearthlight glow radiating from keeper's cottage windows + subtle wind-blown chimney smoke */}
+        <pointLight position={[0, 2.2, 2.4]} color="#FFA848" intensity={3.2} distance={10} decay={2} />
+        <mesh position={[-1.4, 6.2, -0.2]}>
+          <planeGeometry args={[4.4, 2.25]} />
+          <meshBasicMaterial map={smokeTex} transparent opacity={0.82} depthWrite={false} side={THREE.DoubleSide} />
         </mesh>
-        {/* Dressed stone foundation base plinth nestled directly inside cliff crest */}
-        <mesh position={[0, -0.82, 0]}>
-          <boxGeometry args={[2.52, 0.36, 1.98]} />
-          <meshStandardMaterial map={cottageStoneTex} color="#58616B" roughness={0.95} />
-        </mesh>
-        <mesh position={[0, -6.45, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[11.0, 11.0]} />
+        <mesh position={[0, -4.1, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[11.5, 11.5]} />
           <meshBasicMaterial map={foamTex} color="#DCEAF8" transparent opacity={0.44} depthWrite={false} />
         </mesh>
-        {/* Main weathered coastal granite cottage walls with CC0 concrete_wall_009 relief */}
-        <mesh>
-          <boxGeometry args={[2.46, 1.56, 1.92]} />
-          <meshStandardMaterial
-            map={cottageStoneTex}
-            normalMap={pbr.concreteWallNormal}
-            roughnessMap={pbr.concreteWallRoughness}
-            normalScale={STONE_NORMAL_SCALE}
-            color="#A8B0B8"
-            roughness={0.92}
-          />
-        </mesh>
-        {/* Extruded pitched slate gable roof with overhanging eaves & ridge cap */}
-        <mesh geometry={gableRoofGeo} position={[0, 0.78, 0]}>
-          <meshStandardMaterial map={pbr.basaltAlbedo} color="#343F4C" roughness={0.86} />
-        </mesh>
-        <mesh position={[0, 1.93, 0]}>
-          <boxGeometry args={[2.42, 0.10, 0.16]} />
-          <meshStandardMaterial color="#242C36" roughness={0.84} />
-        </mesh>
-        {/* Corbeled stone chimney stack + clay pots + soft drifting smoke wisps */}
-        <group position={[-0.78, 1.48, -0.18]}>
-          <mesh>
-            <boxGeometry args={[0.42, 1.15, 0.42]} />
-            <meshStandardMaterial map={cottageStoneTex} color="#767F88" roughness={0.94} />
-          </mesh>
-          <mesh position={[0, 0.62, 0]}>
-            <boxGeometry args={[0.52, 0.14, 0.52]} />
-            <meshStandardMaterial color="#58616B" roughness={0.92} />
-          </mesh>
-          {[-0.09, 0.09].map((px, pi) => (
-            <mesh key={pi} position={[px, 0.79, 0]}>
-              <cylinderGeometry args={[0.055, 0.072, 0.22, 8]} />
-              <meshStandardMaterial color="#7B4E3C" roughness={0.88} />
-            </mesh>
-          ))}
-          <mesh position={[-1.95, 1.72, 0.06]}>
-            <planeGeometry args={[4.4, 2.25]} />
-            <meshBasicMaterial map={smokeTex} transparent opacity={0.85} depthWrite={false} side={THREE.DoubleSide} />
-          </mesh>
-        </group>
-        {/* Warm lit gable dormer window with cross mullions & sill */}
-        <group position={[0.32, 1.16, 0.66]}>
-          <mesh>
-            <boxGeometry args={[0.62, 0.54, 0.56]} />
-            <meshStandardMaterial map={cottageStoneTex} color="#86909A" roughness={0.92} />
-          </mesh>
-          <mesh position={[0, 0.36, 0]} rotation={[0, Math.PI * 0.25, 0]}>
-            <coneGeometry args={[0.54, 0.36, 4]} />
-            <meshStandardMaterial color="#242C36" roughness={0.88} />
-          </mesh>
-          <mesh position={[0, 0.0, 0.29]}>
-            <planeGeometry args={[0.34, 0.36]} />
-            <meshStandardMaterial color="#FFE8AE" emissive="#FFA842" emissiveIntensity={1.65} />
-          </mesh>
-          <mesh position={[0, 0.0, 0.305]}>
-            <boxGeometry args={[0.035, 0.38, 0.025]} />
-            <meshStandardMaterial color="#24282E" roughness={0.88} />
-          </mesh>
-          <mesh position={[0, 0.0, 0.305]}>
-            <boxGeometry args={[0.36, 0.035, 0.025]} />
-            <meshStandardMaterial color="#24282E" roughness={0.88} />
-          </mesh>
-        </group>
-        {/* Lower cottage recessed mullioned window with stone sill */}
-        <group position={[0.56, 0.08, 0.97]}>
-          <mesh position={[0, 0, -0.02]}>
-            <boxGeometry args={[0.56, 0.62, 0.06]} />
-            <meshStandardMaterial color="#262C34" roughness={0.9} />
-          </mesh>
-          <mesh>
-            <planeGeometry args={[0.44, 0.5]} />
-            <meshStandardMaterial color="#FFE4A4" emissive="#FFA842" emissiveIntensity={1.55} />
-          </mesh>
-          <mesh position={[0, 0, 0.015]}>
-            <boxGeometry args={[0.04, 0.52, 0.03]} />
-            <meshStandardMaterial color="#24282E" roughness={0.88} />
-          </mesh>
-          <mesh position={[0, 0, 0.015]}>
-            <boxGeometry args={[0.46, 0.04, 0.03]} />
-            <meshStandardMaterial color="#24282E" roughness={0.88} />
-          </mesh>
-          <mesh position={[0, -0.32, 0.05]}>
-            <boxGeometry args={[0.64, 0.08, 0.14]} />
-            <meshStandardMaterial color="#58616B" roughness={0.94} />
-          </mesh>
-        </group>
-        {/* Framed planked timber door with stone lintel */}
-        <group position={[-0.52, -0.26, 0.97]}>
-          <mesh>
-            <planeGeometry args={[0.38, 0.68]} />
-            <meshStandardMaterial color="#3E2A1E" roughness={0.92} />
-          </mesh>
-          <mesh position={[0, 0.37, 0.03]}>
-            <boxGeometry args={[0.52, 0.09, 0.12]} />
-            <meshStandardMaterial color="#5C6570" roughness={0.94} />
-          </mesh>
-        </group>
       </group>
-
-      {/* Foreground wet coastal basalt rocks under right spiral stair arch (matching 8f_hero_target.png) */}
+      <SingleCC0GLB
+        url={CC0_MODEL_PATHS.keepers_outbuilding}
+        position={[Math.cos(2.20) * 20.6, 2.55, Math.sin(2.20) * 20.6]}
+        rotation={[0, -2.20 - 0.55, 0]}
+        normalizeHeight={2.9}
+        castShadow={false}
+        receiveShadow
+        materialOptions={{ roughnessMin: 0.86, tintColor: '#A8B2BC' }}
+      />
+      <InstancedCC0GLB
+        url={CC0_MODEL_PATHS.coast_garden_wall}
+        transforms={gardenWall8f}
+        normalizeHeight={1}
+        castShadow={false}
+        receiveShadow
+        materialOptions={{ roughnessMin: 0.88 }}
+      />
+      {/* Real CC0 coastal cliffs, eroded crags & wet boulders churning surf foam */}
+      <InstancedCC0GLB
+        url={CC0_MODEL_PATHS.cliff_face}
+        transforms={cliffFace8f}
+        normalizeHeight={1}
+        castShadow={false}
+        receiveShadow
+        materialOptions={{ roughnessMin: 0.78 }}
+      />
+      <InstancedCC0GLB
+        url={CC0_MODEL_PATHS.cliff_eroded}
+        transforms={cliffEroded8f}
+        normalizeHeight={1}
+        castShadow={false}
+        receiveShadow
+        materialOptions={{ roughnessMin: 0.74 }}
+      />
+      <InstancedCC0GLB
+        url={CC0_MODEL_PATHS.coast_boulder}
+        transforms={coastBoulder8f}
+        normalizeHeight={1}
+        castShadow={false}
+        receiveShadow
+        materialOptions={{ roughnessMin: 0.52 }}
+      />
       {[
-        { pos: [11.6, -1.35, 7.6] as [number, number, number], s: [2.2, 1.4, 1.8] as [number, number, number], foam: 7.4 },
-        { pos: [9.4, -1.5, 9.8] as [number, number, number], s: [1.6, 1.1, 1.4] as [number, number, number], foam: 6.2 },
-        { pos: [13.8, -1.4, 5.2] as [number, number, number], s: [1.9, 1.3, 1.6] as [number, number, number], foam: 6.8 },
+        { pos: [11.6, -1.53, 7.6] as [number, number, number], foam: 7.4 },
+        { pos: [9.4, -1.53, 9.8] as [number, number, number], foam: 6.2 },
+        { pos: [13.8, -1.53, 5.2] as [number, number, number], foam: 6.8 },
       ].map((rk, ri) => (
-        <group key={`fg-reef-${ri}`} position={rk.pos}>
-          <mesh scale={rk.s} rotation={[0.1 * ri, ri * 1.3, -0.08 * ri]}>
-            <dodecahedronGeometry args={[1.0, 2]} />
-            <meshStandardMaterial
-              map={pbr.basaltAlbedo}
-              normalMap={pbr.basaltNormal}
-              normalScale={STONE_NORMAL_SCALE}
-              color="#2E3A46"
-              roughness={0.58}
-            />
-          </mesh>
-          <mesh position={[0, -0.18, 0]} rotation={[-Math.PI / 2, 0, ri * 0.7]}>
-            <planeGeometry args={[rk.foam, rk.foam]} />
-            <meshBasicMaterial map={foamTex} color="#E6F2FC" transparent opacity={0.54} depthWrite={false} />
-          </mesh>
-        </group>
+        <mesh key={`fg-foam-${ri}`} position={rk.pos} rotation={[-Math.PI / 2, 0, ri * 0.7]}>
+          <planeGeometry args={[rk.foam, rk.foam]} />
+          <meshBasicMaterial map={foamTex} color="#E6F2FC" transparent opacity={0.54} depthWrite={false} />
+        </mesh>
       ))}
-      {/* Sculpted wet basalt coastal sea stacks ringed by pulsing surf foam */}
-      <InstancedNatureGLB
-        url={NATURE_MODEL_PATHS.rock1}
-        transforms={stackRocks1}
-        materialOverride={{ tintAll: '#2F3946', roughness: 0.88 }}
-      />
-      <InstancedNatureGLB
-        url={NATURE_MODEL_PATHS.rock4}
-        transforms={stackRocks4}
-        materialOverride={{ tintAll: '#2F3946', roughness: 0.88 }}
-      />
       {stacks.map((s, i) => (
         <mesh key={i} position={[s.x, -1.53, s.z]} rotation={[-Math.PI / 2, 0, 0]}>
           <planeGeometry args={[s.r * 3.6, s.r * 3.6]} />

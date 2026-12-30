@@ -10,7 +10,7 @@ export interface LocalReflectionProbeOptions {
   localPosition?: [number, number, number];
   /** Explicit world-space position override (takes precedence over localPosition). */
   worldPosition?: [number, number, number];
-  /** Cube render target resolution (power of 2). Defaults to 128. */
+  /** Cube render target resolution (power of 2). Defaults to 64. */
   resolution?: number;
   /** Near / far clip planes for the one-shot CubeCamera. */
   near?: number;
@@ -37,12 +37,11 @@ export interface LocalReflectionProbeHandle {
 }
 
 /** Shared global frame guard so at most ONE probe bakes per frame during fast floor jumps. */
-let lastGlobalCaptureFrame = -1;
-let globalFrameCounter = 0;
+let lastGlobalCaptureTime = -1;
 
 /**
  * Lightweight GAFA-style local reflection probe.
- * Uses `WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType })` and captures
+ * Uses `WebGLCubeRenderTarget(64, { type: THREE.HalfFloatType })` and captures
  * **lazily / one-shot** on floor enter after a short settle delay — NEVER every frame.
  * Mutates `targetMaterial.uniforms` directly (zero React `setState` in `useFrame`).
  */
@@ -108,8 +107,7 @@ export function useLocalReflectionProbe(
     };
   }, [cubeRT]);
 
-  useFrame(() => {
-    globalFrameCounter += 1;
+  useFrame((state) => {
     if (hasCapturedRef.current) return;
 
     const dist = Math.abs(pilgrimTelemetry.progressFloors - floorIdx);
@@ -123,8 +121,11 @@ export function useLocalReflectionProbe(
       return;
     }
 
-    if (lastGlobalCaptureFrame === globalFrameCounter) return;
-    lastGlobalCaptureFrame = globalFrameCounter;
+    // state.clock.elapsedTime is identical for every subscriber within the same R3F frame
+    // and unaffected by CubeCamera's 6 internal face renders.
+    const frameTime = state.clock.elapsedTime;
+    if (lastGlobalCaptureTime === frameTime) return;
+    lastGlobalCaptureTime = frameTime;
 
     // Position probe in exact world coordinates
     if (worldPosition) {
