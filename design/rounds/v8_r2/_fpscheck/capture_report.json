@@ -1,0 +1,34 @@
+{
+  "round": "v8_r2_fpscheck",
+  "url": "http://localhost:5189",
+  "shots": {
+    "16f_hero": {
+      "path": "design\\rounds\\v8_r2\\_fpscheck\\16f_hero.png",
+      "url": "http://localhost:5189/?clean=1&cam=16f_hero",
+      "camId": "16f_hero",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 60.4,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-30T00:49:13Z"
+    },
+    "17f_hero": {
+      "path": "design\\rounds\\v8_r2\\_fpscheck\\17f_hero.png",
+      "url": "http://localhost:5189/?clean=1&cam=17f_hero",
+      "camId": "17f_hero",
+      "wireframe": false,
+      "width": 1440,
+      "height": 900,
+      "cleanModeOverlayCount": 0,
+      "fps": 61.4,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedUrls": [],
+      "capturedAt": "2026-12-30T00:49:27Z"
+    }
+  }
+}

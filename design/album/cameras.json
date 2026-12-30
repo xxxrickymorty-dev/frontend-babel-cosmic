@@ -1,0 +1,424 @@
+{
+  "round": "v8_final_20f",
+  "url": "http://localhost:5189",
+  "generatedAt": "2026-12-30 00:53 UTC",
+  "landscapeSize": [
+    2400,
+    1600
+  ],
+  "portraitSize": [
+    2400,
+    3200
+  ],
+  "overviewLandscape": "overview_landscape.jpg",
+  "overviewPortrait": "overview_portrait.jpg",
+  "landscape": [
+    {
+      "index": 1,
+      "cam": "1f_hero",
+      "floor": "01F",
+      "title": "荷马 · 爱琴深海",
+      "style": "ink_blueprint",
+      "act": 1,
+      "width": 2400,
+      "height": 1600,
+      "path": "landscape/01_1f_hero.png",
+      "consoleErrors": []
+    },
+    {
+      "index": 2,
+      "cam": "3f_hero",
+      "floor": "03F",
+      "title": "但丁 · 神曲",
+      "style": "ink_blueprint",
+      "act": 1,
+      "width": 2400,
+      "height": 1600,
+      "path": "landscape/02_3f_hero.png",
+      "consoleErrors": []
+    },
+    {
+      "index": 3,
+      "cam": "portal_1_before",
+      "floor": "P1",
+      "title": "第一幕拱门 · 古典至人文",
+      "style": "threshold_arch",
+      "act": 2,
+      "width": 2400,
+      "height": 1600,
+      "path": "landscape/03_portal_1_before.png",
+      "consoleErrors": []
+    },
+    {
+      "index": 4,
+      "cam": "5f_hero",
+      "floor": "05F",
+      "title": "松尾芭蕉 · 浮世绘",
+      "style": "ukiyoe",
+      "act": 2,
+      "width": 2400,
+      "height": 1600,
+      "path": "landscape/04_5f_hero.png",
+      "consoleErrors": []
+    },
+    {
+      "index": 5,
+      "cam": "6f_hero",
+      "floor": "06F",
+      "title": "莎士比亚 · 环球剧场",
+      "style": "ukiyoe",
+      "act": 2,
+      "width": 2400,
+      "height": 1600,
+      "path": "landscape/05_6f_hero.png",
+      "consoleErrors": []
+    },
+    {
+      "index": 6,
+      "cam": "7f_hero",
+      "floor": "07F",
+      "title": "普鲁斯特 · 吉维尼",
+      "style": "impressionist",
+      "act": 2,
+      "width": 2400,
+      "height": 1600,
+      "path": "landscape/06_7f_hero.png",
+      "consoleErrors": []
+    },
+    {
+      "index": 7,
+      "cam": "7f_closeup",
+      "floor": "07F",
+      "title": "旅人提灯与紫藤特写",
+      "style": "impressionist",
+      "act": 2,
+      "width": 2400,
+      "height": 1600,
+      "path": "landscape/07_7f_closeup.png",
+      "consoleErrors": []
+    },
+    {
+      "index": 8,
+      "cam": "8f_hero",
+      "floor": "08F",
+      "title": "伍尔夫 · 灯塔海岸",
+      "style": "impressionist",
+      "act": 2,
+      "width": 2400,
+      "height": 1600,
+      "path": "landscape/08_8f_hero.png",
+      "consoleErrors": []
+    },
+    {
+      "index": 9,
+      "cam": "9f_hero",
+      "floor": "09F",
+      "title": "狄更斯 · 雾都伦敦",
+      "style": "bauhaus_halftone",
+      "act": 3,
+      "width": 2400,
+      "height": 1600,
+      "path": "landscape/09_9f_hero.png",
+      "consoleErrors": []
+    },
+    {
+      "index": 10,
+      "cam": "10f_hero",
+      "floor": "10F",
+      "title": "托尔斯泰 · 蒸汽列车",
+      "style": "bauhaus_halftone",
+      "act": 3,
+      "width": 2400,
+      "height": 1600,
+      "path": "landscape/10_10f_hero.png",
+      "consoleErrors": []
+    },
+    {
+      "index": 11,
+      "cam": "11f_hero",
+      "floor": "11F",
+      "title": "马尔克斯 · 马孔多",
+      "style": "bauhaus_halftone",
+      "act": 3,
+      "width": 2400,
+      "height": 1600,
+      "path": "landscape/11_11f_hero.png",
+      "consoleErrors": []
+    },
+    {
+      "index": 12,
+      "cam": "12f_hero",
+      "floor": "12F",
+      "title": "菲茨杰拉德 · 绿灯长湾",
+      "style": "bauhaus_halftone",
+      "act": 3,
+      "width": 2400,
+      "height": 1600,
+      "path": "landscape/12_12f_hero.png",
+      "consoleErrors": []
+    },
+    {
+      "index": 13,
+      "cam": "14f_hero",
+      "floor": "14F",
+      "title": "凡尔纳 · 月球天文台",
+      "style": "cinematic_pbr",
+      "act": 4,
+      "width": 2400,
+      "height": 1600,
+      "path": "landscape/13_14f_hero.png",
+      "consoleErrors": []
+    },
+    {
+      "index": 14,
+      "cam": "15f_hero",
+      "floor": "15F",
+      "title": "阿西莫夫 · 银河基地",
+      "style": "cinematic_pbr",
+      "act": 4,
+      "width": 2400,
+      "height": 1600,
+      "path": "landscape/14_15f_hero.png",
+      "consoleErrors": []
+    },
+    {
+      "index": 15,
+      "cam": "16f_hero",
+      "floor": "16F",
+      "title": "刘慈欣 · 三体水滴",
+      "style": "cinematic_pbr",
+      "act": 4,
+      "width": 2400,
+      "height": 1600,
+      "path": "landscape/15_16f_hero.png",
+      "consoleErrors": []
+    },
+    {
+      "index": 16,
+      "cam": "17f_hero",
+      "floor": "17F",
+      "title": "卡夫卡 · 哥特城堡",
+      "style": "cubist_prism",
+      "act": 4,
+      "width": 2400,
+      "height": 1600,
+      "path": "landscape/16_17f_hero.png",
+      "consoleErrors": []
+    },
+    {
+      "index": 17,
+      "cam": "19f_hero",
+      "floor": "19F",
+      "title": "卡尔维诺 · 宇宙奇趣",
+      "style": "cubist_prism",
+      "act": 5,
+      "width": 2400,
+      "height": 1600,
+      "path": "landscape/17_19f_hero.png",
+      "consoleErrors": []
+    },
+    {
+      "index": 18,
+      "cam": "20f_hero",
+      "floor": "20F",
+      "title": "博尔赫斯 · 巴别圣殿",
+      "style": "pure_sanctuary",
+      "act": 5,
+      "width": 2400,
+      "height": 1600,
+      "path": "landscape/18_20f_hero.png",
+      "consoleErrors": []
+    }
+  ],
+  "diptychs": [
+    {
+      "id": "d01_classical_sea_peaks",
+      "title": "Classical Sea & Peaks",
+      "act": 1,
+      "actLabel": "Act I · 古典",
+      "width": 2400,
+      "height": 3200,
+      "portraitPath": "portrait/d01_classical_sea_peaks.png",
+      "top": {
+        "cam": "1f_hero",
+        "floor": "01F",
+        "title": "荷马 · 爱琴深海",
+        "style": "ink_blueprint"
+      },
+      "bottom": {
+        "cam": "3f_hero",
+        "floor": "03F",
+        "title": "但丁 · 神曲",
+        "style": "ink_blueprint"
+      }
+    },
+    {
+      "id": "d02_threshold_ukiyoe",
+      "title": "Threshold & Ukiyo-e",
+      "act": 2,
+      "actLabel": "Act I→II",
+      "width": 2400,
+      "height": 3200,
+      "portraitPath": "portrait/d02_threshold_ukiyoe.png",
+      "top": {
+        "cam": "portal_1_before",
+        "floor": "P1",
+        "title": "第一幕拱门 · 古典至人文",
+        "style": "threshold_arch"
+      },
+      "bottom": {
+        "cam": "5f_hero",
+        "floor": "05F",
+        "title": "松尾芭蕉 · 浮世绘",
+        "style": "ukiyoe"
+      }
+    },
+    {
+      "id": "d03_theater_giverny",
+      "title": "Globe & Giverny",
+      "act": 2,
+      "actLabel": "Act II · 人文",
+      "width": 2400,
+      "height": 3200,
+      "portraitPath": "portrait/d03_theater_giverny.png",
+      "top": {
+        "cam": "6f_hero",
+        "floor": "06F",
+        "title": "莎士比亚 · 环球剧场",
+        "style": "ukiyoe"
+      },
+      "bottom": {
+        "cam": "7f_hero",
+        "floor": "07F",
+        "title": "普鲁斯特 · 吉维尼",
+        "style": "impressionist"
+      }
+    },
+    {
+      "id": "d04_craft_storm",
+      "title": "Pilgrim Craft & Storm",
+      "act": 2,
+      "actLabel": "Act II · 人文",
+      "width": 2400,
+      "height": 3200,
+      "portraitPath": "portrait/d04_craft_storm.png",
+      "top": {
+        "cam": "7f_closeup",
+        "floor": "07F",
+        "title": "旅人提灯与紫藤特写",
+        "style": "impressionist"
+      },
+      "bottom": {
+        "cam": "8f_hero",
+        "floor": "08F",
+        "title": "伍尔夫 · 灯塔海岸",
+        "style": "impressionist"
+      }
+    },
+    {
+      "id": "d05_fog_steam",
+      "title": "Thames Fog & Steam Rail",
+      "act": 3,
+      "actLabel": "Act III · 现代",
+      "width": 2400,
+      "height": 3200,
+      "portraitPath": "portrait/d05_fog_steam.png",
+      "top": {
+        "cam": "9f_hero",
+        "floor": "09F",
+        "title": "狄更斯 · 雾都伦敦",
+        "style": "bauhaus_halftone"
+      },
+      "bottom": {
+        "cam": "10f_hero",
+        "floor": "10F",
+        "title": "托尔斯泰 · 蒸汽列车",
+        "style": "bauhaus_halftone"
+      }
+    },
+    {
+      "id": "d06_macondo_emerald",
+      "title": "Macondo & Emerald Bay",
+      "act": 3,
+      "actLabel": "Act III · 现代",
+      "width": 2400,
+      "height": 3200,
+      "portraitPath": "portrait/d06_macondo_emerald.png",
+      "top": {
+        "cam": "11f_hero",
+        "floor": "11F",
+        "title": "马尔克斯 · 马孔多",
+        "style": "bauhaus_halftone"
+      },
+      "bottom": {
+        "cam": "12f_hero",
+        "floor": "12F",
+        "title": "菲茨杰拉德 · 绿灯长湾",
+        "style": "bauhaus_halftone"
+      }
+    },
+    {
+      "id": "d07_lunar_saturn",
+      "title": "Lunar & Saturn",
+      "act": 4,
+      "actLabel": "Act IV · 科幻",
+      "width": 2400,
+      "height": 3200,
+      "portraitPath": "portrait/d07_lunar_saturn.png",
+      "top": {
+        "cam": "14f_hero",
+        "floor": "14F",
+        "title": "凡尔纳 · 月球天文台",
+        "style": "cinematic_pbr"
+      },
+      "bottom": {
+        "cam": "15f_hero",
+        "floor": "15F",
+        "title": "阿西莫夫 · 银河基地",
+        "style": "cinematic_pbr"
+      }
+    },
+    {
+      "id": "d08_droplet_castle",
+      "title": "Droplet & Gothic Keep",
+      "act": 4,
+      "actLabel": "Act IV→V",
+      "width": 2400,
+      "height": 3200,
+      "portraitPath": "portrait/d08_droplet_castle.png",
+      "top": {
+        "cam": "16f_hero",
+        "floor": "16F",
+        "title": "刘慈欣 · 三体水滴",
+        "style": "cinematic_pbr"
+      },
+      "bottom": {
+        "cam": "17f_hero",
+        "floor": "17F",
+        "title": "卡夫卡 · 哥特城堡",
+        "style": "cubist_prism"
+      }
+    },
+    {
+      "id": "d09_moon_sanctuary",
+      "title": "Cosmic Moon & Sanctuary",
+      "act": 5,
+      "actLabel": "Act V · 无限",
+      "width": 2400,
+      "height": 3200,
+      "portraitPath": "portrait/d09_moon_sanctuary.png",
+      "top": {
+        "cam": "19f_hero",
+        "floor": "19F",
+        "title": "卡尔维诺 · 宇宙奇趣",
+        "style": "cubist_prism"
+      },
+      "bottom": {
+        "cam": "20f_hero",
+        "floor": "20F",
+        "title": "博尔赫斯 · 巴别圣殿",
+        "style": "pure_sanctuary"
+      }
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "round": "v8_r1",
+  "url": "http://localhost:5189",
+  "threshold": 12,
+  "measuredAt": "2026-12-30T00:30:55Z",
+  "summary": {
+    "avgFrozenDiffPct": 0.0,
+    "avgLiveAdjDiffPct": 1.4227,
+    "avgMicroShiftDiffPct": 2.1866,
+    "maxLiveAdjDiffPct": 3.0103,
+    "maxMicroShiftDiffPct": 4.9921,
+    "pass": false
+  },
+  "presets": {
+    "2f_hero": {
+      "url": "http://localhost:5189/?clean=1&cam=2f_hero",
+      "threshold": 12,
+      "frozenAdjPct": 0.0,
+      "frozenMeanAbs": 0.0,
+      "frozenP99": 0.0,
+      "liveAdjPct": 1.7399,
+      "liveMeanAbs": 0.9083,
+      "liveP99": 27.0,
+      "microShiftPct": 1.784,
+      "microShiftMeanAbs": 1.0517,
+      "microShiftP99": 29.0,
+      "liveDiffImage": "design\\rounds\\v8_r1\\flicker\\2f_hero_live_diff.png",
+      "microShiftDiffImage": "design\\rounds\\v8_r1\\flicker\\2f_hero_microshift_diff.png",
+      "consoleErrors": [],
+      "pass": true
+    },
+    "7f_hero": {
+      "url": "http://localhost:5189/?clean=1&cam=7f_hero",
+      "threshold": 12,
+      "frozenAdjPct": 0.0,
+      "frozenMeanAbs": 0.0,
+      "frozenP99": 0.0,
+      "liveAdjPct": 0.0,
+      "liveMeanAbs": 0.0,
+      "liveP99": 0.0,
+      "microShiftPct": 0.0,
+      "microShiftMeanAbs": 0.0,
+      "microShiftP99": 0.0,
+      "liveDiffImage": "design\\rounds\\v8_r1\\flicker\\7f_hero_live_diff.png",
+      "microShiftDiffImage": "design\\rounds\\v8_r1\\flicker\\7f_hero_microshift_diff.png",
+      "consoleErrors": [
+        "THREE.BufferGeometry.computeBoundingSphere(): Computed radius is NaN. The \"position\" attribute is likely to have NaN values. He"
+      ],
+      "pass": false
+    },
+    "10f_hero": {
+      "url": "http://localhost:5189/?clean=1&cam=10f_hero",
+      "threshold": 12,
+      "frozenAdjPct": 0.0,
+      "frozenMeanAbs": 0.0,
+      "frozenP99": 0.0,
+      "liveAdjPct": 3.0103,
+      "liveMeanAbs": 1.6885,
+      "liveP99": 44.0,
+      "microShiftPct": 4.9921,
+      "microShiftMeanAbs": 2.6123,
+      "microShiftP99": 71.0,
+      "liveDiffImage": "design\\rounds\\v8_r1\\flicker\\10f_hero_live_diff.png",
+      "microShiftDiffImage": "design\\rounds\\v8_r1\\flicker\\10f_hero_microshift_diff.png",
+      "consoleErrors": [],
+      "pass": false
+    },
+    "20f_hero": {
+      "url": "http://localhost:5189/?clean=1&cam=20f_hero",
+      "threshold": 12,
+      "frozenAdjPct": 0.0,
+      "frozenMeanAbs": 0.0,
+      "frozenP99": 0.0,
+      "liveAdjPct": 0.9405,
+      "liveMeanAbs": 0.4418,
+      "liveP99": 12.0,
+      "microShiftPct": 1.9702,
+      "microShiftMeanAbs": 0.8551,
+      "microShiftP99": 32.0,
+      "liveDiffImage": "design\\rounds\\v8_r1\\flicker\\20f_hero_live_diff.png",
+      "microShiftDiffImage": "design\\rounds\\v8_r1\\flicker\\20f_hero_microshift_diff.png",
+      "consoleErrors": [],
+      "pass": true
+    }
+  }
+}

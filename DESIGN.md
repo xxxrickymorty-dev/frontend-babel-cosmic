@@ -49,11 +49,12 @@
 
 ## 2. 材质、光影与后处理标准
 
-- **多通道 PBR 贴图（`src/scene/pbrTextures.ts`）**：核心建筑（浅橡木、洞石、威尼斯石膏、拉丝黄铜、玄武岩）统一使用 `public/textures/*.webp` 的 1024×1024 无缝 Albedo / Normal / Roughness 贴图组。
+- **多通道 PBR 贴图与 CC0 扫描（`src/scene/pbrTextures.ts` · `REFERENCES_CC0.md`）**：核心建筑（浅橡木、洞石、威尼斯石膏、拉丝黄铜、玄武岩）统一使用 `public/textures/*.webp`（含 `uv1` AO 贴图与修复版 `travertine_normal.webp`）；叠加 `scripts/fetch_cc0_scans.py` 拉取的 **15 张 Poly Haven CC0 通道扫描 WebP**（`concrete_wall_009`、`granite_tile_03`、`leafy_grass`、`asphalt_floor`、`wool_boucle`、`rusty_metal_02`）保留文学配色同时提供物理微法线与粗糙度变化；植物采用 4 张羽化 RGBA 图集（`public/textures/botanical/`）配合硬件 `alphaToCoverage: true`。环境光照接入 `public/hdri/puresky_2k.hdr`（`studio_skylight.hdr` 回退）。
+- **离线 2-Bounce GI 与局部反射**：`tools/bake_gi_probes.mjs` 生成 `public/baked/gi_probes.json`（24 KB，192 条走廊探针 + 720 条 20F 圣殿探针），由 `src/scene/giProbes.ts` 注入书架空腔与穹顶藻井着色器；`src/scene/LocalReflections.ts` 提供懒加载单次 `CubeCamera`（`64×64 HalfFloatType`）与防油污 4-tap 模糊 Fresnel 水面反射；`src/scene/CosmicShaders.tsx` 提供 `createVolumetricCloudDomeMaterial()` 体积云穹顶（`7f_morning` / `8f_storm` / `3f_cloud_sea` / `10f_twilight`）。
 - **夜景分层光照与雾效（`src/scene/CosmicLibraryScene.tsx`）**：
-  - `isNocturnalFloor` 仅对夜景/深空楼层（排除 `1F` 海底日光、`18F` 正午与全部浅底楼层）压低 `environmentIntensity` 与主方向光为低角度冷蓝侧月光，由朝圣者提灯近距暖光照明脚下踏步与邻近书脊，形成清晰冷暖对比。
+  - `isNocturnalFloor` 仅对夜景/深空楼层（排除 `1F` 海底日光、`18F` 正午与全部浅底楼层）压低 `environmentIntensity` 与主方向光为低角度冷蓝侧月光，由朝圣者提灯近距暖光照明脚下踏步与邻近书脊，形成清晰冷暖对比；`20F` 压低环境均匀白光并强化暖斜射日光光池与藻井层次。
   - 夜景层启用 **线性分层雾（`near = 12m`）**，保持近景书架与踏步通透锐利，12m 外远景逐步溶入主题夜雾；浅底与 `1F`/`18F` 保留 `FogExp2`。
-- **软阴影与后处理**：启用 `1024×1024` 软阴影跟随盒；后处理管线为 `<SMAA />` + `<N8AO />` + 收口 `<Bloom />` + `<Vignette />` + `<LiteraryStyleEffect />` + `ToneMappingMode.ACES_FILMIC`。
+- **防闪烁软阴影与后处理**：启用 `2048×2048` 方向光软阴影并实施 **光源空间 texel 对齐（Shadow-Texel Snapping）** 消除移动闪烁；后处理管线为 `<EffectComposer multisampling={0} frameBufferType={THREE.HalfFloatType}>` + `<SMAA />` + 窄半径深度滤波 `<N8AO halfRes aoSamples={6} denoiseSamples={3} aoRadius={0.48} distanceFalloff={0.32} intensity={1.75} />`（支持 `?n8ao=0` 对照测试）+ 收口 `<Bloom />` + `<Vignette />` + `<LiteraryStyleEffect />`（内置 `litSanitize()` NaN/Inf 防黑屏护栏）+ `ToneMappingMode.ACES_FILMIC`。
 
 ---
 
@@ -61,7 +62,8 @@
 
 - **世界契约与数据**：`src/world/contracts.ts`（`SPIRAL_CONFIG`、`evaluateWorldBlend`、`pilgrimTelemetry`）、`src/world/literature20f.ts`（20 层、5 幕、60 本典籍与多段原文）
 - **状态管理**：`src/store/useWorldStore.ts`
-- **主场景与骨架**：`src/scene/CosmicLibraryScene.tsx`、`src/scene/ModularSpiralSpine.tsx`、`src/scene/ThresholdArch.tsx`、`src/scene/LanternPilgrim.tsx`、`src/scene/PilgrimCameraRig.tsx`、`src/scene/FormaAssets.tsx`、`src/scene/NatureAssets.tsx`、`src/scene/ParallaxBackdrop.tsx`、`src/scene/LiteraryStyleEffect.tsx`
+- **主场景与渲染管线**：`src/scene/CosmicLibraryScene.tsx`、`src/scene/ModularSpiralSpine.tsx`、`src/scene/ThresholdArch.tsx`、`src/scene/LanternPilgrim.tsx`、`src/scene/PilgrimCameraRig.tsx`、`src/scene/FormaAssets.tsx`、`src/scene/NatureAssets.tsx`、`src/scene/ParallaxBackdrop.tsx`、`src/scene/LiteraryStyleEffect.tsx`、`src/scene/giProbes.ts`、`src/scene/LocalReflections.ts`、`src/scene/CosmicShaders.tsx`、`src/scene/pbrTextures.ts`
+- **离线资产与烘焙工具**：`scripts/fetch_cc0_scans.py`（见 `REFERENCES_CC0.md`）、`tools/bake_gi_probes.mjs`（输出 `public/baked/gi_probes.json`）
 - **五幕生态组件**：`src/scene/biomes/Act1ClassicalBiomes.tsx`、`Act2HumanistBiomes.tsx`、`Act3ModernistBiomes.tsx`、`Act4SciFiBiomes.tsx`、`Act5InfiniteBiomes.tsx`
 - **无框博物馆 HUD 与导演工具**：`src/components/LiteraryHUD.tsx`、`src/components/LiteraryRuler.tsx`、`src/components/BookExcerptDrawer.tsx`、`src/components/DirectorDebugPanel.tsx`（仅 `?debug=1` 启用，含 5×4 `1F–20F` 机位网格、`Hero/Mid/Low/Late` 模式切换、4 座幕间门廊 `before/after`、可折叠大气/风格/镜头滑块及 **Copy Floor Patch**）
 - **WebXR 空间体验**：`src/xr/xrStore.ts`、`src/xr/XRExperienceRig.tsx`（支持 Vision Pro `transientPointer` 与手柄，非 XR 桌面优雅回退提示）
@@ -87,7 +89,7 @@
 - `useFrame` 内严禁调用 React `setState`，高频动画通过 Three.js `ref` 与 `pilgrimTelemetry` / `useWorldStore.getState()` 驱动。
 - 严格执行单层/邻近层裁剪（`<CulledFloor>` 与 `isFloorNear`），书本、踏步、护栏、建筑与植被全面使用 `InstancedMesh` 与 `mergeGeometries`。
 - 校验脚本：`npm run build`（`tsc --noEmit && vite build`）与 `node scripts/verify_world.mjs`（确认 `totalFloors: 20`、`actsFound: 5`、`actPortals: 4`、`artStyles: 7/7`、`booksTotal: 60`）。
-- 视觉与回归采集（`scripts/capture_shots.py`）：配合 `PilgrimCameraRig.tsx` 的正则机位（`^(\d{1,2})f_(hero|mid|low|late)$` 与 `^portal_([1-4])_(before|after)$`），支持 `--transition-check`、`--hud-check`、`--mobile-check`、`--xr-check`、`--audit-crops` 与 `--update-gallery`（生成 `design/progress.html` 三列对比画廊：`Baseline | Latest | 20F Target`）。
+- 视觉与回归采集（`scripts/capture_shots.py`）：配合 `PilgrimCameraRig.tsx` 的正则机位（`^(\d{1,2})f_(hero|mid|low|late)$` 与 `^portal_([1-4])_(before|after)$`），支持 `--transition-check`、`--hud-check`、`--mobile-check`、`--xr-check`、`--flicker-check`（冻结/实帧/微移时序稳定性）、`--occlusion-check`（`N8AO` ON vs `?n8ao=0` 光晕溢色检测）、`--audit-crops`、`--update-gallery`（输出 `design/progress.html` 交互分屏审阅台：可拖动分割线、按住 `Space` 切换、靶图透明度叠层 `0–100%`、`2×` 放大镜、`?cam=` 实时链接）与 `--album`（导出 `design/album/` Stage 5 高清画册）。
 
 ---
 
@@ -97,3 +99,14 @@
 - **核心指标**：`0` 控制台/页面/404 错误、`0` clean 模式浮层、`0 P0`（20 层 + 4 座幕间门廊）；20 张 `*_hero` 均帧 **`60.6 FPS`**（`60.4–61.5`，`14F` 从 `51.8` 升至 `60.6`），9 张 `*_low` 均帧 `60.7 FPS`，4 张 1080p 特写裁剪均帧 `61.0 FPS`；Critic 均分 **`7.46 / 10`**（`v7_r1: 6.66 → v7_r2: 7.46`）。
 - **专项检查**：桌面 HUD / `?debug=1` / `?clean=1`、移动端 `390×844`、非 XR 桌面 WebXR 回退提示均 **PASS**。
 - **目标靶图**：`design/target_plates/20f/` 已落地 **`20 / 21`** 张（`1F–17F`、`19F–20F` + `7f_closeup_target.png`）；仅 `18f_hero_target.png` 触发 `429 RESOURCE_EXHAUSTED` 配额上限，按规范回退至 `v6_final_20f/18f_hero.png` + 本文件规范审校。
+
+---
+
+## 7. `v8_final_20f` 终审认证摘要（`v8_r2` · 2026-12-30）
+
+- **结论**：**PASS GATE CLEARED**（报告见 `design/rounds/v8_final_20f/review.md`，评分见 `design/rounds/v8_r2/critic_scores.json`）。
+- **核心指标**：**`0 P0`**、**`0` 控制台/页面/404 错误**（50+ 验收截图 + 18 张画册大片全绿）；Critic 均分 **`8.01 / 10`**（较 `v7_r2` `7.46` **`+0.55`**，较 `v8_r1` `6.87` `+1.14`）；全 20 层 `*_hero` **`60.4–61.7 FPS`**，9 张 `*_low` **`60.4–60.7 FPS`**，18 张过渡/门廊 **`60.4–61.8 FPS`**。
+- **时序稳定性与遮蔽验证**：`--flicker-check` 冻结帧 `frozenAdjPct = 0.000%`（4/4，无静态/着色器抖动；`10F` `live=3.69%` 为飘雪与蒸汽动画）；`--occlusion-check` **`haloBleedClean: true`**（`7F` `9.38×`、`10F` `1.68×`）。
+- **UI 与门廊检查**：`portal_1..4` 齐平无穿模；桌面 HUD / `?debug=1` / `?clean=1`、移动端 `390×844`、WebXR 桌面回退提示全部 **PASS**。
+- **Stage 5 高清画册（`design/album/`）**：导出 `18` 张 **`2400×1600` (2:3)** 横幅（`landscape/01..18_*.png`，`err=0`）、`9` 张 **`2400×3200` (3:4)** 无缝竖向双联画（`portrait/d01..d09_*.png`）、联系表 `overview_landscape.jpg` / `overview_portrait.jpg`、`cameras.json` 及离线 Refactoring-UI 浏览页 `design/album/index.html`。
+- **目标靶图回退说明**：`design/target_plates/20f/` 为 `20 / 21` 张；`18f_hero_target.png` 仍因 `429 RESOURCE_EXHAUSTED` 配额上限回退使用 `v7_r2/18f_hero.png` + 本文件规范审校。

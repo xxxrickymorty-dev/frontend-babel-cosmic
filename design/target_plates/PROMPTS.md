@@ -1,6 +1,6 @@
 # BABEL 20F Target Plates Suite (`design/target_plates/20f/`)
 
-> **目的**：为 20 层螺旋文学图书馆（Act I–V）提供 **1:1 机位锁定的美术目标靶图**，供 `scripts/capture_shots.py --update-gallery` 生成 `design/progress.html` 三列对照视图（**Baseline `v6_baseline` | Latest Round | 20F Target Plate**）及 Critic 逐像素审查。
+> **目的**：为 20 层螺旋文学图书馆（Act I–V）提供 **1:1 机位锁定的美术目标靶图**，供 `scripts/capture_shots.py --update-gallery` 生成 `design/progress.html` 交互式分屏审阅台（**`--compare-round` 拖动分割线 / `Space` 按住对比 / `0–100%` 靶图透明度叠层 / `2×` 放大镜**）及 Critic 逐像素审查。
 
 ## 目录规范
 - **目标靶图路径**：`frontend-babel-cosmic/design/target_plates/20f/<id>.png`
@@ -106,3 +106,11 @@ Edit the reference screenshot (19f_hero.png) into a surreal nocturnal architectu
 ```text
 Edit the reference screenshot (20f_hero.png) into a luminous museum-grade architectural photography target plate (16:9). Preserve the exact inside-rotunda camera angle, Pilgrim with glowing lantern, foreground brass rail, and central lectern 1:1. Sculpt a crisp white travertine & Venetian plaster coffered dome with 64 recessed coffers, triple luminous oculus rings casting restrained warm diagonal volumetric god-rays across the floor, and firmly grounded stone codex plinths with soft ambient occlusion and subtle shadow contrast (zero blown-out flat white).
 ```
+
+---
+
+## 4. `v8_final_20f` 验收与回退说明（2026-12-30）
+
+- **审校结果**：`v8_r2` **PASS GATE CLEARED**（报告见 `design/rounds/v8_final_20f/review.md`）：`0 P0`、`0` 错误/404、`60.4–61.8 FPS`、Critic 均分 **`8.01 / 10`**、`frozenAdjPct = 0.000%`、`haloBleedClean: true`（`7F` `9.38×`、`10F` `1.68×`）。
+- **靶图回退说明**：`design/target_plates/20f/` 维持 **`20 / 21`** 张；`18f_hero_target.png` 因 `429 RESOURCE_EXHAUSTED` 配额上限仍回退参照 `design/rounds/v7_r2/18f_hero.png` + `DESIGN.md` 规范审校。
+- **Stage 5 高清画册**：`design/album/` 已导出 `18` 张 `2400×1600` (2:3) 横幅、`9` 张 `2400×3200` (3:4) 无缝竖向双联画、`overview_landscape.jpg` / `overview_portrait.jpg`、`cameras.json` 与离线浏览页 `design/album/index.html`。

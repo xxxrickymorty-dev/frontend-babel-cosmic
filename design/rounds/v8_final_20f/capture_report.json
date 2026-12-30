@@ -1,0 +1,9 @@
+{
+  "round": "v8_final_20f",
+  "url": "http://localhost:5189",
+  "shots": {},
+  "albumExport": {
+    "dir": "design\\album",
+    "camerasJson": "design\\album\\cameras.json"
+  }
+}

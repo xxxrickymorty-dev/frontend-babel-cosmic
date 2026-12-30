@@ -1,0 +1,126 @@
+{
+  "round": "v8_r1",
+  "url": "http://localhost:5189",
+  "measuredAt": "2026-12-30T00:31:18Z",
+  "summary": {
+    "maxBgMeanGreenDelta": 0.485,
+    "avgFgMeanGreenDelta": 0.6363,
+    "haloBleedClean": true,
+    "pass": false
+  },
+  "presets": {
+    "7f_closeup": {
+      "n8aoOnPath": "design\\rounds\\v8_r1\\7f_closeup_n8ao_on.png",
+      "n8aoOffPath": "design\\rounds\\v8_r1\\7f_closeup_n8ao_off.png",
+      "deltaImage": "design\\rounds\\v8_r1\\occlusion_7f_closeup_delta.png",
+      "frameRgbMeanDelta": 0.0,
+      "bgMeanGreenDelta": 0.0,
+      "fgMeanGreenDelta": 0.0,
+      "fgToBgRatio": 0.0,
+      "bgPatches": {
+        "sky_top_right": {
+          "box": [
+            979,
+            36,
+            1382,
+            216
+          ],
+          "meanAbsGreenDelta": 0.0,
+          "p95AbsGreenDelta": 0.0
+        },
+        "water_right": {
+          "box": [
+            1036,
+            504,
+            1382,
+            702
+          ],
+          "meanAbsGreenDelta": 0.0,
+          "p95AbsGreenDelta": 0.0
+        }
+      },
+      "fgPatches": {
+        "bookcase_contact": {
+          "box": [
+            57,
+            324,
+            503,
+            684
+          ],
+          "meanAbsGreenDelta": 0.0,
+          "p95AbsGreenDelta": 0.0
+        },
+        "pilgrim_feet": {
+          "box": [
+            547,
+            522,
+            892,
+            792
+          ],
+          "meanAbsGreenDelta": 0.0,
+          "p95AbsGreenDelta": 0.0
+        }
+      },
+      "haloBleedClean": true,
+      "consoleErrors": [
+        "THREE.BufferGeometry.computeBoundingSphere(): Computed radius is NaN. The \"position\" attribute is likely to have NaN values. He",
+        "THREE.BufferGeometry.computeBoundingSphere(): Computed radius is NaN. The \"position\" attribute is likely to have NaN values. He"
+      ]
+    },
+    "10f_hero": {
+      "n8aoOnPath": "design\\rounds\\v8_r1\\10f_hero_n8ao_on.png",
+      "n8aoOffPath": "design\\rounds\\v8_r1\\10f_hero_n8ao_off.png",
+      "deltaImage": "design\\rounds\\v8_r1\\occlusion_10f_hero_delta.png",
+      "frameRgbMeanDelta": 0.9315,
+      "bgMeanGreenDelta": 0.485,
+      "fgMeanGreenDelta": 1.2726,
+      "fgToBgRatio": 2.624,
+      "bgPatches": {
+        "sky_upper": {
+          "box": [
+            144,
+            36,
+            1267,
+            180
+          ],
+          "meanAbsGreenDelta": 0.9339,
+          "p95AbsGreenDelta": 5.0
+        },
+        "sky_right": {
+          "box": [
+            1007,
+            144,
+            1382,
+            324
+          ],
+          "meanAbsGreenDelta": 0.036,
+          "p95AbsGreenDelta": 0.0
+        }
+      },
+      "fgPatches": {
+        "stair_contact": {
+          "box": [
+            259,
+            522,
+            806,
+            828
+          ],
+          "meanAbsGreenDelta": 1.8394,
+          "p95AbsGreenDelta": 5.0
+        },
+        "bookcase_contact": {
+          "box": [
+            835,
+            495,
+            1324,
+            810
+          ],
+          "meanAbsGreenDelta": 0.7057,
+          "p95AbsGreenDelta": 2.0
+        }
+      },
+      "haloBleedClean": true,
+      "consoleErrors": []
+    }
+  }
+}

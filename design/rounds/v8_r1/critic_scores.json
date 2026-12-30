@@ -1,0 +1,36 @@
+{
+  "round": "v8_r1",
+  "summary": "PASS GATE FAILED (3 P0 blockers + FPS < 55 gate). Huge wins on 20F Borges travertine contrast (+1.2), 12F piling rings eliminated (+0.4), 14F lunar/copper polish, 16F Droplet plasma wake, 18F smooth boulder, oak/brass/embroidery foreground craft, and clean frozen=0.000% + N8AO ratio=2.62x. Blockers routed for v8_r2: (P0) 7F/8F blackout + NaN boundingSphere console error on 7F, (P0) water probe contour-island artifacts on 5F/8f_low/18F, (P0) 10F white low-poly mountains + opaque headlight cone + lost gold boiler bands, (P0) FPS regression under multisampling={4} + 2048 shadows (hero avg 50.7, *_low/transitions 39.8-47.3 FPS), (P1) 17F dark crushed masonry + missing Escher stairs, (P1) Pilgrim wool skirt leather-like specular sheen.",
+  "fpsBaselineAvg": 60.6,
+  "fpsCurrentAvg": 50.7,
+  "floors": {
+    "1F": { "score": 7.6, "p0": 0, "p1": 1, "owner": "@water-foliage", "note": "Crisp foreground oak/brass/cloak & Doric capitals; FPS outlier 2.1 in hero (57.1 low). P1: trireme hull still pale behind Snell mist." },
+    "2F": { "score": 7.5, "p0": 0, "p1": 0, "owner": "@foreground-craft", "note": "Cleaner warm travertine amphitheater, 60.6 FPS, flicker frozen=0.000% pass." },
+    "3F": { "score": 7.4, "p0": 0, "p1": 0, "owner": "@foreground-craft", "note": "Crisp ink wash peaks, clean brass rail specular & books, 59.6 FPS." },
+    "4F": { "score": 7.4, "p0": 0, "p1": 0, "owner": "@lighting-gi", "note": "Rich nocturnal rotunda & celestial rings, 59.7 FPS." },
+    "5F": { "score": 7.1, "p0": 0, "p1": 2, "owner": "@water-foliage", "note": "Pine boughs & Torii gorgeous, FPS outlier 7.7 in hero (57.2 low). P1: LocalReflections cube probe creates flat topographic contour islands outlined by ukiyoe sumi edge." },
+    "6F": { "score": 7.5, "p0": 0, "p1": 1, "owner": "@water-foliage", "note": "Lifted Elizabethan oak & diamond-leaded amber windows read warmly; 53.8 FPS (<55 gate)." },
+    "7F": { "score": 1.0, "p0": 1, "p1": 0, "owner": "@water-foliage", "note": "P0 BLOCKER: 7f_hero, 7f_closeup, 7f_low completely BLACK (7f_late away from pond renders cleanly!) + console error 'computeBoundingSphere() radius is NaN' on every 7F view + hud_default." },
+    "8F": { "score": 2.5, "p0": 1, "p1": 1, "owner": "@water-foliage", "note": "P0 BLOCKER: 8f_hero completely BLACK. Note 8f_low renders cleanly with great storm clouds & cupola, showing water contour-island blobs from LocalReflections probe." },
+    "9F": { "score": 7.6, "p0": 0, "p1": 0, "owner": "@hero-biomes", "note": "Clean Big Ben relief & warm fog contrast; 50.7 FPS (<55 gate)." },
+    "10F": { "score": 5.8, "p0": 1, "p1": 2, "owner": "@hero-biomes", "note": "P0 REGRESSION vs v7_r2: mountain peaks turned into bright flat white low-poly triangles with halftone stipple, headlight cone became an opaque cream wedge, and gold boiler stripes disappeared. Snow tree i=14 cleanly removed; flicker live=3.01%/microShift=4.99% fail." },
+    "11F": { "score": 7.4, "p0": 0, "p1": 0, "owner": "@hero-biomes", "note": "Warm Macondo rooftops & airship relief, 60.8 FPS." },
+    "12F": { "score": 8.4, "p0": 0, "p1": 1, "owner": "@hero-biomes", "note": "Top showcase floor! Hard white piling foam rings 100% gone, Art Deco granite relief crisp, calm bay reflection, emerald beacon clean. 54.0 FPS (<55 gate); minor bright reflection streak near pilings." },
+    "13F": { "score": 7.4, "p0": 0, "p1": 0, "owner": "@hero-biomes", "note": "Richer basalt asteroid relief & clean rose dome; FPS outlier 0.9 in hero (likely compile spike)." },
+    "14F": { "score": 8.3, "p0": 0, "p1": 0, "owner": "@hero-biomes", "note": "Hammered copper Verne rocket gleam, crisp Earth atmospheric rim, rich starfield, 61.0 FPS (46.6 low)." },
+    "15F": { "score": 7.6, "p0": 0, "p1": 0, "owner": "@hero-biomes", "note": "Crisp Prime Radiant brass & ringed Saturn, 60.4 FPS." },
+    "16F": { "score": 8.1, "p0": 0, "p1": 1, "owner": "@hero-biomes", "note": "Droplet plasma wake now shoots cleanly into blue sun alongside fiery layered coronas, 60.4 FPS. Minor P1: Droplet body reads slightly matte grey instead of hyper-mirror chrome." },
+    "17F": { "score": 6.4, "p0": 0, "p1": 2, "owner": "@hero-biomes", "note": "Full warm lancet arches clear oak rail cleanly! P1 REGRESSION vs v7_r2: Escher staircases vanished behind lifted keeps, stone masonry & slate conical roofs crushed near-black vs black sky, small orange glow streak between left windows." },
+    "18F": { "score": 6.5, "p0": 0, "p1": 1, "owner": "@hero-biomes", "note": "Sisyphus boulder is now completely smooth! P1 REGRESSION: Mediterranean sea shows dark-blue topographic contour-island rings from LocalReflections smoothstep + cubist_prism edge detector." },
+    "19F": { "score": 7.8, "p0": 0, "p1": 0, "owner": "@hero-biomes", "note": "Pearl moon, crisp silver ladder, two-band ice/cream companion rings, 60.5 FPS." },
+    "20F": { "score": 8.0, "p0": 0, "p1": 1, "owner": "@hero-biomes", "note": "Massive leap (+1.2 vs v7_r2)! Deep travertine grain, grounded dais/plinth contact AO, sculpted golden sunbeam & coffers. P2: upper-left coffers slightly dark vs target plate & minor vertical UV seam on lectern pedestal (43.5 FPS low)." }
+  },
+  "crossCutting": {
+    "fps": "FAIL: hero avg 50.7 FPS (outliers 1F=2.1, 5F=7.7, 13F=0.9; 6F=53.8, 9F=50.7, 12F=54.0); *_low & transitions 10f_low..portal_4 dropped to 39.8-47.3 FPS under multisampling={4} + 2048 shadows.",
+    "consoleErrors": "FAIL: 'THREE.BufferGeometry.computeBoundingSphere(): Computed radius is NaN' on all 7F captures and hud_default (?debug=1&cam=7f_hero). 0 failed URLs / 404s.",
+    "flickerOcclusion": "MIXED: frozenAdjPct=0.000% on ALL 4 presets! 2F & 20F pass; 7F black screen fail; 10F live=3.010% / microShift=4.992% fail (particles + opaque cone). N8AO 10F clean: bgG=0.485, fgG=1.273, ratio=2.62x.",
+    "portalArch": "PASS: portal_1..4_before/after flush & clipping-free.",
+    "foregroundCraft": "STRONG: oak grain, brass specular rail, travertine risers, gold diamond embroidery look museum-grade; P1: crimson wool skirt roughness gives leather-like glare patch in *_low views.",
+    "uiChecks": "PASS: hudVisible=True, debugDefault=False, debugMode=True, mobile scrubber=True/overflow=False, WebXR graceful fallback verified."
+  }
+}

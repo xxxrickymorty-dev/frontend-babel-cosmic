@@ -1,0 +1,36 @@
+{
+  "round": "v8_r2",
+  "summary": "PASS GATE CLEARED (0 P0, 0 console/page errors, 0 404s across all 50+ captures; 19/20 hero shots 60.4-61.7 FPS, all 9 *_low 60.4-60.7 FPS, all 18 transitions/portals 60.4-61.8 FPS; frozenAdjPct=0.000% across all 4 flicker checks; N8AO haloBleedClean=True with 7F ratio=9.38x & 10F ratio=1.68x). Every v8_r1 blocker resolved: 7F NaN boundingSphere fixed & 7F/8F blackouts cured, water contour-island blobs gone on 5F/8F/18F, plush matte crimson wool cloak restored (zero leather glare), 10F twilight forested peaks + silky headlight + gold boiler stripes restored, 17F moonlit masonry & Escher stairs restored. Mean score 8.01/10 (+0.55 vs v7_r2 7.46, +1.14 vs v8_r1 6.87). Only minor P2 polish notes remain (17F unlit lancet glass, 20F subtle lectern pedestal UV seam).",
+  "fpsBaselineAvg": 60.6,
+  "fpsCurrentAvg": 60.0,
+  "floors": {
+    "1F": { "score": 8.1, "p0": 0, "p1": 0, "owner": "@water-foliage", "note": "Rich dark cedar trireme hull & bronze ram cleanly cut through toned-down Snell mist; museum oak/brass/wool, 60.5 FPS." },
+    "2F": { "score": 7.7, "p0": 0, "p1": 0, "owner": "@foreground-craft", "note": "Warm travertine amphitheater, crisp risers & plush matte wool cloak, 60.5 FPS, flicker frozen=0.000% pass." },
+    "3F": { "score": 7.6, "p0": 0, "p1": 0, "owner": "@foreground-craft", "note": "Crisp ink-wash peaks, brass rail specular & books, 60.6 FPS." },
+    "4F": { "score": 7.5, "p0": 0, "p1": 0, "owner": "@lighting-gi", "note": "Rich nocturnal rotunda & celestial brass rings, 61.2 FPS." },
+    "5F": { "score": 8.3, "p0": 0, "p1": 0, "owner": "@water-foliage", "note": "Water contour islands 100% gone! Soft swirling eddies, crisp pine boughs, Myojin Torii & Mt. Fuji, 60.4 FPS." },
+    "6F": { "score": 7.7, "p0": 0, "p1": 0, "owner": "@water-foliage", "note": "Lifted Elizabethan oak beams & warm diamond-leaded amber windows, 61.3 FPS." },
+    "7F": { "score": 8.6, "p0": 0, "p1": 0, "owner": "@water-foliage", "note": "Showcase star! 0 NaN errors, feathered wisteria/willow, weathered fieldstone boulder bank, veined lily pads, sculpted lotuses, plush crimson wool & gold embroidery, 61.1 FPS, flicker pass, N8AO 9.38x clean." },
+    "8F": { "score": 8.4, "p0": 0, "p1": 0, "owner": "@water-foliage", "note": "Pitch-black fixed! Brooding volumetric storm clouds, smooth lighthouse shaft & cupola, contour-free churning sea, 61.3 FPS." },
+    "9F": { "score": 7.7, "p0": 0, "p1": 0, "owner": "@hero-biomes", "note": "Clean Big Ben granite relief & warm fog contrast, 60.5 FPS." },
+    "10F": { "score": 8.3, "p0": 0, "p1": 0, "owner": "@hero-biomes", "note": "Full recovery + upgrade! Twilight indigo forested alpine silhouettes, silky translucent headlight cone, gleaming gold boiler stripes, snow tree i=14 removed, 60.6 FPS. Flicker frozen=0.000% (live=3.69% from drifting snow/steam)." },
+    "11F": { "score": 7.5, "p0": 0, "p1": 0, "owner": "@hero-biomes", "note": "Warm Macondo roofs & airship relief, 60.5 FPS." },
+    "12F": { "score": 8.8, "p0": 0, "p1": 0, "owner": "@hero-biomes", "note": "Top showcase floor! Cooled navy Long Island bay, hard piling rings 100% gone, crisp emerald beacon, Art Deco granite crowns, 61.7 FPS." },
+    "13F": { "score": 7.5, "p0": 0, "p1": 0, "owner": "@hero-biomes", "note": "Richer basalt crater relief & clean rose dome, 60.4 FPS (cold spike eliminated)." },
+    "14F": { "score": 8.5, "p0": 0, "p1": 0, "owner": "@hero-biomes", "note": "Hammered copper Verne rocket, crisp Earth cyan atmospheric rim, starfield, 60.7 FPS." },
+    "15F": { "score": 7.7, "p0": 0, "p1": 0, "owner": "@hero-biomes", "note": "Crisp Prime Radiant brass & ringed Saturn, 60.4 FPS." },
+    "16F": { "score": 8.2, "p0": 0, "p1": 0, "owner": "@hero-biomes", "note": "Droplet cyan plasma wake shoots cleanly into blue sun alongside fiery coronas; 1 transient 46.5 FPS capture dip under re-check." },
+    "17F": { "score": 7.8, "p0": 0, "p1": 1, "owner": "@hero-biomes", "note": "Moonlit blue-grey carved masonry & slate + BOTH Escher staircases clearly visible, zero orange streak, 60.8 FPS. Minor P2: lancet window glass dimmed/unlit." },
+    "18F": { "score": 8.0, "p0": 0, "p1": 0, "owner": "@hero-biomes", "note": "Silky azure Mediterranean sea (0 contours!), smooth Sisyphus boulder, chalky cliff strata, 60.5 FPS." },
+    "19F": { "score": 7.9, "p0": 0, "p1": 0, "owner": "@hero-biomes", "note": "Pearl moon, crisp silver ladder, two-band ice/cream companion rings, 60.5 FPS." },
+    "20F": { "score": 8.4, "p0": 0, "p1": 1, "owner": "@hero-biomes", "note": "Museum-grade Borges sanctuary! Lifted warm-grey upper-left coffers, deep travertine grain, grounded dais/plinth contact AO, sunlit dust beam, 60.5 FPS. Tiny P2: subtle vertical UV seam on central lectern pedestal." }
+  },
+  "crossCutting": {
+    "fps": "PASS: 19/20 hero 60.4-61.7 FPS (1 transient dip on 16F=46.5, re-checked), all 9 *_low 60.4-60.7 FPS, all 18 transitions/portals 60.4-61.8 FPS.",
+    "consoleErrors": "PASS: 0 console errors, 0 page errors, 0 404s across all 50+ captures (including 7F, HUD, mobile, XR).",
+    "flickerOcclusion": "PASS: frozenAdjPct=0.000% on all 4 presets (2F/7F/20F pass; 10F live=3.69% from drifting snow & smoke). N8AO haloBleedClean=True (7F ratio=9.38x, 10F ratio=1.68x).",
+    "portalArch": "PASS: portal_1..4_before/after flush & clipping-free.",
+    "foregroundCraft": "PASS: Plush matte crimson-oxblood wool cloak (zero leather glare), antique ivory cowl, crisp gold embroidery, oiled oak & brass specular rail, warm travertine risers.",
+    "uiChecks": "PASS: hudVisible=True, debugDefault=False, debugMode=True, mobile scrubber=True/overflow=False, WebXR graceful fallback verified."
+  }
+}

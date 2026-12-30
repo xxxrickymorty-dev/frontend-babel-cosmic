@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>BABEL 20F Photo Album · v8_final_20f</title>
+<style>
+  :root {
+    --bg: #F1F5F9;
+    --surface: #FFFFFF;
+    --ink-1: #0F172A;
+    --ink-2: #475569;
+    --ink-3: #64748B;
+    --accent: #DC2626;
+    --shadow: 0 4px 12px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink-1);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1520px; margin: 0 auto; padding: 24px 24px 64px; }
+  .hero {
+    background: var(--surface);
+    border-top: 4px solid var(--accent);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    padding: 20px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+  }
+  .eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #991B1B;
+  }
+  h1 { margin: 4px 0 0; font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+  .meta-line { margin-top: 4px; font-size: 12px; color: var(--ink-3); }
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(110px, 1fr));
+    gap: 12px;
+  }
+  .kpi {
+    background: #F8FAFC;
+    border-radius: 8px;
+    padding: 10px 14px;
+    text-align: right;
+  }
+  .kpi-anchor { background: #FEF2F2; color: #991B1B; }
+  .kpi-lbl { font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.85; }
+  .kpi-val { font-size: 20px; font-weight: 700; margin-top: 2px; }
+  .toolbar {
+    margin-top: 18px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .seg {
+    display: inline-flex;
+    background: var(--surface);
+    padding: 4px;
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    gap: 4px;
+  }
+  .seg-btn, .act-btn {
+    border: 0;
+    border-radius: 7px;
+    padding: 7px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    background: transparent;
+    color: var(--ink-2);
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  .seg-btn.active { background: var(--ink-1); color: #FFFFFF; }
+  .act-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .act-btn { background: var(--surface); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
+  .act-btn.active { background: var(--ink-1); color: #FFFFFF; }
+  .view-panel { margin-top: 18px; }
+  .view-panel[hidden] { display: none; }
+  .dip-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .land-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .dip-card, .land-card, .ov-card {
+    background: var(--surface);
+    border-left: 4px solid var(--act-accent, #0F172A);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+  }
+  .ov-card { border-left: 0; border-top: 4px solid var(--ink-1); padding: 16px; gap: 12px; }
+  .dip-img-btn, .land-img-btn {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    background: #0F172A;
+    cursor: zoom-in;
+    display: block;
+    width: 100%;
+    overflow: hidden;
+  }
+  .dip-img-btn img {
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    object-fit: cover;
+    display: block;
+  }
+  .land-img-btn img {
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+    display: block;
+  }
+  .card-foot {
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .foot-main { display: flex; align-items: center; gap: 8px; }
+  .idx-pill {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--act-accent, #0F172A);
+    background: #F1F5F9;
+    padding: 3px 7px;
+    border-radius: 5px;
+    flex-shrink: 0;
+  }
+  .foot-main h3 {
+    margin: 0;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--ink-1);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .foot-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11.5px;
+    color: var(--ink-3);
+  }
+  .foot-meta code {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 10.5px;
+    color: var(--ink-2);
+  }
+  .foot-links { display: inline-flex; gap: 10px; }
+  .foot-meta a {
+    color: #1D4ED8;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .foot-meta a:hover { text-decoration: underline; }
+  .ov-stack { display: flex; flex-direction: column; gap: 20px; }
+  .ov-card h2 { margin: 0; font-size: 15px; font-weight: 700; color: var(--ink-1); }
+  .ov-card img { width: 100%; border-radius: 6px; display: block; background: #0F172A; }
+  dialog.lb {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    max-width: 96vw;
+    max-height: 95vh;
+  }
+  dialog.lb::backdrop { background: rgba(15, 23, 42, 0.88); }
+  .lb-shell {
+    background: #0F172A;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+  }
+  .lb-bar {
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    color: #F8FAFC;
+  }
+  .lb-title { font-size: 13px; font-weight: 700; }
+  .lb-meta { font-size: 11px; color: #CBD5E1; margin-left: 10px; }
+  .lb-actions { display: inline-flex; align-items: center; gap: 8px; }
+  .lb-btn {
+    border: 0;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.14);
+    color: #FFFFFF;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .lb-btn:hover { background: rgba(255, 255, 255, 0.24); }
+  .lb-img {
+    display: block;
+    max-width: 94vw;
+    max-height: 84vh;
+    margin: 0 auto;
+    background: #020617;
+  }
+  @media (max-width: 960px) {
+    .dip-grid, .land-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 640px) {
+    .dip-grid, .land-grid { grid-template-columns: 1fr; }
+    .kpis { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="hero">
+    <div>
+      <div class="eyebrow">BABEL 20F Photo Album</div>
+      <h1>v8_final_20f · Curated Plates &amp; Diptychs</h1>
+      <div class="meta-line">Exported 2026-12-30 00:53 UTC · Offline high-res archive</div>
+    </div>
+    <div class="kpis">
+      <div class="kpi kpi-anchor">
+        <div class="kpi-lbl">Diptychs 3:4</div>
+        <div class="kpi-val">9</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">Plates 2:3</div>
+        <div class="kpi-val">18</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-lbl">Resolution</div>
+        <div class="kpi-val">2400px</div>
+      </div>
+    </div>
+  </section>
+
+  <nav class="toolbar" aria-label="Album controls">
+    <div class="seg" role="tablist">
+      <button type="button" class="seg-btn active" data-view="diptych">9 Diptychs (3:4)</button>
+      <button type="button" class="seg-btn" data-view="landscape">18 Plates (2:3)</button>
+      <button type="button" class="seg-btn" data-view="overview">Contact Sheets</button>
+    </div>
+    <div class="act-chips">
+      <button type="button" class="act-btn active" data-act="all">All</button>
+      <button type="button" class="act-btn" data-act="1">Act I</button>
+      <button type="button" class="act-btn" data-act="2">Act II</button>
+      <button type="button" class="act-btn" data-act="3">Act III</button>
+      <button type="button" class="act-btn" data-act="4">Act IV</button>
+      <button type="button" class="act-btn" data-act="5">Act V</button>
+    </div>
+  </nav>
+
+  <section class="view-panel" id="panel-diptych">
+    <div class="dip-grid"><article class="dip-card" data-act="1" style="--act-accent:#1D4ED8"><button type="button" class="dip-img-btn" data-lb-group="diptych" data-lb-idx="0" data-src="portrait/d01_classical_sea_peaks.png" data-title="D01 · Classical Sea &amp; Peaks" data-meta="Act I · 古典 · 01F + 03F · 2400×3200" data-live="http://localhost:5189/?cam=1f_hero"><img src="portrait/d01_classical_sea_peaks.png" alt="Classical Sea &amp; Peaks" loading="lazy" /></button><div class="card-foot"><div class="foot-main"><span class="idx-pill">D01</span><h3>Classical Sea &amp; Peaks</h3></div><div class="foot-meta"><span>Act I · 古典</span><div class="foot-links"><a href="http://localhost:5189/?cam=1f_hero" target="_blank" rel="noopener">01F ↗</a><a href="http://localhost:5189/?cam=3f_hero" target="_blank" rel="noopener">03F ↗</a></div></div></div></article><article class="dip-card" data-act="2" style="--act-accent:#0F766E"><button type="button" class="dip-img-btn" data-lb-group="diptych" data-lb-idx="1" data-src="portrait/d02_threshold_ukiyoe.png" data-title="D02 · Threshold &amp; Ukiyo-e" data-meta="Act I→II · P1 + 05F · 2400×3200" data-live="http://localhost:5189/?cam=portal_1_before"><img src="portrait/d02_threshold_ukiyoe.png" alt="Threshold &amp; Ukiyo-e" loading="lazy" /></button><div class="card-foot"><div class="foot-main"><span class="idx-pill">D02</span><h3>Threshold &amp; Ukiyo-e</h3></div><div class="foot-meta"><span>Act I→II</span><div class="foot-links"><a href="http://localhost:5189/?cam=portal_1_before" target="_blank" rel="noopener">P1 ↗</a><a href="http://localhost:5189/?cam=5f_hero" target="_blank" rel="noopener">05F ↗</a></div></div></div></article><article class="dip-card" data-act="2" style="--act-accent:#0F766E"><button type="button" class="dip-img-btn" data-lb-group="diptych" data-lb-idx="2" data-src="portrait/d03_theater_giverny.png" data-title="D03 · Globe &amp; Giverny" data-meta="Act II · 人文 · 06F + 07F · 2400×3200" data-live="http://localhost:5189/?cam=6f_hero"><img src="portrait/d03_theater_giverny.png" alt="Globe &amp; Giverny" loading="lazy" /></button><div class="card-foot"><div class="foot-main"><span class="idx-pill">D03</span><h3>Globe &amp; Giverny</h3></div><div class="foot-meta"><span>Act II · 人文</span><div class="foot-links"><a href="http://localhost:5189/?cam=6f_hero" target="_blank" rel="noopener">06F ↗</a><a href="http://localhost:5189/?cam=7f_hero" target="_blank" rel="noopener">07F ↗</a></div></div></div></article><article class="dip-card" data-act="2" style="--act-accent:#0F766E"><button type="button" class="dip-img-btn" data-lb-group="diptych" data-lb-idx="3" data-src="portrait/d04_craft_storm.png" data-title="D04 · Pilgrim Craft &amp; Storm" data-meta="Act II · 人文 · 07F + 08F · 2400×3200" data-live="http://localhost:5189/?cam=7f_closeup"><img src="portrait/d04_craft_storm.png" alt="Pilgrim Craft &amp; Storm" loading="lazy" /></button><div class="card-foot"><div class="foot-main"><span class="idx-pill">D04</span><h3>Pilgrim Craft &amp; Storm</h3></div><div class="foot-meta"><span>Act II · 人文</span><div class="foot-links"><a href="http://localhost:5189/?cam=7f_closeup" target="_blank" rel="noopener">07F ↗</a><a href="http://localhost:5189/?cam=8f_hero" target="_blank" rel="noopener">08F ↗</a></div></div></div></article><article class="dip-card" data-act="3" style="--act-accent:#B45309"><button type="button" class="dip-img-btn" data-lb-group="diptych" data-lb-idx="4" data-src="portrait/d05_fog_steam.png" data-title="D05 · Thames Fog &amp; Steam Rail" data-meta="Act III · 现代 · 09F + 10F · 2400×3200" data-live="http://localhost:5189/?cam=9f_hero"><img src="portrait/d05_fog_steam.png" alt="Thames Fog &amp; Steam Rail" loading="lazy" /></button><div class="card-foot"><div class="foot-main"><span class="idx-pill">D05</span><h3>Thames Fog &amp; Steam Rail</h3></div><div class="foot-meta"><span>Act III · 现代</span><div class="foot-links"><a href="http://localhost:5189/?cam=9f_hero" target="_blank" rel="noopener">09F ↗</a><a href="http://localhost:5189/?cam=10f_hero" target="_blank" rel="noopener">10F ↗</a></div></div></div></article><article class="dip-card" data-act="3" style="--act-accent:#B45309"><button type="button" class="dip-img-btn" data-lb-group="diptych" data-lb-idx="5" data-src="portrait/d06_macondo_emerald.png" data-title="D06 · Macondo &amp; Emerald Bay" data-meta="Act III · 现代 · 11F + 12F · 2400×3200" data-live="http://localhost:5189/?cam=11f_hero"><img src="portrait/d06_macondo_emerald.png" alt="Macondo &amp; Emerald Bay" loading="lazy" /></button><div class="card-foot"><div class="foot-main"><span class="idx-pill">D06</span><h3>Macondo &amp; Emerald Bay</h3></div><div class="foot-meta"><span>Act III · 现代</span><div class="foot-links"><a href="http://localhost:5189/?cam=11f_hero" target="_blank" rel="noopener">11F ↗</a><a href="http://localhost:5189/?cam=12f_hero" target="_blank" rel="noopener">12F ↗</a></div></div></div></article><article class="dip-card" data-act="4" style="--act-accent:#6D28D9"><button type="button" class="dip-img-btn" data-lb-group="diptych" data-lb-idx="6" data-src="portrait/d07_lunar_saturn.png" data-title="D07 · Lunar &amp; Saturn" data-meta="Act IV · 科幻 · 14F + 15F · 2400×3200" data-live="http://localhost:5189/?cam=14f_hero"><img src="portrait/d07_lunar_saturn.png" alt="Lunar &amp; Saturn" loading="lazy" /></button><div class="card-foot"><div class="foot-main"><span class="idx-pill">D07</span><h3>Lunar &amp; Saturn</h3></div><div class="foot-meta"><span>Act IV · 科幻</span><div class="foot-links"><a href="http://localhost:5189/?cam=14f_hero" target="_blank" rel="noopener">14F ↗</a><a href="http://localhost:5189/?cam=15f_hero" target="_blank" rel="noopener">15F ↗</a></div></div></div></article><article class="dip-card" data-act="4" style="--act-accent:#6D28D9"><button type="button" class="dip-img-btn" data-lb-group="diptych" data-lb-idx="7" data-src="portrait/d08_droplet_castle.png" data-title="D08 · Droplet &amp; Gothic Keep" data-meta="Act IV→V · 16F + 17F · 2400×3200" data-live="http://localhost:5189/?cam=16f_hero"><img src="portrait/d08_droplet_castle.png" alt="Droplet &amp; Gothic Keep" loading="lazy" /></button><div class="card-foot"><div class="foot-main"><span class="idx-pill">D08</span><h3>Droplet &amp; Gothic Keep</h3></div><div class="foot-meta"><span>Act IV→V</span><div class="foot-links"><a href="http://localhost:5189/?cam=16f_hero" target="_blank" rel="noopener">16F ↗</a><a href="http://localhost:5189/?cam=17f_hero" target="_blank" rel="noopener">17F ↗</a></div></div></div></article><article class="dip-card" data-act="5" style="--act-accent:#991B1B"><button type="button" class="dip-img-btn" data-lb-group="diptych" data-lb-idx="8" data-src="portrait/d09_moon_sanctuary.png" data-title="D09 · Cosmic Moon &amp; Sanctuary" data-meta="Act V · 无限 · 19F + 20F · 2400×3200" data-live="http://localhost:5189/?cam=19f_hero"><img src="portrait/d09_moon_sanctuary.png" alt="Cosmic Moon &amp; Sanctuary" loading="lazy" /></button><div class="card-foot"><div class="foot-main"><span class="idx-pill">D09</span><h3>Cosmic Moon &amp; Sanctuary</h3></div><div class="foot-meta"><span>Act V · 无限</span><div class="foot-links"><a href="http://localhost:5189/?cam=19f_hero" target="_blank" rel="noopener">19F ↗</a><a href="http://localhost:5189/?cam=20f_hero" target="_blank" rel="noopener">20F ↗</a></div></div></div></article></div>
+  </section>
+
+  <section class="view-panel" id="panel-landscape" hidden>
+    <div class="land-grid"><article class="land-card" data-act="1" style="--act-accent:#1D4ED8"><button type="button" class="land-img-btn" data-lb-group="landscape" data-lb-idx="0" data-src="landscape/01_1f_hero.png" data-title="01 · 01F · 荷马 · 爱琴深海" data-meta="ink_blueprint · 1f_hero · 2400×1600" data-live="http://localhost:5189/?cam=1f_hero"><img src="landscape/01_1f_hero.png" alt="荷马 · 爱琴深海" loading="lazy" /></button><div class="card-foot"><div class="foot-main"><span class="idx-pill">01F</span><h3>荷马 · 爱琴深海</h3></div><div class="foot-meta"><code>ink_blueprint</code><a href="http://localhost:5189/?cam=1f_hero" target="_blank" rel="noopener">Live ↗</a></div></div></article><article class="land-card" data-act="1" style="--act-accent:#1D4ED8"><button type="button" class="land-img-btn" data-lb-group="landscape" data-lb-idx="1" data-src="landscape/02_3f_hero.png" data-title="02 · 03F · 但丁 · 神曲" data-meta="ink_blueprint · 3f_hero · 2400×1600" data-live="http://localhost:5189/?cam=3f_hero"><img src="landscape/02_3f_hero.png" alt="但丁 · 神曲" loading="lazy" /></button><div class="card-foot"><div class="foot-main"><span class="idx-pill">03F</span><h3>但丁 · 神曲</h3></div><div class="foot-meta"><code>ink_blueprint</code><a href="http://localhost:5189/?cam=3f_hero" target="_blank" rel="noopener">Live ↗</a></div></div></article><article class="land-card" data-act="2" style="--act-accent:#0F766E"><button type="button" class="land-img-btn" data-lb-group="landscape" data-lb-idx="2" data-src="landscape/03_portal_1_before.png" data-title="03 · P1 · 第一幕拱门 · 古典至人文" data-meta="threshold_arch · portal_1_before · 2400×1600" data-live="http://localhost:5189/?cam=portal_1_before"><img src="landscape/03_portal_1_before.png" alt="第一幕拱门 · 古典至人文" loading="lazy" /></button><div class="card-foot"><div class="foot-main"><span class="idx-pill">P1</span><h3>第一幕拱门 · 古典至人文</h3></div><div class="foot-meta"><code>threshold_arch</code><a href="http://localhost:5189/?cam=portal_1_before" target="_blank" rel="noopener">Live ↗</a></div></div></article><article class="land-card" data-act="2" style="--act-accent:#0F766E"><button type="button" class="land-img-btn" data-lb-group="landscape" data-lb-idx="3" data-src="landscape/04_5f_hero.png" data-title="04 · 05F · 松尾芭蕉 · 浮世绘" data-meta="ukiyoe · 5f_hero · 2400×1600" data-live="http://localhost:5189/?cam=5f_hero"><img src="landscape/04_5f_hero.png" alt="松尾芭蕉 · 浮世绘" loading="lazy" /></button><div class="card-foot"><div class="foot-main"><span class="idx-pill">05F</span><h3>松尾芭蕉 · 浮世绘</h3></div><div class="foot-meta"><code>ukiyoe</code><a href="http://localhost:5189/?cam=5f_hero" target="_blank" rel="noopener">Live ↗</a></div></div></article><article class="land-card" data-act="2" style="--act-accent:#0F766E"><button type="button" class="land-img-btn" data-lb-group="landscape" data-lb-idx="4" data-src="landscape/05_6f_hero.png" data-title="05 · 06F · 莎士比亚 · 环球剧场" data-meta="ukiyoe · 6f_hero · 2400×1600" data-live="http://localhost:5189/?cam=6f_hero"><img src="landscape/05_6f_hero.png" alt="莎士比亚 · 环球剧场" loading="lazy" /></button><div class="card-foot"><div class="foot-main"><span class="idx-pill">06F</span><h3>莎士比亚 · 环球剧场</h3></div><div class="foot-meta"><code>ukiyoe</code><a href="http://localhost:5189/?cam=6f_hero" target="_blank" rel="noopener">Live ↗</a></div></div></article><article class="land-card" data-act="2" style="--act-accent:#0F766E"><button type="button" class="land-img-btn" data-lb-group="landscape" data-lb-idx="5" data-src="landscape/06_7f_hero.png" data-title="06 · 07F · 普鲁斯特 · 吉维尼" data-meta="impressionist · 7f_hero · 2400×1600" data-live="http://localhost:5189/?cam=7f_hero"><img src="landscape/06_7f_hero.png" alt="普鲁斯特 · 吉维尼" loading="lazy" /></button><div class="card-foot"><div class="foot-main"><span class="idx-pill">07F</span><h3>普鲁斯特 · 吉维尼</h3></div><div class="foot-meta"><code>impressionist</code><a href="http://localhost:5189/?cam=7f_hero" target="_blank" rel="noopener">Live ↗</a></div></div></article><article class="land-card" data-act="2" style="--act-accent:#0F766E"><button type="button" class="land-img-btn" data-lb-group="landscape" data-lb-idx="6" data-src="landscape/07_7f_closeup.png" data-title="07 · 07F · 旅人提灯与紫藤特写" data-meta="impressionist · 7f_closeup · 2400×1600" data-live="http://localhost:5189/?cam=7f_closeup"><img src="landscape/07_7f_closeup.png" alt="旅人提灯与紫藤特写" loading="lazy" /></button><div class="card-foot"><div class="foot-main"><span class="idx-pill">07F</span><h3>旅人提灯与紫藤特写</h3></div><div class="foot-meta"><code>impressionist</code><a href="http://localhost:5189/?cam=7f_closeup" target="_blank" rel="noopener">Live ↗</a></div></div></article><article class="land-card" data-act="2" style="--act-accent:#0F766E"><button type="button" class="land-img-btn" data-lb-group="landscape" data-lb-idx="7" data-src="landscape/08_8f_hero.png" data-title="08 · 08F · 伍尔夫 · 灯塔海岸" data-meta="impressionist · 8f_hero · 2400×1600" data-live="http://localhost:5189/?cam=8f_hero"><img src="landscape/08_8f_hero.png" alt="伍尔夫 · 灯塔海岸" loading="lazy" /></button><div class="card-foot"><div class="foot-main"><span class="idx-pill">08F</span><h3>伍尔夫 · 灯塔海岸</h3></div><div class="foot-meta"><code>impressionist</code><a href="http://localhost:5189/?cam=8f_hero" target="_blank" rel="noopener">Live ↗</a></div></div></article><article class="land-card" data-act="3" style="--act-accent:#B45309"><button type="button" class="land-img-btn" data-lb-group="landscape" data-lb-idx="8" data-src="landscape/09_9f_hero.png" data-title="09 · 09F · 狄更斯 · 雾都伦敦" data-meta="bauhaus_halftone · 9f_hero · 2400×1600" data-live="http://localhost:5189/?cam=9f_hero"><img src="landscape/09_9f_hero.png" alt="狄更斯 · 雾都伦敦" loading="lazy" /></button><div class="card-foot"><div class="foot-main"><span class="idx-pill">09F</span><h3>狄更斯 · 雾都伦敦</h3></div><div class="foot-meta"><code>bauhaus_halftone</code><a href="http://localhost:5189/?cam=9f_hero" target="_blank" rel="noopener">Live ↗</a></div></div></article><article class="land-card" data-act="3" style="--act-accent:#B45309"><button type="button" class="land-img-btn" data-lb-group="landscape" data-lb-idx="9" data-src="landscape/10_10f_hero.png" data-title="10 · 10F · 托尔斯泰 · 蒸汽列车" data-meta="bauhaus_halftone · 10f_hero · 2400×1600" data-live="http://localhost:5189/?cam=10f_hero"><img src="landscape/10_10f_hero.png" alt="托尔斯泰 · 蒸汽列车" loading="lazy" /></button><div class="card-foot"><div class="foot-main"><span class="idx-pill">10F</span><h3>托尔斯泰 · 蒸汽列车</h3></div><div class="foot-meta"><code>bauhaus_halftone</code><a href="http://localhost:5189/?cam=10f_hero" target="_blank" rel="noopener">Live ↗</a></div></div></article><article class="land-card" data-act="3" style="--act-accent:#B45309"><button type="button" class="land-img-btn" data-lb-group="landscape" data-lb-idx="10" data-src="landscape/11_11f_hero.png" data-title="11 · 11F · 马尔克斯 · 马孔多" data-meta="bauhaus_halftone · 11f_hero · 2400×1600" data-live="http://localhost:5189/?cam=11f_hero"><img src="landscape/11_11f_hero.png" alt="马尔克斯 · 马孔多" loading="lazy" /></button><div class="card-foot"><div class="foot-main"><span class="idx-pill">11F</span><h3>马尔克斯 · 马孔多</h3></div><div class="foot-meta"><code>bauhaus_halftone</code><a href="http://localhost:5189/?cam=11f_hero" target="_blank" rel="noopener">Live ↗</a></div></div></article><article class="land-card" data-act="3" style="--act-accent:#B45309"><button type="button" class="land-img-btn" data-lb-group="landscape" data-lb-idx="11" data-src="landscape/12_12f_hero.png" data-title="12 · 12F · 菲茨杰拉德 · 绿灯长湾" data-meta="bauhaus_halftone · 12f_hero · 2400×1600" data-live="http://localhost:5189/?cam=12f_hero"><img src="landscape/12_12f_hero.png" alt="菲茨杰拉德 · 绿灯长湾" loading="lazy" /></button><div class="card-foot"><div class="foot-main"><span class="idx-pill">12F</span><h3>菲茨杰拉德 · 绿灯长湾</h3></div><div class="foot-meta"><code>bauhaus_halftone</code><a href="http://localhost:5189/?cam=12f_hero" target="_blank" rel="noopener">Live ↗</a></div></div></article><article class="land-card" data-act="4" style="--act-accent:#6D28D9"><button type="button" class="land-img-btn" data-lb-group="landscape" data-lb-idx="12" data-src="landscape/13_14f_hero.png" data-title="13 · 14F · 凡尔纳 · 月球天文台" data-meta="cinematic_pbr · 14f_hero · 2400×1600" data-live="http://localhost:5189/?cam=14f_hero"><img src="landscape/13_14f_hero.png" alt="凡尔纳 · 月球天文台" loading="lazy" /></button><div class="card-foot"><div class="foot-main"><span class="idx-pill">14F</span><h3>凡尔纳 · 月球天文台</h3></div><div class="foot-meta"><code>cinematic_pbr</code><a href="http://localhost:5189/?cam=14f_hero" target="_blank" rel="noopener">Live ↗</a></div></div></article><article class="land-card" data-act="4" style="--act-accent:#6D28D9"><button type="button" class="land-img-btn" data-lb-group="landscape" data-lb-idx="13" data-src="landscape/14_15f_hero.png" data-title="14 · 15F · 阿西莫夫 · 银河基地" data-meta="cinematic_pbr · 15f_hero · 2400×1600" data-live="http://localhost:5189/?cam=15f_hero"><img src="landscape/14_15f_hero.png" alt="阿西莫夫 · 银河基地" loading="lazy" /></button><div class="card-foot"><div class="foot-main"><span class="idx-pill">15F</span><h3>阿西莫夫 · 银河基地</h3></div><div class="foot-meta"><code>cinematic_pbr</code><a href="http://localhost:5189/?cam=15f_hero" target="_blank" rel="noopener">Live ↗</a></div></div></article><article class="land-card" data-act="4" style="--act-accent:#6D28D9"><button type="button" class="land-img-btn" data-lb-group="landscape" data-lb-idx="14" data-src="landscape/15_16f_hero.png" data-title="15 · 16F · 刘慈欣 · 三体水滴" data-meta="cinematic_pbr · 16f_hero · 2400×1600" data-live="http://localhost:5189/?cam=16f_hero"><img src="landscape/15_16f_hero.png" alt="刘慈欣 · 三体水滴" loading="lazy" /></button><div class="card-foot"><div class="foot-main"><span class="idx-pill">16F</span><h3>刘慈欣 · 三体水滴</h3></div><div class="foot-meta"><code>cinematic_pbr</code><a href="http://localhost:5189/?cam=16f_hero" target="_blank" rel="noopener">Live ↗</a></div></div></article><article class="land-card" data-act="4" style="--act-accent:#6D28D9"><button type="button" class="land-img-btn" data-lb-group="landscape" data-lb-idx="15" data-src="landscape/16_17f_hero.png" data-title="16 · 17F · 卡夫卡 · 哥特城堡" data-meta="cubist_prism · 17f_hero · 2400×1600" data-live="http://localhost:5189/?cam=17f_hero"><img src="landscape/16_17f_hero.png" alt="卡夫卡 · 哥特城堡" loading="lazy" /></button><div class="card-foot"><div class="foot-main"><span class="idx-pill">17F</span><h3>卡夫卡 · 哥特城堡</h3></div><div class="foot-meta"><code>cubist_prism</code><a href="http://localhost:5189/?cam=17f_hero" target="_blank" rel="noopener">Live ↗</a></div></div></article><article class="land-card" data-act="5" style="--act-accent:#991B1B"><button type="button" class="land-img-btn" data-lb-group="landscape" data-lb-idx="16" data-src="landscape/17_19f_hero.png" data-title="17 · 19F · 卡尔维诺 · 宇宙奇趣" data-meta="cubist_prism · 19f_hero · 2400×1600" data-live="http://localhost:5189/?cam=19f_hero"><img src="landscape/17_19f_hero.png" alt="卡尔维诺 · 宇宙奇趣" loading="lazy" /></button><div class="card-foot"><div class="foot-main"><span class="idx-pill">19F</span><h3>卡尔维诺 · 宇宙奇趣</h3></div><div class="foot-meta"><code>cubist_prism</code><a href="http://localhost:5189/?cam=19f_hero" target="_blank" rel="noopener">Live ↗</a></div></div></article><article class="land-card" data-act="5" style="--act-accent:#991B1B"><button type="button" class="land-img-btn" data-lb-group="landscape" data-lb-idx="17" data-src="landscape/18_20f_hero.png" data-title="18 · 20F · 博尔赫斯 · 巴别圣殿" data-meta="pure_sanctuary · 20f_hero · 2400×1600" data-live="http://localhost:5189/?cam=20f_hero"><img src="landscape/18_20f_hero.png" alt="博尔赫斯 · 巴别圣殿" loading="lazy" /></button><div class="card-foot"><div class="foot-main"><span class="idx-pill">20F</span><h3>博尔赫斯 · 巴别圣殿</h3></div><div class="foot-meta"><code>pure_sanctuary</code><a href="http://localhost:5189/?cam=20f_hero" target="_blank" rel="noopener">Live ↗</a></div></div></article></div>
+  </section>
+
+  <section class="view-panel" id="panel-overview" hidden>
+    <div class="ov-stack">
+      <article class="ov-card">
+        <h2>Landscape Contact Sheet (18 × 2:3)</h2>
+        <img src="overview_landscape.jpg" alt="Overview Landscape" />
+      </article>
+      <article class="ov-card">
+        <h2>Portrait Diptych Contact Sheet (9 × 3:4)</h2>
+        <img src="overview_portrait.jpg" alt="Overview Portrait" />
+      </article>
+    </div>
+  </section>
+</div>
+
+<dialog class="lb" id="lb">
+  <div class="lb-shell">
+    <div class="lb-bar">
+      <div><span class="lb-title" id="lb-title"></span><span class="lb-meta" id="lb-meta"></span></div>
+      <div class="lb-actions">
+        <a class="lb-btn" id="lb-live" href="#" target="_blank" rel="noopener">Live ↗</a>
+        <button type="button" class="lb-btn" id="lb-prev">←</button>
+        <button type="button" class="lb-btn" id="lb-next">→</button>
+        <button type="button" class="lb-btn" id="lb-close">Close</button>
+      </div>
+    </div>
+    <img class="lb-img" id="lb-img" alt="" />
+  </div>
+</dialog>
+
+<script>
+  const viewBtns = document.querySelectorAll('.seg-btn');
+  const panels = {
+    diptych: document.getElementById('panel-diptych'),
+    landscape: document.getElementById('panel-landscape'),
+    overview: document.getElementById('panel-overview'),
+  };
+  viewBtns.forEach((b) => {
+    b.addEventListener('click', () => {
+      viewBtns.forEach((x) => x.classList.remove('active'));
+      b.classList.add('active');
+      Object.entries(panels).forEach(([k, el]) => { el.hidden = k !== b.dataset.view; });
+    });
+  });
+
+  const actBtns = document.querySelectorAll('.act-btn');
+  actBtns.forEach((b) => {
+    b.addEventListener('click', () => {
+      actBtns.forEach((x) => x.classList.remove('active'));
+      b.classList.add('active');
+      const a = b.dataset.act;
+      document.querySelectorAll('.dip-card, .land-card').forEach((card) => {
+        card.style.display = (a === 'all' || card.dataset.act === a) ? '' : 'none';
+      });
+    });
+  });
+
+  const lb = document.getElementById('lb');
+  const lbImg = document.getElementById('lb-img');
+  const lbTitle = document.getElementById('lb-title');
+  const lbMeta = document.getElementById('lb-meta');
+  const lbLive = document.getElementById('lb-live');
+  let activeList = [];
+  let activeIdx = 0;
+
+  function showLb(idx) {
+    if (!activeList.length) return;
+    activeIdx = (idx + activeList.length) % activeList.length;
+    const el = activeList[activeIdx];
+    lbImg.src = el.dataset.src;
+    lbTitle.textContent = el.dataset.title || '';
+    lbMeta.textContent = el.dataset.meta || '';
+    lbLive.href = el.dataset.live || '#';
+    if (!lb.open) lb.showModal();
+  }
+
+  document.querySelectorAll('[data-lb-group]').forEach((el) => {
+    el.addEventListener('click', () => {
+      const g = el.dataset.lbGroup;
+      activeList = Array.from(document.querySelectorAll(`[data-lb-group="${g}"]`));
+      showLb(Number(el.dataset.lbIdx || 0));
+    });
+  });
+  document.getElementById('lb-prev').addEventListener('click', () => showLb(activeIdx - 1));
+  document.getElementById('lb-next').addEventListener('click', () => showLb(activeIdx + 1));
+  document.getElementById('lb-close').addEventListener('click', () => lb.close());
+  lb.addEventListener('click', (e) => { if (e.target === lb) lb.close(); });
+  window.addEventListener('keydown', (e) => {
+    if (!lb.open) return;
+    if (e.key === 'ArrowLeft') showLb(activeIdx - 1);
+    if (e.key === 'ArrowRight') showLb(activeIdx + 1);
+  });
+</script>
+</body>
+</html>

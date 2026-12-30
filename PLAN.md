@@ -17,6 +17,7 @@
 | **M5** | 全量推广与收尾 | `3F–9F` 分批升级 + 固化参数 + 清理调试入口 | 全 10 层验收通过且稳住 60fps | 已完成 |
 | **M6** | Route A 1.0 生产打磨 | WebP 纹理压缩、GLTF 缓存与分包、移动端滑块、弹窗无障碍、三格式法典与 JSON 备份、文档卫生与逻辑校验 | 零报错构建 + Round 23 全门禁 ≥ 9.3/10 | 已完成 |
 | **M7** | **20F v7 终版精修与验证** | 10 件水密 Forma `20f/*.glb` 资产 + 懒加载；20F 导演工具链（`*_low/*_late/portal_1..4`、Debug 面板与 Copy Floor Patch、`capture_shots.py` `--transition-check/--xr-check/--update-gallery`）；7 大画风锐化与 60 FPS 恢复；2 轮独立 Critic 闭环 | `0 P0`、全 20F `>= 55 FPS`、`0` err/404、均分 `>= 7.0` | **已完成 (`v7_r2`)** |
+| **M8** | **20F v8 扫描、GI 与画册终版** | CC0 Poly Haven 通道扫描 + 羽化植物图集 + `puresky_2k.hdr`；离线 2-Bounce GI 烘焙 + 懒加载 `LocalReflections` + 体积云穹顶；`2048` Texel-Snapped 阴影 + 窄滤波 `N8AO` + `HalfFloatType` / `SMAA`；交互分屏审阅台、`--flicker-check/--occlusion-check` 与 Stage 5 高清画册导出 | `0 P0`、全 20F `>= 55 FPS`、`0` err/404、闪烁/AO 洁净、均分 `>= 8.0` | **已完成 (`v8_r2`)** |
 
 ---
 
@@ -138,6 +139,20 @@
 3. **目标靶图与 Critic 终审**：
    - `design/target_plates/20f/` 落地 **20 / 21** 张靶图（仅 `18f_hero_target.png` 因 `429 RESOURCE_EXHAUSTED` 配额上限回退至 `v6_final_20f/18f_hero.png` + `DESIGN.md`）；
    - `v7_r2` **PASS GATE CLEARED**（报告：`design/rounds/v7_final_20f/review.md`）：`0` console/page/404 错误、`0 P0`、全 20 层 `*_hero` 均帧 **`60.6 FPS`**（`60.4–61.5`，`14F` 从 `51.8` 升至 `60.6`）、Critic 均分 **`7.46 / 10`**（`v7_r1: 6.66 → v7_r2: 7.46`），HUD / Mobile `390×844` / WebXR 桌面回退全部通过。
+
+---
+
+## M8 · 20F v8 CC0 扫描、离线 GI 与画册终版（`v8_final_20f` / `v8_r2`）
+
+1. **CC0 扫描与植物图集（`REFERENCES_CC0.md`）**：`scripts/fetch_cc0_scans.py` 输出 15 张 Poly Haven 通道扫描 WebP（`public/textures/scans/`）、修复版 `travertine_normal.webp`、`puresky_2k.hdr` 与 4 张羽化 RGBA 植物图集（`public/textures/botanical/`，`alphaToCoverage: true`）。
+2. **光照、反射与防闪烁管线**：
+   - `tools/bake_gi_probes.mjs` 烘焙 `public/baked/gi_probes.json`（24 KB），由 `src/scene/giProbes.ts` 驱动走廊与 20F 圣殿 2-Bounce 漫反射 GI；
+   - `src/scene/LocalReflections.ts` 实现懒加载单次 `CubeCamera`（`64×64 HalfFloatType`）与防油污 Fresnel 水面；`src/scene/CosmicShaders.tsx` 提供 `createVolumetricCloudDomeMaterial()`；
+   - `CosmicLibraryScene.tsx` 升级为 `2048×2048` 光源空间 texel 对齐阴影、窄滤波 `<N8AO>`（支持 `?n8ao=0`）、`<EffectComposer multisampling={0} frameBufferType={THREE.HalfFloatType}>` + `<SMAA />` 及 `litSanitize()` NaN/Inf 防黑屏护栏。
+3. **审阅工作台与 Stage 5 高清画册**：
+   - `scripts/capture_shots.py` 新增 `--flicker-check`、`--occlusion-check`、`--compare-round`、`--album`，将 `design/progress.html` 升级为带可拖动分割线、`Space` 按住对比、靶图透明度叠层（`0–100%`）与 `2×` 放大镜的离线 Refactoring-UI 审阅台；
+   - 导出 `design/album/`：`18` 张 `2400×1600` (2:3) 横幅、`9` 张 `2400×3200` (3:4) 无缝双联画、联系表与 `design/album/index.html`。
+4. **终审验收（`design/rounds/v8_final_20f/review.md`）**：**PASS GATE CLEARED** — **`0 P0`**、**`0` 错误/404**、`60.4–61.8 FPS`（全 20 `*_hero` / 9 `*_low` / 18 过渡与门廊）、Critic 均分 **`8.01 / 10`**（较 `v7_r2` `+0.55`）、`frozenAdjPct=0.000%`、`haloBleedClean: true`（`7F` `9.38×`、`10F` `1.68×`）；`18f_hero_target.png` 维持 429 配额回退说明。
 
 ---
 
