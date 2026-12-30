@@ -254,14 +254,18 @@ vec3 applyLiteraryStyle(vec3 linearIn, vec2 uv, int styleId) {
     return litToLinear(outSrgb) + hdrExcess * 0.92;
   }
 
-  // Style 6: Pure Sanctuary (luminous warm gallery clarity preserving coffer relief with disciplined bloom)
+  // Style 6: Pure Sanctuary (sculptural museum depth preserving recessed coffer shadows & sunlit golden warmth)
   if (styleId == 6) {
-    float hiRoll = smoothstep(0.76, 1.0, lum);
-    vec3 relieved = mix(srgb, smoothstep(0.02, 0.98, srgb), 0.18);
-    vec3 alabaster = mix(relieved, vec3(0.982, 0.962, 0.922), hiRoll * 0.22);
-    alabaster = litAdjustSat(alabaster, clamp(uSaturation, 0.7, 1.15));
-    alabaster = alabaster * 1.008 + vec3(0.006, 0.005, 0.003);
-    return litToLinear(alabaster) + hdrExcess * 0.78;
+    float hiRoll = smoothstep(0.78, 1.0, lum);
+    vec3 sCurve = srgb * srgb * (3.0 - 2.0 * srgb);
+    vec3 sculpted = mix(srgb, sCurve, 0.24);
+    // Cool subtle shadow bias for deep dome coffers & plinth bases vs warm sunlit travertine pools
+    float shadowMask = 1.0 - smoothstep(0.18, 0.56, lum);
+    sculpted *= mix(vec3(1.0), vec3(0.92, 0.94, 0.99), shadowMask * 0.45);
+    sculpted = mix(sculpted, sculpted * vec3(1.03, 0.995, 0.94), smoothstep(0.55, 0.92, lum) * 0.55);
+    sculpted = mix(sculpted, vec3(0.985, 0.962, 0.918), hiRoll * 0.10);
+    sculpted = litAdjustSat(sculpted, clamp(uSaturation, 0.78, 1.2));
+    return litToLinear(sculpted) + hdrExcess * 0.76;
   }
 
   return safeIn;

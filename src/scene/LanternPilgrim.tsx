@@ -12,9 +12,7 @@ import { getProceduralPBRSuite } from './pbrTextures';
 
 interface PilgrimFabricTextures {
   cloakAlbedo: THREE.CanvasTexture;
-  cloakNormal: THREE.CanvasTexture;
   cowlAlbedo: THREE.CanvasTexture;
-  cowlNormal: THREE.CanvasTexture;
   scarfAlbedo: THREE.CanvasTexture;
   dispose: () => void;
 }
@@ -237,79 +235,54 @@ function createPilgrimFabricTextures(): PilgrimFabricTextures {
     return c;
   };
 
-  // Helper: subtle normal map from height canvas
-  const buildNormalFromHeight = (heightData: Float32Array, strength = 1.6): THREE.CanvasTexture => {
-    const nc = mkCanvas();
-    const nctx = nc.getContext('2d')!;
-    const img = nctx.createImageData(S, S);
-    for (let y = 0; y < S; y++) {
-      const ym = (y - 1 + S) % S;
-      const yp = (y + 1) % S;
-      for (let x = 0; x < S; x++) {
-        const xm = (x - 1 + S) % S;
-        const xp = (x + 1) % S;
-        const dx = (heightData[y * S + xp] - heightData[y * S + xm]) * strength;
-        const dy = (heightData[yp * S + x] - heightData[ym * S + x]) * strength;
-        const len = Math.hypot(dx, dy, 1);
-        const i = (y * S + x) * 4;
-        img.data[i] = Math.round(((-dx / len) * 0.5 + 0.5) * 255);
-        img.data[i + 1] = Math.round(((-dy / len) * 0.5 + 0.5) * 255);
-        img.data[i + 2] = Math.round(((1 / len) * 0.5 + 0.5) * 255);
-        img.data[i + 3] = 255;
-      }
-    }
-    nctx.putImageData(img, 0, 0);
-    const t = new THREE.CanvasTexture(nc);
-    t.wrapS = THREE.RepeatWrapping;
-    t.wrapT = THREE.ClampToEdgeWrapping;
-    t.anisotropy = 4;
-    t.needsUpdate = true;
-    return t;
-  };
-
-  // 1. Cloak: deep cinnabar-terracotta heavy matte wool + bold synchronized fold-valley AO + antique-gold hem tapestry
+  // 1. Cloak: deep rich crimson-oxblood heavy felted wool + 1:1 fold-valley AO + woven gold tapestry hem
   const cc = mkCanvas();
   const cctx = cc.getContext('2d')!;
   const cHeight = new Float32Array(S * S);
 
-  cctx.fillStyle = '#923E2A';
+  cctx.fillStyle = '#7A1E1A';
   cctx.fillRect(0, 0, S, S);
   const cImg = cctx.getImageData(0, 0, S, S);
   for (let y = 0; y < S; y++) {
     const v = 1 - y / S; // 0 = inner cuff start, 0.20 = outer rolled hem, 1 = collar top
     const outerV = Math.max(0, Math.min(1, (v - 0.18) / 0.82));
-    const foldWeight = Math.pow(1 - outerV, 1.18);
+    const foldWeight = Math.pow(1 - outerV, 1.12);
+    // Deep contact occlusion cast under the overhanging white shoulder capelet (upper torso)
+    const capeShadow = outerV > 0.62 ? 1.0 - 0.28 * Math.min(1, (outerV - 0.62) / 0.22) : 1.0;
+    const hemShade = 0.80 + 0.20 * Math.min(1, outerV / 0.26);
     for (let x = 0; x < S; x++) {
-      // Organic non-periodic fBm felted wool grain (ZERO moire or striping!)
-      const felt = woolFbm(x * 0.085, y * 0.085) * 0.032 + woolNoise(x * 0.38, y * 0.38) * 0.014;
-      // LatheGeometry UV u=0 starts at theta=0 -> match fold phase 1:1 with 3D geometry!
-      const theta = ((x / S) - 0.25) * Math.PI * 2;
+      // Organic non-periodic fBm felted wool grain + subtle micro weave
+      const felt = woolFbm(x * 0.095, y * 0.095) * 0.042 + woolNoise(x * 0.42, y * 0.42) * 0.018;
+      const weave = (Math.sin(x * 1.57) * Math.cos(y * 1.57)) * 0.016;
+      // LatheGeometry maps (x,z) = (r*sin(phi), r*cos(phi)), so atan2(z,x) = PI/2 - phi = (0.25 - u) * 2PI
+      const theta = (0.25 - x / S) * Math.PI * 2;
       const foldVal = evalCloakFold(theta);
-      const pleatAO = 1.0 + foldVal * 0.21 * foldWeight;
-      const hemShade = 0.84 + 0.16 * Math.min(1, outerV / 0.28);
-      cHeight[y * S + x] = felt * 6.5 + foldVal * 0.45 * foldWeight;
+      // Strong deep vertical pleat valley AO matching 3D geometry ridges & troughs 1:1
+      const pleatAO = Math.max(0.46, Math.min(1.12, 0.90 + foldVal * 0.34 * foldWeight));
+      cHeight[y * S + x] = (felt + weave) * 8.0 + foldVal * 0.62 * foldWeight;
 
       const idx = (y * S + x) * 4;
-      const mult = pleatAO * hemShade + felt;
-      cImg.data[idx] = Math.max(0, Math.min(255, Math.round(146 * mult)));
-      cImg.data[idx + 1] = Math.max(0, Math.min(255, Math.round(62 * mult)));
-      cImg.data[idx + 2] = Math.max(0, Math.min(255, Math.round(42 * mult)));
+      const mult = pleatAO * hemShade * capeShadow + felt + weave;
+      // Deep velvety crimson-oxblood wool (eliminates flat bright orange/plastic glare on 7F & 20F!)
+      cImg.data[idx] = Math.max(0, Math.min(255, Math.round(126 * mult)));
+      cImg.data[idx + 1] = Math.max(0, Math.min(255, Math.round(31 * mult)));
+      cImg.data[idx + 2] = Math.max(0, Math.min(255, Math.round(28 * mult)));
       cImg.data[idx + 3] = 255;
     }
   }
   cctx.putImageData(cImg, 0, 0);
 
-  // Restored woven gold-thread geometric tapestry border placed squarely on the VISIBLE lower outer skirt (v ≈ 0.23..0.34 -> y: 338..396)
-  cctx.fillStyle = '#562116';
+  // Sharpened woven antique-gold geometric tapestry border on lower outer skirt (v ≈ 0.23..0.34 -> y: 338..396)
+  cctx.fillStyle = '#3B0E0D';
   cctx.fillRect(0, 338, S, 58);
-  cctx.fillStyle = '#C9A45A';
-  cctx.fillRect(0, 336, S, 4);
-  cctx.fillRect(0, 344, S, 2);
+  cctx.fillStyle = '#DCB562';
+  cctx.fillRect(0, 335, S, 4);
+  cctx.fillRect(0, 343, S, 2);
   cctx.fillRect(0, 392, S, 4);
   cctx.fillRect(0, 386, S, 2);
   const cellW = 32;
-  cctx.strokeStyle = '#D4B36B';
-  cctx.lineWidth = 2.6;
+  cctx.strokeStyle = '#E4C272';
+  cctx.lineWidth = 2.8;
   for (let x = 0; x < S; x += cellW) {
     const cx = x + cellW * 0.5;
     const cy = 367;
@@ -320,16 +293,16 @@ function createPilgrimFabricTextures(): PilgrimFabricTextures {
     cctx.lineTo(cx - 12, cy);
     cctx.closePath();
     cctx.stroke();
-    cctx.fillStyle = '#DEC17D';
+    cctx.fillStyle = '#F0D388';
     cctx.beginPath();
-    cctx.arc(cx, cy, 3.0, 0, Math.PI * 2);
+    cctx.arc(cx, cy, 3.2, 0, Math.PI * 2);
     cctx.fill();
-    cctx.fillStyle = '#C9A45A';
+    cctx.fillStyle = '#DCB562';
     cctx.fillRect(x + 1, cy - 2, 4, 4);
   }
-  for (let y = 336; y < 396; y++) {
+  for (let y = 335; y < 397; y++) {
     for (let x = 0; x < S; x++) {
-      cHeight[y * S + x] += 0.30;
+      cHeight[y * S + x] += 0.42;
     }
   }
 
@@ -339,9 +312,9 @@ function createPilgrimFabricTextures(): PilgrimFabricTextures {
   cloakAlbedo.wrapT = THREE.ClampToEdgeWrapping;
   cloakAlbedo.anisotropy = 4;
   cloakAlbedo.needsUpdate = true;
-  const cloakNormal = buildNormalFromHeight(cHeight, 1.9);
+  void cHeight;
 
-  // 2. Cowl: warm unbleached matte raw wool/cotton felt with bold soft fold-valley AO (ZERO wave bands or moire!)
+  // 2. Cowl: warm antique-ivory felted matte wool with 1:1 soft fold-valley AO (no white blowout in 7F/20F!)
   const lc = mkCanvas();
   const lctx = lc.getContext('2d')!;
   const lHeight = new Float32Array(S * S);
@@ -349,35 +322,36 @@ function createPilgrimFabricTextures(): PilgrimFabricTextures {
   for (let y = 0; y < S; y++) {
     const v = 1 - y / S;
     const outerV = Math.max(0, Math.min(1, (v - 0.21) / 0.79));
-    const foldWeight = Math.pow(1 - outerV, 1.2);
+    const foldWeight = Math.pow(1 - outerV, 1.15);
+    // Warm taupe shading right beneath the alabaster hood rim
+    const neckShade = (0.86 + 0.14 * (1 - Math.abs(outerV - 0.56))) * (outerV > 0.80 ? 0.90 : 1.0);
     for (let x = 0; x < S; x++) {
-      // Pure organic non-periodic heavy-wool felt grain
-      const slub = woolFbm(x * 0.11, y * 0.11) * 0.022 + woolNoise(x * 0.42, y * 0.42) * 0.010;
-      const theta = ((x / S) - 0.25) * Math.PI * 2;
+      const slub = woolFbm(x * 0.12, y * 0.12) * 0.032 + woolNoise(x * 0.45, y * 0.45) * 0.015;
+      const weave = (Math.sin(x * 1.57) * Math.cos(y * 1.57)) * 0.012;
+      const theta = (0.25 - x / S) * Math.PI * 2;
       const foldVal = evalCowlFold(theta);
-      const foldAO = 1.0 + foldVal * 0.135 * foldWeight;
-      const neckShade = 0.90 + 0.10 * (1 - Math.abs(outerV - 0.62));
-      lHeight[y * S + x] = slub * 7.0 + foldVal * 0.40 * foldWeight;
-      const mult = foldAO * neckShade + slub;
+      const foldAO = Math.max(0.68, Math.min(1.06, 0.94 + foldVal * 0.22 * foldWeight));
+      lHeight[y * S + x] = (slub + weave) * 8.5 + foldVal * 0.55 * foldWeight;
+      const mult = foldAO * neckShade + slub + weave;
       const idx = (y * S + x) * 4;
-      lImg.data[idx] = Math.max(0, Math.min(255, Math.round(234 * mult)));
-      lImg.data[idx + 1] = Math.max(0, Math.min(255, Math.round(226 * mult)));
-      lImg.data[idx + 2] = Math.max(0, Math.min(255, Math.round(210 * mult)));
+      lImg.data[idx] = Math.max(0, Math.min(255, Math.round(224 * mult)));
+      lImg.data[idx + 1] = Math.max(0, Math.min(255, Math.round(215 * mult)));
+      lImg.data[idx + 2] = Math.max(0, Math.min(255, Math.round(196 * mult)));
       lImg.data[idx + 3] = 255;
     }
   }
   lctx.putImageData(lImg, 0, 0);
-  // Subtle matte antique-gold embroidered trim sitting just above the rolled cloth cuff (outerV ≈ 0.08..0.14 -> y: 344..372)
-  lctx.fillStyle = '#B89B5E';
-  lctx.fillRect(0, 354, S, 4);
+  // Crisp antique-gold embroidered trim above the rolled cloth cuff (y: 344..372)
+  lctx.fillStyle = '#C9A252';
+  lctx.fillRect(0, 353, S, 4);
   lctx.fillRect(0, 366, S, 3);
   for (let x = 0; x < S; x += 24) {
     lctx.beginPath();
-    lctx.arc(x + 12, 344, 2.5, 0, Math.PI * 2);
+    lctx.arc(x + 12, 344, 2.8, 0, Math.PI * 2);
     lctx.fill();
   }
-  lctx.fillStyle = 'rgba(176, 142, 78, 0.58)';
-  lctx.fillRect(0, 62, S, 3);
+  lctx.fillStyle = 'rgba(196, 156, 78, 0.72)';
+  lctx.fillRect(0, 62, S, 3.5);
 
   const cowlAlbedo = new THREE.CanvasTexture(lc);
   cowlAlbedo.colorSpace = THREE.SRGBColorSpace;
@@ -385,7 +359,7 @@ function createPilgrimFabricTextures(): PilgrimFabricTextures {
   cowlAlbedo.wrapT = THREE.ClampToEdgeWrapping;
   cowlAlbedo.anisotropy = 4;
   cowlAlbedo.needsUpdate = true;
-  const cowlNormal = buildNormalFromHeight(lHeight, 1.6);
+  void lHeight;
 
   // 3. Scarf: deep oxblood-terracotta woven silk ribbon with gold edge borders
   const sc = mkCanvas();
@@ -415,15 +389,11 @@ function createPilgrimFabricTextures(): PilgrimFabricTextures {
 
   return {
     cloakAlbedo,
-    cloakNormal,
     cowlAlbedo,
-    cowlNormal,
     scarfAlbedo,
     dispose: () => {
       cloakAlbedo.dispose();
-      cloakNormal.dispose();
       cowlAlbedo.dispose();
-      cowlNormal.dispose();
       scarfAlbedo.dispose();
     },
   };
@@ -497,6 +467,7 @@ export const LanternPilgrim: React.FC = () => {
   const lanternCoreMatRef = useRef<THREE.MeshStandardMaterial>(null);
 
   const lastStrideIdxRef = useRef<number>(-1);
+  const smoothedLanternIntRef = useRef<number>(2.0);
   const lanternColorTmp = useMemo(() => new THREE.Color('#FFBE6B'), []);
   const targetLanternColorTmp = useMemo(() => new THREE.Color('#FFBE6B'), []);
   const worldBootVec = useMemo(() => new THREE.Vector3(), []);
@@ -537,12 +508,15 @@ export const LanternPilgrim: React.FC = () => {
     ];
     const cloakSegs = 72;
     const cloakHemIdx = 3;
+    const cloakStride = cloakPts.length;
     const outerCloakGeo = new THREE.LatheGeometry(cloakPts, cloakSegs);
     const cPos = outerCloakGeo.attributes.position;
+    const cColors = new Float32Array(cPos.count * 3);
     for (let i = 0; i < cPos.count; i++) {
       const x = cPos.getX(i);
       const y = cPos.getY(i);
       const z = cPos.getZ(i);
+      const ringIdx = i % cloakStride;
       const theta = Math.atan2(z, x);
       // Top-narrow, bottom-wide natural gravity drapery folds (strong 3D shadow relief!)
       const hemW = Math.pow(1.0 - THREE.MathUtils.smoothstep(y, 0.26, 1.26), 1.25);
@@ -560,12 +534,21 @@ export const LanternPilgrim: React.FC = () => {
         cPos.setY(i, y + hemWaveY);
         cPos.setZ(i, z * scale - backSweep);
       }
+      // Sculpted vertex-color deep fold AO + shoulder capelet overhang shadow
+      const isInner = ringIdx < cloakHemIdx;
+      const foldAO = THREE.MathUtils.clamp(0.84 + foldVal * 0.26 * hemW, 0.46, 1.06);
+      const underCape = THREE.MathUtils.smoothstep(y, 0.78, 1.06);
+      const underCapeAO = 1.0 - 0.34 * underCape * (1.0 - THREE.MathUtils.smoothstep(y, 1.18, 1.32));
+      const ao = isInner ? 0.38 : foldAO * underCapeAO;
+      cColors[i * 3] = ao;
+      cColors[i * 3 + 1] = ao * 0.96;
+      cColors[i * 3 + 2] = ao * 0.94;
     }
+    outerCloakGeo.setAttribute('color', new THREE.BufferAttribute(cColors, 3));
     outerCloakGeo.computeVertexNormals();
 
     // Conformed matte woven gold-cord hem piping strictly hugging outer-bottom Lathe ring
     const hemRingPts: THREE.Vector3[] = [];
-    const cloakStride = cloakPts.length;
     for (let seg = 0; seg < cloakSegs; seg++) {
       const idx = seg * cloakStride + cloakHemIdx;
       hemRingPts.push(new THREE.Vector3(cPos.getX(idx), cPos.getY(idx) + 0.006, cPos.getZ(idx)));
@@ -604,12 +587,15 @@ export const LanternPilgrim: React.FC = () => {
     ];
     const cowlSegs = 64;
     const cowlHemIdx = 3;
+    const cowlRingStride = cowlPts.length;
     const cowlGeo = new THREE.LatheGeometry(cowlPts, cowlSegs);
     const cwPos = cowlGeo.attributes.position;
+    const cwColors = new Float32Array(cwPos.count * 3);
     for (let i = 0; i < cwPos.count; i++) {
       const x = cwPos.getX(i);
       const y = cwPos.getY(i);
       const z = cwPos.getZ(i);
+      const ringIdx = i % cowlRingStride;
       const theta = Math.atan2(z, x);
       const r = Math.hypot(x, z);
       // Top-narrow, bottom-wide irregular vertical gravity folds (crisp tactile relief!)
@@ -623,7 +609,16 @@ export const LanternPilgrim: React.FC = () => {
         cwPos.setY(i, y + drop);
         cwPos.setZ(i, z * scale - (z < 0 ? 0.048 * w : 0));
       }
+      // Sculpted soft wool fold crevice AO + warm taupe shadow beneath hood collar
+      const isInner = ringIdx < cowlHemIdx;
+      const foldAO = THREE.MathUtils.clamp(0.90 + foldVal * 0.16 * w, 0.68, 1.04);
+      const collarShadow = 1.0 - 0.16 * THREE.MathUtils.smoothstep(y, 1.32, 1.43);
+      const ao = isInner ? 0.48 : foldAO * collarShadow;
+      cwColors[i * 3] = ao;
+      cwColors[i * 3 + 1] = ao * 0.985;
+      cwColors[i * 3 + 2] = ao * 0.955;
     }
+    cowlGeo.setAttribute('color', new THREE.BufferAttribute(cwColors, 3));
     cowlGeo.computeVertexNormals();
 
     // 4. Sculpted matte wool alabaster hood silhouette (36 segs + subtle soft cloth nape creases!)
@@ -638,6 +633,7 @@ export const LanternPilgrim: React.FC = () => {
     ];
     const hoodGeo = new THREE.LatheGeometry(hoodPts, 36);
     const hPos = hoodGeo.attributes.position;
+    const hColors = new Float32Array(hPos.count * 3);
     for (let i = 0; i < hPos.count; i++) {
       const x = hPos.getX(i);
       const y = hPos.getY(i);
@@ -651,7 +647,13 @@ export const LanternPilgrim: React.FC = () => {
       if (z > 0.04) {
         hPos.setZ(i, hPos.getZ(i) + Math.sin(topW * Math.PI) * 0.018);
       }
+      const napeAO = 1.0 - 0.14 * napeW + softCrease * 8.0;
+      const ao = THREE.MathUtils.clamp(napeAO, 0.78, 1.02);
+      hColors[i * 3] = ao;
+      hColors[i * 3 + 1] = ao * 0.99;
+      hColors[i * 3 + 2] = ao * 0.965;
     }
+    hoodGeo.setAttribute('color', new THREE.BufferAttribute(hColors, 3));
     hoodGeo.computeVertexNormals();
 
     // 5. Iconic sweeping flowing silk scarf ribbon draped CLEAR of cloak & cowl (prominently visible in rear-3/4 shots!)
@@ -668,7 +670,6 @@ export const LanternPilgrim: React.FC = () => {
 
     // Thick matte woven cloth-piping trim conforming strictly to the outer-bottom ring of cowlGeo
     const cowlRimPts: THREE.Vector3[] = [];
-    const cowlRingStride = cowlPts.length;
     for (let seg = 0; seg < cowlSegs; seg++) {
       const idx = seg * cowlRingStride + cowlHemIdx;
       cowlRimPts.push(new THREE.Vector3(cwPos.getX(idx), cwPos.getY(idx) + 0.004, cwPos.getZ(idx)));
@@ -738,34 +739,38 @@ export const LanternPilgrim: React.FC = () => {
     mat.customProgramCacheKey = () => cacheKey;
   };
 
-  // Velvety heavy matte wool cloak material (roughness 0.93 — zero plastic glare!) with gold tapestry hem
+  // Velvety heavy woven crimson wool cloak material (woven-wool scan normal/roughness + deep fold AO + grazing sheen)
   const cloakMat = useMemo(() => {
     const mat = new THREE.MeshPhysicalMaterial({
       map: fabrics.cloakAlbedo,
-      normalMap: fabrics.cloakNormal,
-      normalScale: new THREE.Vector2(0.28, 0.28),
+      normalMap: pbr.fabricNormal,
+      normalScale: new THREE.Vector2(0.58, 0.58),
+      roughnessMap: pbr.fabricRoughness,
+      vertexColors: true,
       color: '#FFFFFF',
-      roughness: 0.93,
+      roughness: 1.0,
       metalness: 0.0,
-      sheen: 0.14,
-      sheenRoughness: 0.96,
-      sheenColor: new THREE.Color('#D8B69C'),
-      envMapIntensity: 0.38,
+      sheen: 0.54,
+      sheenRoughness: 0.78,
+      sheenColor: new THREE.Color('#B85046'),
+      envMapIntensity: 0.34,
       side: THREE.DoubleSide,
     });
-    attachCloakWindShader(mat, 'lantern-pilgrim-cloak-sway-v5');
+    attachCloakWindShader(mat, 'lantern-pilgrim-cloak-sway-v7');
     return mat;
-  }, [fabrics.cloakAlbedo, fabrics.cloakNormal, cloakUniforms]);
+  }, [fabrics.cloakAlbedo, pbr.fabricNormal, pbr.fabricRoughness, cloakUniforms]);
 
-  // Matte woven antique-gold wool cord hem piping sharing identical wind-ripple vertex shader
+  // Sharpened antique-gold embroidered wool cord hem piping sharing identical wind-ripple vertex shader
   const hemTrimMat = useMemo(() => {
     const mat = new THREE.MeshStandardMaterial({
-      color: '#C2A05E',
-      roughness: 0.68,
-      metalness: 0.26,
-      envMapIntensity: 0.46,
+      color: '#D4AD5A',
+      emissive: '#3D2608',
+      emissiveIntensity: 0.14,
+      roughness: 0.38,
+      metalness: 0.68,
+      envMapIntensity: 0.85,
     });
-    attachCloakWindShader(mat, 'lantern-pilgrim-hem-sway-v3');
+    attachCloakWindShader(mat, 'lantern-pilgrim-hem-sway-v4');
     return mat;
   }, [cloakUniforms]);
 
@@ -984,15 +989,24 @@ export const LanternPilgrim: React.FC = () => {
     if (realm) {
       targetLanternColorTmp.set(realm.atmosphere.lanternColor);
       lanternColorTmp.lerp(targetLanternColorTmp, Math.min(dt * 4, 1));
-      const flicker = 1.0 + Math.sin(t * 7.3) * 0.04 + Math.cos(t * 13.1) * 0.025;
-      const lightStrength = realm.atmosphere.isLightBg ? 2.2 : 5.4;
+      const flicker = 1.0 + Math.sin(t * 7.3) * 0.045 + Math.cos(t * 13.1) * 0.025;
+      // Smoothly wire debugSettings.lanternIntensity with relative light/nocturnal scaling
+      const userLantern = store.debugSettings.lanternIntensity;
+      const targetLightStrength = userLantern * (realm.atmosphere.isLightBg ? 0.46 : 1.48);
+      smoothedLanternIntRef.current = THREE.MathUtils.lerp(
+        smoothedLanternIntRef.current,
+        targetLightStrength,
+        Math.min(dt * 5.0, 1)
+      );
       if (lanternLightRef.current) {
         lanternLightRef.current.color.copy(lanternColorTmp);
-        lanternLightRef.current.intensity = lightStrength * flicker;
+        lanternLightRef.current.intensity = smoothedLanternIntRef.current * flicker;
       }
       if (lanternCoreMatRef.current) {
+        const coreTarget = realm.atmosphere.isLightBg ? 1.32 : 1.95;
+        const userScale = THREE.MathUtils.clamp(userLantern / 3.6, 0.2, 2.2);
         lanternCoreMatRef.current.emissive.copy(lanternColorTmp);
-        lanternCoreMatRef.current.emissiveIntensity = 1.45 * flicker;
+        lanternCoreMatRef.current.emissiveIntensity = coreTarget * userScale * flicker;
       }
     }
 
@@ -1092,36 +1106,45 @@ export const LanternPilgrim: React.FC = () => {
           {/* Conformed Brushed-Gold Hem Braid (shares wind-ripple shader hook) */}
           <mesh geometry={geoms.hemTrimGeo} material={hemTrimMat} />
 
-          {/* Softly Draped Heavy Matte Wool/Cotton Shoulder Capelet with rolled hem & antique-gold piping */}
+          {/* Softly Draped Heavy Matte Wool Shoulder Capelet with woven wool normal/roughness & sculpted fold AO */}
           <mesh geometry={geoms.cowlGeo} castShadow receiveShadow>
             <meshPhysicalMaterial
               map={fabrics.cowlAlbedo}
-              normalMap={fabrics.cowlNormal}
-              normalScale={new THREE.Vector2(0.28, 0.28)}
+              normalMap={pbr.fabricNormal}
+              normalScale={new THREE.Vector2(0.50, 0.50)}
+              roughnessMap={pbr.fabricRoughness}
+              vertexColors
               color="#FFFFFF"
-              roughness={0.94}
+              roughness={1.0}
               metalness={0.0}
-              sheen={0.12}
-              sheenRoughness={0.96}
-              sheenColor="#EDE6D8"
-              envMapIntensity={0.36}
+              sheen={0.46}
+              sheenRoughness={0.82}
+              sheenColor="#EFE4CF"
+              envMapIntensity={0.32}
               side={THREE.DoubleSide}
             />
           </mesh>
 
-          {/* Matte Woven Antique-Gold Cloth Piping along Capelet Hem */}
+          {/* Sharpened Antique-Gold Embroidered Piping along Capelet Hem */}
           <mesh geometry={geoms.cowlTrimGeo}>
-            <meshStandardMaterial color="#B89B62" roughness={0.74} metalness={0.20} envMapIntensity={0.42} />
+            <meshStandardMaterial
+              color="#CFA858"
+              emissive="#3A2408"
+              emissiveIntensity={0.10}
+              roughness={0.38}
+              metalness={0.66}
+              envMapIntensity={0.82}
+            />
           </mesh>
 
           {/* Seamless Ivory Neck Linen + Brushed-Bronze Mantle Collar (zero dark slicing gap!) */}
           <mesh position={[0, 1.388, -0.008]} rotation={[0.08, 0, 0]}>
             <cylinderGeometry args={[0.122, 0.150, 0.095, 24]} />
-            <meshStandardMaterial color="#DBD2BF" roughness={0.94} metalness={0.0} envMapIntensity={0.36} />
+            <meshStandardMaterial color="#D4C9B2" roughness={0.94} metalness={0.0} envMapIntensity={0.32} />
           </mesh>
           <mesh position={[0, 1.382, -0.008]} rotation={[Math.PI * 0.5 + 0.08, 0, 0]}>
             <torusGeometry args={[0.132, 0.014, 10, 28]} />
-            <meshStandardMaterial color="#BFA062" roughness={0.56} metalness={0.48} envMapIntensity={0.58} />
+            <meshStandardMaterial color="#CBA55C" roughness={0.40} metalness={0.68} envMapIntensity={0.78} />
           </mesh>
 
           {/* Iconic Trailing Silk Scarf Ribbon (travelling-wave shader pinned at neck) */}
@@ -1130,7 +1153,7 @@ export const LanternPilgrim: React.FC = () => {
           {/* Brass Cloak Clasp */}
           <mesh position={[0, 1.31, 0.185]}>
             <cylinderGeometry args={[0.032, 0.032, 0.02, 16]} />
-            <meshStandardMaterial color="#D4AF63" roughness={0.3} metalness={0.88} />
+            <meshStandardMaterial color="#D8B362" roughness={0.28} metalness={0.88} />
           </mesh>
 
           {/* Sculpted Matte Heavy-Wool Alabaster Hood & Deep Recessed Warm-Charcoal Visor */}
@@ -1138,15 +1161,17 @@ export const LanternPilgrim: React.FC = () => {
             <mesh geometry={geoms.hoodGeo} castShadow receiveShadow>
               <meshPhysicalMaterial
                 map={fabrics.cowlAlbedo}
-                normalMap={fabrics.cowlNormal}
-                normalScale={new THREE.Vector2(0.24, 0.24)}
-                color="#ECE6DA"
-                roughness={0.94}
+                normalMap={pbr.fabricNormal}
+                normalScale={new THREE.Vector2(0.44, 0.44)}
+                roughnessMap={pbr.fabricRoughness}
+                vertexColors
+                color="#ECE4D4"
+                roughness={1.0}
                 metalness={0.0}
-                sheen={0.12}
-                sheenRoughness={0.96}
-                sheenColor="#EFECE2"
-                envMapIntensity={0.36}
+                sheen={0.42}
+                sheenRoughness={0.84}
+                sheenColor="#F2E9D6"
+                envMapIntensity={0.32}
               />
             </mesh>
             <mesh geometry={geoms.faceShadowGeo} position={[0, 1.52, 0.068]}>
@@ -1156,11 +1181,17 @@ export const LanternPilgrim: React.FC = () => {
 
           {/* Right Sleeve & Leather Gloved Hand Reaching Out to Grip Shepherd Crook */}
           <mesh geometry={geoms.crookGeo} castShadow>
-            <meshStandardMaterial color="#C6A96C" roughness={0.32} metalness={0.86} />
+            <meshStandardMaterial color="#CFA85C" roughness={0.28} metalness={0.88} />
           </mesh>
           <mesh position={[-0.24, 1.14, 0.16]} rotation={[Math.PI * 0.44, -0.58, 0.14]} castShadow>
             <cylinderGeometry args={[0.048, 0.036, 0.28, 12]} />
-            <meshStandardMaterial color="#8E3F2B" roughness={0.9} />
+            <meshStandardMaterial
+              color="#741E1B"
+              normalMap={pbr.fabricNormal}
+              normalScale={new THREE.Vector2(0.42, 0.42)}
+              roughnessMap={pbr.fabricRoughness}
+              roughness={1.0}
+            />
           </mesh>
           <mesh position={[-0.33, 1.155, 0.23]} rotation={[Math.PI * 0.44, -0.58, 0.14]}>
             <cylinderGeometry args={[0.038, 0.038, 0.032, 12]} />
@@ -1175,30 +1206,30 @@ export const LanternPilgrim: React.FC = () => {
             {/* Hanging brass bail */}
             <mesh position={[0, -0.055, 0]}>
               <cylinderGeometry args={[0.008, 0.008, 0.11, 8]} />
-              <meshStandardMaterial color="#D4AF63" roughness={0.28} metalness={0.88} />
+              <meshStandardMaterial color="#DAB462" roughness={0.24} metalness={0.90} envMapIntensity={1.25} />
             </mesh>
             {/* Outer gimbal ring */}
             <mesh position={[0, -0.20, 0]} rotation={[0, Math.PI * 0.25, 0]}>
               <torusGeometry args={[0.135, 0.011, 8, 24]} />
-              <meshStandardMaterial color="#C6A96C" roughness={0.28} metalness={0.88} />
+              <meshStandardMaterial color="#D2AB5C" roughness={0.24} metalness={0.90} envMapIntensity={1.25} />
             </mesh>
             {/* Domed brass cap + top finial ring */}
             <mesh position={[0, -0.115, 0]}>
               <coneGeometry args={[0.095, 0.068, 6]} />
-              <meshStandardMaterial color="#C6A96C" roughness={0.3} metalness={0.86} />
+              <meshStandardMaterial color="#D2AB5C" roughness={0.26} metalness={0.88} envMapIntensity={1.22} />
             </mesh>
             <mesh position={[0, -0.072, 0]} rotation={[0, Math.PI * 0.5, 0]}>
               <torusGeometry args={[0.022, 0.005, 8, 16]} />
-              <meshStandardMaterial color="#D4AF63" roughness={0.28} metalness={0.88} />
+              <meshStandardMaterial color="#DAB462" roughness={0.24} metalness={0.90} envMapIntensity={1.25} />
             </mesh>
             {/* Base cup + stepped finial tip */}
             <mesh position={[0, -0.285, 0]}>
               <cylinderGeometry args={[0.072, 0.054, 0.036, 6]} />
-              <meshStandardMaterial color="#C6A96C" roughness={0.32} metalness={0.86} />
+              <meshStandardMaterial color="#D2AB5C" roughness={0.26} metalness={0.88} envMapIntensity={1.22} />
             </mesh>
             <mesh position={[0, -0.322, 0]} rotation={[Math.PI, 0, 0]}>
               <coneGeometry args={[0.024, 0.042, 8]} />
-              <meshStandardMaterial color="#C6A96C" roughness={0.3} metalness={0.86} />
+              <meshStandardMaterial color="#D2AB5C" roughness={0.26} metalness={0.88} envMapIntensity={1.22} />
             </mesh>
             {/* 6 Hexagonal brass cage mullions */}
             {[0, 1, 2, 3, 4, 5].map((m) => {
@@ -1206,7 +1237,7 @@ export const LanternPilgrim: React.FC = () => {
               return (
                 <mesh key={`mul-${m}`} position={[Math.cos(a) * 0.074, -0.20, Math.sin(a) * 0.074]}>
                   <cylinderGeometry args={[0.007, 0.007, 0.15, 6]} />
-                  <meshStandardMaterial color="#D4AF63" roughness={0.3} metalness={0.88} />
+                  <meshStandardMaterial color="#DFBA6A" roughness={0.24} metalness={0.90} envMapIntensity={1.28} />
                 </mesh>
               );
             })}
@@ -1215,26 +1246,36 @@ export const LanternPilgrim: React.FC = () => {
               <cylinderGeometry args={[0.056, 0.052, 0.13, 14]} />
               <meshStandardMaterial
                 ref={lanternCoreMatRef}
-                color="#FFF5D9"
-                emissive="#FFBE6B"
-                emissiveIntensity={1.42}
-                roughness={0.28}
+                color="#FFF3D1"
+                emissive="#FFBA5E"
+                emissiveIntensity={1.5}
+                roughness={0.24}
                 metalness={0.0}
                 transparent
-                opacity={0.84}
+                opacity={0.86}
               />
             </mesh>
             <mesh position={[0, -0.195, 0]}>
-              <sphereGeometry args={[0.022, 10, 8]} />
-              <meshBasicMaterial color="#FFF9E6" />
+              <sphereGeometry args={[0.024, 10, 8]} />
+              <meshBasicMaterial color="#FFF8DF" />
             </mesh>
-            {/* Warm inner flickering flame glow sprite */}
-            <sprite position={[0, -0.19, 0]} scale={[0.16, 0.19, 1]}>
+            {/* Warm inner flickering flame glow sprite + soft golden halo aura */}
+            <sprite position={[0, -0.19, 0]} scale={[0.18, 0.21, 1]}>
               <spriteMaterial
                 map={pbr.softGlowSprite}
-                color="#FFD888"
+                color="#FFD27A"
                 transparent
-                opacity={0.78}
+                opacity={0.82}
+                blending={THREE.AdditiveBlending}
+                depthWrite={false}
+              />
+            </sprite>
+            <sprite position={[0, -0.195, 0]} scale={[0.42, 0.42, 1]}>
+              <spriteMaterial
+                map={pbr.softGlowSprite}
+                color="#FFB654"
+                transparent
+                opacity={0.26}
                 blending={THREE.AdditiveBlending}
                 depthWrite={false}
               />

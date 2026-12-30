@@ -11,6 +11,7 @@ import {
 import { useWorldStore } from '../store/useWorldStore';
 import { acoustics } from '../audio/acoustics';
 import { getProceduralPBRSuite } from './pbrTextures';
+import { loadGIProbes, injectCorridorGIShader } from './giProbes';
 
 const FH = SPIRAL_CONFIG.floorHeight; // 10.5m
 const STEPS_PER_FLOOR = SPIRAL_CONFIG.stepsPerFloor; // 36
@@ -67,8 +68,19 @@ function buildFloorHelixCurve(
 }
 
 /**
+ * Ensures Three.js 0.169+ `aoMap` compatibility by copying `uv` into `uv1` if absent.
+ */
+function ensureUV1(geo: THREE.BufferGeometry): THREE.BufferGeometry {
+  if (!geo.attributes.uv1 && geo.attributes.uv) {
+    geo.setAttribute('uv1', geo.attributes.uv.clone());
+  }
+  return geo;
+}
+
+/**
  * Extrudes a closed clockwise 2D cross-section `[radialOffset, verticalOffset]`
- * along exactly ONE helical floor turn (0 -> 2*PI, rise = 10.5m).
+ * along exactly ONE helical floor turn (0 -> 2*PI, rise = 10.5m), with optional
+ * seam-free radial/normal cavity AO vertex colors.
  */
 function buildSingleFloorProfileHelix(
   radius: number,
@@ -76,11 +88,13 @@ function buildSingleFloorProfileHelix(
   profilePts: Array<[number, number]>,
   segments = 72,
   uRepeat = 24,
-  vMetersPerTile = 2.4
+  vMetersPerTile = 2.4,
+  evalAO?: (dr: number, dy: number, nR: number, nY: number) => number
 ): THREE.BufferGeometry {
   const positions: number[] = [];
   const normals: number[] = [];
   const uvs: number[] = [];
+  const colors: number[] | null = evalAO ? [] : null;
   const indices: number[] = [];
 
   const edgeLens: number[] = [];
@@ -107,6 +121,9 @@ function buildSingleFloorProfileHelix(
     accumPerim += len;
     const v1 = accumPerim * invVMeters;
 
+    const ao0 = evalAO ? evalAO(p0[0], p0[1], nR, nY) : 1.0;
+    const ao1 = evalAO ? evalAO(p1[0], p1[1], nR, nY) : 1.0;
+
     for (let i = 0; i <= segments; i++) {
       const t = i / segments;
       const angle = t * Math.PI * 2 * SPIRAL_CONFIG.turnsPerFloor;
@@ -129,6 +146,9 @@ function buildSingleFloorProfileHelix(
       const nz = sinA * nR;
       normals.push(nx, nY, nz, nx, nY, nz);
       uvs.push(t * uRepeat, v0, t * uRepeat, v1);
+      if (colors) {
+        colors.push(ao0, ao0 * 0.99, ao0 * 0.97, ao1, ao1 * 0.99, ao1 * 0.97);
+      }
     }
 
     for (let i = 0; i < segments; i++) {
@@ -145,8 +165,11 @@ function buildSingleFloorProfileHelix(
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  if (colors) {
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  }
   geo.setIndex(indices);
-  return geo;
+  return ensureUV1(geo);
 }
 
 // ============================================================================
@@ -346,26 +369,73 @@ function buildCurvedSpineBand(
   return merged;
 }
 
-/** Adds subtle darkened edge vertex colors onto the helical oak top beam profile */
-function applyOakEdgeDarkening(
-  geo: THREE.BufferGeometry,
-  radius: number,
-  yCenter: number
-): void {
+/** Adds radial cavity AO vertex colors to vertical oak dividers (sunlit front -> deep back wall seam) */
+function applyDividerCavityAO(geo: THREE.BufferGeometry): void {
   const pos = geo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
   for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
+    const x = pos.getX(i); // -0.34 facing stairs -> +0.34 deep against back panel
+    const y = pos.getY(i); // -0.64 bottom -> +0.64 top
+    const depthT = THREE.MathUtils.clamp((x + 0.34) / 0.68, 0, 1);
+    const depthAO = THREE.MathUtils.lerp(0.98, 0.54, Math.pow(depthT, 1.15));
+    const shelfJointAO = THREE.MathUtils.smoothstep(Math.abs(y), 0.44, 0.64);
+    const shelfMidAO = 1.0 - 0.12 * Math.exp(-Math.pow(y / 0.08, 2));
+    const ao = depthAO * (1.0 - 0.16 * shelfJointAO) * shelfMidAO;
+    colors[i * 3] = ao;
+    colors[i * 3 + 1] = ao * 0.985;
+    colors[i * 3 + 2] = ao * 0.95;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+}
+
+/** Subtle vertical & recessed-back vertex AO on sculpted book volumes (spines pop, deep crevices recede) */
+function applyBookCavityAO(geo: THREE.BufferGeometry): void {
+  const pos = geo.attributes.position;
+  const colors = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    const z = pos.getZ(i); // negative Z is rounded spine facing stairs; positive Z is deep inner rear
+    const y = pos.getY(i);
+    const depthT = THREE.MathUtils.clamp((z + 0.145) / 0.29, 0, 1);
+    const depthAO = THREE.MathUtils.lerp(1.0, 0.50, Math.pow(depthT, 1.1));
+    const edgeY = THREE.MathUtils.smoothstep(Math.abs(y), 0.14, 0.20);
+    const ao = depthAO * (1.0 - 0.18 * edgeY);
+    colors[i * 3] = ao;
+    colors[i * 3 + 1] = ao * 0.99;
+    colors[i * 3 + 2] = ao * 0.97;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+}
+
+/** Deepens tread underside & back edge contact while preserving crisp sunlit walking surface & front nose */
+function applyTreadContactAO(geo: THREE.BufferGeometry): void {
+  const pos = geo.attributes.position;
+  const colors = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i);
     const z = pos.getZ(i);
-    const r = Math.hypot(x, z);
-    const dr = r - radius;
-    const edgeFactor = THREE.MathUtils.clamp((Math.abs(dr) - 0.20) / 0.20, 0, 1);
-    const yApprox = pos.getY(i);
-    // Keep top surface matte-neutral; gently darken outer/inner chamfered edges for tactile relief
-    const shade = 1.0 - edgeFactor * 0.16 - (yApprox < yCenter ? 0.04 : 0.0);
-    colors[i * 3] = shade;
-    colors[i * 3 + 1] = shade * 0.99;
-    colors[i * 3 + 2] = shade * 0.97;
+    const underAO = THREE.MathUtils.lerp(0.54, 1.0, THREE.MathUtils.smoothstep(y, -0.095, -0.015));
+    const backAO = 1.0 - 0.16 * THREE.MathUtils.smoothstep(z, 0.18, 0.44);
+    const ao = underAO * backAO;
+    colors[i * 3] = ao;
+    colors[i * 3 + 1] = ao * 0.99;
+    colors[i * 3 + 2] = ao * 0.96;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+}
+
+/** Darkens upper riser shadow tucked directly beneath overhanging tread nosing */
+function applyRiserContactAO(geo: THREE.BufferGeometry): void {
+  const pos = geo.attributes.position;
+  const colors = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i); // spans -0.32 .. -0.04
+    const t = THREE.MathUtils.clamp((y + 0.32) / 0.28, 0, 1);
+    const underNoseShadow = 1.0 - 0.44 * Math.pow(t, 1.7);
+    const bottomCrevice = 1.0 - 0.16 * Math.pow(1 - t, 3.0);
+    const ao = THREE.MathUtils.clamp(underNoseShadow * bottomCrevice, 0.50, 0.92);
+    colors[i * 3] = ao;
+    colors[i * 3 + 1] = ao * 0.975;
+    colors[i * 3 + 2] = ao * 0.935;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 }
@@ -501,22 +571,58 @@ function buildFloorModuleAssets(): FloorModuleAssets {
     [-0.105, 0.06],
   ];
 
+  // Cavity AO evaluators balanced cleanly with baked 2-bounce corridor GI probes (rich recesses, never crushed black)
+  const evalBackWallAO = (_dr: number, dy: number, nR: number) => {
+    if (nR > 0.2) return 0.82; // outer rear face
+    const cornerDark = THREE.MathUtils.smoothstep(Math.abs(dy), 0.36, 0.66);
+    const midShelfShadow = Math.exp(-Math.pow((dy + 0.02) / 0.16, 2));
+    return THREE.MathUtils.clamp(0.70 - 0.16 * cornerDark - 0.08 * midShelfShadow, 0.50, 0.72);
+  };
+  const evalShelfAO = (dr: number, _dy: number, nR: number, nY: number) => {
+    const depthT = THREE.MathUtils.clamp((dr + 0.36) / 0.72, 0, 1);
+    if (nY < -0.3) return THREE.MathUtils.lerp(0.68, 0.48, depthT); // deep shadow under shelf
+    if (nR < -0.45) return 0.98; // crisp sunlit front lip
+    return THREE.MathUtils.lerp(0.98, 0.52, Math.pow(depthT, 1.12)); // sunlit ledge -> recessed shadow behind books
+  };
+  const evalTopBeamAO = (dr: number, _dy: number, nR: number, nY: number) => {
+    const depthT = THREE.MathUtils.clamp((dr + 0.42) / 0.80, 0, 1);
+    if (nY < -0.35) return THREE.MathUtils.lerp(0.64, 0.46, depthT); // deep recess overhanging upper cubbies
+    if (nR < -0.45) return 0.96;
+    if (nY > 0.35) {
+      const edgeBevel = THREE.MathUtils.smoothstep(Math.abs(dr), 0.26, 0.42);
+      return 1.0 - edgeBevel * 0.10; // luminous grazing top rail with crisp softened edges
+    }
+    return 0.82;
+  };
+  const evalStairSpineAO = (_dr: number, _dy: number, _nR: number, nY: number) => {
+    if (nY < -0.25) return 0.60; // sculptural sweeping underside shadow
+    if (nY > 0.3) return 0.96;
+    return 0.78;
+  };
+
   const backWallGeo = buildSingleFloorProfileHelix(
     RIBBON_R + 0.24,
     0.70,
     backWallProfile,
     segs,
     oakURepeat * 0.85,
-    2.4
+    2.4,
+    evalBackWallAO
   );
-  const toePlinth = buildSingleFloorProfileHelix(RIBBON_R, 0.0, toeProfile, segs, oakURepeat, 2.0);
+  const toePlinth = buildSingleFloorProfileHelix(RIBBON_R, 0.0, toeProfile, segs, oakURepeat, 2.0, evalShelfAO);
   const shelfGeos = shelfOffsets.map((yOff) =>
-    buildSingleFloorProfileHelix(RIBBON_R, yOff, shelfProfile, segs, oakURepeat, 2.0)
+    buildSingleFloorProfileHelix(RIBBON_R, yOff, shelfProfile, segs, oakURepeat, 2.0, evalShelfAO)
   );
-  const cornice = buildSingleFloorProfileHelix(RIBBON_R, 1.30, corProfile, segs, oakURepeat, 2.0);
-  applyOakEdgeDarkening(cornice, RIBBON_R, 1.38);
-  const oakTopBeamGeo = cornice;
-  const oakTrimGeo = mergeGeometries([toePlinth, ...shelfGeos])!;
+  const oakTopBeamGeo = buildSingleFloorProfileHelix(
+    RIBBON_R,
+    1.30,
+    corProfile,
+    segs,
+    oakURepeat,
+    2.0,
+    evalTopBeamAO
+  );
+  const oakTrimGeo = ensureUV1(mergeGeometries([toePlinth, ...shelfGeos])!);
 
   const stoneKickGeo = buildSingleFloorProfileHelix(
     RIBBON_R + 0.04,
@@ -524,7 +630,8 @@ function buildFloorModuleAssets(): FloorModuleAssets {
     stoneKickProfile,
     segs,
     stoneKickURepeat,
-    1.6
+    1.6,
+    (_dr, _dy, _nR, nY) => (nY < -0.2 ? 0.55 : 0.82)
   );
 
   const coveGeo = mergeGeometries(
@@ -533,14 +640,15 @@ function buildFloorModuleAssets(): FloorModuleAssets {
     )
   )!;
 
-  const stSpine = buildSingleFloorProfileHelix(STAIR_R, 0.0, stSpineProfile, segs, stairURepeat, 1.6);
+  const stSpine = buildSingleFloorProfileHelix(STAIR_R, 0.0, stSpineProfile, segs, stairURepeat, 1.6, evalStairSpineAO);
   const inStr = buildSingleFloorProfileHelix(
     STAIR_R - railHalfW,
     0.04,
     strProfile,
     segs,
     stairURepeat,
-    1.6
+    1.6,
+    evalStairSpineAO
   );
   const outStr = buildSingleFloorProfileHelix(
     STAIR_R + railHalfW,
@@ -548,9 +656,10 @@ function buildFloorModuleAssets(): FloorModuleAssets {
     strProfile,
     segs,
     stairURepeat,
-    1.6
+    1.6,
+    evalStairSpineAO
   );
-  const stairTravGeo = mergeGeometries([stSpine, inStr, outStr])!;
+  const stairTravGeo = ensureUV1(mergeGeometries([stSpine, inStr, outStr])!);
 
   const innerRail = new THREE.TubeGeometry(
     buildFloorHelixCurve(STAIR_R - railHalfW, TREAD_TOP_OFF + 0.96, segs),
@@ -588,6 +697,7 @@ function buildFloorModuleAssets(): FloorModuleAssets {
   // Adjust top to sit exactly at TREAD_TOP_OFF (0.14m - bevel handled cleanly by translating -0.016)
   landingPadGeo.translate(0, -0.016, 0);
   applyMeterBoxUVs(landingPadGeo, 1.8);
+  ensureUV1(landingPadGeo);
 
   const corbShape = new THREE.Shape();
   corbShape.moveTo(5.45, -0.22);
@@ -605,6 +715,7 @@ function buildFloorModuleAssets(): FloorModuleAssets {
   });
   landingCorbelGeo.translate(0, 0, -0.44);
   applyMeterBoxUVs(landingCorbelGeo, 1.8);
+  ensureUV1(landingCorbelGeo);
 
   // EXACT chamfered travertine tread: TOP walking surface at EXACT local y = 0.0
   // When placed at y = baseY + TREAD_TOP_OFF, top surface === getStepSurfacePose(stepIdx).treadTopY!
@@ -627,11 +738,15 @@ function buildFloorModuleAssets(): FloorModuleAssets {
   });
   treadGeo.translate(0, 0, -0.44);
   applyMeterBoxUVs(treadGeo, 1.5);
+  ensureUV1(treadGeo);
+  applyTreadContactAO(treadGeo);
 
   // Chamfered stone riser sealing gap beneath each tread to the previous step
   const riserGeo = new THREE.BoxGeometry(STAIR_W - 0.08, 0.28, 0.08);
   riserGeo.translate(0, -0.18, -0.38);
   applyMeterBoxUVs(riserGeo, 1.5);
+  ensureUV1(riserGeo);
+  applyRiserContactAO(riserGeo);
 
   // Recessed brushed-brass stair-nosing inlay along each tread's leading edge
   const nosingGeo = new THREE.BoxGeometry(STAIR_W - 0.20, 0.010, 0.022);
@@ -676,6 +791,8 @@ function buildFloorModuleAssets(): FloorModuleAssets {
     divUv.setXY(i, divUv.getY(i) * 0.42, divUv.getX(i) * 0.42);
   }
   divUv.needsUpdate = true;
+  ensureUV1(dividerGeo);
+  applyDividerCavityAO(dividerGeo);
 
   // Curved brushed-brass corbel shelf bracket with inner scroll strut & filigree rivet (all non-indexed for safe merge)
   const brkShape = new THREE.Shape();
@@ -811,6 +928,7 @@ function buildFloorModuleAssets(): FloorModuleAssets {
     ],
     false
   )!;
+  applyBookCavityAO(bookGeo);
 
   // Recessed cream-ivory aged page block tucked cleanly inside overhanging boards
   const bookPageGeo = new THREE.BoxGeometry(0.060, bookTotalH - 0.032, 0.258);
@@ -1136,8 +1254,13 @@ interface FloorSlotProps {
   pbr: ReturnType<typeof getProceduralPBRSuite>;
   bookTex: ArchivalBookTextures;
   coveMat: THREE.MeshStandardMaterial;
-  oakNormalScale: THREE.Vector2;
-  oakTopNormalScale: THREE.Vector2;
+  backWallMat: THREE.MeshStandardMaterial;
+  oakTrimMat: THREE.MeshStandardMaterial;
+  oakTopBeamMat: THREE.MeshStandardMaterial;
+  dividerMat: THREE.MeshStandardMaterial;
+  stairTravMat: THREE.MeshStandardMaterial;
+  treadMat: THREE.MeshStandardMaterial;
+  riserMat: THREE.MeshStandardMaterial;
   travNormalScale: THREE.Vector2;
   brassNormalScale: THREE.Vector2;
   linenNormalScale: THREE.Vector2;
@@ -1153,8 +1276,13 @@ const StaticFloorModule: React.FC<FloorSlotProps> = React.memo(
     pbr,
     bookTex,
     coveMat,
-    oakNormalScale,
-    oakTopNormalScale,
+    backWallMat,
+    oakTrimMat,
+    oakTopBeamMat,
+    dividerMat,
+    stairTravMat,
+    treadMat,
+    riserMat,
     travNormalScale,
     brassNormalScale,
     linenNormalScale,
@@ -1216,53 +1344,22 @@ const StaticFloorModule: React.FC<FloorSlotProps> = React.memo(
 
     return (
       <group ref={slotRef}>
-        {/* Curved Matte Desaturated Oak 2-Tier Low Reading Credenza */}
-        <mesh geometry={assets.backWallGeo} castShadow receiveShadow>
-          <meshStandardMaterial
-            map={pbr.oakAlbedo}
-            normalMap={pbr.oakNormal}
-            normalScale={oakNormalScale}
-            roughnessMap={pbr.oakRoughness}
-            color="#A2917D"
-            roughness={0.92}
-            metalness={0.01}
-            envMapIntensity={0.42}
-          />
-        </mesh>
-        <mesh geometry={assets.oakTrimGeo} castShadow receiveShadow>
-          <meshStandardMaterial
-            map={pbr.oakAlbedo}
-            normalMap={pbr.oakNormal}
-            normalScale={oakNormalScale}
-            roughnessMap={pbr.oakRoughness}
-            color="#C4B29B"
-            roughness={0.89}
-            metalness={0.02}
-            envMapIntensity={0.50}
-          />
-        </mesh>
-        {/* Top oak rail beam: calmed saturation, suppressed specular glare & edge-darkened chamfer relief */}
-        <mesh geometry={assets.oakTopBeamGeo} castShadow receiveShadow>
-          <meshStandardMaterial
-            map={pbr.oakAlbedo}
-            normalMap={pbr.oakNormal}
-            normalScale={oakTopNormalScale}
-            roughnessMap={pbr.oakRoughness}
-            vertexColors
-            color="#B4A592"
-            roughness={0.95}
-            metalness={0.01}
-            envMapIntensity={0.36}
-          />
-        </mesh>
+        {/* Curved Oak 2-Tier Low Reading Credenza with deep interior cavity AO + baked GI probes */}
+        <mesh geometry={assets.backWallGeo} material={backWallMat} castShadow receiveShadow />
+        <mesh geometry={assets.oakTrimGeo} material={oakTrimMat} castShadow receiveShadow />
+        {/* Top oak rail beam: oiled satin sheen for crisp grazing sunlight catch along handrail */}
+        <mesh geometry={assets.oakTopBeamGeo} material={oakTopBeamMat} castShadow receiveShadow />
         <mesh geometry={assets.stoneKickGeo} receiveShadow>
           <meshStandardMaterial
             map={pbr.travertineAlbedo}
             normalMap={pbr.travertineNormal}
             normalScale={travNormalScale}
             roughnessMap={pbr.travertineRoughness}
-            color="#DED7C8"
-            roughness={1.0}
+            aoMap={pbr.travertineAO}
+            aoMapIntensity={0.62}
+            vertexColors
+            color="#D4CBB9"
+            roughness={0.96}
             metalness={0.0}
           />
         </mesh>
@@ -1271,16 +1368,7 @@ const StaticFloorModule: React.FC<FloorSlotProps> = React.memo(
         <mesh geometry={assets.coveGeo} material={coveMat} />
 
         {/* Helical Travertine Stair Spine & Stringers */}
-        <mesh geometry={assets.stairTravGeo} castShadow receiveShadow>
-          <meshStandardMaterial
-            map={pbr.travertineAlbedo}
-            normalMap={pbr.travertineNormal}
-            normalScale={travNormalScale}
-            roughnessMap={pbr.travertineRoughness}
-            roughness={1.0}
-            metalness={0.0}
-          />
-        </mesh>
+        <mesh geometry={assets.stairTravGeo} material={stairTravMat} castShadow receiveShadow />
 
         {/* Brushed-Brass Inner & Outer Handrails */}
         <mesh geometry={assets.handrailGeo} castShadow receiveShadow>
@@ -1302,6 +1390,8 @@ const StaticFloorModule: React.FC<FloorSlotProps> = React.memo(
             normalMap={pbr.travertineNormal}
             normalScale={travNormalScale}
             roughnessMap={pbr.travertineRoughness}
+            aoMap={pbr.travertineAO}
+            aoMapIntensity={0.48}
             color="#EAE3D5"
             roughness={0.94}
             metalness={0.0}
@@ -1313,6 +1403,8 @@ const StaticFloorModule: React.FC<FloorSlotProps> = React.memo(
             normalMap={pbr.travertineNormal}
             normalScale={travNormalScale}
             roughnessMap={pbr.travertineRoughness}
+            aoMap={pbr.travertineAO}
+            aoMapIntensity={0.62}
             color="#DFD7C8"
             roughness={0.95}
             metalness={0.0}
@@ -1328,31 +1420,22 @@ const StaticFloorModule: React.FC<FloorSlotProps> = React.memo(
         </mesh>
 
         {/* Instanced Architectural Components (frustumCulled=false prevents origin-sphere pop-out) */}
-        <instancedMesh ref={treadsRef} args={[assets.treadGeo, undefined, assets.treadMats.length]} frustumCulled={false} castShadow receiveShadow>
-          <meshStandardMaterial
-            map={pbr.travertineAlbedo}
-            normalMap={pbr.travertineNormal}
-            normalScale={travNormalScale}
-            roughnessMap={pbr.travertineRoughness}
-            color="#F0EBE0"
-            roughness={0.98}
-            metalness={0.0}
-          />
-        </instancedMesh>
-        <instancedMesh ref={risersRef} args={[assets.riserGeo, undefined, assets.riserMats.length]} frustumCulled={false} receiveShadow>
-          <meshStandardMaterial
-            map={pbr.travertineAlbedo}
-            normalMap={pbr.travertineNormal}
-            normalScale={travNormalScale}
-            roughnessMap={pbr.travertineRoughness}
-            color="#E2DACB"
-            roughness={1.0}
-            metalness={0.0}
-          />
-        </instancedMesh>
+        <instancedMesh ref={treadsRef} args={[assets.treadGeo, treadMat, assets.treadMats.length]} frustumCulled={false} castShadow receiveShadow />
+        <instancedMesh ref={risersRef} args={[assets.riserGeo, riserMat, assets.riserMats.length]} frustumCulled={false} receiveShadow />
         <instancedMesh ref={nosingsRef} args={[assets.nosingGeo, undefined, assets.treadMats.length]} frustumCulled={false} receiveShadow>
           <meshStandardMaterial
-            color="#D4B472"
+            color="#DFBA6E"
+            normalMap={pbr.brassNormal}
+            normalScale={brassNormalScale}
+            roughnessMap={pbr.brassRoughness}
+            roughness={0.44}
+            metalness={0.90}
+            envMapIntensity={1.22}
+          />
+        </instancedMesh>
+        <instancedMesh ref={balustersRef} args={[assets.balusterGeo, undefined, assets.balusterMats.length]} frustumCulled={false} receiveShadow>
+          <meshStandardMaterial
+            color="#CFAF6F"
             normalMap={pbr.brassNormal}
             normalScale={brassNormalScale}
             roughnessMap={pbr.brassRoughness}
@@ -1361,29 +1444,7 @@ const StaticFloorModule: React.FC<FloorSlotProps> = React.memo(
             envMapIntensity={1.18}
           />
         </instancedMesh>
-        <instancedMesh ref={balustersRef} args={[assets.balusterGeo, undefined, assets.balusterMats.length]} frustumCulled={false} receiveShadow>
-          <meshStandardMaterial
-            color="#C9A86A"
-            normalMap={pbr.brassNormal}
-            normalScale={brassNormalScale}
-            roughnessMap={pbr.brassRoughness}
-            roughness={0.78}
-            metalness={0.86}
-            envMapIntensity={1.12}
-          />
-        </instancedMesh>
-        <instancedMesh ref={dividersRef} args={[assets.dividerGeo, undefined, assets.dividerMats.length]} frustumCulled={false} castShadow receiveShadow>
-          <meshStandardMaterial
-            map={pbr.oakAlbedo}
-            normalMap={pbr.oakNormal}
-            normalScale={oakNormalScale}
-            roughnessMap={pbr.oakRoughness}
-            color="#B6A38C"
-            roughness={0.90}
-            metalness={0.02}
-            envMapIntensity={0.46}
-          />
-        </instancedMesh>
+        <instancedMesh ref={dividersRef} args={[assets.dividerGeo, dividerMat, assets.dividerMats.length]} frustumCulled={false} castShadow receiveShadow />
         <instancedMesh ref={bracketsRef} args={[assets.bracketGeo, undefined, assets.bracketMats.length]} frustumCulled={false} receiveShadow>
           <meshStandardMaterial
             color="#B69658"
@@ -1423,9 +1484,10 @@ const StaticFloorModule: React.FC<FloorSlotProps> = React.memo(
             map={bookTex.linen.map}
             normalMap={bookTex.linen.normalMap}
             normalScale={linenNormalScale}
+            vertexColors
             roughness={0.90}
             metalness={0.0}
-            envMapIntensity={0.44}
+            envMapIntensity={0.42}
           />
         </instancedMesh>
         <instancedMesh ref={booksVellumRef} args={[assets.bookGeo, undefined, assets.booksVellumMats.length]} frustumCulled={false} receiveShadow>
@@ -1433,9 +1495,10 @@ const StaticFloorModule: React.FC<FloorSlotProps> = React.memo(
             map={bookTex.vellum.map}
             normalMap={bookTex.vellum.normalMap}
             normalScale={vellumNormalScale}
+            vertexColors
             roughness={0.88}
             metalness={0.0}
-            envMapIntensity={0.48}
+            envMapIntensity={0.46}
           />
         </instancedMesh>
         <instancedMesh ref={booksCalfskinRef} args={[assets.bookGeo, undefined, assets.booksCalfskinMats.length]} frustumCulled={false} receiveShadow>
@@ -1443,6 +1506,7 @@ const StaticFloorModule: React.FC<FloorSlotProps> = React.memo(
             map={bookTex.calfskin.map}
             normalMap={bookTex.calfskin.normalMap}
             normalScale={leatherNormalScale}
+            vertexColors
             roughness={0.72}
             metalness={0.04}
             envMapIntensity={0.56}
@@ -1453,9 +1517,10 @@ const StaticFloorModule: React.FC<FloorSlotProps> = React.memo(
             map={bookTex.fabric.map}
             normalMap={bookTex.fabric.normalMap}
             normalScale={fabricNormalScale}
+            vertexColors
             roughness={0.94}
             metalness={0.0}
-            envMapIntensity={0.36}
+            envMapIntensity={0.34}
           />
         </instancedMesh>
         {/* Recessed aged cream-ivory page blocks */}
@@ -1744,9 +1809,13 @@ export const ModularSpiralSpine: React.FC = () => {
   const bookTex = useMemo(() => createArchivalBookTextures(), []);
   const assets = useMemo(() => buildFloorModuleAssets(), []);
 
-  const oakNormalScale = useMemo(() => new THREE.Vector2(0.46, 0.46), []);
-  const oakTopNormalScale = useMemo(() => new THREE.Vector2(0.52, 0.52), []);
-  const travNormalScale = useMemo(() => new THREE.Vector2(0.32, 0.32), []);
+  const oakNormalScale = useMemo(() => new THREE.Vector2(0.50, 0.50), []);
+  const oakTopNormalScale = useMemo(() => new THREE.Vector2(0.62, 0.62), []);
+  const travNormalScale = useMemo(() => new THREE.Vector2(0.42, 0.42), []);
+
+  useEffect(() => {
+    void loadGIProbes();
+  }, []);
   const brassNormalScale = useMemo(() => new THREE.Vector2(0.35, 0.35), []);
   const linenNormalScale = useMemo(() => new THREE.Vector2(0.48, 0.48), []);
   const vellumNormalScale = useMemo(() => new THREE.Vector2(0.32, 0.32), []);
@@ -1762,11 +1831,127 @@ export const ModularSpiralSpine: React.FC = () => {
       }),
     []
   );
+  // Shared GI-injected materials across all 4 O(1) helical floor slots (low shader/state overhead!)
+  const spineMaterials = useMemo(() => {
+    const backWallMat = new THREE.MeshStandardMaterial({
+      map: pbr.oakAlbedo,
+      normalMap: pbr.oakNormal,
+      normalScale: oakNormalScale,
+      roughnessMap: pbr.oakRoughness,
+      aoMap: pbr.oakAO,
+      aoMapIntensity: 0.72,
+      vertexColors: true,
+      color: '#917B65',
+      roughness: 0.92,
+      metalness: 0.01,
+      envMapIntensity: 0.30,
+    });
+    injectCorridorGIShader(backWallMat, { aoStrength: 0.34, giStrength: 0.16, cacheKey: 'backwall-v1' });
+
+    const oakTrimMat = new THREE.MeshStandardMaterial({
+      map: pbr.oakAlbedo,
+      normalMap: pbr.oakNormal,
+      normalScale: oakNormalScale,
+      roughnessMap: pbr.oakRoughness,
+      aoMap: pbr.oakAO,
+      aoMapIntensity: 0.58,
+      vertexColors: true,
+      color: '#C6B298',
+      roughness: 0.72,
+      metalness: 0.02,
+      envMapIntensity: 0.58,
+    });
+    injectCorridorGIShader(oakTrimMat, { aoStrength: 0.28, giStrength: 0.18, cacheKey: 'oaktrim-v1' });
+
+    const oakTopBeamMat = new THREE.MeshStandardMaterial({
+      map: pbr.oakAlbedo,
+      normalMap: pbr.oakNormal,
+      normalScale: oakTopNormalScale,
+      roughnessMap: pbr.oakRoughness,
+      aoMap: pbr.oakAO,
+      aoMapIntensity: 0.42,
+      vertexColors: true,
+      color: '#C9B295',
+      roughness: 0.54,
+      metalness: 0.02,
+      envMapIntensity: 0.80,
+    });
+    injectCorridorGIShader(oakTopBeamMat, { aoStrength: 0.16, giStrength: 0.14, cacheKey: 'oaktop-v1' });
+
+    const dividerMat = new THREE.MeshStandardMaterial({
+      map: pbr.oakAlbedo,
+      normalMap: pbr.oakNormal,
+      normalScale: oakNormalScale,
+      roughnessMap: pbr.oakRoughness,
+      aoMap: pbr.oakAO,
+      aoMapIntensity: 0.56,
+      vertexColors: true,
+      color: '#BAA488',
+      roughness: 0.75,
+      metalness: 0.02,
+      envMapIntensity: 0.52,
+    });
+    injectCorridorGIShader(dividerMat, { aoStrength: 0.28, giStrength: 0.16, cacheKey: 'divider-v1' });
+
+    const stairTravMat = new THREE.MeshStandardMaterial({
+      map: pbr.travertineAlbedo,
+      normalMap: pbr.travertineNormal,
+      normalScale: travNormalScale,
+      roughnessMap: pbr.travertineRoughness,
+      aoMap: pbr.travertineAO,
+      aoMapIntensity: 0.58,
+      vertexColors: true,
+      color: '#E6DEC9',
+      roughness: 0.95,
+      metalness: 0.0,
+    });
+    injectCorridorGIShader(stairTravMat, { aoStrength: 0.24, giStrength: 0.18, cacheKey: 'stairtrav-v1' });
+
+    const treadMat = new THREE.MeshStandardMaterial({
+      map: pbr.travertineAlbedo,
+      normalMap: pbr.travertineNormal,
+      normalScale: travNormalScale,
+      roughnessMap: pbr.travertineRoughness,
+      aoMap: pbr.travertineAO,
+      aoMapIntensity: 0.48,
+      vertexColors: true,
+      color: '#F2ECE0',
+      roughness: 0.90,
+      metalness: 0.0,
+    });
+    injectCorridorGIShader(treadMat, { aoStrength: 0.16, giStrength: 0.22, cacheKey: 'tread-v1' });
+
+    const riserMat = new THREE.MeshStandardMaterial({
+      map: pbr.travertineAlbedo,
+      normalMap: pbr.travertineNormal,
+      normalScale: travNormalScale,
+      roughnessMap: pbr.travertineRoughness,
+      aoMap: pbr.travertineAO,
+      aoMapIntensity: 0.68,
+      vertexColors: true,
+      color: '#C6BBA8',
+      roughness: 0.97,
+      metalness: 0.0,
+    });
+    injectCorridorGIShader(riserMat, { aoStrength: 0.30, giStrength: 0.14, cacheKey: 'riser-v1' });
+
+    return {
+      backWallMat,
+      oakTrimMat,
+      oakTopBeamMat,
+      dividerMat,
+      stairTravMat,
+      treadMat,
+      riserMat,
+    };
+  }, [pbr, oakNormalScale, oakTopNormalScale, travNormalScale]);
+
   const coveColorTmp = useMemo(() => new THREE.Color('#FFAD4D'), []);
   const coveNeutralWarm = useMemo(() => new THREE.Color('#F2DEC0'), []);
 
   useEffect(() => {
     return () => {
+      Object.values(spineMaterials).forEach((m) => m.dispose());
       coveMat.dispose();
       bookTex.dispose();
       const geos: THREE.BufferGeometry[] = [
@@ -1797,7 +1982,7 @@ export const ModularSpiralSpine: React.FC = () => {
       ];
       for (const g of geos) g.dispose();
     };
-  }, [assets, bookTex, coveMat]);
+  }, [assets, bookTex, coveMat, spineMaterials]);
 
   const slotRefs = useRef<Array<THREE.Group | null>>([null, null, null, null]);
   const lastRangeRef = useRef<string>('');
@@ -1931,8 +2116,13 @@ export const ModularSpiralSpine: React.FC = () => {
             pbr={pbr}
             bookTex={bookTex}
             coveMat={coveMat}
-            oakNormalScale={oakNormalScale}
-            oakTopNormalScale={oakTopNormalScale}
+            backWallMat={spineMaterials.backWallMat}
+            oakTrimMat={spineMaterials.oakTrimMat}
+            oakTopBeamMat={spineMaterials.oakTopBeamMat}
+            dividerMat={spineMaterials.dividerMat}
+            stairTravMat={spineMaterials.stairTravMat}
+            treadMat={spineMaterials.treadMat}
+            riserMat={spineMaterials.riserMat}
             travNormalScale={travNormalScale}
             brassNormalScale={brassNormalScale}
             linenNormalScale={linenNormalScale}

@@ -10,7 +10,12 @@ import {
   createCumulusCloudMaterial,
   createPaperButterflyMaterial,
   createVolumetricBeamMaterial,
+  createVolumetricCloudDomeMaterial,
 } from '../CosmicShaders';
+import {
+  LOCAL_REFLECTION_GLSL,
+  useLocalReflectionProbe,
+} from '../LocalReflections';
 import {
   BRUSHED_BRASS_HEX,
   CulledFloor,
@@ -18,6 +23,7 @@ import {
   buildFeatheredMistBandMaterial,
   createClockFaceTexture,
   createMistBandTexture,
+  createSeaFoamRingTexture,
   createSoftGlowTexture,
   isFloorNear,
   useDispose,
@@ -1046,12 +1052,15 @@ function buildGatsbyPierKit(): GatsbyPierKit {
 function createLongIslandBayWaterMaterial(dockAngle: number): THREE.ShaderMaterial {
   const dockX = Math.cos(dockAngle) * 14.0;
   const dockZ = Math.sin(dockAngle) * 14.0;
+  // Soft elongated golden reflection streaks aligned to hero towers + obsidian midnight Atlantic water
   return new THREE.ShaderMaterial({
     uniforms: {
       uTime: { value: 0 },
+      uEnvCube: { value: null },
+      uHasEnv: { value: 0.0 },
       uDockPos: { value: new THREE.Vector2(dockX, dockZ) },
       uDockDir: { value: new THREE.Vector2(Math.cos(dockAngle), Math.sin(dockAngle)) },
-      uFogColor: { value: new THREE.Color('#142238') },
+      uFogColor: { value: new THREE.Color('#0E192C') },
       uMoonDir: { value: new THREE.Vector3(0.84, 0.27, -0.46).normalize() },
     },
     vertexShader: `
@@ -1093,6 +1102,8 @@ function createLongIslandBayWaterMaterial(dockAngle: number): THREE.ShaderMateri
     `,
     fragmentShader: `
       uniform float uTime;
+      uniform samplerCube uEnvCube;
+      uniform float uHasEnv;
       uniform vec2 uDockPos;
       uniform vec2 uDockDir;
       uniform vec3 uFogColor;
@@ -1102,6 +1113,8 @@ function createLongIslandBayWaterMaterial(dockAngle: number): THREE.ShaderMateri
       varying vec3 vWorldPos;
       varying vec3 vWaveNorm;
       varying float vWaveH;
+
+      ${LOCAL_REFLECTION_GLSL}
 
       void main() {
         vec2 xz = vLocalPos.xy;
@@ -1129,8 +1142,17 @@ function createLongIslandBayWaterMaterial(dockAngle: number): THREE.ShaderMateri
         vec3 deepCol = vec3(0.006, 0.011, 0.022);
         vec3 midCol = vec3(0.014, 0.026, 0.048);
         vec3 skyRefl = vec3(0.055, 0.095, 0.160);
+        vec3 reflDir = reflect(-V, N);
+        vec3 envRefl = sampleLocalReflection(
+          uEnvCube,
+          uHasEnv,
+          reflDir,
+          vec3(0.035, 0.062, 0.115),
+          skyRefl,
+          vec3(0.68, 0.78, 0.94)
+        );
         vec3 col = mix(deepCol, midCol, smoothstep(-0.08, 0.12, vWaveH) * 0.55 + fresnel * 0.42);
-        col = mix(col, skyRefl, fresnel * 0.42);
+        col = mix(col, envRefl, clamp(fresnel * 0.62 + 0.14 * uHasEnv, 0.0, 0.72));
 
         // Crisp cool-silver moonlight glitter restricted tightly to capillary wave crests (no grey wash!)
         vec3 H = normalize(uMoonDir + V);
@@ -1138,17 +1160,18 @@ function createLongIslandBayWaterMaterial(dockAngle: number): THREE.ShaderMateri
         float moonBroad = pow(max(dot(N, H), 0.0), 34.0) * 0.055;
         col += vec3(0.72, 0.84, 1.0) * (moonSpec + moonBroad);
 
-        // Smooth continuous world-space skyline golden reflection pools (soft silky shimmer, zero harsh yellow-black blobs!)
+        // Smooth continuous world-space skyline golden reflection columns (sleek vertical water ribbons, zero bright beige wash!)
         vec2 worldXZ = vec2(vLocalPos.x, -vLocalPos.y);
-        float rWaveA = sin(dist * 5.2 - uTime * 1.8 + N.x * 10.0);
-        float rWaveB = cos(worldXZ.x * 2.1 + worldXZ.y * 1.9 + uTime * 1.3 + N.z * 8.0);
-        float warmRipple = 0.34 + 0.66 * smoothstep(0.0, 1.0, (rWaveA * 0.55 + rWaveB * 0.45) * 0.5 + 0.5);
-        float gHeroR = exp(-dot(worldXZ - vec2(0.24, 18.2), worldXZ - vec2(0.24, 18.2)) / 92.0);
-        float gRight = exp(-dot(worldXZ - vec2(-16.5, 4.2), worldXZ - vec2(-16.5, 4.2)) / 124.0);
-        float gMidR  = exp(-dot(worldXZ - vec2(-8.2, 16.4), worldXZ - vec2(-8.2, 16.4)) / 104.0);
-        float gAmbient = smoothstep(8.0, 16.0, dist) * (1.0 - smoothstep(26.0, 42.0, dist)) * 0.16;
-        float goldMask = clamp(gHeroR * 0.52 + gRight * 0.72 + gMidR * 0.40 + gAmbient, 0.0, 0.88);
-        col += vec3(0.92, 0.74, 0.42) * goldMask * warmRipple * 0.36;
+        float rWaveA = sin(dist * 7.8 - uTime * 2.2 + N.x * 14.0);
+        float rWaveB = cos(worldXZ.x * 3.4 + worldXZ.y * 2.8 + uTime * 1.5 + N.z * 11.0);
+        float warmRipple = pow(clamp((rWaveA * 0.55 + rWaveB * 0.45) * 0.5 + 0.5, 0.0, 1.0), 1.85);
+        // Tight vertical shimmering window-reflection streaks aligned to hero Art Deco skyscrapers
+        float gTowerL = exp(-pow((worldXZ.x - (-16.8)) / 2.2, 2.0)) * smoothstep(2.0, 16.0, worldXZ.y) * (1.0 - smoothstep(18.0, 29.0, worldXZ.y));
+        float gTowerML = exp(-pow((worldXZ.x - (-11.2)) / 2.0, 2.0)) * smoothstep(5.0, 16.0, worldXZ.y) * (1.0 - smoothstep(22.0, 32.0, worldXZ.y));
+        float gTowerR = exp(-pow((worldXZ.x - (-1.4)) / 2.4, 2.0)) * smoothstep(9.0, 17.0, worldXZ.y) * (1.0 - smoothstep(21.0, 30.0, worldXZ.y));
+        float gRightPier = exp(-dot(worldXZ - vec2(-15.5, 2.5), worldXZ - vec2(-15.5, 2.5)) / 42.0);
+        float goldMask = clamp(gTowerL * 0.72 + gTowerML * 0.52 + gTowerR * 0.65 + gRightPier * 0.36, 0.0, 0.92);
+        col += vec3(0.95, 0.72, 0.32) * goldMask * (0.22 + warmRipple * 0.78) * 0.52;
 
         // Subtle dark contact AO ring where waterfront podiums sit into the bay + faint wave-lap foam
         float podiumRing = exp(-pow((dist - 21.8) / 2.8, 2.0));
@@ -1166,7 +1189,7 @@ function createLongIslandBayWaterMaterial(dockAngle: number): THREE.ShaderMateri
         float emeraldBeam = exp(-pow(across / spread, 2.0)) *
           smoothstep(-2.0, 1.2, along) *
           (1.0 - smoothstep(6.5, 19.5, along));
-        col += vec3(0.10, 0.88, 0.54) * emeraldBeam * emeraldWave * 0.78;
+        col += vec3(0.10, 0.94, 0.56) * emeraldBeam * (0.28 + emeraldWave * 0.72) * 0.95;
 
         // Subtle shoreline wet-foam sheen around pilings & East Egg seawall
         float wallEdge = exp(-pow((along + 3.4) / 0.85, 2.0)) * exp(-pow(across / 5.2, 2.0));
@@ -1352,7 +1375,7 @@ export const Floor09DickensLondon: React.FC = () => {
         {/* Main Gothic stone shaft + corner buttress pilasters */}
         <mesh position={[0, 10, 0]}>
           <boxGeometry args={[3.6, 20, 3.6]} />
-          <meshStandardMaterial map={pbr.travertineAlbedo} normalMap={pbr.travertineNormal} color="#B8A990" roughness={0.9} />
+          <meshStandardMaterial map={pbr.travertineAlbedo} normalMap={pbr.concreteWallNormal} roughnessMap={pbr.concreteWallRoughness} color="#B8A990" roughness={0.9} />
         </mesh>
         {[-1.78, 1.78].map((px) =>
           [-1.78, 1.78].map((pz) => (
@@ -1426,7 +1449,7 @@ export const Floor09DickensLondon: React.FC = () => {
       {/* Instanced grounded Thames river bridge (masonry piers + continuous deck + cast-iron arches + gas lamps) */}
       <instancedMesh ref={pierRef} args={[undefined, undefined, bridgeCount]} frustumCulled={false}>
         <boxGeometry args={[1, 1, 1]} />
-        <meshStandardMaterial map={pbr.travertineAlbedo} color="#4A4D52" roughness={0.92} />
+        <meshStandardMaterial map={pbr.travertineAlbedo} normalMap={pbr.concreteWallNormal} roughnessMap={pbr.concreteWallRoughness} color="#4A4D52" roughness={0.92} />
       </instancedMesh>
       <instancedMesh ref={deckRef} args={[undefined, undefined, bridgeCount]} frustumCulled={false}>
         <boxGeometry args={[1, 1, 1]} />
@@ -1831,13 +1854,13 @@ function buildDisplacedSnowfieldGeo(): THREE.BufferGeometry {
   return geo;
 }
 
-/** Distant dark-blue snow-dusted mountain ridge silhouette ring behind the 10F viaduct */
-function buildMountainRidgeGeo(): THREE.BufferGeometry {
-  const geo = new THREE.CylinderGeometry(48, 52, 22, 96, 4, true);
+/** Distant moonlit snow-dusted alpine mountain ridge silhouette ring behind the 10F viaduct */
+function buildMountainRidgeGeo(radius = 49, baseH = 10.5, peakAmp = 16.5, phase = 0.0, peakHex = '#A8C4E0', baseHex = '#182840'): THREE.BufferGeometry {
+  const geo = new THREE.CylinderGeometry(radius, radius + 5, 24, 112, 6, true);
   const pos = geo.getAttribute('position');
   const colors = new Float32Array(pos.count * 3);
-  const cBase = new THREE.Color('#19263B');
-  const cPeak = new THREE.Color('#7C94B5');
+  const cBase = new THREE.Color(baseHex);
+  const cPeak = new THREE.Color(peakHex);
   const tmp = new THREE.Color();
 
   for (let i = 0; i < pos.count; i++) {
@@ -1846,15 +1869,17 @@ function buildMountainRidgeGeo(): THREE.BufferGeometry {
     const z = pos.getZ(i);
     const a = Math.atan2(z, x);
     const ridgeH =
-      0.5 +
-      0.28 * Math.sin(a * 5.0 + 0.4) +
-      0.18 * Math.cos(a * 11.0 - 0.8) +
-      0.10 * Math.sin(a * 23.0 + 1.9) +
-      0.06 * Math.cos(a * 37.0);
-    const vNorm = (y + 11) / 22;
-    const ny = -2.0 + vNorm * (11.5 + ridgeH * 14.5);
+      0.48 +
+      0.30 * Math.sin(a * 5.0 + 0.4 + phase) +
+      0.22 * Math.cos(a * 11.0 - 0.8 + phase * 1.3) +
+      0.13 * Math.sin(a * 21.0 + 1.9 - phase * 0.7) +
+      0.07 * Math.cos(a * 37.0 + phase * 2.1);
+    const vNorm = (y + 12) / 24;
+    const ny = -2.4 + vNorm * (baseH + ridgeH * peakAmp);
     pos.setY(i, ny);
-    tmp.copy(cBase).lerp(cPeak, Math.pow(vNorm, 1.8) * (0.45 + ridgeH * 0.55));
+    // Moonlit snow dusting highlights angled alpine crests & ridges
+    const snowMask = Math.pow(Math.max(0, vNorm - 0.22) / 0.78, 1.35) * (0.42 + 0.58 * (0.5 + 0.5 * Math.sin(a * 11.0 + phase * 1.7 + vNorm * 3.0)));
+    tmp.copy(cBase).lerp(cPeak, Math.min(1, snowMask));
     colors[i * 3] = tmp.r;
     colors[i * 3 + 1] = tmp.g;
     colors[i * 3 + 2] = tmp.b;
@@ -2150,6 +2175,8 @@ function buildCoalPileGeo(): THREE.BufferGeometry {
 }
 
 export const Floor10TolstoyWinter: React.FC = () => {
+  const pbr = useMemo(() => getProceduralPBRSuite(), []);
+  const twilightCloudMat = useMemo(() => createVolumetricCloudDomeMaterial('10f_twilight'), []);
   const masonryPBR = useMemo(() => createWeatheredViaductMasonryTextures(), []);
   const ironPBR = useMemo(() => createRivetedIronTextures(), []);
   const snowPBR = useMemo(() => createSnowDriftTextures(), []);
@@ -2165,7 +2192,8 @@ export const Floor10TolstoyWinter: React.FC = () => {
   const birchKit = useMemo(() => buildBareWinterBirchKit(), []);
   const coalPileGeo = useMemo(() => buildCoalPileGeo(), []);
   const snowfieldGeo = useMemo(() => buildDisplacedSnowfieldGeo(), []);
-  const mountainGeo = useMemo(() => buildMountainRidgeGeo(), []);
+  const mountainGeo = useMemo(() => buildMountainRidgeGeo(52, 11.8, 17.5, 0.25, '#B2CCE6', '#1E314D'), []);
+  const mountainMidGeo = useMemo(() => buildMountainRidgeGeo(41, 6.2, 11.4, 1.85, '#6C8CAE', '#142238'), []);
 
   // Cool steel-blue moonlit rim shader lifting oiled locomotive boiler/cab/tender out of crushed black
   const applyLocoRimShader = (mat: THREE.MeshStandardMaterial, key: string, boost: number) => {
@@ -2199,8 +2227,9 @@ export const Floor10TolstoyWinter: React.FC = () => {
   const locoBoilerMat = useMemo(() => {
     const m = new THREE.MeshStandardMaterial({
       map: ironPBR.albedo,
-      normalMap: ironPBR.normal,
+      normalMap: pbr.metalWearNormal,
       normalScale: new THREE.Vector2(0.85, 0.85),
+      roughnessMap: pbr.metalWearRoughness,
       color: '#5B6E84',
       emissive: '#182434',
       emissiveIntensity: 0.34,
@@ -2209,12 +2238,13 @@ export const Floor10TolstoyWinter: React.FC = () => {
     });
     applyLocoRimShader(m, 'loco-moon-rim-boiler-v1', 1.0);
     return m;
-  }, [ironPBR]);
+  }, [ironPBR, pbr]);
   const locoCabMat = useMemo(() => {
     const m = new THREE.MeshStandardMaterial({
       map: ironPBR.albedo,
-      normalMap: ironPBR.normal,
+      normalMap: pbr.metalWearNormal,
       normalScale: new THREE.Vector2(0.75, 0.75),
+      roughnessMap: pbr.metalWearRoughness,
       color: '#74859C',
       emissive: '#223146',
       emissiveIntensity: 0.44,
@@ -2223,12 +2253,13 @@ export const Floor10TolstoyWinter: React.FC = () => {
     });
     applyLocoRimShader(m, 'loco-moon-rim-cab-v2', 1.35);
     return m;
-  }, [ironPBR]);
+  }, [ironPBR, pbr]);
   const locoTenderMat = useMemo(() => {
     const m = new THREE.MeshStandardMaterial({
       map: ironPBR.albedo,
-      normalMap: ironPBR.normal,
+      normalMap: pbr.metalWearNormal,
       normalScale: new THREE.Vector2(0.85, 0.85),
+      roughnessMap: pbr.metalWearRoughness,
       color: '#6C7D94',
       emissive: '#223044',
       emissiveIntensity: 0.46,
@@ -2237,7 +2268,7 @@ export const Floor10TolstoyWinter: React.FC = () => {
     });
     applyLocoRimShader(m, 'loco-moon-rim-tender-v2', 1.45);
     return m;
-  }, [ironPBR]);
+  }, [ironPBR, pbr]);
 
   const viaductGeos = useMemo(() => {
     const pier = applyWorldBoxUVs(new THREE.BoxGeometry(1.56, 6.2, 2.34), 0.42);
@@ -2260,17 +2291,23 @@ export const Floor10TolstoyWinter: React.FC = () => {
     const created: THREE.Material[] = [];
     // Lift crushed jet-black boiler & tender steel with cool moonlight rim so rivets & bands read crisply
     const liftedBoiler = locoBoilerMat.clone();
-    liftedBoiler.color.set('#5C6E86');
-    liftedBoiler.emissive.set('#1E2C40');
-    liftedBoiler.emissiveIntensity = 0.48;
+    liftedBoiler.color.set('#7A8EA8');
+    liftedBoiler.emissive.set('#2A3E58');
+    liftedBoiler.emissiveIntensity = 0.62;
+    liftedBoiler.roughness = 0.30;
+    liftedBoiler.metalness = 0.80;
     const liftedCab = locoCabMat.clone();
-    liftedCab.color.set('#56677F');
-    liftedCab.emissive.set('#1C293B');
-    liftedCab.emissiveIntensity = 0.46;
+    liftedCab.color.set('#6E829C');
+    liftedCab.emissive.set('#24364E');
+    liftedCab.emissiveIntensity = 0.56;
+    liftedCab.roughness = 0.36;
+    liftedCab.metalness = 0.66;
     const liftedTender = locoTenderMat.clone();
-    liftedTender.color.set('#64768E');
-    liftedTender.emissive.set('#202E42');
-    liftedTender.emissiveIntensity = 0.46;
+    liftedTender.color.set('#7C90A8');
+    liftedTender.emissive.set('#283C54');
+    liftedTender.emissiveIntensity = 0.58;
+    liftedTender.roughness = 0.36;
+    liftedTender.metalness = 0.72;
     created.push(liftedBoiler, liftedCab, liftedTender);
 
     c.traverse((obj) => {
@@ -2343,10 +2380,10 @@ export const Floor10TolstoyWinter: React.FC = () => {
     const pines = rawPines.filter((p) => {
       const normA = (Math.atan2(p.position[2], p.position[0]) + Math.PI * 2) % (Math.PI * 2);
       const rad = Math.hypot(p.position[0], p.position[2]);
-      // Keep Pullman coach windows & bookcase sightline clear (removes awkward tiny snow-tree tip at x=620..680)
-      if (rad < 20 && normA > 1.95 && normA < 3.12) return false;
-      // Keep locomotive, coal tender & forward headlight beam sky completely clear
-      if (rad >= 20 && rad < 32 && normA > 1.72 && normA < 3.05) return false;
+      // Keep Pullman coach windows & bookcase sightline clear
+      if (rad < 20 && normA > 1.88 && normA < 3.16) return false;
+      // Keep locomotive, coal tender & forward headlight beam sky completely clear (also removes peeking pine i=14 at r=34)
+      if (rad >= 20 && rad < 42 && normA > 1.70 && normA < 3.08) return false;
       return true;
     });
     const rawBirches: NatureInstanceTransform[] = Array.from({ length: 14 }, (_, i) => {
@@ -2386,8 +2423,10 @@ export const Floor10TolstoyWinter: React.FC = () => {
     snowGeo,
     snowfieldGeo,
     mountainGeo,
+    mountainMidGeo,
     coalPileGeo,
     beamMat,
+    twilightCloudMat,
     steamTex,
     pullmanWinTex,
     masonryPBR.albedo,
@@ -2585,6 +2624,7 @@ export const Floor10TolstoyWinter: React.FC = () => {
     if (!isFloorNear(9, 0.85)) return;
     const dt = Math.min(delta, 0.05);
     const t = state.clock.elapsedTime;
+    twilightCloudMat.uniforms.uTime.value = t;
 
     if (trainRef.current) {
       trainRef.current.rotation.y = -2.18 + Math.sin(t * 0.08) * 0.012 - t * 0.010;
@@ -2646,7 +2686,7 @@ export const Floor10TolstoyWinter: React.FC = () => {
         <meshStandardMaterial
           map={snowPBR.albedo}
           normalMap={snowPBR.normal}
-          normalScale={new THREE.Vector2(0.68, 0.68)}
+          normalScale={new THREE.Vector2(0.75, 0.75)}
           vertexColors
           emissive="#22334C"
           emissiveIntensity={0.32}
@@ -2655,8 +2695,16 @@ export const Floor10TolstoyWinter: React.FC = () => {
         />
       </mesh>
 
-      {/* Distant layered twilight snow-dusted mountain ridge silhouette ring */}
-      <mesh position={[0, -0.5, 0]} geometry={mountainGeo}>
+      {/* Volumetric drifting twilight sky cloud dome */}
+      <mesh material={twilightCloudMat} scale={[1, 1, 1]}>
+        <sphereGeometry args={[76, 32, 20]} />
+      </mesh>
+
+      {/* Distant layered twilight snow-dusted alpine mountain ridges (far crest + mid forested foothills) */}
+      <mesh position={[0, -0.4, 0]} geometry={mountainGeo}>
+        <meshBasicMaterial vertexColors side={THREE.BackSide} fog={false} />
+      </mesh>
+      <mesh position={[0, -0.8, 0]} geometry={mountainMidGeo}>
         <meshBasicMaterial vertexColors side={THREE.BackSide} fog />
       </mesh>
 
@@ -2664,9 +2712,9 @@ export const Floor10TolstoyWinter: React.FC = () => {
       <instancedMesh ref={pierRef} args={[viaductGeos.pier, undefined, spanCount]} frustumCulled={false}>
         <meshStandardMaterial
           map={masonryPBR.albedo}
-          normalMap={masonryPBR.normal}
+          normalMap={pbr.concreteWallNormal}
           normalScale={new THREE.Vector2(0.88, 0.88)}
-          roughnessMap={masonryPBR.roughness}
+          roughnessMap={pbr.concreteWallRoughness}
           color="#BCC8D8"
           emissive="#324258"
           emissiveIntensity={0.44}
@@ -3096,7 +3144,7 @@ export const Floor11MarquezMacondo: React.FC = () => {
         >
           <mesh position={[0, h.h * 0.5, 0]}>
             <boxGeometry args={[h.w, h.h, h.d]} />
-            <meshStandardMaterial map={pbr.travertineAlbedo} color={h.wall} roughness={0.9} />
+            <meshStandardMaterial map={pbr.travertineAlbedo} normalMap={pbr.concreteWallNormal} normalScale={new THREE.Vector2(0.35, 0.35)} color={h.wall} roughness={0.9} />
           </mesh>
           <mesh geometry={pitchedRoofGeo} position={[0, h.h + 0.48, 0]} scale={[h.w * 0.86, 1.05, h.d * 0.86]}>
             <meshStandardMaterial color={h.roof} roughness={0.86} />
@@ -3296,10 +3344,19 @@ export const Floor12FitzgeraldDeco: React.FC = () => {
     return { greenLanternClone: lClone, heroCrownClones: crowns };
   }, [greenLanternModel, artdecoCrownModel]);
   const stoneNormalScale = useMemo(() => new THREE.Vector2(0.32, 0.32), []);
+  const foamRingTex = useMemo(() => createSeaFoamRingTexture(), []);
   const beamMat = useMemo(() => createVolumetricBeamMaterial('#F7D894', 0.036, 2.6), []);
   const emeraldGlowTex = useMemo(() => createSoftGlowTexture('#D8FFF0', '#16E888'), []);
   const emeraldMistBeamMat = useMemo(() => createVolumetricBeamMaterial('#34E898', 0.065, 2.4), []);
   const waterMat = useMemo(() => createLongIslandBayWaterMaterial(dockA), [dockA]);
+  const waterMeshRef = useRef<THREE.Mesh>(null);
+  useLocalReflectionProbe({
+    floorIdx: 11,
+    localPosition: [0, 3.0, 0],
+    targetMaterial: waterMat,
+    hideDuringCaptureRef: waterMeshRef,
+    settleFrames: 8,
+  });
 
   const empireKit = useMemo(() => buildArtDecoTowerKit('empire'), []);
   const chryslerKit = useMemo(() => buildArtDecoTowerKit('chrysler'), []);
@@ -3308,13 +3365,13 @@ export const Floor12FitzgeraldDeco: React.FC = () => {
   const decoWinTex = useMemo(() => createDecoWindowTexture(), []);
   const emeraldHaloTex = useMemo(() => createEmeraldBeaconHaloTexture(), []);
 
-  // Shared nocturnal-calibrated materials for the 3D Art Deco skyline (fine moonlit limestone + subtle warm flood-uplighting)
+  // Shared nocturnal-calibrated materials for the 3D Art Deco skyline (CC0 granite micro-normal + subtle warm flood-uplighting)
   const stoneMat = useMemo(() => {
     const mat = new THREE.MeshStandardMaterial({
       map: limestonePBR.albedo,
-      normalMap: limestonePBR.normal,
-      normalScale: new THREE.Vector2(0.32, 0.32),
-      roughnessMap: limestonePBR.roughness,
+      normalMap: pbr.graniteTileNormal,
+      normalScale: new THREE.Vector2(0.42, 0.42),
+      roughnessMap: pbr.graniteTileRoughness,
       color: '#8E98A8',
       emissive: '#141B26',
       emissiveIntensity: 0.24,
@@ -3635,8 +3692,8 @@ export const Floor12FitzgeraldDeco: React.FC = () => {
 
   return (
     <CulledFloor floorIdx={11}>
-      {/* Animated undulating Long Island Sound bay water with Fresnel moonlight & skyline/green-light reflections */}
-      <mesh position={[0, -1.6, 0]} rotation={[-Math.PI / 2, 0, 0]} material={waterMat}>
+      {/* Animated undulating Long Island Sound bay water with local cube reflections + Fresnel moonlight & skyline/green-light reflections */}
+      <mesh ref={waterMeshRef} position={[0, -1.6, 0]} rotation={[-Math.PI / 2, 0, 0]} material={waterMat}>
         <ringGeometry args={[0.1, 86, 128, 36]} />
       </mesh>
 
@@ -3807,10 +3864,10 @@ export const Floor12FitzgeraldDeco: React.FC = () => {
                 <cylinderGeometry args={[0.212, 0.212, 0.08, 12]} />
                 <meshStandardMaterial color="#4A5260" emissive="#18202A" emissiveIntensity={0.28} roughness={0.38} metalness={0.86} />
               </mesh>
-              {/* Soft water-lap foam ring */}
-              <mesh position={[0, 0.03, 0]} rotation={[-Math.PI * 0.5, 0, 0]}>
-                <ringGeometry args={[0.23, 0.56, 20]} />
-                <meshBasicMaterial color="#7C96B8" transparent opacity={0.32} depthWrite={false} />
+              {/* Softly feathered radial water-lap foam lace around piling (zero hard-edged ring!) */}
+              <mesh position={[0, 0.03, 0]} rotation={[-Math.PI * 0.5, 0, i * 0.9]}>
+                <planeGeometry args={[1.55, 1.55]} />
+                <meshBasicMaterial map={foamRingTex} color="#90B0D2" transparent opacity={0.28} depthWrite={false} />
               </mesh>
             </group>
           );

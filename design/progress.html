@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>BABEL 20F Progress · v7_r2</title>
+<title>BABEL 20F Review Desk · v7_r2</title>
 <style>
   :root {
     --bg: #F1F5F9;
@@ -13,6 +13,7 @@
     --ink-3: #64748B;
     --accent: #DC2626;
     --shadow: 0 4px 12px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
+    --target-opacity: 0;
   }
   * { box-sizing: border-box; }
   body {
@@ -23,11 +24,7 @@
     font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
   }
-  .wrap {
-    max-width: 1520px;
-    margin: 0 auto;
-    padding: 24px 24px 56px;
-  }
+  .wrap { max-width: 1520px; margin: 0 auto; padding: 24px 24px 64px; }
   .hero {
     background: var(--surface);
     border-top: 4px solid var(--accent);
@@ -38,7 +35,7 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
+    gap: 18px;
   }
   .eyebrow {
     font-size: 11px;
@@ -47,62 +44,37 @@
     text-transform: uppercase;
     color: #991B1B;
   }
-  h1 {
-    margin: 4px 0 0;
-    font-size: 24px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-  }
-  .meta-line {
-    margin-top: 4px;
-    font-size: 12px;
-    color: var(--ink-3);
-  }
+  h1 { margin: 4px 0 0; font-size: 23px; font-weight: 700; letter-spacing: -0.02em; }
+  .meta-line { margin-top: 4px; font-size: 12px; color: var(--ink-3); }
+  .meta-line code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11px; color: var(--ink-2); }
   .kpis {
     display: grid;
-    grid-template-columns: repeat(4, minmax(112px, 1fr));
-    gap: 12px;
+    grid-template-columns: repeat(6, minmax(98px, 1fr));
+    gap: 10px;
   }
   .kpi {
     background: #F8FAFC;
     border-radius: 8px;
-    padding: 10px 14px;
+    padding: 10px 12px;
     text-align: right;
   }
-  .kpi-anchor {
-    background: #ECFDF5;
-    color: #065F46;
-  }
-  .kpi-err {
-    background: #FEF2F2;
-    color: #991B1B;
-  }
-  .kpi-ok {
-    background: #ECFDF5;
-    color: #065F46;
-  }
+  .kpi-neutral { background: #F8FAFC; color: var(--ink-1); }
+  .kpi-ok { background: #ECFDF5; color: #065F46; }
+  .kpi-warn { background: #FFFBEB; color: #92400E; }
+  .kpi-err { background: #FEF2F2; color: #991B1B; }
   .kpi-lbl {
     font-size: 10px;
     font-weight: 700;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
-    opacity: 0.82;
+    opacity: 0.85;
   }
-  .kpi-val {
-    font-size: 20px;
-    font-weight: 700;
-    margin-top: 2px;
-  }
-  .checks-strip {
-    margin-top: 14px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-  }
+  .kpi-val { font-size: 19px; font-weight: 700; margin-top: 2px; }
+  .checks-strip { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
   .check-item {
     background: var(--surface);
     border-radius: 8px;
-    padding: 8px 12px;
+    padding: 7px 12px;
     box-shadow: var(--shadow);
     display: inline-flex;
     align-items: center;
@@ -110,35 +82,98 @@
     font-size: 12px;
   }
   .check-lbl { font-weight: 600; color: var(--ink-2); }
-  .filters {
-    margin-top: 18px;
+  .desk-toolbar {
+    position: sticky;
+    top: 10px;
+    z-index: 20;
+    margin-top: 16px;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(8px);
+    border-radius: 10px;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04);
+    padding: 10px 14px;
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    justify-content: space-between;
     align-items: center;
+    gap: 12px;
   }
+  .filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .filter-btn {
     border: 0;
-    border-radius: 8px;
-    padding: 7px 14px;
+    border-radius: 7px;
+    padding: 6px 11px;
     font-size: 12px;
     font-weight: 600;
-    background: var(--surface);
+    background: #F1F5F9;
     color: var(--ink-2);
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
     cursor: pointer;
-    transition: background 0.15s, color 0.15s;
+    transition: background 0.14s, color 0.14s;
   }
-  .filter-btn.active {
-    background: var(--ink-1);
+  .filter-btn.active { background: var(--ink-1); color: #FFFFFF; }
+  .tool-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .slider-ctrl {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-2);
+    background: #F8FAFC;
+    padding: 5px 10px;
+    border-radius: 8px;
+  }
+  .slider-ctrl input[type="range"] {
+    width: 112px;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  .slider-val { min-width: 34px; text-align: right; color: var(--ink-1); font-weight: 700; }
+  .toggle-btn {
+    border: 0;
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    background: #F1F5F9;
+    color: var(--ink-2);
+    cursor: pointer;
+  }
+  .toggle-btn.active { background: #1D4ED8; color: #FFFFFF; }
+  .kbd-pill {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-3);
+    background: #F8FAFC;
+    padding: 5px 9px;
+    border-radius: 6px;
+  }
+  .kbd-pill kbd {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--ink-1);
+    background: #E2E8F0;
+    padding: 1px 5px;
+    border-radius: 4px;
+    margin-right: 4px;
+  }
+  .hold-banner {
+    position: fixed;
+    left: 50%;
+    bottom: 20px;
+    transform: translateX(-50%);
+    z-index: 60;
+    background: #0F172A;
     color: #FFFFFF;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 7px 14px;
+    border-radius: 999px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.35);
+    pointer-events: none;
   }
-  .floor-list {
-    margin-top: 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
+  .floor-list { margin-top: 16px; display: flex; flex-direction: column; gap: 16px; }
   .floor-card {
     background: var(--surface);
     border-left: 4px solid var(--act-accent, #0F172A);
@@ -154,11 +189,8 @@
     gap: 10px;
     margin-bottom: 12px;
   }
-  .head-left {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
+  .head-left { display: flex; align-items: center; gap: 12px; }
+  .head-right { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
   .floor-num {
     font-size: 14px;
     font-weight: 800;
@@ -167,27 +199,10 @@
     padding: 5px 9px;
     border-radius: 6px;
   }
-  .floor-meta h3 {
-    margin: 0;
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--ink-1);
-  }
-  .sub-line {
-    font-size: 11px;
-    color: var(--ink-3);
-    margin-top: 2px;
-  }
-  .sub-line code {
-    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-    font-size: 10.5px;
-    color: var(--ink-2);
-  }
-  .badges {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
+  .floor-meta h3 { margin: 0; font-size: 14px; font-weight: 700; color: var(--ink-1); }
+  .sub-line { font-size: 11px; color: var(--ink-3); margin-top: 2px; }
+  .sub-line code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 10.5px; color: var(--ink-2); }
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; }
   .badge {
     display: inline-flex;
     align-items: center;
@@ -200,70 +215,183 @@
   .badge-warn { background: #FFFBEB; color: #92400E; }
   .badge-err { background: #FEF2F2; color: #991B1B; }
   .badge-muted { background: #F1F5F9; color: #475569; }
-  .trio-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
+  .actions { display: inline-flex; gap: 6px; }
+  .chip-btn {
+    border: 0;
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    background: #F1F5F9;
+    color: var(--ink-1);
+    text-decoration: none;
+    cursor: pointer;
   }
-  .img-slot {
+  .chip-link { background: #EFF6FF; color: #1D4ED8; }
+  .desk-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.72fr) minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+  }
+  .ref-col {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .compare-stage {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    background: #0F172A;
+    border-radius: 8px;
+    overflow: hidden;
+    user-select: none;
+    touch-action: none;
+    cursor: ew-resize;
+  }
+  .compare-stage .layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    pointer-events: none;
+  }
+  .compare-stage .layer-before {
+    clip-path: inset(0 calc(100% - var(--split, 50%)) 0 0);
+  }
+  .compare-stage .layer-target {
+    opacity: var(--target-opacity, 0);
+    transition: opacity 0.08s linear;
+  }
+  .compare-stage.holding-before .layer-before {
+    clip-path: inset(0 0 0 0) !important;
+  }
+  .compare-stage.holding-before .split-line {
+    opacity: 0;
+  }
+  .split-line {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--split, 50%);
+    width: 2px;
+    background: rgba(255, 255, 255, 0.92);
+    box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.45);
+    transform: translateX(-1px);
+    z-index: 6;
+    outline: none;
+  }
+  .split-grip {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    background: #0F172A;
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.4);
+  }
+  .stage-tag {
+    position: absolute;
+    top: 8px;
+    z-index: 5;
+    background: rgba(15, 23, 42, 0.78);
+    color: #F8FAFC;
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 5px;
+    pointer-events: none;
+  }
+  .tag-left { left: 8px; }
+  .tag-right { right: 8px; }
+  .tag-target { left: 50%; transform: translateX(-50%); background: rgba(153, 27, 27, 0.9); }
+  .loupe {
+    position: absolute;
+    width: 176px;
+    height: 176px;
+    border-radius: 999px;
+    box-shadow: 0 0 0 2px #FFFFFF, 0 10px 26px rgba(15, 23, 42, 0.45);
+    pointer-events: none;
+    z-index: 10;
+    display: none;
+    overflow: hidden;
+    background-repeat: no-repeat;
+    transform: translate(-50%, -50%);
+  }
+  .loupe-target {
+    position: absolute;
+    inset: 0;
+    background-repeat: no-repeat;
+    opacity: var(--target-opacity, 0);
+  }
+  .ref-thumb {
     border: 0;
     padding: 0;
-    margin: 0;
     background: #0F172A;
     border-radius: 8px;
     overflow: hidden;
     position: relative;
     cursor: zoom-in;
-    aspect-ratio: 16 / 9;
     display: block;
-  }
-  .img-slot img {
     width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
+    aspect-ratio: 16 / 9;
   }
-  .slot-cap {
+  .ref-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ref-thumb span {
     position: absolute;
     left: 8px;
     bottom: 8px;
-    background: rgba(15, 23, 42, 0.80);
+    background: rgba(15, 23, 42, 0.8);
     color: #F8FAFC;
     font-size: 10.5px;
-    font-weight: 600;
+    font-weight: 700;
     padding: 3px 8px;
     border-radius: 5px;
   }
+  .ref-empty {
+    background: #F1F5F9;
+    cursor: default;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .ref-empty span {
+    position: static;
+    background: transparent;
+    color: var(--ink-3);
+  }
   .img-empty {
-    aspect-ratio: 16 / 9;
+    aspect-ratio: 16 / 10;
     border-radius: 8px;
     background: #F1F5F9;
     color: var(--ink-3);
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 4px;
     font-size: 12px;
     font-weight: 600;
   }
   .critic-note {
-    margin: 10px 0 0;
-    padding: 8px 12px;
+    margin-top: 0;
+    padding: 10px 12px;
     background: #F8FAFC;
-    border-radius: 6px;
+    border-radius: 8px;
     font-size: 12px;
     color: var(--ink-2);
     line-height: 1.5;
   }
-  .appendix {
-    margin-top: 28px;
-  }
-  .appendix h2 {
-    font-size: 16px;
-    margin: 0 0 12px;
-    color: var(--ink-1);
-  }
+  .appendix { margin-top: 28px; }
+  .appendix h2 { font-size: 16px; margin: 0 0 12px; color: var(--ink-1); }
   .mini-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
@@ -279,46 +407,38 @@
     cursor: zoom-in;
     text-align: left;
   }
-  .mini-tile img {
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    object-fit: cover;
-    display: block;
-    background: #0F172A;
-  }
-  .mini-tile span {
-    display: block;
-    padding: 7px 10px;
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--ink-2);
-  }
+  .mini-tile img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; background: #0F172A; }
+  .mini-tile span { display: block; padding: 7px 10px; font-size: 11px; font-weight: 600; color: var(--ink-2); }
   dialog.lightbox {
     border: 0;
     padding: 0;
     background: transparent;
     max-width: 96vw;
-    max-height: 94vh;
+    max-height: 95vh;
   }
-  dialog.lightbox::backdrop {
-    background: rgba(15, 23, 42, 0.86);
-  }
+  dialog.lightbox::backdrop { background: rgba(15, 23, 42, 0.88); }
   .lb-box {
     background: #0F172A;
     border-radius: 10px;
     overflow: hidden;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.52);
+    width: min(1360px, 94vw);
   }
   .lb-bar {
     padding: 10px 14px;
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
+    gap: 12px;
     color: #F8FAFC;
     font-size: 13px;
-    font-weight: 600;
+    font-weight: 700;
   }
-  .lb-close {
+  .lb-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .lb-slider { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: #E2E8F0; }
+  .lb-slider input { width: 110px; accent-color: #EF4444; }
+  .lb-btn {
     border: 0;
     border-radius: 6px;
     background: rgba(255, 255, 255, 0.14);
@@ -326,17 +446,28 @@
     padding: 4px 10px;
     font-size: 12px;
     font-weight: 600;
+    text-decoration: none;
     cursor: pointer;
   }
-  .lb-box img {
-    display: block;
-    max-width: 94vw;
+  .lb-stage-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #020617;
+    padding: 8px;
+  }
+  .lb-single { max-width: 92vw; max-height: 82vh; display: block; }
+  .lb-compare {
+    width: min(1280px, 91vw);
     max-height: 82vh;
-    margin: 0 auto;
+    aspect-ratio: 16 / 10;
+  }
+  @media (max-width: 1120px) {
+    .kpis { grid-template-columns: repeat(3, 1fr); width: 100%; }
   }
   @media (max-width: 900px) {
-    .trio-grid { grid-template-columns: 1fr; }
-    .kpis { grid-template-columns: repeat(2, 1fr); width: 100%; }
+    .desk-grid { grid-template-columns: 1fr; }
+    .ref-thumb { aspect-ratio: 16 / 9; }
   }
 </style>
 </head>
@@ -344,24 +475,32 @@
 <div class="wrap">
   <section class="hero">
     <div>
-      <div class="eyebrow">BABEL 20F Visual Review</div>
-      <h1>v7_r2 · Baseline / Latest / Target</h1>
-      <div class="meta-line">Generated 2026-12-29 23:54 UTC · Source <code>rounds/v7_r2</code></div>
+      <div class="eyebrow">BABEL 20F Review Desk</div>
+      <h1>v6_final_20f ↔ v7_r2</h1>
+      <div class="meta-line">Generated 2026-12-30 00:14 UTC · Latest <code>rounds/v7_r2</code></div>
     </div>
     <div class="kpis">
-      <div class="kpi kpi-anchor">
+      <div class="kpi kpi-ok">
         <div class="kpi-lbl">Avg FPS</div>
         <div class="kpi-val">60.6</div>
       </div>
-      <div class="kpi">
-        <div class="kpi-lbl">≥58 FPS</div>
-        <div class="kpi-val">20/20</div>
+      <div class="kpi kpi-warn">
+        <div class="kpi-lbl">Mean Critic</div>
+        <div class="kpi-val">7.44</div>
+      </div>
+      <div class="kpi kpi-ok">
+        <div class="kpi-lbl">Open P0</div>
+        <div class="kpi-val">0</div>
+      </div>
+      <div class="kpi kpi-neutral">
+        <div class="kpi-lbl">Flicker</div>
+        <div class="kpi-val">—</div>
       </div>
       <div class="kpi kpi-ok">
         <div class="kpi-lbl">Err / 404</div>
         <div class="kpi-val">0/0</div>
       </div>
-      <div class="kpi">
+      <div class="kpi kpi-neutral">
         <div class="kpi-lbl">Targets</div>
         <div class="kpi-val">19/20</div>
       </div>
@@ -370,30 +509,64 @@
 
   <section class="checks-strip"><div class="check-item"><span class="check-lbl">HUD / Debug / Clean</span><span class="badge badge-ok">PASS</span></div><div class="check-item"><span class="check-lbl">Mobile 390×844</span><span class="badge badge-ok">PASS</span></div><div class="check-item"><span class="check-lbl">WebXR Fallback</span><span class="badge badge-ok">PASS</span></div></section>
 
-  <nav class="filters" aria-label="Filter floors">
-    <button type="button" class="filter-btn active" data-filter="all">All 20F</button>
-    <button type="button" class="filter-btn" data-filter="act-1">Act I (1–4F)</button>
-    <button type="button" class="filter-btn" data-filter="act-2">Act II (5–8F)</button>
-    <button type="button" class="filter-btn" data-filter="act-3">Act III (9–12F)</button>
-    <button type="button" class="filter-btn" data-filter="act-4">Act IV (13–16F)</button>
-    <button type="button" class="filter-btn" data-filter="act-5">Act V (17–20F)</button>
-    <button type="button" class="filter-btn" data-filter="issues">Issues Only</button>
+  <nav class="desk-toolbar" aria-label="Review desk controls">
+    <div class="filters">
+      <button type="button" class="filter-btn active" data-filter="all">All 20F</button>
+      <button type="button" class="filter-btn" data-filter="act-1">Act I</button>
+      <button type="button" class="filter-btn" data-filter="act-2">Act II</button>
+      <button type="button" class="filter-btn" data-filter="act-3">Act III</button>
+      <button type="button" class="filter-btn" data-filter="act-4">Act IV</button>
+      <button type="button" class="filter-btn" data-filter="act-5">Act V</button>
+      <button type="button" class="filter-btn" data-filter="issues">Issues</button>
+    </div>
+    <div class="tool-controls">
+      <label class="slider-ctrl" title="Overlay 20F target plate over render">
+        <span>Target Overlay</span>
+        <input type="range" id="target-opacity-slider" min="0" max="100" value="0" />
+        <span class="slider-val" id="target-opacity-val">0%</span>
+      </label>
+      <button type="button" class="toggle-btn" id="loupe-toggle" aria-pressed="false">2× Loupe</button>
+      <span class="kbd-pill"><kbd>Space</kbd>Hold v6_final_20f</span>
+    </div>
   </nav>
 
   <main class="floor-list">
-    <article class="floor-card" data-act="1" data-issue="false" style="--act-accent:#1D4ED8"><header class="card-head"><div class="head-left"><span class="floor-num">01F</span><div class="floor-meta"><h3>荷马 · 爱琴深海</h3><div class="sub-line">Act I · 古典 · <code>ink_blueprint</code></div></div></div><div class="badges"><span class="badge badge-ok">60.7 FPS</span><span class="badge badge-ok">0 err</span><span class="badge badge-warn">Critic 7.4/10</span></div></header><div class="trio-grid"><button type="button" class="img-slot" data-src="rounds/v6_baseline/1f_hero.png" data-title="01F · Baseline (v6)"><img src="rounds/v6_baseline/1f_hero.png" alt="01F Baseline (v6)" loading="lazy" /><span class="slot-cap">Baseline (v6)</span></button><button type="button" class="img-slot" data-src="rounds/v7_r2/1f_hero.png" data-title="01F · Latest (v7_r2)"><img src="rounds/v7_r2/1f_hero.png" alt="01F Latest (v7_r2)" loading="lazy" /><span class="slot-cap">Latest (v7_r2)</span></button><button type="button" class="img-slot" data-src="target_plates/20f/1f_hero_target.png" data-title="01F · 20F Target"><img src="target_plates/20f/1f_hero_target.png" alt="01F 20F Target" loading="lazy" /><span class="slot-cap">20F Target</span></button></div></article><article class="floor-card" data-act="1" data-issue="false" style="--act-accent:#1D4ED8"><header class="card-head"><div class="head-left"><span class="floor-num">02F</span><div class="floor-meta"><h3>索福克勒斯 · 剧场</h3><div class="sub-line">Act I · 古典 · <code>ink_blueprint</code></div></div></div><div class="badges"><span class="badge badge-ok">60.9 FPS</span><span class="badge badge-ok">0 err</span><span class="badge badge-warn">Critic 7.2/10</span></div></header><div class="trio-grid"><button type="button" class="img-slot" data-src="rounds/v6_baseline/2f_hero.png" data-title="02F · Baseline (v6)"><img src="rounds/v6_baseline/2f_hero.png" alt="02F Baseline (v6)" loading="lazy" /><span class="slot-cap">Baseline (v6)</span></button><button type="button" class="img-slot" data-src="rounds/v7_r2/2f_hero.png" data-title="02F · Latest (v7_r2)"><img src="rounds/v7_r2/2f_hero.png" alt="02F Latest (v7_r2)" loading="lazy" /><span class="slot-cap">Latest (v7_r2)</span></button><button type="button" class="img-slot" data-src="target_plates/20f/2f_hero_target.png" data-title="02F · 20F Target"><img src="target_plates/20f/2f_hero_target.png" alt="02F 20F Target" loading="lazy" /><span class="slot-cap">20F Target</span></button></div></article><article class="floor-card" data-act="1" data-issue="false" style="--act-accent:#1D4ED8"><header class="card-head"><div class="head-left"><span class="floor-num">03F</span><div class="floor-meta"><h3>但丁 · 神曲</h3><div class="sub-line">Act I · 古典 · <code>ink_blueprint</code></div></div></div><div class="badges"><span class="badge badge-ok">61.5 FPS</span><span class="badge badge-ok">0 err</span><span class="badge badge-warn">Critic 7.2/10</span></div></header><div class="trio-grid"><button type="button" class="img-slot" data-src="rounds/v6_baseline/3f_hero.png" data-title="03F · Baseline (v6)"><img src="rounds/v6_baseline/3f_hero.png" alt="03F Baseline (v6)" loading="lazy" /><span class="slot-cap">Baseline (v6)</span></button><button type="button" class="img-slot" data-src="rounds/v7_r2/3f_hero.png" data-title="03F · Latest (v7_r2)"><img src="rounds/v7_r2/3f_hero.png" alt="03F Latest (v7_r2)" loading="lazy" /><span class="slot-cap">Latest (v7_r2)</span></button><button type="button" class="img-slot" data-src="target_plates/20f/3f_hero_target.png" data-title="03F · 20F Target"><img src="target_plates/20f/3f_hero_target.png" alt="03F 20F Target" loading="lazy" /><span class="slot-cap">20F Target</span></button></div></article><article class="floor-card" data-act="1" data-issue="false" style="--act-accent:#1D4ED8"><header class="card-head"><div class="head-left"><span class="floor-num">04F</span><div class="floor-meta"><h3>屈原 · 楚辞</h3><div class="sub-line">Act I · 古典 · <code>ink_blueprint</code></div></div></div><div class="badges"><span class="badge badge-ok">60.5 FPS</span><span class="badge badge-ok">0 err</span><span class="badge badge-warn">Critic 7.2/10</span></div></header><div class="trio-grid"><button type="button" class="img-slot" data-src="rounds/v6_baseline/4f_hero.png" data-title="04F · Baseline (v6)"><img src="rounds/v6_baseline/4f_hero.png" alt="04F Baseline (v6)" loading="lazy" /><span class="slot-cap">Baseline (v6)</span></button><button type="button" class="img-slot" data-src="rounds/v7_r2/4f_hero.png" data-title="04F · Latest (v7_r2)"><img src="rounds/v7_r2/4f_hero.png" alt="04F Latest (v7_r2)" loading="lazy" /><span class="slot-cap">Latest (v7_r2)</span></button><button type="button" class="img-slot" data-src="target_plates/20f/4f_hero_target.png" data-title="04F · 20F Target"><img src="target_plates/20f/4f_hero_target.png" alt="04F 20F Target" loading="lazy" /><span class="slot-cap">20F Target</span></button></div></article><article class="floor-card" data-act="2" data-issue="false" style="--act-accent:#0F766E"><header class="card-head"><div class="head-left"><span class="floor-num">05F</span><div class="floor-meta"><h3>松尾芭蕉 · 浮世绘</h3><div class="sub-line">Act II · 人文 · <code>ukiyoe</code></div></div></div><div class="badges"><span class="badge badge-ok">60.7 FPS</span><span class="badge badge-ok">0 err</span><span class="badge badge-warn">Critic 7.8/10</span></div></header><div class="trio-grid"><button type="button" class="img-slot" data-src="rounds/v6_baseline/5f_hero.png" data-title="05F · Baseline (v6)"><img src="rounds/v6_baseline/5f_hero.png" alt="05F Baseline (v6)" loading="lazy" /><span class="slot-cap">Baseline (v6)</span></button><button type="button" class="img-slot" data-src="rounds/v7_r2/5f_hero.png" data-title="05F · Latest (v7_r2)"><img src="rounds/v7_r2/5f_hero.png" alt="05F Latest (v7_r2)" loading="lazy" /><span class="slot-cap">Latest (v7_r2)</span></button><button type="button" class="img-slot" data-src="target_plates/20f/5f_hero_target.png" data-title="05F · 20F Target"><img src="target_plates/20f/5f_hero_target.png" alt="05F 20F Target" loading="lazy" /><span class="slot-cap">20F Target</span></button></div></article><article class="floor-card" data-act="2" data-issue="false" style="--act-accent:#0F766E"><header class="card-head"><div class="head-left"><span class="floor-num">06F</span><div class="floor-meta"><h3>莎士比亚 · 环球剧场</h3><div class="sub-line">Act II · 人文 · <code>ukiyoe</code></div></div></div><div class="badges"><span class="badge badge-ok">60.5 FPS</span><span class="badge badge-ok">0 err</span><span class="badge badge-warn">Critic 7.3/10</span></div></header><div class="trio-grid"><button type="button" class="img-slot" data-src="rounds/v6_baseline/6f_hero.png" data-title="06F · Baseline (v6)"><img src="rounds/v6_baseline/6f_hero.png" alt="06F Baseline (v6)" loading="lazy" /><span class="slot-cap">Baseline (v6)</span></button><button type="button" class="img-slot" data-src="rounds/v7_r2/6f_hero.png" data-title="06F · Latest (v7_r2)"><img src="rounds/v7_r2/6f_hero.png" alt="06F Latest (v7_r2)" loading="lazy" /><span class="slot-cap">Latest (v7_r2)</span></button><button type="button" class="img-slot" data-src="target_plates/20f/6f_hero_target.png" data-title="06F · 20F Target"><img src="target_plates/20f/6f_hero_target.png" alt="06F 20F Target" loading="lazy" /><span class="slot-cap">20F Target</span></button></div></article><article class="floor-card" data-act="2" data-issue="false" style="--act-accent:#0F766E"><header class="card-head"><div class="head-left"><span class="floor-num">07F</span><div class="floor-meta"><h3>普鲁斯特 · 吉维尼</h3><div class="sub-line">Act II · 人文 · <code>impressionist</code></div></div></div><div class="badges"><span class="badge badge-ok">60.6 FPS</span><span class="badge badge-ok">0 err</span><span class="badge badge-warn">Critic 7.6/10</span></div></header><div class="trio-grid"><button type="button" class="img-slot" data-src="rounds/v6_baseline/7f_hero.png" data-title="07F · Baseline (v6)"><img src="rounds/v6_baseline/7f_hero.png" alt="07F Baseline (v6)" loading="lazy" /><span class="slot-cap">Baseline (v6)</span></button><button type="button" class="img-slot" data-src="rounds/v7_r2/7f_hero.png" data-title="07F · Latest (v7_r2)"><img src="rounds/v7_r2/7f_hero.png" alt="07F Latest (v7_r2)" loading="lazy" /><span class="slot-cap">Latest (v7_r2)</span></button><button type="button" class="img-slot" data-src="target_plates/20f/7f_hero_target.png" data-title="07F · 20F Target"><img src="target_plates/20f/7f_hero_target.png" alt="07F 20F Target" loading="lazy" /><span class="slot-cap">20F Target</span></button></div></article><article class="floor-card" data-act="2" data-issue="false" style="--act-accent:#0F766E"><header class="card-head"><div class="head-left"><span class="floor-num">08F</span><div class="floor-meta"><h3>伍尔夫 · 灯塔海岸</h3><div class="sub-line">Act II · 人文 · <code>impressionist</code></div></div></div><div class="badges"><span class="badge badge-ok">60.7 FPS</span><span class="badge badge-ok">0 err</span><span class="badge badge-warn">Critic 7.7/10</span></div></header><div class="trio-grid"><button type="button" class="img-slot" data-src="rounds/v6_baseline/8f_hero.png" data-title="08F · Baseline (v6)"><img src="rounds/v6_baseline/8f_hero.png" alt="08F Baseline (v6)" loading="lazy" /><span class="slot-cap">Baseline (v6)</span></button><button type="button" class="img-slot" data-src="rounds/v7_r2/8f_hero.png" data-title="08F · Latest (v7_r2)"><img src="rounds/v7_r2/8f_hero.png" alt="08F Latest (v7_r2)" loading="lazy" /><span class="slot-cap">Latest (v7_r2)</span></button><button type="button" class="img-slot" data-src="target_plates/20f/8f_hero_target.png" data-title="08F · 20F Target"><img src="target_plates/20f/8f_hero_target.png" alt="08F 20F Target" loading="lazy" /><span class="slot-cap">20F Target</span></button></div></article><article class="floor-card" data-act="3" data-issue="false" style="--act-accent:#B45309"><header class="card-head"><div class="head-left"><span class="floor-num">09F</span><div class="floor-meta"><h3>狄更斯 · 雾都伦敦</h3><div class="sub-line">Act III · 现代 · <code>bauhaus_halftone</code></div></div></div><div class="badges"><span class="badge badge-ok">60.5 FPS</span><span class="badge badge-ok">0 err</span><span class="badge badge-warn">Critic 7.5/10</span></div></header><div class="trio-grid"><button type="button" class="img-slot" data-src="rounds/v6_baseline/9f_hero.png" data-title="09F · Baseline (v6)"><img src="rounds/v6_baseline/9f_hero.png" alt="09F Baseline (v6)" loading="lazy" /><span class="slot-cap">Baseline (v6)</span></button><button type="button" class="img-slot" data-src="rounds/v7_r2/9f_hero.png" data-title="09F · Latest (v7_r2)"><img src="rounds/v7_r2/9f_hero.png" alt="09F Latest (v7_r2)" loading="lazy" /><span class="slot-cap">Latest (v7_r2)</span></button><button type="button" class="img-slot" data-src="target_plates/20f/9f_hero_target.png" data-title="09F · 20F Target"><img src="target_plates/20f/9f_hero_target.png" alt="09F 20F Target" loading="lazy" /><span class="slot-cap">20F Target</span></button></div></article><article class="floor-card" data-act="3" data-issue="false" style="--act-accent:#B45309"><header class="card-head"><div class="head-left"><span class="floor-num">10F</span><div class="floor-meta"><h3>托尔斯泰 · 蒸汽列车</h3><div class="sub-line">Act III · 现代 · <code>bauhaus_halftone</code></div></div></div><div class="badges"><span class="badge badge-ok">60.4 FPS</span><span class="badge badge-ok">0 err</span><span class="badge badge-warn">Critic 7.6/10</span></div></header><div class="trio-grid"><div class="img-empty"><span>Baseline (v6)</span><small>Missing</small></div><button type="button" class="img-slot" data-src="rounds/v7_r2/10f_hero.png" data-title="10F · Latest (v7_r2)"><img src="rounds/v7_r2/10f_hero.png" alt="10F Latest (v7_r2)" loading="lazy" /><span class="slot-cap">Latest (v7_r2)</span></button><button type="button" class="img-slot" data-src="target_plates/20f/10f_hero_target.png" data-title="10F · 20F Target"><img src="target_plates/20f/10f_hero_target.png" alt="10F 20F Target" loading="lazy" /><span class="slot-cap">20F Target</span></button></div></article><article class="floor-card" data-act="3" data-issue="false" style="--act-accent:#B45309"><header class="card-head"><div class="head-left"><span class="floor-num">11F</span><div class="floor-meta"><h3>马尔克斯 · 马孔多</h3><div class="sub-line">Act III · 现代 · <code>bauhaus_halftone</code></div></div></div><div class="badges"><span class="badge badge-ok">60.5 FPS</span><span class="badge badge-ok">0 err</span><span class="badge badge-warn">Critic 7.1/10</span></div></header><div class="trio-grid"><button type="button" class="img-slot" data-src="rounds/v6_baseline/11f_hero.png" data-title="11F · Baseline (v6)"><img src="rounds/v6_baseline/11f_hero.png" alt="11F Baseline (v6)" loading="lazy" /><span class="slot-cap">Baseline (v6)</span></button><button type="button" class="img-slot" data-src="rounds/v7_r2/11f_hero.png" data-title="11F · Latest (v7_r2)"><img src="rounds/v7_r2/11f_hero.png" alt="11F Latest (v7_r2)" loading="lazy" /><span class="slot-cap">Latest (v7_r2)</span></button><button type="button" class="img-slot" data-src="target_plates/20f/11f_hero_target.png" data-title="11F · 20F Target"><img src="target_plates/20f/11f_hero_target.png" alt="11F 20F Target" loading="lazy" /><span class="slot-cap">20F Target</span></button></div></article><article class="floor-card" data-act="3" data-issue="false" style="--act-accent:#B45309"><header class="card-head"><div class="head-left"><span class="floor-num">12F</span><div class="floor-meta"><h3>菲茨杰拉德 · 绿灯长湾</h3><div class="sub-line">Act III · 现代 · <code>bauhaus_halftone</code></div></div></div><div class="badges"><span class="badge badge-ok">60.5 FPS</span><span class="badge badge-ok">0 err</span><span class="badge badge-ok">Critic 8.0/10</span></div></header><div class="trio-grid"><div class="img-empty"><span>Baseline (v6)</span><small>Missing</small></div><button type="button" class="img-slot" data-src="rounds/v7_r2/12f_hero.png" data-title="12F · Latest (v7_r2)"><img src="rounds/v7_r2/12f_hero.png" alt="12F Latest (v7_r2)" loading="lazy" /><span class="slot-cap">Latest (v7_r2)</span></button><button type="button" class="img-slot" data-src="target_plates/20f/12f_hero_target.png" data-title="12F · 20F Target"><img src="target_plates/20f/12f_hero_target.png" alt="12F 20F Target" loading="lazy" /><span class="slot-cap">20F Target</span></button></div></article><article class="floor-card" data-act="4" data-issue="false" style="--act-accent:#6D28D9"><header class="card-head"><div class="head-left"><span class="floor-num">13F</span><div class="floor-meta"><h3>圣埃克苏佩里 · B-612</h3><div class="sub-line">Act IV · 科幻 · <code>cinematic_pbr</code></div></div></div><div class="badges"><span class="badge badge-ok">60.7 FPS</span><span class="badge badge-ok">0 err</span><span class="badge badge-warn">Critic 7.2/10</span></div></header><div class="trio-grid"><button type="button" class="img-slot" data-src="rounds/v6_baseline/13f_hero.png" data-title="13F · Baseline (v6)"><img src="rounds/v6_baseline/13f_hero.png" alt="13F Baseline (v6)" loading="lazy" /><span class="slot-cap">Baseline (v6)</span></button><button type="button" class="img-slot" data-src="rounds/v7_r2/13f_hero.png" data-title="13F · Latest (v7_r2)"><img src="rounds/v7_r2/13f_hero.png" alt="13F Latest (v7_r2)" loading="lazy" /><span class="slot-cap">Latest (v7_r2)</span></button><button type="button" class="img-slot" data-src="target_plates/20f/13f_hero_target.png" data-title="13F · 20F Target"><img src="target_plates/20f/13f_hero_target.png" alt="13F 20F Target" loading="lazy" /><span class="slot-cap">20F Target</span></button></div></article><article class="floor-card" data-act="4" data-issue="false" style="--act-accent:#6D28D9"><header class="card-head"><div class="head-left"><span class="floor-num">14F</span><div class="floor-meta"><h3>凡尔纳 · 月球天文台</h3><div class="sub-line">Act IV · 科幻 · <code>cinematic_pbr</code></div></div></div><div class="badges"><span class="badge badge-ok">60.6 FPS</span><span class="badge badge-ok">0 err</span><span class="badge badge-ok">Critic 8.2/10</span></div></header><div class="trio-grid"><button type="button" class="img-slot" data-src="rounds/v6_baseline/14f_hero.png" data-title="14F · Baseline (v6)"><img src="rounds/v6_baseline/14f_hero.png" alt="14F Baseline (v6)" loading="lazy" /><span class="slot-cap">Baseline (v6)</span></button><button type="button" class="img-slot" data-src="rounds/v7_r2/14f_hero.png" data-title="14F · Latest (v7_r2)"><img src="rounds/v7_r2/14f_hero.png" alt="14F Latest (v7_r2)" loading="lazy" /><span class="slot-cap">Latest (v7_r2)</span></button><button type="button" class="img-slot" data-src="target_plates/20f/14f_hero_target.png" data-title="14F · 20F Target"><img src="target_plates/20f/14f_hero_target.png" alt="14F 20F Target" loading="lazy" /><span class="slot-cap">20F Target</span></button></div></article><article class="floor-card" data-act="4" data-issue="false" style="--act-accent:#6D28D9"><header class="card-head"><div class="head-left"><span class="floor-num">15F</span><div class="floor-meta"><h3>阿西莫夫 · 银河基地</h3><div class="sub-line">Act IV · 科幻 · <code>cinematic_pbr</code></div></div></div><div class="badges"><span class="badge badge-ok">60.4 FPS</span><span class="badge badge-ok">0 err</span><span class="badge badge-warn">Critic 7.5/10</span></div></header><div class="trio-grid"><button type="button" class="img-slot" data-src="rounds/v6_baseline/15f_hero.png" data-title="15F · Baseline (v6)"><img src="rounds/v6_baseline/15f_hero.png" alt="15F Baseline (v6)" loading="lazy" /><span class="slot-cap">Baseline (v6)</span></button><button type="button" class="img-slot" data-src="rounds/v7_r2/15f_hero.png" data-title="15F · Latest (v7_r2)"><img src="rounds/v7_r2/15f_hero.png" alt="15F Latest (v7_r2)" loading="lazy" /><span class="slot-cap">Latest (v7_r2)</span></button><button type="button" class="img-slot" data-src="target_plates/20f/15f_hero_target.png" data-title="15F · 20F Target"><img src="target_plates/20f/15f_hero_target.png" alt="15F 20F Target" loading="lazy" /><span class="slot-cap">20F Target</span></button></div></article><article class="floor-card" data-act="4" data-issue="false" style="--act-accent:#6D28D9"><header class="card-head"><div class="head-left"><span class="floor-num">16F</span><div class="floor-meta"><h3>刘慈欣 · 三体水滴</h3><div class="sub-line">Act IV · 科幻 · <code>cinematic_pbr</code></div></div></div><div class="badges"><span class="badge badge-ok">60.7 FPS</span><span class="badge badge-ok">0 err</span><span class="badge badge-warn">Critic 7.8/10</span></div></header><div class="trio-grid"><button type="button" class="img-slot" data-src="rounds/v6_baseline/16f_hero.png" data-title="16F · Baseline (v6)"><img src="rounds/v6_baseline/16f_hero.png" alt="16F Baseline (v6)" loading="lazy" /><span class="slot-cap">Baseline (v6)</span></button><button type="button" class="img-slot" data-src="rounds/v7_r2/16f_hero.png" data-title="16F · Latest (v7_r2)"><img src="rounds/v7_r2/16f_hero.png" alt="16F Latest (v7_r2)" loading="lazy" /><span class="slot-cap">Latest (v7_r2)</span></button><button type="button" class="img-slot" data-src="target_plates/20f/16f_hero_target.png" data-title="16F · 20F Target"><img src="target_plates/20f/16f_hero_target.png" alt="16F 20F Target" loading="lazy" /><span class="slot-cap">20F Target</span></button></div></article><article class="floor-card" data-act="5" data-issue="false" style="--act-accent:#991B1B"><header class="card-head"><div class="head-left"><span class="floor-num">17F</span><div class="floor-meta"><h3>卡夫卡 · 哥特城堡</h3><div class="sub-line">Act V · 无限 · <code>cubist_prism</code></div></div></div><div class="badges"><span class="badge badge-ok">60.6 FPS</span><span class="badge badge-ok">0 err</span><span class="badge badge-warn">Critic 7.0/10</span></div></header><div class="trio-grid"><div class="img-empty"><span>Baseline (v6)</span><small>Missing</small></div><button type="button" class="img-slot" data-src="rounds/v7_r2/17f_hero.png" data-title="17F · Latest (v7_r2)"><img src="rounds/v7_r2/17f_hero.png" alt="17F Latest (v7_r2)" loading="lazy" /><span class="slot-cap">Latest (v7_r2)</span></button><button type="button" class="img-slot" data-src="target_plates/20f/17f_hero_target.png" data-title="17F · 20F Target"><img src="target_plates/20f/17f_hero_target.png" alt="17F 20F Target" loading="lazy" /><span class="slot-cap">20F Target</span></button></div></article><article class="floor-card" data-act="5" data-issue="false" style="--act-accent:#991B1B"><header class="card-head"><div class="head-left"><span class="floor-num">18F</span><div class="floor-meta"><h3>加缪 · 地中海悬崖</h3><div class="sub-line">Act V · 无限 · <code>cubist_prism</code></div></div></div><div class="badges"><span class="badge badge-ok">60.7 FPS</span><span class="badge badge-ok">0 err</span><span class="badge badge-warn">Critic 7.0/10</span></div></header><div class="trio-grid"><button type="button" class="img-slot" data-src="rounds/v6_baseline/18f_hero.png" data-title="18F · Baseline (v6)"><img src="rounds/v6_baseline/18f_hero.png" alt="18F Baseline (v6)" loading="lazy" /><span class="slot-cap">Baseline (v6)</span></button><button type="button" class="img-slot" data-src="rounds/v7_r2/18f_hero.png" data-title="18F · Latest (v7_r2)"><img src="rounds/v7_r2/18f_hero.png" alt="18F Latest (v7_r2)" loading="lazy" /><span class="slot-cap">Latest (v7_r2)</span></button><div class="img-empty"><span>20F Target</span><small>Missing</small></div></div></article><article class="floor-card" data-act="5" data-issue="false" style="--act-accent:#991B1B"><header class="card-head"><div class="head-left"><span class="floor-num">19F</span><div class="floor-meta"><h3>卡尔维诺 · 宇宙奇趣</h3><div class="sub-line">Act V · 无限 · <code>cubist_prism</code></div></div></div><div class="badges"><span class="badge badge-ok">60.6 FPS</span><span class="badge badge-ok">0 err</span><span class="badge badge-warn">Critic 7.7/10</span></div></header><div class="trio-grid"><button type="button" class="img-slot" data-src="rounds/v6_baseline/19f_hero.png" data-title="19F · Baseline (v6)"><img src="rounds/v6_baseline/19f_hero.png" alt="19F Baseline (v6)" loading="lazy" /><span class="slot-cap">Baseline (v6)</span></button><button type="button" class="img-slot" data-src="rounds/v7_r2/19f_hero.png" data-title="19F · Latest (v7_r2)"><img src="rounds/v7_r2/19f_hero.png" alt="19F Latest (v7_r2)" loading="lazy" /><span class="slot-cap">Latest (v7_r2)</span></button><button type="button" class="img-slot" data-src="target_plates/20f/19f_hero_target.png" data-title="19F · 20F Target"><img src="target_plates/20f/19f_hero_target.png" alt="19F 20F Target" loading="lazy" /><span class="slot-cap">20F Target</span></button></div></article><article class="floor-card" data-act="5" data-issue="true" style="--act-accent:#991B1B"><header class="card-head"><div class="head-left"><span class="floor-num">20F</span><div class="floor-meta"><h3>博尔赫斯 · 巴别圣殿</h3><div class="sub-line">Act V · 无限 · <code>pure_sanctuary</code></div></div></div><div class="badges"><span class="badge badge-ok">60.6 FPS</span><span class="badge badge-ok">0 err</span><span class="badge badge-err">Critic 6.8/10</span></div></header><div class="trio-grid"><button type="button" class="img-slot" data-src="rounds/v6_baseline/20f_hero.png" data-title="20F · Baseline (v6)"><img src="rounds/v6_baseline/20f_hero.png" alt="20F Baseline (v6)" loading="lazy" /><span class="slot-cap">Baseline (v6)</span></button><button type="button" class="img-slot" data-src="rounds/v7_r2/20f_hero.png" data-title="20F · Latest (v7_r2)"><img src="rounds/v7_r2/20f_hero.png" alt="20F Latest (v7_r2)" loading="lazy" /><span class="slot-cap">Latest (v7_r2)</span></button><button type="button" class="img-slot" data-src="target_plates/20f/20f_hero_target.png" data-title="20F · 20F Target"><img src="target_plates/20f/20f_hero_target.png" alt="20F 20F Target" loading="lazy" /><span class="slot-cap">20F Target</span></button></div></article>
+    <article class="floor-card" id="floor-1" data-act="1" data-issue="false" style="--act-accent:#1D4ED8"><header class="card-head"><div class="head-left"><span class="floor-num">01F</span><div class="floor-meta"><h3>荷马 · 爱琴深海</h3><div class="sub-line">Act I · 古典 · <code>ink_blueprint</code></div></div></div><div class="head-right"><div class="badges"><span class="badge badge-ok">60.7 FPS</span><span class="badge badge-ok">0 err</span><span class="badge badge-warn">Critic 7.4/10</span></div><div class="actions"><button type="button" class="chip-btn expand-btn" data-open-compare="1" title="Fullscreen split viewer">Expand</button><a class="chip-btn chip-link" href="http://localhost:5173/?cam=1f_hero" target="_blank" rel="noopener">Live ↗</a></div></div></header><div class="desk-grid"><div class="compare-stage" data-before="rounds/v6_final_20f/1f_hero.png" data-after="rounds/v7_r2/1f_hero.png" data-target="target_plates/20f/1f_hero_target.png" data-split="50" data-title="01F · 荷马 · 爱琴深海" data-live="http://localhost:5173/?cam=1f_hero" style="--split:50%"><img class="layer layer-after" src="rounds/v7_r2/1f_hero.png" alt="01F v7_r2" loading="lazy" /><img class="layer layer-before" src="rounds/v6_final_20f/1f_hero.png" alt="01F v6_final_20f" loading="lazy" /><img class="layer layer-target" src="target_plates/20f/1f_hero_target.png" alt="01F Target" loading="lazy" /><div class="split-line" role="slider" tabindex="0" aria-label="Compare split position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span class="split-grip" aria-hidden="true">↔</span></div><span class="stage-tag tag-left">v6_final_20f</span><span class="stage-tag tag-right">v7_r2</span><span class="stage-tag tag-target" hidden></span><div class="loupe" aria-hidden="true"><div class="loupe-target"></div></div></div><div class="ref-col"><button type="button" class="ref-thumb" data-src="target_plates/20f/1f_hero_target.png" data-title="01F · Target Plate" data-live="http://localhost:5173/?cam=1f_hero"><img src="target_plates/20f/1f_hero_target.png" alt="01F Target" loading="lazy" /><span>Target Plate</span></button><div class="critic-note">Floating stone beam in 1f_low fixed; crisp Doric cap. P1: trireme hull still slightly pale against bow mist.</div></div></div></article><article class="floor-card" id="floor-2" data-act="1" data-issue="false" style="--act-accent:#1D4ED8"><header class="card-head"><div class="head-left"><span class="floor-num">02F</span><div class="floor-meta"><h3>索福克勒斯 · 剧场</h3><div class="sub-line">Act I · 古典 · <code>ink_blueprint</code></div></div></div><div class="head-right"><div class="badges"><span class="badge badge-ok">60.9 FPS</span><span class="badge badge-ok">0 err</span><span class="badge badge-warn">Critic 7.2/10</span></div><div class="actions"><button type="button" class="chip-btn expand-btn" data-open-compare="2" title="Fullscreen split viewer">Expand</button><a class="chip-btn chip-link" href="http://localhost:5173/?cam=2f_hero" target="_blank" rel="noopener">Live ↗</a></div></div></header><div class="desk-grid"><div class="compare-stage" data-before="rounds/v6_final_20f/2f_hero.png" data-after="rounds/v7_r2/2f_hero.png" data-target="target_plates/20f/2f_hero_target.png" data-split="50" data-title="02F · 索福克勒斯 · 剧场" data-live="http://localhost:5173/?cam=2f_hero" style="--split:50%"><img class="layer layer-after" src="rounds/v7_r2/2f_hero.png" alt="02F v7_r2" loading="lazy" /><img class="layer layer-before" src="rounds/v6_final_20f/2f_hero.png" alt="02F v6_final_20f" loading="lazy" /><img class="layer layer-target" src="target_plates/20f/2f_hero_target.png" alt="02F Target" loading="lazy" /><div class="split-line" role="slider" tabindex="0" aria-label="Compare split position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span class="split-grip" aria-hidden="true">↔</span></div><span class="stage-tag tag-left">v6_final_20f</span><span class="stage-tag tag-right">v7_r2</span><span class="stage-tag tag-target" hidden></span><div class="loupe" aria-hidden="true"><div class="loupe-target"></div></div></div><div class="ref-col"><button type="button" class="ref-thumb" data-src="target_plates/20f/2f_hero_target.png" data-title="02F · Target Plate" data-live="http://localhost:5173/?cam=2f_hero"><img src="target_plates/20f/2f_hero_target.png" alt="02F Target" loading="lazy" /><span>Target Plate</span></button><div class="critic-note">Clean classical amphitheater, 60.9 FPS.</div></div></div></article><article class="floor-card" id="floor-3" data-act="1" data-issue="false" style="--act-accent:#1D4ED8"><header class="card-head"><div class="head-left"><span class="floor-num">03F</span><div class="floor-meta"><h3>但丁 · 神曲</h3><div class="sub-line">Act I · 古典 · <code>ink_blueprint</code></div></div></div><div class="head-right"><div class="badges"><span class="badge badge-ok">61.5 FPS</span><span class="badge badge-ok">0 err</span><span class="badge badge-warn">Critic 7.2/10</span></div><div class="actions"><button type="button" class="chip-btn expand-btn" data-open-compare="3" title="Fullscreen split viewer">Expand</button><a class="chip-btn chip-link" href="http://localhost:5173/?cam=3f_hero" target="_blank" rel="noopener">Live ↗</a></div></div></header><div class="desk-grid"><div class="compare-stage" data-before="rounds/v6_final_20f/3f_hero.png" data-after="rounds/v7_r2/3f_hero.png" data-target="target_plates/20f/3f_hero_target.png" data-split="50" data-title="03F · 但丁 · 神曲" data-live="http://localhost:5173/?cam=3f_hero" style="--split:50%"><img class="layer layer-after" src="rounds/v7_r2/3f_hero.png" alt="03F v7_r2" loading="lazy" /><img class="layer layer-before" src="rounds/v6_final_20f/3f_hero.png" alt="03F v6_final_20f" loading="lazy" /><img class="layer layer-target" src="target_plates/20f/3f_hero_target.png" alt="03F Target" loading="lazy" /><div class="split-line" role="slider" tabindex="0" aria-label="Compare split position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span class="split-grip" aria-hidden="true">↔</span></div><span class="stage-tag tag-left">v6_final_20f</span><span class="stage-tag tag-right">v7_r2</span><span class="stage-tag tag-target" hidden></span><div class="loupe" aria-hidden="true"><div class="loupe-target"></div></div></div><div class="ref-col"><button type="button" class="ref-thumb" data-src="target_plates/20f/3f_hero_target.png" data-title="03F · Target Plate" data-live="http://localhost:5173/?cam=3f_hero"><img src="target_plates/20f/3f_hero_target.png" alt="03F Target" loading="lazy" /><span>Target Plate</span></button><div class="critic-note">Clean ink wash peaks, 61.5 FPS; minor overlapping cranes.</div></div></div></article><article class="floor-card" id="floor-4" data-act="1" data-issue="false" style="--act-accent:#1D4ED8"><header class="card-head"><div class="head-left"><span class="floor-num">04F</span><div class="floor-meta"><h3>屈原 · 楚辞</h3><div class="sub-line">Act I · 古典 · <code>ink_blueprint</code></div></div></div><div class="head-right"><div class="badges"><span class="badge badge-ok">60.5 FPS</span><span class="badge badge-ok">0 err</span><span class="badge badge-warn">Critic 7.2/10</span></div><div class="actions"><button type="button" class="chip-btn expand-btn" data-open-compare="4" title="Fullscreen split viewer">Expand</button><a class="chip-btn chip-link" href="http://localhost:5173/?cam=4f_hero" target="_blank" rel="noopener">Live ↗</a></div></div></header><div class="desk-grid"><div class="compare-stage" data-before="rounds/v6_final_20f/4f_hero.png" data-after="rounds/v7_r2/4f_hero.png" data-target="target_plates/20f/4f_hero_target.png" data-split="50" data-title="04F · 屈原 · 楚辞" data-live="http://localhost:5173/?cam=4f_hero" style="--split:50%"><img class="layer layer-after" src="rounds/v7_r2/4f_hero.png" alt="04F v7_r2" loading="lazy" /><img class="layer layer-before" src="rounds/v6_final_20f/4f_hero.png" alt="04F v6_final_20f" loading="lazy" /><img class="layer layer-target" src="target_plates/20f/4f_hero_target.png" alt="04F Target" loading="lazy" /><div class="split-line" role="slider" tabindex="0" aria-label="Compare split position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span class="split-grip" aria-hidden="true">↔</span></div><span class="stage-tag tag-left">v6_final_20f</span><span class="stage-tag tag-right">v7_r2</span><span class="stage-tag tag-target" hidden></span><div class="loupe" aria-hidden="true"><div class="loupe-target"></div></div></div><div class="ref-col"><button type="button" class="ref-thumb" data-src="target_plates/20f/4f_hero_target.png" data-title="04F · Target Plate" data-live="http://localhost:5173/?cam=4f_hero"><img src="target_plates/20f/4f_hero_target.png" alt="04F Target" loading="lazy" /><span>Target Plate</span></button><div class="critic-note">Crisp celestial brass rings and dark rotunda, 60.5 FPS.</div></div></div></article><article class="floor-card" id="floor-5" data-act="2" data-issue="false" style="--act-accent:#0F766E"><header class="card-head"><div class="head-left"><span class="floor-num">05F</span><div class="floor-meta"><h3>松尾芭蕉 · 浮世绘</h3><div class="sub-line">Act II · 人文 · <code>ukiyoe</code></div></div></div><div class="head-right"><div class="badges"><span class="badge badge-ok">60.7 FPS</span><span class="badge badge-ok">0 err</span><span class="badge badge-warn">Critic 7.8/10</span></div><div class="actions"><button type="button" class="chip-btn expand-btn" data-open-compare="5" title="Fullscreen split viewer">Expand</button><a class="chip-btn chip-link" href="http://localhost:5173/?cam=5f_hero" target="_blank" rel="noopener">Live ↗</a></div></div></header><div class="desk-grid"><div class="compare-stage" data-before="rounds/v6_final_20f/5f_hero.png" data-after="rounds/v7_r2/5f_hero.png" data-target="target_plates/20f/5f_hero_target.png" data-split="50" data-title="05F · 松尾芭蕉 · 浮世绘" data-live="http://localhost:5173/?cam=5f_hero" style="--split:50%"><img class="layer layer-after" src="rounds/v7_r2/5f_hero.png" alt="05F v7_r2" loading="lazy" /><img class="layer layer-before" src="rounds/v6_final_20f/5f_hero.png" alt="05F v6_final_20f" loading="lazy" /><img class="layer layer-target" src="target_plates/20f/5f_hero_target.png" alt="05F Target" loading="lazy" /><div class="split-line" role="slider" tabindex="0" aria-label="Compare split position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span class="split-grip" aria-hidden="true">↔</span></div><span class="stage-tag tag-left">v6_final_20f</span><span class="stage-tag tag-right">v7_r2</span><span class="stage-tag tag-target" hidden></span><div class="loupe" aria-hidden="true"><div class="loupe-target"></div></div></div><div class="ref-col"><button type="button" class="ref-thumb" data-src="target_plates/20f/5f_hero_target.png" data-title="05F · Target Plate" data-live="http://localhost:5173/?cam=5f_hero"><img src="target_plates/20f/5f_hero_target.png" alt="05F Target" loading="lazy" /><span>Target Plate</span></button><div class="critic-note">Woodblock postcard! Upturned Myojin Torii clean of red bridge, gold halo removed from Fuji, white ukiyo-e water ripples crisp.</div></div></div></article><article class="floor-card" id="floor-6" data-act="2" data-issue="false" style="--act-accent:#0F766E"><header class="card-head"><div class="head-left"><span class="floor-num">06F</span><div class="floor-meta"><h3>莎士比亚 · 环球剧场</h3><div class="sub-line">Act II · 人文 · <code>ukiyoe</code></div></div></div><div class="head-right"><div class="badges"><span class="badge badge-ok">60.5 FPS</span><span class="badge badge-ok">0 err</span><span class="badge badge-warn">Critic 7.3/10</span></div><div class="actions"><button type="button" class="chip-btn expand-btn" data-open-compare="6" title="Fullscreen split viewer">Expand</button><a class="chip-btn chip-link" href="http://localhost:5173/?cam=6f_hero" target="_blank" rel="noopener">Live ↗</a></div></div></header><div class="desk-grid"><div class="compare-stage" data-before="rounds/v6_final_20f/6f_hero.png" data-after="rounds/v7_r2/6f_hero.png" data-target="target_plates/20f/6f_hero_target.png" data-split="50" data-title="06F · 莎士比亚 · 环球剧场" data-live="http://localhost:5173/?cam=6f_hero" style="--split:50%"><img class="layer layer-after" src="rounds/v7_r2/6f_hero.png" alt="06F v7_r2" loading="lazy" /><img class="layer layer-before" src="rounds/v6_final_20f/6f_hero.png" alt="06F v6_final_20f" loading="lazy" /><img class="layer layer-target" src="target_plates/20f/6f_hero_target.png" alt="06F Target" loading="lazy" /><div class="split-line" role="slider" tabindex="0" aria-label="Compare split position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span class="split-grip" aria-hidden="true">↔</span></div><span class="stage-tag tag-left">v6_final_20f</span><span class="stage-tag tag-right">v7_r2</span><span class="stage-tag tag-target" hidden></span><div class="loupe" aria-hidden="true"><div class="loupe-target"></div></div></div><div class="ref-col"><button type="button" class="ref-thumb" data-src="target_plates/20f/6f_hero_target.png" data-title="06F · Target Plate" data-live="http://localhost:5173/?cam=6f_hero"><img src="target_plates/20f/6f_hero_target.png" alt="06F Target" loading="lazy" /><span>Target Plate</span></button><div class="critic-note">Textured Tudor banner/pennant, painted blue zodiac ceiling, warm floor lifted. Minor P1: Heavens roof could show richer timber grain.</div></div></div></article><article class="floor-card" id="floor-7" data-act="2" data-issue="false" style="--act-accent:#0F766E"><header class="card-head"><div class="head-left"><span class="floor-num">07F</span><div class="floor-meta"><h3>普鲁斯特 · 吉维尼</h3><div class="sub-line">Act II · 人文 · <code>impressionist</code></div></div></div><div class="head-right"><div class="badges"><span class="badge badge-ok">60.6 FPS</span><span class="badge badge-ok">0 err</span><span class="badge badge-warn">Critic 7.6/10</span></div><div class="actions"><button type="button" class="chip-btn expand-btn" data-open-compare="7" title="Fullscreen split viewer">Expand</button><a class="chip-btn chip-link" href="http://localhost:5173/?cam=7f_hero" target="_blank" rel="noopener">Live ↗</a></div></div></header><div class="desk-grid"><div class="compare-stage" data-before="rounds/v6_final_20f/7f_hero.png" data-after="rounds/v7_r2/7f_hero.png" data-target="target_plates/20f/7f_hero_target.png" data-split="50" data-title="07F · 普鲁斯特 · 吉维尼" data-live="http://localhost:5173/?cam=7f_hero" style="--split:50%"><img class="layer layer-after" src="rounds/v7_r2/7f_hero.png" alt="07F v7_r2" loading="lazy" /><img class="layer layer-before" src="rounds/v6_final_20f/7f_hero.png" alt="07F v6_final_20f" loading="lazy" /><img class="layer layer-target" src="target_plates/20f/7f_hero_target.png" alt="07F Target" loading="lazy" /><div class="split-line" role="slider" tabindex="0" aria-label="Compare split position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span class="split-grip" aria-hidden="true">↔</span></div><span class="stage-tag tag-left">v6_final_20f</span><span class="stage-tag tag-right">v7_r2</span><span class="stage-tag tag-target" hidden></span><div class="loupe" aria-hidden="true"><div class="loupe-target"></div></div></div><div class="ref-col"><button type="button" class="ref-thumb" data-src="target_plates/20f/7f_hero_target.png" data-title="07F · Target Plate" data-live="http://localhost:5173/?cam=7f_hero"><img src="target_plates/20f/7f_hero_target.png" alt="07F Target" loading="lazy" /><span>Target Plate</span></button><div class="critic-note">Beige disc gone &amp; dense cascading wisteria curtains fixed! Veined lily pads &amp; dappled turf. P1: far horizon wisteria hedge top edge slightly stepped.</div></div></div></article><article class="floor-card" id="floor-8" data-act="2" data-issue="false" style="--act-accent:#0F766E"><header class="card-head"><div class="head-left"><span class="floor-num">08F</span><div class="floor-meta"><h3>伍尔夫 · 灯塔海岸</h3><div class="sub-line">Act II · 人文 · <code>impressionist</code></div></div></div><div class="head-right"><div class="badges"><span class="badge badge-ok">60.7 FPS</span><span class="badge badge-ok">0 err</span><span class="badge badge-warn">Critic 7.7/10</span></div><div class="actions"><button type="button" class="chip-btn expand-btn" data-open-compare="8" title="Fullscreen split viewer">Expand</button><a class="chip-btn chip-link" href="http://localhost:5173/?cam=8f_hero" target="_blank" rel="noopener">Live ↗</a></div></div></header><div class="desk-grid"><div class="compare-stage" data-before="rounds/v6_final_20f/8f_hero.png" data-after="rounds/v7_r2/8f_hero.png" data-target="target_plates/20f/8f_hero_target.png" data-split="50" data-title="08F · 伍尔夫 · 灯塔海岸" data-live="http://localhost:5173/?cam=8f_hero" style="--split:50%"><img class="layer layer-after" src="rounds/v7_r2/8f_hero.png" alt="08F v7_r2" loading="lazy" /><img class="layer layer-before" src="rounds/v6_final_20f/8f_hero.png" alt="08F v6_final_20f" loading="lazy" /><img class="layer layer-target" src="target_plates/20f/8f_hero_target.png" alt="08F Target" loading="lazy" /><div class="split-line" role="slider" tabindex="0" aria-label="Compare split position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span class="split-grip" aria-hidden="true">↔</span></div><span class="stage-tag tag-left">v6_final_20f</span><span class="stage-tag tag-right">v7_r2</span><span class="stage-tag tag-target" hidden></span><div class="loupe" aria-hidden="true"><div class="loupe-target"></div></div></div><div class="ref-col"><button type="button" class="ref-thumb" data-src="target_plates/20f/8f_hero_target.png" data-title="08F · Target Plate" data-live="http://localhost:5173/?cam=8f_hero"><img src="target_plates/20f/8f_hero_target.png" alt="08F Target" loading="lazy" /><span>Target Plate</span></button><div class="critic-note">Vertical stripes gone, crisp Forma lantern cupola, continuous smoke ribbon, zero stray cottage roof, brooding storm clouds.</div></div></div></article><article class="floor-card" id="floor-9" data-act="3" data-issue="false" style="--act-accent:#B45309"><header class="card-head"><div class="head-left"><span class="floor-num">09F</span><div class="floor-meta"><h3>狄更斯 · 雾都伦敦</h3><div class="sub-line">Act III · 现代 · <code>bauhaus_halftone</code></div></div></div><div class="head-right"><div class="badges"><span class="badge badge-ok">60.5 FPS</span><span class="badge badge-ok">0 err</span><span class="badge badge-warn">Critic 7.5/10</span></div><div class="actions"><button type="button" class="chip-btn expand-btn" data-open-compare="9" title="Fullscreen split viewer">Expand</button><a class="chip-btn chip-link" href="http://localhost:5173/?cam=9f_hero" target="_blank" rel="noopener">Live ↗</a></div></div></header><div class="desk-grid"><div class="compare-stage" data-before="rounds/v6_final_20f/9f_hero.png" data-after="rounds/v7_r2/9f_hero.png" data-target="target_plates/20f/9f_hero_target.png" data-split="50" data-title="09F · 狄更斯 · 雾都伦敦" data-live="http://localhost:5173/?cam=9f_hero" style="--split:50%"><img class="layer layer-after" src="rounds/v7_r2/9f_hero.png" alt="09F v7_r2" loading="lazy" /><img class="layer layer-before" src="rounds/v6_final_20f/9f_hero.png" alt="09F v6_final_20f" loading="lazy" /><img class="layer layer-target" src="target_plates/20f/9f_hero_target.png" alt="09F Target" loading="lazy" /><div class="split-line" role="slider" tabindex="0" aria-label="Compare split position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span class="split-grip" aria-hidden="true">↔</span></div><span class="stage-tag tag-left">v6_final_20f</span><span class="stage-tag tag-right">v7_r2</span><span class="stage-tag tag-target" hidden></span><div class="loupe" aria-hidden="true"><div class="loupe-target"></div></div></div><div class="ref-col"><button type="button" class="ref-thumb" data-src="target_plates/20f/9f_hero_target.png" data-title="09F · Target Plate" data-live="http://localhost:5173/?cam=9f_hero"><img src="target_plates/20f/9f_hero_target.png" alt="09F Target" loading="lazy" /><span>Target Plate</span></button><div class="critic-note">Clean Big Ben &amp; fog sky; halftone stipple cleanly removed from dark sky.</div></div></div></article><article class="floor-card" id="floor-10" data-act="3" data-issue="false" style="--act-accent:#B45309"><header class="card-head"><div class="head-left"><span class="floor-num">10F</span><div class="floor-meta"><h3>托尔斯泰 · 蒸汽列车</h3><div class="sub-line">Act III · 现代 · <code>bauhaus_halftone</code></div></div></div><div class="head-right"><div class="badges"><span class="badge badge-ok">60.4 FPS</span><span class="badge badge-ok">0 err</span><span class="badge badge-warn">Critic 7.6/10</span></div><div class="actions"><button type="button" class="chip-btn expand-btn" data-open-compare="10" title="Fullscreen split viewer">Expand</button><a class="chip-btn chip-link" href="http://localhost:5173/?cam=10f_hero" target="_blank" rel="noopener">Live ↗</a></div></div></header><div class="desk-grid"><div class="compare-stage" data-before="rounds/v6_final_20f/10f_hero.png" data-after="rounds/v7_r2/10f_hero.png" data-target="target_plates/20f/10f_hero_target.png" data-split="50" data-title="10F · 托尔斯泰 · 蒸汽列车" data-live="http://localhost:5173/?cam=10f_hero" style="--split:50%"><img class="layer layer-after" src="rounds/v7_r2/10f_hero.png" alt="10F v7_r2" loading="lazy" /><img class="layer layer-before" src="rounds/v6_final_20f/10f_hero.png" alt="10F v6_final_20f" loading="lazy" /><img class="layer layer-target" src="target_plates/20f/10f_hero_target.png" alt="10F Target" loading="lazy" /><div class="split-line" role="slider" tabindex="0" aria-label="Compare split position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span class="split-grip" aria-hidden="true">↔</span></div><span class="stage-tag tag-left">v6_final_20f</span><span class="stage-tag tag-right">v7_r2</span><span class="stage-tag tag-target" hidden></span><div class="loupe" aria-hidden="true"><div class="loupe-target"></div></div></div><div class="ref-col"><button type="button" class="ref-thumb" data-src="target_plates/20f/10f_hero_target.png" data-title="10F · Target Plate" data-live="http://localhost:5173/?cam=10f_hero"><img src="target_plates/20f/10f_hero_target.png" alt="10F Target" loading="lazy" /><span>Target Plate</span></button><div class="critic-note">Clean halftone-free headlight cone &amp; silky red cloak! Great locomotive GLB. P1: boiler/tender iron still dark; tiny snow-tree tip behind rail.</div></div></div></article><article class="floor-card" id="floor-11" data-act="3" data-issue="false" style="--act-accent:#B45309"><header class="card-head"><div class="head-left"><span class="floor-num">11F</span><div class="floor-meta"><h3>马尔克斯 · 马孔多</h3><div class="sub-line">Act III · 现代 · <code>bauhaus_halftone</code></div></div></div><div class="head-right"><div class="badges"><span class="badge badge-ok">60.5 FPS</span><span class="badge badge-ok">0 err</span><span class="badge badge-warn">Critic 7.1/10</span></div><div class="actions"><button type="button" class="chip-btn expand-btn" data-open-compare="11" title="Fullscreen split viewer">Expand</button><a class="chip-btn chip-link" href="http://localhost:5173/?cam=11f_hero" target="_blank" rel="noopener">Live ↗</a></div></div></header><div class="desk-grid"><div class="compare-stage" data-before="rounds/v6_final_20f/11f_hero.png" data-after="rounds/v7_r2/11f_hero.png" data-target="target_plates/20f/11f_hero_target.png" data-split="50" data-title="11F · 马尔克斯 · 马孔多" data-live="http://localhost:5173/?cam=11f_hero" style="--split:50%"><img class="layer layer-after" src="rounds/v7_r2/11f_hero.png" alt="11F v7_r2" loading="lazy" /><img class="layer layer-before" src="rounds/v6_final_20f/11f_hero.png" alt="11F v6_final_20f" loading="lazy" /><img class="layer layer-target" src="target_plates/20f/11f_hero_target.png" alt="11F Target" loading="lazy" /><div class="split-line" role="slider" tabindex="0" aria-label="Compare split position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span class="split-grip" aria-hidden="true">↔</span></div><span class="stage-tag tag-left">v6_final_20f</span><span class="stage-tag tag-right">v7_r2</span><span class="stage-tag tag-target" hidden></span><div class="loupe" aria-hidden="true"><div class="loupe-target"></div></div></div><div class="ref-col"><button type="button" class="ref-thumb" data-src="target_plates/20f/11f_hero_target.png" data-title="11F · Target Plate" data-live="http://localhost:5173/?cam=11f_hero"><img src="target_plates/20f/11f_hero_target.png" alt="11F Target" loading="lazy" /><span>Target Plate</span></button><div class="critic-note">Warm Macondo airship &amp; butterflies; floating right palm trunk removed.</div></div></div></article><article class="floor-card" id="floor-12" data-act="3" data-issue="false" style="--act-accent:#B45309"><header class="card-head"><div class="head-left"><span class="floor-num">12F</span><div class="floor-meta"><h3>菲茨杰拉德 · 绿灯长湾</h3><div class="sub-line">Act III · 现代 · <code>bauhaus_halftone</code></div></div></div><div class="head-right"><div class="badges"><span class="badge badge-ok">60.5 FPS</span><span class="badge badge-ok">0 err</span><span class="badge badge-ok">Critic 8.0/10</span></div><div class="actions"><button type="button" class="chip-btn expand-btn" data-open-compare="12" title="Fullscreen split viewer">Expand</button><a class="chip-btn chip-link" href="http://localhost:5173/?cam=12f_hero" target="_blank" rel="noopener">Live ↗</a></div></div></header><div class="desk-grid"><div class="compare-stage" data-before="rounds/v6_final_20f/12f_hero.png" data-after="rounds/v7_r2/12f_hero.png" data-target="target_plates/20f/12f_hero_target.png" data-split="50" data-title="12F · 菲茨杰拉德 · 绿灯长湾" data-live="http://localhost:5173/?cam=12f_hero" style="--split:50%"><img class="layer layer-after" src="rounds/v7_r2/12f_hero.png" alt="12F v7_r2" loading="lazy" /><img class="layer layer-before" src="rounds/v6_final_20f/12f_hero.png" alt="12F v6_final_20f" loading="lazy" /><img class="layer layer-target" src="target_plates/20f/12f_hero_target.png" alt="12F Target" loading="lazy" /><div class="split-line" role="slider" tabindex="0" aria-label="Compare split position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span class="split-grip" aria-hidden="true">↔</span></div><span class="stage-tag tag-left">v6_final_20f</span><span class="stage-tag tag-right">v7_r2</span><span class="stage-tag tag-target" hidden></span><div class="loupe" aria-hidden="true"><div class="loupe-target"></div></div></div><div class="ref-col"><button type="button" class="ref-thumb" data-src="target_plates/20f/12f_hero_target.png" data-title="12F · Target Plate" data-live="http://localhost:5173/?cam=12f_hero"><img src="target_plates/20f/12f_hero_target.png" alt="12F Target" loading="lazy" /><span>Target Plate</span></button><div class="critic-note">Best showcase floor! Emerald mullioned beacon, Art Deco setback crowns, calm bay water. P1: hard-edged white piling foam rings bottom-right.</div></div></div></article><article class="floor-card" id="floor-13" data-act="4" data-issue="false" style="--act-accent:#6D28D9"><header class="card-head"><div class="head-left"><span class="floor-num">13F</span><div class="floor-meta"><h3>圣埃克苏佩里 · B-612</h3><div class="sub-line">Act IV · 科幻 · <code>cinematic_pbr</code></div></div></div><div class="head-right"><div class="badges"><span class="badge badge-ok">60.7 FPS</span><span class="badge badge-ok">0 err</span><span class="badge badge-warn">Critic 7.2/10</span></div><div class="actions"><button type="button" class="chip-btn expand-btn" data-open-compare="13" title="Fullscreen split viewer">Expand</button><a class="chip-btn chip-link" href="http://localhost:5173/?cam=13f_hero" target="_blank" rel="noopener">Live ↗</a></div></div></header><div class="desk-grid"><div class="compare-stage" data-before="rounds/v6_final_20f/13f_hero.png" data-after="rounds/v7_r2/13f_hero.png" data-target="target_plates/20f/13f_hero_target.png" data-split="50" data-title="13F · 圣埃克苏佩里 · B-612" data-live="http://localhost:5173/?cam=13f_hero" style="--split:50%"><img class="layer layer-after" src="rounds/v7_r2/13f_hero.png" alt="13F v7_r2" loading="lazy" /><img class="layer layer-before" src="rounds/v6_final_20f/13f_hero.png" alt="13F v6_final_20f" loading="lazy" /><img class="layer layer-target" src="target_plates/20f/13f_hero_target.png" alt="13F Target" loading="lazy" /><div class="split-line" role="slider" tabindex="0" aria-label="Compare split position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span class="split-grip" aria-hidden="true">↔</span></div><span class="stage-tag tag-left">v6_final_20f</span><span class="stage-tag tag-right">v7_r2</span><span class="stage-tag tag-target" hidden></span><div class="loupe" aria-hidden="true"><div class="loupe-target"></div></div></div><div class="ref-col"><button type="button" class="ref-thumb" data-src="target_plates/20f/13f_hero_target.png" data-title="13F · Target Plate" data-live="http://localhost:5173/?cam=13f_hero"><img src="target_plates/20f/13f_hero_target.png" alt="13F Target" loading="lazy" /><span>Target Plate</span></button><div class="critic-note">Clean B-612 rose &amp; velvet cosmos; companion crater contrast subtle.</div></div></div></article><article class="floor-card" id="floor-14" data-act="4" data-issue="false" style="--act-accent:#6D28D9"><header class="card-head"><div class="head-left"><span class="floor-num">14F</span><div class="floor-meta"><h3>凡尔纳 · 月球天文台</h3><div class="sub-line">Act IV · 科幻 · <code>cinematic_pbr</code></div></div></div><div class="head-right"><div class="badges"><span class="badge badge-ok">60.6 FPS</span><span class="badge badge-ok">0 err</span><span class="badge badge-ok">Critic 8.2/10</span></div><div class="actions"><button type="button" class="chip-btn expand-btn" data-open-compare="14" title="Fullscreen split viewer">Expand</button><a class="chip-btn chip-link" href="http://localhost:5173/?cam=14f_hero" target="_blank" rel="noopener">Live ↗</a></div></div></header><div class="desk-grid"><div class="compare-stage" data-before="rounds/v6_final_20f/14f_hero.png" data-after="rounds/v7_r2/14f_hero.png" data-target="target_plates/20f/14f_hero_target.png" data-split="50" data-title="14F · 凡尔纳 · 月球天文台" data-live="http://localhost:5173/?cam=14f_hero" style="--split:50%"><img class="layer layer-after" src="rounds/v7_r2/14f_hero.png" alt="14F v7_r2" loading="lazy" /><img class="layer layer-before" src="rounds/v6_final_20f/14f_hero.png" alt="14F v6_final_20f" loading="lazy" /><img class="layer layer-target" src="target_plates/20f/14f_hero_target.png" alt="14F Target" loading="lazy" /><div class="split-line" role="slider" tabindex="0" aria-label="Compare split position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span class="split-grip" aria-hidden="true">↔</span></div><span class="stage-tag tag-left">v6_final_20f</span><span class="stage-tag tag-right">v7_r2</span><span class="stage-tag tag-target" hidden></span><div class="loupe" aria-hidden="true"><div class="loupe-target"></div></div></div><div class="ref-col"><button type="button" class="ref-thumb" data-src="target_plates/20f/14f_hero_target.png" data-title="14F · Target Plate" data-live="http://localhost:5173/?cam=14f_hero"><img src="target_plates/20f/14f_hero_target.png" alt="14F Target" loading="lazy" /><span>Target Plate</span></button><div class="critic-note">Showcase star! Copper Verne rocket clears rail cleanly, rim-lit basalt observatory, Earth glow, 60.6 FPS (+8.8 vs v6).</div></div></div></article><article class="floor-card" id="floor-15" data-act="4" data-issue="false" style="--act-accent:#6D28D9"><header class="card-head"><div class="head-left"><span class="floor-num">15F</span><div class="floor-meta"><h3>阿西莫夫 · 银河基地</h3><div class="sub-line">Act IV · 科幻 · <code>cinematic_pbr</code></div></div></div><div class="head-right"><div class="badges"><span class="badge badge-ok">60.4 FPS</span><span class="badge badge-ok">0 err</span><span class="badge badge-warn">Critic 7.5/10</span></div><div class="actions"><button type="button" class="chip-btn expand-btn" data-open-compare="15" title="Fullscreen split viewer">Expand</button><a class="chip-btn chip-link" href="http://localhost:5173/?cam=15f_hero" target="_blank" rel="noopener">Live ↗</a></div></div></header><div class="desk-grid"><div class="compare-stage" data-before="rounds/v6_final_20f/15f_hero.png" data-after="rounds/v7_r2/15f_hero.png" data-target="target_plates/20f/15f_hero_target.png" data-split="50" data-title="15F · 阿西莫夫 · 银河基地" data-live="http://localhost:5173/?cam=15f_hero" style="--split:50%"><img class="layer layer-after" src="rounds/v7_r2/15f_hero.png" alt="15F v7_r2" loading="lazy" /><img class="layer layer-before" src="rounds/v6_final_20f/15f_hero.png" alt="15F v6_final_20f" loading="lazy" /><img class="layer layer-target" src="target_plates/20f/15f_hero_target.png" alt="15F Target" loading="lazy" /><div class="split-line" role="slider" tabindex="0" aria-label="Compare split position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span class="split-grip" aria-hidden="true">↔</span></div><span class="stage-tag tag-left">v6_final_20f</span><span class="stage-tag tag-right">v7_r2</span><span class="stage-tag tag-target" hidden></span><div class="loupe" aria-hidden="true"><div class="loupe-target"></div></div></div><div class="ref-col"><button type="button" class="ref-thumb" data-src="target_plates/20f/15f_hero_target.png" data-title="15F · Target Plate" data-live="http://localhost:5173/?cam=15f_hero"><img src="target_plates/20f/15f_hero_target.png" alt="15F Target" loading="lazy" /><span>Target Plate</span></button><div class="critic-note">Crisp Prime Radiant lattice &amp; ringed Saturn, 60.4 FPS.</div></div></div></article><article class="floor-card" id="floor-16" data-act="4" data-issue="false" style="--act-accent:#6D28D9"><header class="card-head"><div class="head-left"><span class="floor-num">16F</span><div class="floor-meta"><h3>刘慈欣 · 三体水滴</h3><div class="sub-line">Act IV · 科幻 · <code>cinematic_pbr</code></div></div></div><div class="head-right"><div class="badges"><span class="badge badge-ok">60.7 FPS</span><span class="badge badge-ok">0 err</span><span class="badge badge-warn">Critic 7.8/10</span></div><div class="actions"><button type="button" class="chip-btn expand-btn" data-open-compare="16" title="Fullscreen split viewer">Expand</button><a class="chip-btn chip-link" href="http://localhost:5173/?cam=16f_hero" target="_blank" rel="noopener">Live ↗</a></div></div></header><div class="desk-grid"><div class="compare-stage" data-before="rounds/v6_final_20f/16f_hero.png" data-after="rounds/v7_r2/16f_hero.png" data-target="target_plates/20f/16f_hero_target.png" data-split="50" data-title="16F · 刘慈欣 · 三体水滴" data-live="http://localhost:5173/?cam=16f_hero" style="--split:50%"><img class="layer layer-after" src="rounds/v7_r2/16f_hero.png" alt="16F v7_r2" loading="lazy" /><img class="layer layer-before" src="rounds/v6_final_20f/16f_hero.png" alt="16F v6_final_20f" loading="lazy" /><img class="layer layer-target" src="target_plates/20f/16f_hero_target.png" alt="16F Target" loading="lazy" /><div class="split-line" role="slider" tabindex="0" aria-label="Compare split position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span class="split-grip" aria-hidden="true">↔</span></div><span class="stage-tag tag-left">v6_final_20f</span><span class="stage-tag tag-right">v7_r2</span><span class="stage-tag tag-target" hidden></span><div class="loupe" aria-hidden="true"><div class="loupe-target"></div></div></div><div class="ref-col"><button type="button" class="ref-thumb" data-src="target_plates/20f/16f_hero_target.png" data-title="16F · Target Plate" data-live="http://localhost:5173/?cam=16f_hero"><img src="target_plates/20f/16f_hero_target.png" alt="16F Target" loading="lazy" /><span>Target Plate</span></button><div class="critic-note">Dramatic fiery layered coronas, mirror Droplet, red sun raised cleanly. P1: plasma wake hidden behind Droplet body from hero angle.</div></div></div></article><article class="floor-card" id="floor-17" data-act="5" data-issue="false" style="--act-accent:#991B1B"><header class="card-head"><div class="head-left"><span class="floor-num">17F</span><div class="floor-meta"><h3>卡夫卡 · 哥特城堡</h3><div class="sub-line">Act V · 无限 · <code>cubist_prism</code></div></div></div><div class="head-right"><div class="badges"><span class="badge badge-ok">60.6 FPS</span><span class="badge badge-ok">0 err</span><span class="badge badge-warn">Critic 7.0/10</span></div><div class="actions"><button type="button" class="chip-btn expand-btn" data-open-compare="17" title="Fullscreen split viewer">Expand</button><a class="chip-btn chip-link" href="http://localhost:5173/?cam=17f_hero" target="_blank" rel="noopener">Live ↗</a></div></div></header><div class="desk-grid"><div class="compare-stage" data-before="rounds/v6_final_20f/17f_hero.png" data-after="rounds/v7_r2/17f_hero.png" data-target="target_plates/20f/17f_hero_target.png" data-split="50" data-title="17F · 卡夫卡 · 哥特城堡" data-live="http://localhost:5173/?cam=17f_hero" style="--split:50%"><img class="layer layer-after" src="rounds/v7_r2/17f_hero.png" alt="17F v7_r2" loading="lazy" /><img class="layer layer-before" src="rounds/v6_final_20f/17f_hero.png" alt="17F v6_final_20f" loading="lazy" /><img class="layer layer-target" src="target_plates/20f/17f_hero_target.png" alt="17F Target" loading="lazy" /><div class="split-line" role="slider" tabindex="0" aria-label="Compare split position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span class="split-grip" aria-hidden="true">↔</span></div><span class="stage-tag tag-left">v6_final_20f</span><span class="stage-tag tag-right">v7_r2</span><span class="stage-tag tag-target" hidden></span><div class="loupe" aria-hidden="true"><div class="loupe-target"></div></div></div><div class="ref-col"><button type="button" class="ref-thumb" data-src="target_plates/20f/17f_hero_target.png" data-title="17F · Target Plate" data-live="http://localhost:5173/?cam=17f_hero"><img src="target_plates/20f/17f_hero_target.png" alt="17F Target" loading="lazy" /><span>Target Plate</span></button><div class="critic-note">Diagonal blue streak gone, moonlit slate spires &amp; grounded masonry turrets, warm lancet tip visible. P1: lift towers slightly further for full lancet visibility.</div></div></div></article><article class="floor-card" id="floor-18" data-act="5" data-issue="false" style="--act-accent:#991B1B"><header class="card-head"><div class="head-left"><span class="floor-num">18F</span><div class="floor-meta"><h3>加缪 · 地中海悬崖</h3><div class="sub-line">Act V · 无限 · <code>cubist_prism</code></div></div></div><div class="head-right"><div class="badges"><span class="badge badge-ok">60.7 FPS</span><span class="badge badge-ok">0 err</span><span class="badge badge-warn">Critic 7.0/10</span></div><div class="actions"><button type="button" class="chip-btn expand-btn" data-open-compare="18" title="Fullscreen split viewer">Expand</button><a class="chip-btn chip-link" href="http://localhost:5173/?cam=18f_hero" target="_blank" rel="noopener">Live ↗</a></div></div></header><div class="desk-grid"><div class="compare-stage" data-before="rounds/v6_final_20f/18f_hero.png" data-after="rounds/v7_r2/18f_hero.png" data-target="" data-split="50" data-title="18F · 加缪 · 地中海悬崖" data-live="http://localhost:5173/?cam=18f_hero" style="--split:50%"><img class="layer layer-after" src="rounds/v7_r2/18f_hero.png" alt="18F v7_r2" loading="lazy" /><img class="layer layer-before" src="rounds/v6_final_20f/18f_hero.png" alt="18F v6_final_20f" loading="lazy" /><div class="split-line" role="slider" tabindex="0" aria-label="Compare split position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span class="split-grip" aria-hidden="true">↔</span></div><span class="stage-tag tag-left">v6_final_20f</span><span class="stage-tag tag-right">v7_r2</span><div class="loupe" aria-hidden="true"><div class="loupe-target"></div></div></div><div class="ref-col"><div class="ref-thumb ref-empty"><span>No Target Plate</span></div><div class="critic-note">Polka-dot sea &amp; zebra cliff 100% eliminated! Soft chalky strata &amp; glittering azure sea. P1: Sisyphus boulder still shows flat triangle facets (needs smooth normals).</div></div></div></article><article class="floor-card" id="floor-19" data-act="5" data-issue="false" style="--act-accent:#991B1B"><header class="card-head"><div class="head-left"><span class="floor-num">19F</span><div class="floor-meta"><h3>卡尔维诺 · 宇宙奇趣</h3><div class="sub-line">Act V · 无限 · <code>cubist_prism</code></div></div></div><div class="head-right"><div class="badges"><span class="badge badge-ok">60.6 FPS</span><span class="badge badge-ok">0 err</span><span class="badge badge-warn">Critic 7.7/10</span></div><div class="actions"><button type="button" class="chip-btn expand-btn" data-open-compare="19" title="Fullscreen split viewer">Expand</button><a class="chip-btn chip-link" href="http://localhost:5173/?cam=19f_hero" target="_blank" rel="noopener">Live ↗</a></div></div></header><div class="desk-grid"><div class="compare-stage" data-before="rounds/v6_final_20f/19f_hero.png" data-after="rounds/v7_r2/19f_hero.png" data-target="target_plates/20f/19f_hero_target.png" data-split="50" data-title="19F · 卡尔维诺 · 宇宙奇趣" data-live="http://localhost:5173/?cam=19f_hero" style="--split:50%"><img class="layer layer-after" src="rounds/v7_r2/19f_hero.png" alt="19F v7_r2" loading="lazy" /><img class="layer layer-before" src="rounds/v6_final_20f/19f_hero.png" alt="19F v6_final_20f" loading="lazy" /><img class="layer layer-target" src="target_plates/20f/19f_hero_target.png" alt="19F Target" loading="lazy" /><div class="split-line" role="slider" tabindex="0" aria-label="Compare split position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span class="split-grip" aria-hidden="true">↔</span></div><span class="stage-tag tag-left">v6_final_20f</span><span class="stage-tag tag-right">v7_r2</span><span class="stage-tag tag-target" hidden></span><div class="loupe" aria-hidden="true"><div class="loupe-target"></div></div></div><div class="ref-col"><button type="button" class="ref-thumb" data-src="target_plates/20f/19f_hero_target.png" data-title="19F · Target Plate" data-live="http://localhost:5173/?cam=19f_hero"><img src="target_plates/20f/19f_hero_target.png" alt="19F Target" loading="lazy" /><span>Target Plate</span></button><div class="critic-note">Pearl moon, silver ladder, and upgraded two-band translucent ice/cream companion planetary rings.</div></div></div></article><article class="floor-card" id="floor-20" data-act="5" data-issue="true" style="--act-accent:#991B1B"><header class="card-head"><div class="head-left"><span class="floor-num">20F</span><div class="floor-meta"><h3>博尔赫斯 · 巴别圣殿</h3><div class="sub-line">Act V · 无限 · <code>pure_sanctuary</code></div></div></div><div class="head-right"><div class="badges"><span class="badge badge-ok">60.6 FPS</span><span class="badge badge-ok">0 err</span><span class="badge badge-err">Critic 6.8/10</span></div><div class="actions"><button type="button" class="chip-btn expand-btn" data-open-compare="20" title="Fullscreen split viewer">Expand</button><a class="chip-btn chip-link" href="http://localhost:5173/?cam=20f_hero" target="_blank" rel="noopener">Live ↗</a></div></div></header><div class="desk-grid"><div class="compare-stage" data-before="rounds/v6_final_20f/20f_hero.png" data-after="rounds/v7_r2/20f_hero.png" data-target="target_plates/20f/20f_hero_target.png" data-split="50" data-title="20F · 博尔赫斯 · 巴别圣殿" data-live="http://localhost:5173/?cam=20f_hero" style="--split:50%"><img class="layer layer-after" src="rounds/v7_r2/20f_hero.png" alt="20F v7_r2" loading="lazy" /><img class="layer layer-before" src="rounds/v6_final_20f/20f_hero.png" alt="20F v6_final_20f" loading="lazy" /><img class="layer layer-target" src="target_plates/20f/20f_hero_target.png" alt="20F Target" loading="lazy" /><div class="split-line" role="slider" tabindex="0" aria-label="Compare split position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span class="split-grip" aria-hidden="true">↔</span></div><span class="stage-tag tag-left">v6_final_20f</span><span class="stage-tag tag-right">v7_r2</span><span class="stage-tag tag-target" hidden></span><div class="loupe" aria-hidden="true"><div class="loupe-target"></div></div></div><div class="ref-col"><button type="button" class="ref-thumb" data-src="target_plates/20f/20f_hero_target.png" data-title="20F · Target Plate" data-live="http://localhost:5173/?cam=20f_hero"><img src="target_plates/20f/20f_hero_target.png" alt="20F Target" loading="lazy" /><span>Target Plate</span></button><div class="critic-note">Clean luminous white rotunda, zero blowouts, subtle oculus glow. P1: diagonal skylight pools &amp; coffer contrast remain gentler than target plate.</div></div></div></article>
   </main>
 
-  <section class="appendix"><h2>Transitions, Portals &amp; Diagnostics</h2><div class="mini-grid"><button type="button" class="mini-tile" data-src="rounds/v7_r2/7f_closeup.png" data-title="7F Closeup · Latest"><img src="rounds/v7_r2/7f_closeup.png" alt="7F Closeup · Latest" loading="lazy" /><span>7F Closeup · Latest</span></button><button type="button" class="mini-tile" data-src="target_plates/20f/7f_closeup_target.png" data-title="7F Closeup · Target"><img src="target_plates/20f/7f_closeup_target.png" alt="7F Closeup · Target" loading="lazy" /><span>7F Closeup · Target</span></button><button type="button" class="mini-tile" data-src="rounds/v7_r2/1f_mid.png" data-title="1f_mid (61.5 FPS)"><img src="rounds/v7_r2/1f_mid.png" alt="1f_mid" loading="lazy" /><span>1f_mid · 61.5 FPS</span></button><button type="button" class="mini-tile" data-src="rounds/v7_r2/3f_late.png" data-title="3f_late (42.3 FPS)"><img src="rounds/v7_r2/3f_late.png" alt="3f_late" loading="lazy" /><span>3f_late · 42.3 FPS</span></button><button type="button" class="mini-tile" data-src="rounds/v7_r2/5f_mid.png" data-title="5f_mid (44.7 FPS)"><img src="rounds/v7_r2/5f_mid.png" alt="5f_mid" loading="lazy" /><span>5f_mid · 44.7 FPS</span></button><button type="button" class="mini-tile" data-src="rounds/v7_r2/7f_late.png" data-title="7f_late (43.6 FPS)"><img src="rounds/v7_r2/7f_late.png" alt="7f_late" loading="lazy" /><span>7f_late · 43.6 FPS</span></button><button type="button" class="mini-tile" data-src="rounds/v7_r2/9f_mid.png" data-title="9f_mid (35.4 FPS)"><img src="rounds/v7_r2/9f_mid.png" alt="9f_mid" loading="lazy" /><span>9f_mid · 35.4 FPS</span></button><button type="button" class="mini-tile" data-src="rounds/v7_r2/11f_late.png" data-title="11f_late (50.6 FPS)"><img src="rounds/v7_r2/11f_late.png" alt="11f_late" loading="lazy" /><span>11f_late · 50.6 FPS</span></button><button type="button" class="mini-tile" data-src="rounds/v7_r2/13f_mid.png" data-title="13f_mid (47.6 FPS)"><img src="rounds/v7_r2/13f_mid.png" alt="13f_mid" loading="lazy" /><span>13f_mid · 47.6 FPS</span></button><button type="button" class="mini-tile" data-src="rounds/v7_r2/15f_late.png" data-title="15f_late (47.2 FPS)"><img src="rounds/v7_r2/15f_late.png" alt="15f_late" loading="lazy" /><span>15f_late · 47.2 FPS</span></button><button type="button" class="mini-tile" data-src="rounds/v7_r2/17f_mid.png" data-title="17f_mid (43.5 FPS)"><img src="rounds/v7_r2/17f_mid.png" alt="17f_mid" loading="lazy" /><span>17f_mid · 43.5 FPS</span></button><button type="button" class="mini-tile" data-src="rounds/v7_r2/19f_late.png" data-title="19f_late (46.1 FPS)"><img src="rounds/v7_r2/19f_late.png" alt="19f_late" loading="lazy" /><span>19f_late · 46.1 FPS</span></button><button type="button" class="mini-tile" data-src="rounds/v7_r2/portal_1_before.png" data-title="portal_1_before (61.1 FPS)"><img src="rounds/v7_r2/portal_1_before.png" alt="portal_1_before" loading="lazy" /><span>portal_1_before · 61.1 FPS</span></button><button type="button" class="mini-tile" data-src="rounds/v7_r2/portal_1_after.png" data-title="portal_1_after (57.3 FPS)"><img src="rounds/v7_r2/portal_1_after.png" alt="portal_1_after" loading="lazy" /><span>portal_1_after · 57.3 FPS</span></button><button type="button" class="mini-tile" data-src="rounds/v7_r2/portal_2_before.png" data-title="portal_2_before (39.5 FPS)"><img src="rounds/v7_r2/portal_2_before.png" alt="portal_2_before" loading="lazy" /><span>portal_2_before · 39.5 FPS</span></button><button type="button" class="mini-tile" data-src="rounds/v7_r2/portal_2_after.png" data-title="portal_2_after (60.6 FPS)"><img src="rounds/v7_r2/portal_2_after.png" alt="portal_2_after" loading="lazy" /><span>portal_2_after · 60.6 FPS</span></button><button type="button" class="mini-tile" data-src="rounds/v7_r2/portal_3_before.png" data-title="portal_3_before (61.4 FPS)"><img src="rounds/v7_r2/portal_3_before.png" alt="portal_3_before" loading="lazy" /><span>portal_3_before · 61.4 FPS</span></button><button type="button" class="mini-tile" data-src="rounds/v7_r2/portal_3_after.png" data-title="portal_3_after (60.5 FPS)"><img src="rounds/v7_r2/portal_3_after.png" alt="portal_3_after" loading="lazy" /><span>portal_3_after · 60.5 FPS</span></button><button type="button" class="mini-tile" data-src="rounds/v7_r2/portal_4_before.png" data-title="portal_4_before (60.6 FPS)"><img src="rounds/v7_r2/portal_4_before.png" alt="portal_4_before" loading="lazy" /><span>portal_4_before · 60.6 FPS</span></button><button type="button" class="mini-tile" data-src="rounds/v7_r2/portal_4_after.png" data-title="portal_4_after (59.2 FPS)"><img src="rounds/v7_r2/portal_4_after.png" alt="portal_4_after" loading="lazy" /><span>portal_4_after · 59.2 FPS</span></button><button type="button" class="mini-tile" data-src="rounds/v7_r2/hud_default.png" data-title="Desktop HUD"><img src="rounds/v7_r2/hud_default.png" alt="Desktop HUD" loading="lazy" /><span>Desktop HUD</span></button><button type="button" class="mini-tile" data-src="rounds/v7_r2/mobile_390x844.png" data-title="Mobile 390×844"><img src="rounds/v7_r2/mobile_390x844.png" alt="Mobile 390×844" loading="lazy" /><span>Mobile 390×844</span></button><button type="button" class="mini-tile" data-src="rounds/v7_r2/xr_check.png" data-title="WebXR Desktop State"><img src="rounds/v7_r2/xr_check.png" alt="WebXR Desktop State" loading="lazy" /><span>WebXR Desktop State</span></button></div></section>
+  <section class="appendix"><h2>Transitions, Portals &amp; Diagnostics</h2><div class="mini-grid"><button type="button" class="mini-tile" data-src="rounds/v7_r2/7f_closeup.png" data-title="7F Closeup · Latest" data-live="http://localhost:5173/?cam=7f_closeup"><img src="rounds/v7_r2/7f_closeup.png" alt="7F Closeup · Latest" loading="lazy" /><span>7F Closeup · Latest</span></button><button type="button" class="mini-tile" data-src="target_plates/20f/7f_closeup_target.png" data-title="7F Closeup · Target" data-live="http://localhost:5173/?cam=7f_closeup"><img src="target_plates/20f/7f_closeup_target.png" alt="7F Closeup · Target" loading="lazy" /><span>7F Closeup · Target</span></button><button type="button" class="mini-tile" data-src="rounds/v7_r2/1f_mid.png" data-title="1f_mid (61.5 FPS)" data-live="http://localhost:5173/?cam=1f_mid"><img src="rounds/v7_r2/1f_mid.png" alt="1f_mid" loading="lazy" /><span>1f_mid · 61.5 FPS</span></button><button type="button" class="mini-tile" data-src="rounds/v7_r2/3f_late.png" data-title="3f_late (42.3 FPS)" data-live="http://localhost:5173/?cam=3f_late"><img src="rounds/v7_r2/3f_late.png" alt="3f_late" loading="lazy" /><span>3f_late · 42.3 FPS</span></button><button type="button" class="mini-tile" data-src="rounds/v7_r2/5f_mid.png" data-title="5f_mid (44.7 FPS)" data-live="http://localhost:5173/?cam=5f_mid"><img src="rounds/v7_r2/5f_mid.png" alt="5f_mid" loading="lazy" /><span>5f_mid · 44.7 FPS</span></button><button type="button" class="mini-tile" data-src="rounds/v7_r2/7f_late.png" data-title="7f_late (43.6 FPS)" data-live="http://localhost:5173/?cam=7f_late"><img src="rounds/v7_r2/7f_late.png" alt="7f_late" loading="lazy" /><span>7f_late · 43.6 FPS</span></button><button type="button" class="mini-tile" data-src="rounds/v7_r2/9f_mid.png" data-title="9f_mid (35.4 FPS)" data-live="http://localhost:5173/?cam=9f_mid"><img src="rounds/v7_r2/9f_mid.png" alt="9f_mid" loading="lazy" /><span>9f_mid · 35.4 FPS</span></button><button type="button" class="mini-tile" data-src="rounds/v7_r2/11f_late.png" data-title="11f_late (50.6 FPS)" data-live="http://localhost:5173/?cam=11f_late"><img src="rounds/v7_r2/11f_late.png" alt="11f_late" loading="lazy" /><span>11f_late · 50.6 FPS</span></button><button type="button" class="mini-tile" data-src="rounds/v7_r2/13f_mid.png" data-title="13f_mid (47.6 FPS)" data-live="http://localhost:5173/?cam=13f_mid"><img src="rounds/v7_r2/13f_mid.png" alt="13f_mid" loading="lazy" /><span>13f_mid · 47.6 FPS</span></button><button type="button" class="mini-tile" data-src="rounds/v7_r2/15f_late.png" data-title="15f_late (47.2 FPS)" data-live="http://localhost:5173/?cam=15f_late"><img src="rounds/v7_r2/15f_late.png" alt="15f_late" loading="lazy" /><span>15f_late · 47.2 FPS</span></button><button type="button" class="mini-tile" data-src="rounds/v7_r2/17f_mid.png" data-title="17f_mid (43.5 FPS)" data-live="http://localhost:5173/?cam=17f_mid"><img src="rounds/v7_r2/17f_mid.png" alt="17f_mid" loading="lazy" /><span>17f_mid · 43.5 FPS</span></button><button type="button" class="mini-tile" data-src="rounds/v7_r2/19f_late.png" data-title="19f_late (46.1 FPS)" data-live="http://localhost:5173/?cam=19f_late"><img src="rounds/v7_r2/19f_late.png" alt="19f_late" loading="lazy" /><span>19f_late · 46.1 FPS</span></button><button type="button" class="mini-tile" data-src="rounds/v7_r2/portal_1_before.png" data-title="portal_1_before (61.1 FPS)" data-live="http://localhost:5173/?cam=portal_1_before"><img src="rounds/v7_r2/portal_1_before.png" alt="portal_1_before" loading="lazy" /><span>portal_1_before · 61.1 FPS</span></button><button type="button" class="mini-tile" data-src="rounds/v7_r2/portal_1_after.png" data-title="portal_1_after (57.3 FPS)" data-live="http://localhost:5173/?cam=portal_1_after"><img src="rounds/v7_r2/portal_1_after.png" alt="portal_1_after" loading="lazy" /><span>portal_1_after · 57.3 FPS</span></button><button type="button" class="mini-tile" data-src="rounds/v7_r2/portal_2_before.png" data-title="portal_2_before (39.5 FPS)" data-live="http://localhost:5173/?cam=portal_2_before"><img src="rounds/v7_r2/portal_2_before.png" alt="portal_2_before" loading="lazy" /><span>portal_2_before · 39.5 FPS</span></button><button type="button" class="mini-tile" data-src="rounds/v7_r2/portal_2_after.png" data-title="portal_2_after (60.6 FPS)" data-live="http://localhost:5173/?cam=portal_2_after"><img src="rounds/v7_r2/portal_2_after.png" alt="portal_2_after" loading="lazy" /><span>portal_2_after · 60.6 FPS</span></button><button type="button" class="mini-tile" data-src="rounds/v7_r2/portal_3_before.png" data-title="portal_3_before (61.4 FPS)" data-live="http://localhost:5173/?cam=portal_3_before"><img src="rounds/v7_r2/portal_3_before.png" alt="portal_3_before" loading="lazy" /><span>portal_3_before · 61.4 FPS</span></button><button type="button" class="mini-tile" data-src="rounds/v7_r2/portal_3_after.png" data-title="portal_3_after (60.5 FPS)" data-live="http://localhost:5173/?cam=portal_3_after"><img src="rounds/v7_r2/portal_3_after.png" alt="portal_3_after" loading="lazy" /><span>portal_3_after · 60.5 FPS</span></button><button type="button" class="mini-tile" data-src="rounds/v7_r2/portal_4_before.png" data-title="portal_4_before (60.6 FPS)" data-live="http://localhost:5173/?cam=portal_4_before"><img src="rounds/v7_r2/portal_4_before.png" alt="portal_4_before" loading="lazy" /><span>portal_4_before · 60.6 FPS</span></button><button type="button" class="mini-tile" data-src="rounds/v7_r2/portal_4_after.png" data-title="portal_4_after (59.2 FPS)" data-live="http://localhost:5173/?cam=portal_4_after"><img src="rounds/v7_r2/portal_4_after.png" alt="portal_4_after" loading="lazy" /><span>portal_4_after · 59.2 FPS</span></button><button type="button" class="mini-tile" data-src="rounds/v7_r2/hud_default.png" data-title="Desktop HUD"><img src="rounds/v7_r2/hud_default.png" alt="Desktop HUD" loading="lazy" /><span>Desktop HUD</span></button><button type="button" class="mini-tile" data-src="rounds/v7_r2/mobile_390x844.png" data-title="Mobile 390×844"><img src="rounds/v7_r2/mobile_390x844.png" alt="Mobile 390×844" loading="lazy" /><span>Mobile 390×844</span></button><button type="button" class="mini-tile" data-src="rounds/v7_r2/xr_check.png" data-title="WebXR Desktop State"><img src="rounds/v7_r2/xr_check.png" alt="WebXR Desktop State" loading="lazy" /><span>WebXR Desktop State</span></button></div></section>
 </div>
+
+<div class="hold-banner" id="hold-banner" hidden>Holding: v6_final_20f</div>
 
 <dialog class="lightbox" id="lb">
   <div class="lb-box">
     <div class="lb-bar">
       <span id="lb-title"></span>
-      <button type="button" class="lb-close" id="lb-close">Close</button>
+      <div class="lb-controls">
+        <label class="lb-slider" id="lb-split-wrap" hidden>
+          <span>Split</span>
+          <input type="range" id="lb-split-slider" min="0" max="100" value="50" />
+        </label>
+        <label class="lb-slider" id="lb-target-wrap" hidden>
+          <span>Target</span>
+          <input type="range" id="lb-target-slider" min="0" max="100" value="0" />
+        </label>
+        <a class="lb-btn" id="lb-live" href="#" target="_blank" rel="noopener" hidden>Live ↗</a>
+        <button type="button" class="lb-btn" id="lb-close">Close</button>
+      </div>
     </div>
-    <img id="lb-img" alt="" />
+    <div class="lb-stage-wrap">
+      <img class="lb-single" id="lb-img" alt="" />
+      <div class="compare-stage lb-compare" id="lb-compare" hidden>
+        <img class="layer layer-after" id="lb-after" alt="" />
+        <img class="layer layer-before" id="lb-before" alt="" />
+        <img class="layer layer-target" id="lb-target" alt="" />
+        <div class="split-line" role="slider" tabindex="0" aria-label="Lightbox split position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span class="split-grip" aria-hidden="true">↔</span></div>
+        <span class="stage-tag tag-left">v6_final_20f</span>
+        <span class="stage-tag tag-right">v7_r2</span>
+      </div>
+    </div>
   </div>
 </dialog>
 
@@ -415,16 +588,229 @@
     });
   });
 
+  // Target Plate Opacity Overlay (0-100%)
+  const targetSlider = document.getElementById('target-opacity-slider');
+  const targetVal = document.getElementById('target-opacity-val');
+  const lbTargetSlider = document.getElementById('lb-target-slider');
+  function applyTargetOpacity(pct) {
+    const v = Math.max(0, Math.min(100, Number(pct)));
+    document.documentElement.style.setProperty('--target-opacity', String(v / 100));
+    targetVal.textContent = v + '%';
+    if (targetSlider.value !== String(v)) targetSlider.value = String(v);
+    if (lbTargetSlider.value !== String(v)) lbTargetSlider.value = String(v);
+    document.querySelectorAll('.tag-target').forEach((tag) => {
+      tag.hidden = v === 0;
+      tag.textContent = 'Target ' + v + '%';
+    });
+  }
+  targetSlider.addEventListener('input', (e) => applyTargetOpacity(e.target.value));
+  lbTargetSlider.addEventListener('input', (e) => applyTargetOpacity(e.target.value));
+
+  // 2x Loupe Toggle
+  let loupeEnabled = false;
+  const loupeBtn = document.getElementById('loupe-toggle');
+  loupeBtn.addEventListener('click', () => {
+    loupeEnabled = !loupeEnabled;
+    loupeBtn.classList.toggle('active', loupeEnabled);
+    loupeBtn.setAttribute('aria-pressed', String(loupeEnabled));
+    if (!loupeEnabled) {
+      document.querySelectorAll('.loupe').forEach((el) => { el.style.display = 'none'; });
+    }
+  });
+
+  // Draggable split-line stages + 2x loupe tracking
+  let hoveredStage = null;
+  function setSplit(stage, pct) {
+    const clamped = Math.max(0, Math.min(100, pct));
+    stage.dataset.split = String(clamped);
+    stage.style.setProperty('--split', clamped + '%');
+    const line = stage.querySelector('.split-line');
+    if (line) line.setAttribute('aria-valuenow', String(Math.round(clamped)));
+  }
+
+  function wireStage(stage, onSplitChange) {
+    let dragging = false;
+    const updateFromEvent = (e) => {
+      const rect = stage.getBoundingClientRect();
+      const pct = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 100;
+      setSplit(stage, pct);
+      if (onSplitChange) onSplitChange(Math.max(0, Math.min(100, pct)));
+    };
+    stage.addEventListener('pointerenter', () => { hoveredStage = stage; });
+    stage.addEventListener('pointerleave', () => {
+      if (hoveredStage === stage) hoveredStage = null;
+      const loupe = stage.querySelector('.loupe');
+      if (loupe) loupe.style.display = 'none';
+    });
+    stage.addEventListener('pointerdown', (e) => {
+      if (!stage.dataset.before) return;
+      dragging = true;
+      stage.setPointerCapture(e.pointerId);
+      updateFromEvent(e);
+    });
+    stage.addEventListener('pointermove', (e) => {
+      if (dragging) updateFromEvent(e);
+      const loupe = stage.querySelector('.loupe');
+      if (!loupe || !loupeEnabled) return;
+      const rect = stage.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const rx = Math.max(0, Math.min(1, x / Math.max(1, rect.width)));
+      const ry = Math.max(0, Math.min(1, y / Math.max(1, rect.height)));
+      const splitPct = Number(stage.dataset.split || 50) / 100;
+      const useBefore = stage.classList.contains('holding-before') || (stage.dataset.before && rx < splitPct);
+      const src = useBefore ? stage.dataset.before : stage.dataset.after;
+      loupe.style.display = 'block';
+      loupe.style.left = x + 'px';
+      loupe.style.top = y + 'px';
+      loupe.style.backgroundImage = `url("${src}")`;
+      loupe.style.backgroundSize = `${rect.width * 2}px ${rect.height * 2}px`;
+      loupe.style.backgroundPosition = `${-x * 2 + 88}px ${-y * 2 + 88}px`;
+      const lt = loupe.querySelector('.loupe-target');
+      if (lt) {
+        if (stage.dataset.target) {
+          lt.style.backgroundImage = `url("${stage.dataset.target}")`;
+          lt.style.backgroundSize = `${rect.width * 2}px ${rect.height * 2}px`;
+          lt.style.backgroundPosition = `${-x * 2 + 88}px ${-y * 2 + 88}px`;
+        } else {
+          lt.style.backgroundImage = 'none';
+        }
+      }
+    });
+    stage.addEventListener('pointerup', (e) => {
+      if (dragging) {
+        dragging = false;
+        try { stage.releasePointerCapture(e.pointerId); } catch (_) {}
+      }
+    });
+    stage.addEventListener('dblclick', () => {
+      if (!stage.dataset.before) return;
+      setSplit(stage, 50);
+      if (onSplitChange) onSplitChange(50);
+    });
+    const line = stage.querySelector('.split-line');
+    if (line) {
+      line.addEventListener('keydown', (e) => {
+        const cur = Number(stage.dataset.split || 50);
+        if (e.key === 'ArrowLeft') { setSplit(stage, cur - 4); e.preventDefault(); }
+        if (e.key === 'ArrowRight') { setSplit(stage, cur + 4); e.preventDefault(); }
+      });
+    }
+  }
+
+  document.querySelectorAll('.floor-card .compare-stage').forEach((s) => wireStage(s));
+
+  // Hold Spacebar instant Before toggle
+  const holdBanner = document.getElementById('hold-banner');
+  let spaceHeld = false;
+  function setHoldState(on) {
+    spaceHeld = on;
+    holdBanner.hidden = !on;
+    const lbOpen = document.getElementById('lb').open;
+    const lbComp = document.getElementById('lb-compare');
+    if (lbOpen && !lbComp.hidden) {
+      lbComp.classList.toggle('holding-before', on);
+      return;
+    }
+    if (hoveredStage && hoveredStage.dataset.before) {
+      hoveredStage.classList.toggle('holding-before', on);
+    } else {
+      document.querySelectorAll('.floor-card .compare-stage').forEach((s) => {
+        if (s.dataset.before) s.classList.toggle('holding-before', on);
+      });
+    }
+  }
+  window.addEventListener('keydown', (e) => {
+    if (e.code !== 'Space') return;
+    const tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'BUTTON' || tag === 'A') return;
+    e.preventDefault();
+    if (!spaceHeld) setHoldState(true);
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'Space' && spaceHeld) {
+      e.preventDefault();
+      setHoldState(false);
+    }
+  });
+  window.addEventListener('blur', () => { if (spaceHeld) setHoldState(false); });
+
+  // Lightbox (single image & interactive split comparator)
   const lb = document.getElementById('lb');
   const lbImg = document.getElementById('lb-img');
+  const lbCompare = document.getElementById('lb-compare');
+  const lbAfter = document.getElementById('lb-after');
+  const lbBefore = document.getElementById('lb-before');
+  const lbTarget = document.getElementById('lb-target');
   const lbTitle = document.getElementById('lb-title');
+  const lbSplitWrap = document.getElementById('lb-split-wrap');
+  const lbSplitSlider = document.getElementById('lb-split-slider');
+  const lbTargetWrap = document.getElementById('lb-target-wrap');
+  const lbLive = document.getElementById('lb-live');
+
+  wireStage(lbCompare, (pct) => { lbSplitSlider.value = String(Math.round(pct)); });
+  lbSplitSlider.addEventListener('input', (e) => setSplit(lbCompare, Number(e.target.value)));
+
   document.querySelectorAll('[data-src]').forEach((el) => {
     el.addEventListener('click', () => {
+      lbCompare.hidden = true;
+      lbSplitWrap.hidden = true;
+      lbTargetWrap.hidden = true;
+      lbImg.hidden = false;
       lbImg.src = el.dataset.src;
       lbTitle.textContent = el.dataset.title || '';
+      if (el.dataset.live) {
+        lbLive.href = el.dataset.live;
+        lbLive.hidden = false;
+      } else {
+        lbLive.hidden = true;
+      }
       lb.showModal();
     });
   });
+
+  document.querySelectorAll('[data-open-compare]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const card = document.getElementById('floor-' + btn.dataset.openCompare);
+      if (!card) return;
+      const stage = card.querySelector('.compare-stage');
+      if (!stage) return;
+      lbImg.hidden = true;
+      lbCompare.hidden = false;
+      lbCompare.dataset.before = stage.dataset.before || '';
+      lbCompare.dataset.after = stage.dataset.after || '';
+      lbCompare.dataset.target = stage.dataset.target || '';
+      lbAfter.src = stage.dataset.after || '';
+      if (stage.dataset.before) {
+        lbBefore.src = stage.dataset.before;
+        lbBefore.hidden = false;
+        lbSplitWrap.hidden = false;
+      } else {
+        lbBefore.hidden = true;
+        lbSplitWrap.hidden = true;
+      }
+      if (stage.dataset.target) {
+        lbTarget.src = stage.dataset.target;
+        lbTarget.hidden = false;
+        lbTargetWrap.hidden = false;
+      } else {
+        lbTarget.hidden = true;
+        lbTargetWrap.hidden = true;
+      }
+      const splitNow = Number(stage.dataset.split || 50);
+      setSplit(lbCompare, splitNow);
+      lbSplitSlider.value = String(Math.round(splitNow));
+      lbTitle.textContent = stage.dataset.title || '';
+      if (stage.dataset.live) {
+        lbLive.href = stage.dataset.live;
+        lbLive.hidden = false;
+      } else {
+        lbLive.hidden = true;
+      }
+      lb.showModal();
+    });
+  });
+
   document.getElementById('lb-close').addEventListener('click', () => lb.close());
   lb.addEventListener('click', (e) => { if (e.target === lb) lb.close(); });
 </script>

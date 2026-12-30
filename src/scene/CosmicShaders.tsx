@@ -872,3 +872,198 @@ export function createMilkyWayNebulaMaterial(): THREE.ShaderMaterial {
     side: THREE.DoubleSide,
   });
 }
+
+export type VolumetricCloudPreset =
+  | '7f_morning'
+  | '8f_storm'
+  | '3f_cloud_sea'
+  | '10f_twilight';
+
+export interface VolumetricCloudOptions {
+  skyTop?: string;
+  skyHorizon?: string;
+  cloudLit?: string;
+  cloudShadow?: string;
+  sunColor?: string;
+  sunDir?: [number, number, number];
+  coverage?: number;
+  density?: number;
+  speed?: number;
+  opacity?: number;
+  softness?: number;
+}
+
+const VOLUMETRIC_CLOUD_PRESETS: Record<VolumetricCloudPreset, Required<VolumetricCloudOptions>> = {
+  '7f_morning': {
+    skyTop: '#7EAAD6',
+    skyHorizon: '#F9E6CB',
+    cloudLit: '#FFF5E1',
+    cloudShadow: '#C7A9B0',
+    sunColor: '#FFD69A',
+    sunDir: [0.58, 0.34, 0.74],
+    coverage: 0.44,
+    density: 0.78,
+    speed: 0.014,
+    opacity: 0.78,
+    softness: 0.28,
+  },
+  '8f_storm': {
+    skyTop: '#182434',
+    skyHorizon: '#42566D',
+    cloudLit: '#9FB4CC',
+    cloudShadow: '#161F2B',
+    sunColor: '#D6E6F7',
+    sunDir: [-0.45, 0.42, 0.78],
+    coverage: 0.66,
+    density: 1.05,
+    speed: 0.028,
+    opacity: 0.90,
+    softness: 0.22,
+  },
+  '3f_cloud_sea': {
+    skyTop: '#D4DCC8',
+    skyHorizon: '#F6EFE2',
+    cloudLit: '#FBF7EE',
+    cloudShadow: '#B9C1BC',
+    sunColor: '#FFF3DC',
+    sunDir: [0.42, 0.48, 0.76],
+    coverage: 0.56,
+    density: 0.68,
+    speed: 0.009,
+    opacity: 0.72,
+    softness: 0.34,
+  },
+  '10f_twilight': {
+    skyTop: '#0C1626',
+    skyHorizon: '#2D4362',
+    cloudLit: '#7E9DC4',
+    cloudShadow: '#101A2B',
+    sunColor: '#E5B47C',
+    sunDir: [0.64, 0.14, 0.75],
+    coverage: 0.38,
+    density: 0.72,
+    speed: 0.011,
+    opacity: 0.68,
+    softness: 0.30,
+  },
+};
+
+/**
+ * Pre-integrated stylized/volumetric sky cloud dome shader (BackSide sphere or canopy).
+ * Uses 2-tap Beer-Lambert optical self-shadowing + Henyey-Greenstein forward scattering
+ * silver lining for crisp layered clouds at >= 60 FPS with ±0.5/255 anti-banding dither.
+ */
+export function createVolumetricCloudDomeMaterial(
+  presetOrOptions: VolumetricCloudPreset | VolumetricCloudOptions = '7f_morning'
+): THREE.ShaderMaterial {
+  const base =
+    typeof presetOrOptions === 'string'
+      ? VOLUMETRIC_CLOUD_PRESETS[presetOrOptions]
+      : { ...VOLUMETRIC_CLOUD_PRESETS['7f_morning'], ...presetOrOptions };
+
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uSkyTop: { value: new THREE.Color(base.skyTop) },
+      uSkyHorizon: { value: new THREE.Color(base.skyHorizon) },
+      uCloudLit: { value: new THREE.Color(base.cloudLit) },
+      uCloudShadow: { value: new THREE.Color(base.cloudShadow) },
+      uSunColor: { value: new THREE.Color(base.sunColor) },
+      uSunDir: { value: new THREE.Vector3(...base.sunDir).normalize() },
+      uCoverage: { value: base.coverage },
+      uDensity: { value: base.density },
+      uSpeed: { value: base.speed },
+      uOpacity: { value: base.opacity },
+      uSoftness: { value: base.softness },
+    },
+    vertexShader: /* glsl */ `
+      varying vec3 vDir;
+      void main() {
+        vDir = normalize(position);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform vec3 uSkyTop;
+      uniform vec3 uSkyHorizon;
+      uniform vec3 uCloudLit;
+      uniform vec3 uCloudShadow;
+      uniform vec3 uSunColor;
+      uniform vec3 uSunDir;
+      uniform float uCoverage;
+      uniform float uDensity;
+      uniform float uSpeed;
+      uniform float uOpacity;
+      uniform float uSoftness;
+      varying vec3 vDir;
+
+      float vcHash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+      }
+      float vcNoise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(vcHash(i), vcHash(i + vec2(1.0, 0.0)), u.x),
+          mix(vcHash(i + vec2(0.0, 1.0)), vcHash(i + vec2(1.0, 1.0)), u.x),
+          u.y
+        );
+      }
+      float vcFbm(vec2 p) {
+        float v = 0.0;
+        float a = 0.52;
+        mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
+        for (int i = 0; i < 4; i++) {
+          v += a * vcNoise(p);
+          p = rot * p * 2.04 + vec2(1.7, 9.2);
+          a *= 0.48;
+        }
+        return v;
+      }
+
+      void main() {
+        vec3 d = normalize(vDir);
+        float elev = d.y;
+        // Blend gracefully with lower horizon/cloud sea decks
+        float horizMask = smoothstep(-0.08, 0.16, elev);
+        vec3 sky = mix(uSkyHorizon, uSkyTop, pow(clamp(elev, 0.0, 1.0), 0.48));
+
+        vec2 domeUv = d.xz / (abs(elev) + 0.24);
+        vec2 drift = vec2(uTime * uSpeed, uTime * uSpeed * 0.42);
+        vec2 p = domeUv * 1.18 + drift;
+
+        // Main billowing layer + secondary light-direction optical thickness tap
+        float shape = vcFbm(p);
+        float threshold = 1.0 - clamp(uCoverage, 0.05, 0.95);
+        float cloudAlpha = smoothstep(threshold - uSoftness * 0.5, threshold + uSoftness, shape);
+        float beer = 1.0 - exp(-cloudAlpha * uDensity * 2.2);
+
+        vec2 sunStep = normalize(uSunDir.xz + vec2(0.0001)) * 0.14;
+        float shapeLit = vcFbm(p + sunStep);
+        float shadowDepth = clamp((shapeLit - shape) * 2.4 + 0.46, 0.0, 1.0);
+        float litMix = clamp(1.0 - shadowDepth * 0.82 + smoothstep(0.0, 0.35, elev) * 0.18, 0.0, 1.0);
+
+        // Henyey-Greenstein forward scattering silver lining
+        float cosTheta = clamp(dot(d, normalize(uSunDir)), -1.0, 1.0);
+        float g = 0.62;
+        float phase = (1.0 - g * g) / (4.0 * 3.14159265 * pow(max(0.05, 1.0 + g * g - 2.0 * g * cosTheta), 1.5));
+        float silverLining = clamp(phase * 0.42, 0.0, 0.85) * (1.0 - cloudAlpha * 0.55);
+
+        vec3 cloudCol = mix(uCloudShadow, uCloudLit, litMix);
+        cloudCol += uSunColor * silverLining * (0.45 + 0.55 * litMix);
+
+        float alpha = beer * horizMask * uOpacity;
+        vec3 col = mix(sky, cloudCol, clamp(alpha, 0.0, 1.0));
+        // Anti-banding dither (±0.5/255)
+        float dither = (vcHash(gl_FragCoord.xy) - 0.5) / 255.0;
+        gl_FragColor = vec4(col + dither, clamp(alpha, 0.0, 1.0));
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.BackSide,
+    fog: false,
+  });
+}

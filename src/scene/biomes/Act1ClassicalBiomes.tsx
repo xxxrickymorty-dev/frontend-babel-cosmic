@@ -521,12 +521,19 @@ export const Floor01HomerSea: React.FC = () => {
           const mc = m.clone();
           const mn = (mc.name || '').toLowerCase();
           if (mn.includes('oak')) {
-            mc.color.set('#3A291D');
-            mc.roughness = 0.86;
+            mc.color.set('#281A10');
+            mc.emissive.set('#0B0603');
+            mc.emissiveIntensity = 0.25;
+            mc.roughness = 0.80;
+            mc.fog = false;
           } else if (mn.includes('bronze')) {
-            mc.color.set('#C49244');
-            mc.metalness = 0.86;
-            mc.roughness = 0.30;
+            mc.color.set('#C88E38');
+            mc.metalness = 0.88;
+            mc.roughness = 0.28;
+            mc.fog = false;
+          } else {
+            mc.color.multiplyScalar(0.68);
+            mc.fog = false;
           }
           mc.needsUpdate = true;
           return mc;
@@ -547,8 +554,8 @@ export const Floor01HomerSea: React.FC = () => {
   const calmSandNormalScale = useMemo(() => new THREE.Vector2(0.55, 0.55), []);
   const causticsMat = useMemo(() => createUnderwaterCausticsMaterial(), []);
   const oceanSurfaceMat = useMemo(() => createOceanSurfaceMaterial(), []);
-  const beamMat = useMemo(() => createVolumetricBeamMaterial('#DCF9FF', 0.3, 1.8), []);
-  const beamWideMat = useMemo(() => createVolumetricBeamMaterial('#9CF0F8', 0.2, 2.2), []);
+  const beamMat = useMemo(() => createVolumetricBeamMaterial('#DCF9FF', 0.16, 2.1), []);
+  const beamWideMat = useMemo(() => createVolumetricBeamMaterial('#9CF0F8', 0.11, 2.5), []);
 
   const bubblesRef = useRef<THREE.InstancedMesh>(null);
   const rocksRef = useRef<THREE.InstancedMesh>(null);
@@ -930,7 +937,7 @@ export const Floor01HomerSea: React.FC = () => {
         {/* Solid resting kelp/coral seabed mound beneath hull keel so elevated hero ship reads anchored underwater */}
         <mesh position={[0, -0.85, 0]} scale={[2.1, 1.35, 3.8]}>
           <dodecahedronGeometry args={[1.0, 1]} />
-          <meshStandardMaterial map={pbr.travertineAlbedo} color="#346874" roughness={0.96} />
+          <meshStandardMaterial map={pbr.travertineAlbedo} color="#1E4A56" roughness={0.96} />
         </mesh>
         {/* Forma GLB hull (+X bronze ram rotated +PI/2 -> -Z prow, base y=0 seated into reef mound) */}
         <primitive object={triremeHull} position={[0, -0.18, 0]} rotation={[0, Math.PI * 0.5, 0]} scale={0.68} />
@@ -942,34 +949,35 @@ export const Floor01HomerSea: React.FC = () => {
               rotation={[0.08, side * 0.22, side * 1.18]}
             >
               <cylinderGeometry args={[0.028, 0.042, 2.9, 6]} />
-              <meshStandardMaterial color="#7A5B3E" roughness={0.78} metalness={0.14} />
+              <meshStandardMaterial color="#4D3624" roughness={0.80} metalness={0.14} fog={false} />
             </mesh>
           ))
         )}
         <mesh position={[0, 3.35, -0.15]} rotation={[0.02, 0, 0]}>
           <cylinderGeometry args={[0.085, 0.15, 5.2, 10]} />
-          <meshStandardMaterial color="#4A382A" roughness={0.92} />
+          <meshStandardMaterial color="#342317" roughness={0.90} fog={false} />
         </mesh>
         <mesh position={[0.04, 5.02, -0.14]} rotation={[0, -0.2, Math.PI * 0.5]}>
           <cylinderGeometry args={[0.055, 0.065, 4.3, 8]} />
-          <meshStandardMaterial color="#564130" roughness={0.9} />
+          <meshStandardMaterial color="#3E2B1D" roughness={0.88} fog={false} />
         </mesh>
         {riggingSegments.map((seg, ri) => (
           <mesh key={`rig-${ri}`} position={seg.position} quaternion={seg.quaternion}>
             <cylinderGeometry args={[0.015, 0.015, seg.length, 5]} />
-            <meshStandardMaterial color="#2C3432" roughness={0.95} />
+            <meshStandardMaterial color="#1B2324" roughness={0.95} fog={false} />
           </mesh>
         ))}
         <mesh geometry={sailGeo} position={[0.06, 3.45, -0.25]} rotation={[0.05, 0.2, 0.04]}>
           <meshStandardMaterial
             map={sailTex}
-            color="#F2ECD8"
-            emissive="#1C505C"
-            emissiveIntensity={0.28}
+            color="#E8E1CA"
+            emissive="#16424C"
+            emissiveIntensity={0.22}
             roughness={0.9}
             transparent
-            opacity={0.92}
+            opacity={0.94}
             side={THREE.DoubleSide}
+            fog={false}
           />
         </mesh>
       </group>
@@ -1044,13 +1052,13 @@ export const Floor01HomerSea: React.FC = () => {
         <primitive object={oceanSurfaceMat} attach="material" />
       </mesh>
       <mesh position={[-11.8, FH - 0.18, 9.6]} rotation={[Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[32, 32]} />
+        <planeGeometry args={[28, 28]} />
         <meshBasicMaterial
           map={snellTex}
           transparent
           blending={THREE.AdditiveBlending}
           depthWrite={false}
-          opacity={0.96}
+          opacity={0.72}
         />
       </mesh>
       {beams.map((b, i) => (

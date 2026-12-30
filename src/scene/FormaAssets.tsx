@@ -157,7 +157,12 @@ function ensureBoxProjectedUVs(
     uvs[i * 2 + 1] = v;
   }
 
-  cloned.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  const uvAttr = new THREE.BufferAttribute(uvs, 2);
+  cloned.setAttribute('uv', uvAttr);
+  // Three.js 0.169 samples aoMap from uv1
+  if (!cloned.attributes.uv1) {
+    cloned.setAttribute('uv1', new THREE.BufferAttribute(uvs.slice(), 2));
+  }
   return cloned;
 }
 
@@ -179,6 +184,11 @@ function getOrBuildEnhancedTemplate(
   const isSanctuaryDome = url.includes('heaven_sanctuary_dome');
   const isObservatory = url.includes('celestial_observatory');
   const is20fAsset = url.includes('/models/20f/');
+  const isLocomotive10f = url.includes('10f_locomotive');
+  const isArtDeco12f = url.includes('12f_artdeco_crown');
+  const isVerneRocket14f = url.includes('14f_verne_rocket');
+  const isGothicTower17f = url.includes('17f_gothic_tower');
+  const isLighthouse8f = url.includes('8f_lighthouse_lantern');
   const template = scene.clone(true) as THREE.Group;
   const tint = tintHex ? new THREE.Color(tintHex) : null;
 
@@ -263,19 +273,53 @@ function getOrBuildEnhancedTemplate(
           mat.metalness = 0.06;
           mat.envMapIntensity = 0.65;
         } else if (name.includes('verdigris') || name.includes('copper')) {
-          mat.normalMap = pbr.plasterNormal;
-          mat.normalScale = new THREE.Vector2(0.32, 0.32);
-          mat.roughnessMap = pbr.brassRoughness;
-          mat.roughness = 0.46;
-          mat.metalness = 0.56;
-          mat.envMapIntensity = 0.95;
+          if (isLighthouse8f) {
+            mat.normalMap = pbr.metalWearNormal;
+            mat.normalScale = new THREE.Vector2(0.36, 0.36);
+            mat.roughnessMap = pbr.metalWearRoughness;
+            mat.roughness = 0.44;
+            mat.metalness = 0.60;
+            mat.envMapIntensity = 1.0;
+          } else {
+            mat.normalMap = pbr.plasterNormal;
+            mat.normalScale = new THREE.Vector2(0.32, 0.32);
+            mat.roughnessMap = pbr.brassRoughness;
+            mat.roughness = 0.46;
+            mat.metalness = 0.56;
+            mat.envMapIntensity = 0.95;
+          }
         } else if (name.includes('iron') || name.includes('steel')) {
-          mat.normalMap = pbr.brassNormal;
-          mat.normalScale = new THREE.Vector2(0.22, 0.22);
-          mat.roughnessMap = pbr.basaltRoughness;
-          mat.roughness = name.includes('steel') ? 0.34 : 0.46;
-          mat.metalness = name.includes('steel') ? 0.86 : 0.72;
-          mat.envMapIntensity = name.includes('steel') ? 1.15 : 0.88;
+          if (isVerneRocket14f) {
+            // Hammered riveted copper/iron cannon-shell sheen
+            mat.normalMap = pbr.metalWearNormal;
+            mat.normalScale = new THREE.Vector2(0.48, 0.48);
+            mat.roughnessMap = pbr.metalWearRoughness;
+            mat.roughness = 0.40;
+            mat.metalness = 0.80;
+            mat.envMapIntensity = 1.18;
+          } else if (isLocomotive10f) {
+            // Moonlight-catching riveted iron boiler & polished steel rods
+            mat.normalMap = pbr.metalWearNormal;
+            mat.normalScale = new THREE.Vector2(0.34, 0.34);
+            mat.roughnessMap = pbr.metalWearRoughness;
+            mat.roughness = name.includes('steel') ? 0.30 : 0.42;
+            mat.metalness = name.includes('steel') ? 0.88 : 0.78;
+            mat.envMapIntensity = name.includes('steel') ? 1.28 : 1.05;
+          } else if (isLighthouse8f) {
+            mat.normalMap = pbr.metalWearNormal;
+            mat.normalScale = new THREE.Vector2(0.30, 0.30);
+            mat.roughnessMap = pbr.metalWearRoughness;
+            mat.roughness = 0.46;
+            mat.metalness = 0.74;
+            mat.envMapIntensity = 0.95;
+          } else {
+            mat.normalMap = pbr.brassNormal;
+            mat.normalScale = new THREE.Vector2(0.22, 0.22);
+            mat.roughnessMap = pbr.basaltRoughness;
+            mat.roughness = name.includes('steel') ? 0.34 : 0.46;
+            mat.metalness = name.includes('steel') ? 0.86 : 0.72;
+            mat.envMapIntensity = name.includes('steel') ? 1.15 : 0.88;
+          }
         } else if (
           nodeName.includes('lectern_oak') ||
           name.includes('oak') ||
@@ -287,6 +331,8 @@ function getOrBuildEnhancedTemplate(
           mat.normalMap = pbr.oakNormal;
           mat.normalScale = new THREE.Vector2(isSanctuaryDome ? 0.55 : 0.85, isSanctuaryDome ? 0.55 : 0.85);
           mat.roughnessMap = pbr.oakRoughness;
+          mat.aoMap = pbr.oakAO;
+          mat.aoMapIntensity = isSanctuaryOak ? 0.52 : 0.48;
           mat.roughness = isSanctuaryOak ? 0.78 : 0.84;
           mat.metalness = 0.04;
           mat.envMapIntensity = isSanctuaryOak ? 0.55 : 0.68;
@@ -302,14 +348,18 @@ function getOrBuildEnhancedTemplate(
         ) {
           mat.map = pbr.travertineAlbedo;
           mat.normalMap = pbr.travertineNormal;
-          mat.normalScale = new THREE.Vector2(isSanctuaryDome ? 0.18 : 0.32, isSanctuaryDome ? 0.18 : 0.32);
+          mat.normalScale = new THREE.Vector2(isSanctuaryDome ? 0.24 : 0.32, isSanctuaryDome ? 0.24 : 0.32);
           mat.roughnessMap = pbr.travertineRoughness;
+          mat.aoMap = pbr.travertineAO;
+          mat.aoMapIntensity = 0.52;
           mat.roughness = 1.0;
           mat.metalness = 0.02;
           mat.envMapIntensity = 0.55;
-          // Ground 10F sanctuary rotunda floor so cast shadows read crisply without clipping to #FFFFFF
+          // Ground 20F sanctuary rotunda floor so cast shadows & sunlit pools read crisply
           if (isSanctuaryDome && (name.includes('rotunda_floor') || name.includes('travertine_floor'))) {
-            mat.normalScale = new THREE.Vector2(0.28, 0.28);
+            mat.normalScale = new THREE.Vector2(0.38, 0.38);
+            mat.aoMapIntensity = 0.58;
+            mat.roughness = 0.96;
             mat.color.set('#DFD8CA');
           } else if (
             isSanctuaryDome &&
@@ -319,22 +369,23 @@ function getOrBuildEnhancedTemplate(
           ) {
             mat.map = pbr.travertineAlbedo;
             mat.normalMap = pbr.travertineNormal;
-            mat.normalScale = new THREE.Vector2(0.42, 0.42);
+            mat.normalScale = new THREE.Vector2(0.46, 0.46);
             mat.roughnessMap = pbr.travertineRoughness;
+            mat.aoMap = pbr.travertineAO;
+            mat.aoMapIntensity = 0.64;
             mat.roughness = 0.90;
             mat.color.set('#F0EAE0');
           } else if (isSanctuaryDome && name.includes('travertine')) {
-            // Keep sanctuary ribs, coffers & drum stonework luminous honed limestone
+            // Luminous honed limestone with real mineral normal relief + coffer AO depth
+            const isCofferOrRib = nodeName.includes('dome_ribs') || nodeName.includes('dome_coffer');
             mat.map = null;
-            mat.normalMap = pbr.plasterNormal;
-            mat.normalScale = new THREE.Vector2(0.07, 0.07);
-            mat.roughnessMap = pbr.plasterRoughness;
+            mat.normalMap = pbr.travertineNormal;
+            mat.normalScale = new THREE.Vector2(isCofferOrRib ? 0.18 : 0.26, isCofferOrRib ? 0.18 : 0.26);
+            mat.roughnessMap = pbr.travertineRoughness;
+            mat.aoMap = pbr.travertineAO;
+            mat.aoMapIntensity = nodeName.includes('dome_coffer') ? 0.72 : 0.54;
             mat.roughness = 0.88;
-            mat.color.set(
-              nodeName.includes('dome_ribs') || nodeName.includes('dome_coffer')
-                ? '#FAF7F0'
-                : '#EFE9DE'
-            );
+            mat.color.set(isCofferOrRib ? '#FAF7F0' : '#EFE9DE');
           } else if (isObservatory) {
             // Keep elevated observatory terrace underside pale honed limestone (prevents peach/wood tint on 1F & 9F)
             mat.map = null;
@@ -342,13 +393,29 @@ function getOrBuildEnhancedTemplate(
             mat.roughness = 0.92;
             mat.envMapIntensity = 0.16;
             mat.color.set('#E6E4DF');
+          } else if (isArtDeco12f) {
+            // Subtle granite/limestone mineral relief on Art Deco setback tiers
+            mat.normalMap = pbr.graniteTileNormal;
+            mat.normalScale = new THREE.Vector2(0.38, 0.38);
+            mat.roughnessMap = pbr.graniteTileRoughness;
+            mat.aoMapIntensity = 0.48;
+            mat.roughness = 0.86;
+          } else if (isLighthouse8f) {
+            // Sea-weathered painted masonry relief on lighthouse balcony & dado
+            mat.normalMap = pbr.concreteWallNormal;
+            mat.normalScale = new THREE.Vector2(0.42, 0.42);
+            mat.roughnessMap = pbr.concreteWallRoughness;
+            mat.aoMapIntensity = 0.50;
+            mat.roughness = 0.90;
           } else if (is20fAsset) {
             // Preserve each 20F landmark's authored stone value while layering travertine grain
             mat.normalScale = new THREE.Vector2(0.42, 0.42);
+            mat.aoMapIntensity = 0.45;
             mat.roughness = 0.88;
           } else {
             // Apply full porous Roman travertine uniformly across upper specimen pedestal tiers
             mat.normalScale = new THREE.Vector2(0.68, 0.68);
+            mat.aoMapIntensity = 0.50;
             mat.roughness = 0.94;
             mat.color.set('#EAE3D5');
           }
@@ -361,12 +428,14 @@ function getOrBuildEnhancedTemplate(
           if (isDomeRoof) mat.side = THREE.DoubleSide;
           const isDrumWall = isSanctuaryDome && nodeName.includes('drum_wall');
           mat.map = isDrumWall ? pbr.travertineAlbedo : isSanctuaryDome ? null : pbr.plasterAlbedo;
-          mat.normalMap = pbr.plasterNormal;
+          mat.normalMap = isDrumWall ? pbr.travertineNormal : pbr.plasterNormal;
           mat.normalScale = new THREE.Vector2(
-            isDrumWall ? 0.30 : isDomeRoof ? 0.24 : isSanctuaryDome ? 0.14 : 0.45,
-            isDrumWall ? 0.30 : isDomeRoof ? 0.24 : isSanctuaryDome ? 0.14 : 0.45
+            isDrumWall ? 0.34 : isDomeRoof ? 0.26 : isSanctuaryDome ? 0.16 : 0.45,
+            isDrumWall ? 0.34 : isDomeRoof ? 0.26 : isSanctuaryDome ? 0.16 : 0.45
           );
-          mat.roughnessMap = pbr.plasterRoughness;
+          mat.roughnessMap = isDrumWall ? pbr.travertineRoughness : pbr.plasterRoughness;
+          mat.aoMap = isDrumWall ? pbr.travertineAO : pbr.plasterAO;
+          mat.aoMapIntensity = isDomeRoof ? 0.62 : isDrumWall ? 0.52 : 0.45;
           mat.roughness = isSanctuaryDome ? 0.88 : 1.0;
           mat.metalness = 0.0;
           mat.envMapIntensity = 0.46;
@@ -376,15 +445,23 @@ function getOrBuildEnhancedTemplate(
             );
           }
         } else if (name.includes('brass') || name.includes('gold') || name.includes('bronze')) {
+          const isWeatheredHeroMetal = isVerneRocket14f || isLocomotive10f || isLighthouse8f;
           // Omit directional albedo/normal UV streaking on sanctuary & 20F small turned brass/bronze fittings
           const keepSmoothMetal = isSanctuaryDome || is20fAsset;
           mat.map = keepSmoothMetal ? null : pbr.brassAlbedo;
-          mat.normalMap = keepSmoothMetal ? null : pbr.brassNormal;
-          mat.normalScale = new THREE.Vector2(0.68, 0.68);
-          mat.roughnessMap = pbr.brassRoughness;
+          mat.normalMap = isWeatheredHeroMetal
+            ? pbr.metalWearNormal
+            : keepSmoothMetal
+              ? null
+              : pbr.brassNormal;
+          mat.normalScale = new THREE.Vector2(
+            isWeatheredHeroMetal ? 0.18 : 0.68,
+            isWeatheredHeroMetal ? 0.18 : 0.68
+          );
+          mat.roughnessMap = isWeatheredHeroMetal ? pbr.metalWearRoughness : pbr.brassRoughness;
           mat.roughness = isSanctuaryDome ? 0.28 : is20fAsset ? 0.28 : 0.92;
           mat.metalness = 0.90;
-          mat.envMapIntensity = 1.25;
+          mat.envMapIntensity = isWeatheredHeroMetal ? 1.32 : 1.25;
           if (isSanctuaryDome) {
             mat.color.set('#C9A255');
           } else if (!is20fAsset) {
@@ -396,15 +473,30 @@ function getOrBuildEnhancedTemplate(
           name.includes('lunar') ||
           name.includes('coal')
         ) {
-          mat.map = is20fAsset ? null : pbr.basaltAlbedo;
-          mat.normalMap = pbr.basaltNormal;
-          mat.normalScale = new THREE.Vector2(is20fAsset ? 0.48 : 0.95, is20fAsset ? 0.48 : 0.95);
-          mat.roughnessMap = pbr.basaltRoughness;
-          mat.roughness = name.includes('lacquer') ? 0.42 : name.includes('roof') ? 0.58 : 0.92;
-          mat.metalness = name.includes('solar') ? 0.35 : name.includes('lacquer') ? 0.28 : name.includes('roof') ? 0.22 : 0.06;
-          mat.envMapIntensity = name.includes('lacquer') ? 0.72 : 0.55;
-          if (!is20fAsset) {
-            mat.color.setHex(name.includes('solar') ? 0x6f849c : 0xffffff);
+          if (isGothicTower17f) {
+            // Weathered Prague Gothic masonry & slate relief
+            mat.map = null;
+            mat.normalMap = pbr.concreteWallNormal;
+            mat.normalScale = new THREE.Vector2(0.54, 0.54);
+            mat.roughnessMap = pbr.concreteWallRoughness;
+            mat.aoMap = pbr.basaltAO;
+            mat.aoMapIntensity = 0.54;
+            mat.roughness = name.includes('roof') ? 0.64 : 0.90;
+            mat.metalness = name.includes('roof') ? 0.22 : 0.06;
+            mat.envMapIntensity = name.includes('roof') ? 0.68 : 0.52;
+          } else {
+            mat.map = is20fAsset ? null : pbr.basaltAlbedo;
+            mat.normalMap = pbr.basaltNormal;
+            mat.normalScale = new THREE.Vector2(is20fAsset ? 0.48 : 0.95, is20fAsset ? 0.48 : 0.95);
+            mat.roughnessMap = pbr.basaltRoughness;
+            mat.aoMap = pbr.basaltAO;
+            mat.aoMapIntensity = is20fAsset ? 0.45 : 0.50;
+            mat.roughness = name.includes('lacquer') ? 0.42 : name.includes('roof') ? 0.58 : 0.92;
+            mat.metalness = name.includes('solar') ? 0.35 : name.includes('lacquer') ? 0.28 : name.includes('roof') ? 0.22 : 0.06;
+            mat.envMapIntensity = name.includes('lacquer') ? 0.72 : 0.55;
+            if (!is20fAsset) {
+              mat.color.setHex(name.includes('solar') ? 0x6f849c : 0xffffff);
+            }
           }
         } else if (name.includes('codex_pages') || name.includes('paper')) {
           mat.map = pbr.printedPageAlbedo;

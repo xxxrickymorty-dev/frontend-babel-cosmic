@@ -252,12 +252,20 @@ export const Floor13LittlePrinceB612: React.FC = () => {
         </group>
       </group>
 
-      {/* Companion Lamplighter mini-asteroid pulled cleanly into left-center vista */}
+      {/* Companion Lamplighter mini-asteroid pulled cleanly into left-center vista with crater relief & rim */}
       <group ref={companionRef}>
         <group position={[Math.cos(2.26) * 14.4, 5.1, Math.sin(2.26) * 14.4]}>
           <mesh>
-            <sphereGeometry args={[1.18, 20, 16]} />
-            <meshStandardMaterial map={pbr.lunarAlbedo} color="#B8A99A" roughness={0.94} />
+            <sphereGeometry args={[1.18, 24, 18]} />
+            <meshStandardMaterial
+              map={pbr.lunarAlbedo}
+              normalMap={pbr.basaltNormal}
+              normalScale={new THREE.Vector2(0.65, 0.65)}
+              color="#B8A99A"
+              emissive="#262030"
+              emissiveIntensity={0.22}
+              roughness={0.92}
+            />
           </mesh>
           <mesh position={[0, 1.65, 0]}>
             <cylinderGeometry args={[0.042, 0.06, 1.25, 8]} />
@@ -474,14 +482,15 @@ export const Floor14VerneLunar: React.FC = () => {
     const clone = verneRocketModel.clone(true);
     const created: THREE.Material[] = [];
     const copperHullMat = new THREE.MeshStandardMaterial({
-      color: '#C8844C',
-      emissive: '#382010',
-      emissiveIntensity: 0.24,
-      normalMap: pbr.brassNormal,
-      roughnessMap: pbr.brassRoughness,
-      roughness: 0.30,
-      metalness: 0.84,
-      envMapIntensity: 1.25,
+      color: '#D89256',
+      emissive: '#422410',
+      emissiveIntensity: 0.28,
+      normalMap: pbr.metalWearNormal,
+      normalScale: new THREE.Vector2(0.85, 0.85),
+      roughnessMap: pbr.metalWearRoughness,
+      roughness: 0.26,
+      metalness: 0.88,
+      envMapIntensity: 1.45,
     });
     created.push(copperHullMat);
     clone.traverse((obj) => {
@@ -498,8 +507,10 @@ export const Floor14VerneLunar: React.FC = () => {
   const earthGlowTex = useMemo(() => createSoftGlowTexture('#CFE8FF', '#4FA0F0'), []);
   const starDotTex = useMemo(() => createSoftGlowTexture('#FFFFFF', '#B8D4F8'), []);
   const plumeGlowTex = useMemo(() => createSoftGlowTexture('#FFF6CC', '#FF9838'), []);
-  const basaltNormalScale = useMemo(() => new THREE.Vector2(0.72, 0.72), []);
+  const rockShadowTex = useMemo(() => createSoftGlowTexture('#0A0D12', '#0A0D12'), []);
+  const basaltNormalScale = useMemo(() => new THREE.Vector2(0.95, 0.95), []);
   const rocksRef = useRef<THREE.InstancedMesh>(null);
+  const rockShadowsRef = useRef<THREE.InstancedMesh>(null);
   const earthRef = useRef<THREE.Mesh>(null);
   const earthCloudRef = useRef<THREE.Mesh>(null);
   const projRef = useRef<THREE.Group>(null);
@@ -507,33 +518,33 @@ export const Floor14VerneLunar: React.FC = () => {
   const dustRef = useRef<THREE.Points>(null);
   const rockCount = 46;
 
-  // Replace pale limestone/alabaster on the cloned observatory upper drum with weathered lunar basalt & cast-iron PBR
+  // Replace pale limestone/alabaster on the cloned observatory upper drum with weathered lunar stone masonry & cast-iron PBR
   const { obsLunarClone, obsCustomMats } = useMemo(() => {
     const clone = observatoryModel.clone(true);
     const created: THREE.Material[] = [];
     const drumBasaltMat = new THREE.MeshStandardMaterial({
       map: pbr.basaltAlbedo,
-      normalMap: pbr.basaltNormal,
-      normalScale: new THREE.Vector2(0.78, 0.78),
-      roughnessMap: pbr.basaltRoughness,
-      color: '#768090',
-      emissive: '#1D283A',
-      emissiveIntensity: 0.34,
-      roughness: 0.84,
-      metalness: 0.24,
-      envMapIntensity: 0.62,
+      normalMap: pbr.concreteWallNormal,
+      normalScale: new THREE.Vector2(0.88, 0.88),
+      roughnessMap: pbr.concreteWallRoughness,
+      color: '#9BA5B6',
+      emissive: '#28364C',
+      emissiveIntensity: 0.44,
+      roughness: 0.82,
+      metalness: 0.18,
+      envMapIntensity: 0.82,
     });
     const deckIronMat = new THREE.MeshStandardMaterial({
       map: pbr.basaltAlbedo,
-      normalMap: pbr.basaltNormal,
-      normalScale: new THREE.Vector2(0.62, 0.62),
-      roughnessMap: pbr.basaltRoughness,
-      color: '#4F5866',
-      emissive: '#141D2A',
-      emissiveIntensity: 0.26,
-      roughness: 0.74,
-      metalness: 0.44,
-      envMapIntensity: 0.62,
+      normalMap: pbr.concreteWallNormal,
+      normalScale: new THREE.Vector2(0.72, 0.72),
+      roughnessMap: pbr.concreteWallRoughness,
+      color: '#6A7586',
+      emissive: '#1E2A3C',
+      emissiveIntensity: 0.36,
+      roughness: 0.70,
+      metalness: 0.48,
+      envMapIntensity: 0.78,
     });
     const trimBrassMat = new THREE.MeshStandardMaterial({
       color: BRUSHED_BRASS_HEX,
@@ -635,13 +646,13 @@ export const Floor14VerneLunar: React.FC = () => {
     }
     trGeo.setAttribute('lineDistance', new THREE.BufferAttribute(lineDists, 1));
 
-    // Floating lunar dust & micro-star depth motes
-    const dCount = 100;
+    // Dense fine multi-scale starfield framing Earthrise & Verne rocket
+    const dCount = 260;
     const dPos = new Float32Array(dCount * 3);
     for (let i = 0; i < dCount; i++) {
-      const a = 1.9 + ((i * 37) % 100) * 0.019;
-      const r = 10.5 + ((i * 19) % 100) * 0.22;
-      const y = 2.0 + ((i * 29) % 100) * 0.11;
+      const a = 1.65 + ((i * 37.3) % 100) * 0.022;
+      const r = 14.0 + ((i * 19.7) % 100) * 0.32;
+      const y = 1.2 + ((i * 29.1) % 100) * 0.145;
       dPos[i * 3] = Math.cos(a) * r;
       dPos[i * 3 + 1] = y;
       dPos[i * 3 + 2] = Math.sin(a) * r;
@@ -651,7 +662,7 @@ export const Floor14VerneLunar: React.FC = () => {
 
     const atmosphere = new THREE.ShaderMaterial({
       uniforms: {
-        uColor: { value: new THREE.Color('#68C2FF') },
+        uColor: { value: new THREE.Color('#74CAFF') },
       },
       vertexShader: /* glsl */ `
         varying vec3 vNormalView;
@@ -669,7 +680,7 @@ export const Floor14VerneLunar: React.FC = () => {
         varying vec3 vViewPos;
         void main() {
           float rim = 1.0 - max(0.0, dot(normalize(vNormalView), normalize(vViewPos)));
-          float glow = pow(rim, 3.4) * 0.62;
+          float glow = pow(rim, 2.75) * 0.88;
           gl_FragColor = vec4(uColor, glow);
         }
       `,
@@ -727,13 +738,22 @@ export const Floor14VerneLunar: React.FC = () => {
       const z = Math.sin(a) * r;
       const y = getLunarHeight(x, z);
       const s = 0.28 + (i % 5) * 0.18;
-      dummy.position.set(x, y - s * 0.46, z);
+      dummy.position.set(x, y - s * 0.42, z);
       dummy.rotation.set((i % 4) * 0.2, a * 1.7, ((i + 1) % 3) * 0.25);
       dummy.scale.set(s * 1.38, s * 0.78, s * 1.18);
       dummy.updateMatrix();
       rocksRef.current.setMatrixAt(i, dummy.matrix);
+
+      if (rockShadowsRef.current) {
+        dummy.position.set(x, y + 0.05, z);
+        dummy.rotation.set(-Math.PI * 0.5, 0, 0);
+        dummy.scale.set(s * 2.6, s * 2.3, 1);
+        dummy.updateMatrix();
+        rockShadowsRef.current.setMatrixAt(i, dummy.matrix);
+      }
     }
     rocksRef.current.instanceMatrix.needsUpdate = true;
+    if (rockShadowsRef.current) rockShadowsRef.current.instanceMatrix.needsUpdate = true;
   }, []);
 
   useFrame((state, delta) => {
@@ -771,10 +791,15 @@ export const Floor14VerneLunar: React.FC = () => {
   return (
     <CulledFloor floorIdx={13}>
       <mesh geometry={lunarTerrainGeo} position={[0, -0.75, 0]} receiveShadow>
-        <meshStandardMaterial map={pbr.lunarAlbedo} normalMap={pbr.basaltNormal} normalScale={basaltNormalScale} color="#D2CEC6" roughness={0.96} />
+        <meshStandardMaterial map={pbr.lunarGravelAlbedo} normalMap={pbr.lunarGravelNormal} normalScale={basaltNormalScale} roughnessMap={pbr.lunarGravelRoughness} color="#C8C6C2" roughness={0.96} />
       </mesh>
       <instancedMesh ref={rocksRef} args={[boulderGeo, undefined, rockCount]} position={[0, -0.75, 0]} frustumCulled={false}>
-        <meshStandardMaterial map={pbr.lunarAlbedo} color="#9A9B9E" roughness={0.95} />
+        <meshStandardMaterial map={pbr.lunarGravelAlbedo} normalMap={pbr.lunarGravelNormal} normalScale={new THREE.Vector2(0.88, 0.88)} roughnessMap={pbr.lunarGravelRoughness} color="#A6A8AC" roughness={0.94} />
+      </instancedMesh>
+      {/* Grounded contact shadow patches underneath scattered lunar rocks */}
+      <instancedMesh ref={rockShadowsRef} args={[undefined, undefined, rockCount]} position={[0, -0.75, 0]} frustumCulled={false}>
+        <planeGeometry args={[1.45, 1.45]} />
+        <meshBasicMaterial map={rockShadowTex} color="#06080C" transparent opacity={0.62} depthWrite={false} polygonOffset polygonOffsetFactor={-1} />
       </instancedMesh>
 
       {/* Subtle golden brass launch-trajectory arc streaking toward Earthrise */}
@@ -800,16 +825,16 @@ export const Floor14VerneLunar: React.FC = () => {
         </sprite>
       </group>
 
-      {/* Domed Victorian-Lunar Observatory: weathered dark lunar basalt / cast-iron / brass trim PBR matching lower pedestal */}
+      {/* Domed Victorian-Lunar Observatory: weathered lunar stone masonry / cast-iron / brass trim PBR matching lower pedestal */}
       <group position={[obsX, obsY - 0.55, obsZ]} rotation={[0, -obsA + Math.PI * 0.65, 0]}>
         <mesh position={[0, 3.1, 0]} receiveShadow>
           <cylinderGeometry args={[2.38, 3.28, 6.4, 24]} />
-          <meshStandardMaterial map={pbr.basaltAlbedo} normalMap={pbr.basaltNormal} normalScale={basaltNormalScale} roughnessMap={pbr.basaltRoughness} color="#4A505B" roughness={0.90} metalness={0.22} />
+          <meshStandardMaterial map={pbr.basaltAlbedo} normalMap={pbr.concreteWallNormal} normalScale={basaltNormalScale} roughnessMap={pbr.concreteWallRoughness} color="#7A8494" emissive="#202C3E" emissiveIntensity={0.34} roughness={0.86} metalness={0.18} />
         </mesh>
         {/* Stepped cast-iron collar & brass rivet trim ring sealing pedestal-to-terrace seam cleanly */}
         <mesh position={[0, 6.26, 0]}>
           <cylinderGeometry args={[2.76, 2.46, 0.34, 24]} />
-          <meshStandardMaterial map={pbr.basaltAlbedo} normalMap={pbr.basaltNormal} color="#343942" roughness={0.76} metalness={0.48} />
+          <meshStandardMaterial map={pbr.basaltAlbedo} normalMap={pbr.basaltNormal} color="#586272" emissive="#182230" emissiveIntensity={0.28} roughness={0.72} metalness={0.44} />
         </mesh>
         <mesh position={[0, 6.42, 0]} rotation={[Math.PI * 0.5, 0, 0]}>
           <torusGeometry args={[2.80, 0.06, 8, 32]} />
@@ -883,10 +908,10 @@ export const Floor15AsimovFoundation: React.FC = () => {
     () =>
       new THREE.MeshStandardMaterial({
         color: BRUSHED_BRASS_HEX,
-        normalMap: pbr.brassNormal,
-        normalScale: new THREE.Vector2(0.45, 0.45),
-        roughnessMap: pbr.brassRoughness,
-        roughness: 0.31,
+        normalMap: pbr.metalWearNormal,
+        normalScale: new THREE.Vector2(0.55, 0.55),
+        roughnessMap: pbr.metalWearRoughness,
+        roughness: 0.30,
         metalness: 0.88,
       }),
     [pbr]
@@ -1208,7 +1233,8 @@ export const Floor16LiuCixinThreeBody: React.FC = () => {
     if (dropletRef.current) {
       const a = 2.24 + Math.sin(t * 0.35) * 0.03;
       dropletRef.current.position.set(Math.cos(a) * 11.4, 7.15 + Math.sin(t * 0.7) * 0.14, Math.sin(a) * 11.4);
-      dropletRef.current.rotation.set(0.08, -a + Math.PI * 0.34, 0.12);
+      // Angled cleanly broadside (dotView ~ +0.08, dotRight ~ +0.97) so feathered cyan plasma wake trails right toward the blue sun!
+      dropletRef.current.rotation.set(0.06, -a - 0.36, 0.08);
     }
   });
 

@@ -9,7 +9,12 @@ import { FORMA_MODEL_PATHS, preloadFloorFormaModels, useEnhancedGLTF } from '../
 import {
   createHokusaiWaveMaterial,
   createVolumetricBeamMaterial,
+  createVolumetricCloudDomeMaterial,
 } from '../CosmicShaders';
+import {
+  createFresnelWaterMaterial,
+  useLocalReflectionProbe,
+} from '../LocalReflections';
 import {
   BRUSHED_BRASS_HEX,
   CulledFloor,
@@ -17,7 +22,6 @@ import {
   PavilionTransform,
   SOFT_CURB_NORMAL_SCALE,
   STONE_NORMAL_SCALE,
-  buildCleanRingSlabGeometry,
   buildFeatheredMistBandMaterial,
   createGlareNodeTexture,
   createLanternFlameTexture,
@@ -68,111 +72,6 @@ function createSoftLighthouseBeamMaterial(colorHex = '#FFE6A8', opacity = 0.24):
         float nearBoost = mix(0.22, 1.0, pow(vUv.y, 1.5));
         float alpha = edge * distFade * nearBoost * uOpacity;
         gl_FragColor = vec4(uColor, alpha);
-      }
-    `,
-  });
-}
-
-/** Animated tempestuous stormy sea ocean shader with choppy multi-octave swell, crest foam whitecaps & moonlit specular */
-function createStormOceanMaterial(): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
-    uniforms: {
-      uTime: { value: 0 },
-      uDeep: { value: new THREE.Color('#07131E') },
-      uMid: { value: new THREE.Color('#19364A') },
-      uCrest: { value: new THREE.Color('#426E84') },
-      uMoon: { value: new THREE.Color('#DDECF8') },
-      uWarmGlow: { value: new THREE.Color('#E8C480') },
-    },
-    vertexShader: `
-      uniform float uTime;
-      varying vec3 vWorldPos;
-      varying float vHeight;
-      varying vec3 vNormalW;
-      float waveH(vec2 p, float t) {
-        float w1 = sin(p.x * 0.22 + p.y * 0.08 + t * 1.18) * cos(p.y * 0.19 - p.x * 0.07 + t * 0.82) * 0.56;
-        float w2 = sin((p.x * 0.48 - p.y * 0.36) + t * 1.72) * 0.28;
-        float w3 = cos((p.x * 0.17 + p.y * 0.54) - t * 1.05) * 0.20;
-        // Sharpen wave crests gently for choppy Atlantic storm swell
-        float chop = abs(sin((p.x * 0.34 + p.y * 0.29) + t * 1.45)) * 0.22;
-        return w1 + w2 + w3 - chop;
-      }
-      void main() {
-        vec4 wp = modelMatrix * vec4(position, 1.0);
-        float h = waveH(wp.xz, uTime);
-        float eps = 0.38;
-        float hx = waveH(wp.xz + vec2(eps, 0.0), uTime);
-        float hz = waveH(wp.xz + vec2(0.0, eps), uTime);
-        vNormalW = normalize(vec3(h - hx, eps * 0.92, h - hz));
-        wp.y += h;
-        vWorldPos = wp.xyz;
-        vHeight = h;
-        gl_Position = projectionMatrix * viewMatrix * wp;
-      }
-    `,
-    fragmentShader: `
-      uniform float uTime;
-      uniform vec3 uDeep;
-      uniform vec3 uMid;
-      uniform vec3 uCrest;
-      uniform vec3 uMoon;
-      uniform vec3 uWarmGlow;
-      varying vec3 vWorldPos;
-      varying float vHeight;
-      varying vec3 vNormalW;
-
-      float hash21(vec2 p) {
-        p = fract(p * vec2(127.1, 311.7));
-        p += dot(p, p + 34.2);
-        return fract(p.x * p.y);
-      }
-      float vnoise(vec2 p) {
-        vec2 i = floor(p);
-        vec2 f = fract(p);
-        f = f * f * (3.0 - 2.0 * f);
-        return mix(
-          mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
-          mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x),
-          f.y
-        );
-      }
-
-      void main() {
-        vec2 wp = vWorldPos.xz;
-        float rip1 = vnoise(wp * 0.55 + vec2(uTime * 0.35, -uTime * 0.22));
-        float rip2 = vnoise(wp * 1.45 - vec2(uTime * 0.52, uTime * 0.31));
-        float rip = rip1 * 0.65 + rip2 * 0.35;
-
-        // Perturb surface normal with fine wind-driven chop
-        vec3 n = normalize(vNormalW + vec3((rip1 - 0.5) * 0.28, 0.0, (rip2 - 0.5) * 0.28));
-        vec3 v = normalize(cameraPosition - vWorldPos);
-        vec3 lMoon = normalize(vec3(-0.48, 0.62, 0.62));
-        vec3 lLight = normalize(vec3(-12.0, 9.0, 10.0) - vWorldPos);
-
-        float fresnel = pow(1.0 - max(0.0, dot(n, v)), 3.2);
-        float swell = smoothstep(-0.55, 0.68, vHeight + (rip - 0.5) * 0.25);
-
-        vec3 col = mix(uDeep, uMid, smoothstep(0.0, 0.52, swell));
-        col = mix(col, uCrest, smoothstep(0.45, 0.92, swell) * 0.82);
-
-        // Crisp sky-slate Fresnel sheen & moonlit wave crest sparkles
-        col = mix(col, vec3(0.28, 0.41, 0.52), fresnel * 0.58);
-        vec3 hMoon = normalize(lMoon + v);
-        float specMoon = pow(max(0.0, dot(n, hMoon)), 36.0) * 0.65;
-        vec3 hLamp = normalize(lLight + v);
-        float specLamp = pow(max(0.0, dot(n, hLamp)), 18.0) * 0.28;
-        col += uMoon * specMoon + uWarmGlow * specLamp;
-
-        // Lacy breaking whitecap foam streaks along high wave ridges (restrained storm slate contrast)
-        float lace = smoothstep(0.36, 0.80, rip2) * 0.72 + smoothstep(0.45, 0.88, rip1) * 0.30;
-        float crestFoam = smoothstep(0.24, 0.62, vHeight + (rip - 0.5) * 0.28) * lace;
-        float streakFoam = smoothstep(0.78, 0.96, rip) * smoothstep(-0.08, 0.45, vHeight) * 0.32;
-        col = mix(col, uMoon, clamp(crestFoam * 0.58 + streakFoam, 0.0, 0.70));
-
-        // Soft stormy horizon mist fade
-        float dist = length(vWorldPos.xz);
-        col = mix(col, vec3(0.11, 0.16, 0.22), smoothstep(38.0, 74.0, dist));
-        gl_FragColor = vec4(col, 1.0);
       }
     `,
   });
@@ -865,7 +764,7 @@ function createGlobeGalleryInteriorTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-/** Builds a sculpted fanned multi-petal Monet lotus blossom (replaces chunky sphere-cluster) */
+/** Builds a sculpted multi-whorl pointed-petal Monet lotus blossom (matching 7f_hero_target.png) */
 function buildLotusBlossomGeo(): THREE.BufferGeometry {
   const positions: number[] = [];
   const normals: number[] = [];
@@ -888,32 +787,56 @@ function buildLotusBlossomGeo(): THREE.BufferGeometry {
     geo.dispose();
   };
 
-  // Outer ring: 8 wide gracefully cupped petals splayed outward
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2;
-    const pet = new THREE.SphereGeometry(0.14, 7, 5);
-    pet.scale(0.68, 0.22, 1.45);
-    pet.rotateX(-0.36);
-    pet.translate(0, 0.04, 0.16);
+  // Helper: sculpted tapered boat-shaped pointed lotus petal along +Z
+  const makePetal = (len: number, width: number, cup: number) => {
+    const geo = new THREE.PlaneGeometry(width, len, 3, 5);
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const px = pos.getX(i);
+      const py = pos.getY(i);
+      const v = (py + len * 0.5) / len; // 0 = base, 1 = pointed tip
+      const u = px / (width * 0.5);     // -1..1 across petal
+      const profile = Math.sin(Math.pow(v, 0.72) * Math.PI);
+      const x = px * (0.28 + 0.78 * profile);
+      const z = v * len;
+      const y = cup * (u * u * profile * 0.55 + Math.pow(v, 1.8) * 0.45);
+      pos.setXYZ(i, x, y, z);
+    }
+    geo.computeVertexNormals();
+    return geo;
+  };
+
+  // Outer whorl: 10 wide gracefully splayed petals resting above water
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2;
+    const pet = makePetal(0.36, 0.16, 0.08);
+    pet.rotateX(-0.18);
+    pet.translate(0, 0.025, 0.04);
     pet.rotateY(a);
-    pet.computeVertexNormals();
     appendPart(pet);
   }
-  // Inner ring: 6 raised cupped petals forming delicate blossom chalice
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2 + 0.26;
-    const pet = new THREE.SphereGeometry(0.11, 7, 5);
-    pet.scale(0.62, 0.24, 1.25);
-    pet.rotateX(-0.82);
-    pet.translate(0, 0.08, 0.09);
+  // Middle whorl: 8 raised cupped petals forming luminous chalice
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + 0.2;
+    const pet = makePetal(0.30, 0.14, 0.10);
+    pet.rotateX(-0.56);
+    pet.translate(0, 0.045, 0.035);
     pet.rotateY(a);
-    pet.computeVertexNormals();
+    appendPart(pet);
+  }
+  // Inner whorl: 6 upright curling crown petals
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + 0.52;
+    const pet = makePetal(0.22, 0.11, 0.10);
+    pet.rotateX(-0.98);
+    pet.translate(0, 0.055, 0.025);
+    pet.rotateY(a);
     appendPart(pet);
   }
   // Center golden stamen cushion
-  const core = new THREE.SphereGeometry(0.065, 7, 5);
-  core.scale(1, 0.6, 1);
-  core.translate(0, 0.075, 0);
+  const core = new THREE.SphereGeometry(0.068, 8, 6);
+  core.scale(1, 0.65, 1);
+  core.translate(0, 0.085, 0);
   core.computeVertexNormals();
   appendPart(core);
 
@@ -925,8 +848,27 @@ function buildLotusBlossomGeo(): THREE.BufferGeometry {
   return merged;
 }
 
+/** Builds a smooth water-worn irregular fieldstone boulder for natural pond embankments (乱石驳岸) */
+function buildPondStoneBoulderGeo(): THREE.BufferGeometry {
+  const geo = new THREE.SphereGeometry(1, 14, 10);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    const n1 = Math.sin(x * 2.8 + z * 1.9) * Math.cos(y * 2.2 - x * 1.3) * 0.14;
+    const n2 = Math.cos(x * 4.7 - z * 3.9 + y * 1.8) * 0.06;
+    const flatTop = y > 0.35 ? 0.72 : 1.0;
+    const s = 1.0 + n1 + n2;
+    pos.setXYZ(i, x * s * 1.28, y * s * 0.62 * flatTop, z * s * 0.92);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
 /** 5F · 松尾芭蕉 · 浮世道 (Mt. Fuji in vista, Forma Myojin Torii, drum bridge, river lanterns, non-clipping wave bands & notched sakura) */
 export const Floor05BashoUkiyoe: React.FC = () => {
+  const pbr = useMemo(() => getProceduralPBRSuite(), []);
   const toriiRaw = useEnhancedGLTF(FORMA_MODEL_PATHS.myojinTorii5f);
   const toriiClones = useMemo(
     () =>
@@ -956,6 +898,41 @@ export const Floor05BashoUkiyoe: React.FC = () => {
   const ukiyoeSakuraTex = useMemo(() => createUkiyoeSakuraTex(), []);
   const cloudBandMat = useMemo(() => buildFeatheredMistBandMaterial('#F4ECE0', 0.48), []);
   const waveCrestMistMat = useMemo(() => buildFeatheredMistBandMaterial('#2B5580', 0.34), []);
+  const edoSeaRef = useRef<THREE.Mesh>(null);
+  const edoSeaMat = useMemo(
+    () =>
+      createFresnelWaterMaterial({
+        deepColor: '#112B4A',
+        shallowColor: '#1F4A78',
+        skyHorizon: '#EDE4D4',
+        skyZenith: '#C8D6E4',
+        foliageBounce: '#54738C',
+        foliageStrength: 0.14,
+        reflectTint: '#DCE6F2',
+        envIntensity: 0.62,
+        fresnelPower: 2.5,
+        fresnelBias: 0.12,
+        rippleScale: 0.95,
+        rippleStrength: 0.16,
+        rippleSpeed: 0.18,
+        sunDir: [-0.32, 0.55, 0.72],
+        sunColor: '#FFE8B8',
+        sparkleIntensity: 0.28,
+        sparkleSharpness: 28,
+        edgeDarkenStart: 48,
+        edgeDarkenEnd: 22,
+        fogColor: '#CAD3DA',
+        fogStart: 38,
+        fogEnd: 82,
+      }),
+    []
+  );
+  useLocalReflectionProbe({
+    floorIdx: 4,
+    localPosition: [0, 3.2, 0],
+    hideDuringCaptureRef: edoSeaRef,
+    targetMaterial: edoSeaMat,
+  });
 
   const sakuraRef = useRef<THREE.InstancedMesh>(null);
   const riverLanternsRef = useRef<THREE.Group>(null);
@@ -1050,7 +1027,7 @@ export const Floor05BashoUkiyoe: React.FC = () => {
     };
   }, []);
 
-  useDispose([waveMat, cloudBandMat, waveCrestMistMat, fujiSnowTex, ukiyoePineTex, ukiyoeSakuraTex, fujiSlopeGeo, fujiCapGeo, petalGeo, pineTrunkLeftGeo, pineTrunkRightGeo, sakuraTrunkGeo]);
+  useDispose([waveMat, edoSeaMat, cloudBandMat, waveCrestMistMat, fujiSnowTex, ukiyoePineTex, ukiyoeSakuraTex, fujiSlopeGeo, fujiCapGeo, petalGeo, pineTrunkLeftGeo, pineTrunkRightGeo, sakuraTrunkGeo]);
 
   const petalSeeds = useMemo(
     () =>
@@ -1070,6 +1047,7 @@ export const Floor05BashoUkiyoe: React.FC = () => {
     const t = state.clock.elapsedTime;
     const dt = Math.min(delta, 0.05);
     waveMat.uniforms.uTime.value = t;
+    edoSeaMat.uniforms.uTime.value = t;
     cloudBandMat.uniforms.uTime.value = t * 0.65;
     waveCrestMistMat.uniforms.uTime.value = t * 0.45;
 
@@ -1138,9 +1116,9 @@ export const Floor05BashoUkiyoe: React.FC = () => {
         <cylinderGeometry args={[24.0, 24.0, 3.8, 48, 1, true]} />
         <primitive object={waveCrestMistMat} attach="material" />
       </mesh>
-      <mesh position={[0, -2.5, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh ref={edoSeaRef} position={[0, -2.5, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[8.5, 84, 64]} />
-        <meshStandardMaterial color="#183656" roughness={0.94} metalness={0.0} />
+        <primitive object={edoSeaMat} attach="material" />
       </mesh>
       {/* Subtle woodblock sea-foam lace accent */}
       <mesh position={[0, -2.42, 0]} rotation={[-Math.PI / 2, 0, 0]}>
@@ -1294,17 +1272,17 @@ export const Floor05BashoUkiyoe: React.FC = () => {
           <mesh geometry={pt.geo}>
             <meshStandardMaterial color="#42342A" roughness={0.94} />
           </mesh>
-          <mesh position={[pi === 0 ? -0.6 : 0.6, 0.7, 0.16]}>
-            <planeGeometry args={[pt.s, pt.s * 0.78]} />
-            <meshStandardMaterial map={ukiyoePineTex} alphaTest={0.22} transparent roughness={0.92} side={THREE.DoubleSide} />
+          <mesh position={[pi === 0 ? -0.6 : 0.6, 0.72, 0.16]} scale={[pi === 1 ? -1 : 1, 1, 1]}>
+            <planeGeometry args={[pt.s * 1.15, pt.s * 0.58]} />
+            <meshStandardMaterial map={pbr.botanicalPineBough} alphaTest={0.28} alphaToCoverage roughness={0.90} side={THREE.DoubleSide} />
           </mesh>
-          <mesh position={[pi === 0 ? 0.5 : -0.5, 1.45, -0.04]} rotation={[0, 0.35, pi === 0 ? -0.06 : 0.06]}>
-            <planeGeometry args={[pt.s * 0.84, pt.s * 0.68]} />
-            <meshStandardMaterial map={ukiyoePineTex} alphaTest={0.22} transparent roughness={0.92} side={THREE.DoubleSide} />
+          <mesh position={[pi === 0 ? 0.5 : -0.5, 1.42, -0.04]} rotation={[0, 0.35, pi === 0 ? -0.06 : 0.06]} scale={[pi === 1 ? -1 : 1, 1, 1]}>
+            <planeGeometry args={[pt.s * 0.96, pt.s * 0.48]} />
+            <meshStandardMaterial map={pbr.botanicalPineBough} alphaTest={0.28} alphaToCoverage roughness={0.90} side={THREE.DoubleSide} />
           </mesh>
-          <mesh position={[pi === 0 ? -1.4 : 1.35, -0.45, 0.1]} rotation={[0, -0.25, pi === 0 ? 0.12 : -0.12]}>
-            <planeGeometry args={[pt.s * 0.66, pt.s * 0.52]} />
-            <meshStandardMaterial map={ukiyoePineTex} alphaTest={0.22} transparent roughness={0.92} side={THREE.DoubleSide} />
+          <mesh position={[pi === 0 ? -1.4 : 1.35, -0.38, 0.1]} rotation={[0, -0.25, pi === 0 ? 0.12 : -0.12]} scale={[pi === 1 ? -1 : 1, 1, 1]}>
+            <planeGeometry args={[pt.s * 0.78, pt.s * 0.39]} />
+            <meshStandardMaterial map={pbr.botanicalPineBough} alphaTest={0.28} alphaToCoverage roughness={0.90} side={THREE.DoubleSide} />
           </mesh>
         </group>
       ))}
@@ -1319,15 +1297,15 @@ export const Floor05BashoUkiyoe: React.FC = () => {
           </mesh>
           <mesh position={[-0.75, 2.75, 0.18]}>
             <planeGeometry args={[st.s, st.s * 0.72]} />
-            <meshStandardMaterial map={ukiyoeSakuraTex} alphaTest={0.24} transparent roughness={0.9} side={THREE.DoubleSide} />
+            <meshStandardMaterial map={ukiyoeSakuraTex} alphaTest={0.28} alphaToCoverage roughness={0.9} side={THREE.DoubleSide} />
           </mesh>
           <mesh position={[0.45, 2.25, -0.12]} rotation={[0, 0.42, 0.06]}>
             <planeGeometry args={[st.s * 0.85, st.s * 0.64]} />
-            <meshStandardMaterial map={ukiyoeSakuraTex} alphaTest={0.24} transparent roughness={0.9} side={THREE.DoubleSide} />
+            <meshStandardMaterial map={ukiyoeSakuraTex} alphaTest={0.28} alphaToCoverage roughness={0.9} side={THREE.DoubleSide} />
           </mesh>
           <mesh position={[-0.1, 3.25, 0.05]} rotation={[0, -0.25, -0.04]}>
             <planeGeometry args={[st.s * 0.76, st.s * 0.58]} />
-            <meshStandardMaterial map={ukiyoeSakuraTex} alphaTest={0.24} transparent roughness={0.9} side={THREE.DoubleSide} />
+            <meshStandardMaterial map={ukiyoeSakuraTex} alphaTest={0.28} alphaToCoverage roughness={0.9} side={THREE.DoubleSide} />
           </mesh>
         </group>
       ))}
@@ -1707,18 +1685,18 @@ export const Floor06ShakespeareGlobe: React.FC = () => {
         <meshBasicMaterial map={galleryTex} color="#FFFFFF" />
       </instancedMesh>
       <instancedMesh ref={hBeamRef} args={[hBeamGeo, undefined, totalBays * 3]} frustumCulled={false}>
-        <meshStandardMaterial map={pbr.oakAlbedo} color="#4A301D" roughness={0.86} />
+        <meshStandardMaterial map={pbr.oakAlbedo} color="#634229" roughness={0.82} />
       </instancedMesh>
       <instancedMesh ref={vPostRef} args={[vPostGeo, undefined, totalBays * 3]} frustumCulled={false}>
-        <meshStandardMaterial map={pbr.oakAlbedo} color="#3B2415" roughness={0.86} />
+        <meshStandardMaterial map={pbr.oakAlbedo} color="#523520" roughness={0.84} />
       </instancedMesh>
       <instancedMesh ref={spindleRef} args={[spindleGeo, undefined, totalBays * spindlesPerBay]} frustumCulled={false}>
-        <meshStandardMaterial color="#5E3E26" roughness={0.82} />
+        <meshStandardMaterial color="#704B2F" roughness={0.78} />
       </instancedMesh>
 
       {/* Overhanging pitched shingled "Wooden O" gallery eave roof */}
       <mesh geometry={roofEaveGeo} position={[0, 9.55, 0]}>
-        <meshStandardMaterial map={shingleTex.albedo} normalMap={shingleTex.normal} normalScale={STONE_NORMAL_SCALE} color="#A68E72" roughness={0.94} side={THREE.DoubleSide} />
+        <meshStandardMaterial map={shingleTex.albedo} normalMap={shingleTex.normal} normalScale={STONE_NORMAL_SCALE} color="#C4A886" roughness={0.92} side={THREE.DoubleSide} />
       </mesh>
 
       {/* Star-painted "Heavens" Elizabethan stage canopy centered in hero vista (2.58 rad) */}
@@ -1771,7 +1749,7 @@ export const Floor06ShakespeareGlobe: React.FC = () => {
         {/* Playhouse gable roof with oak shingle albedo/normal + fluttering swallowtail crimson pennant */}
         <mesh position={[0, 7.72, 0]} rotation={[0, Math.PI * 0.25, 0]}>
           <coneGeometry args={[3.62, 1.85, 4]} />
-          <meshStandardMaterial map={shingleTex.albedo} normalMap={shingleTex.normal} normalScale={STONE_NORMAL_SCALE} color="#B89F80" roughness={0.93} />
+          <meshStandardMaterial map={shingleTex.albedo} normalMap={shingleTex.normal} normalScale={STONE_NORMAL_SCALE} color="#D2B48E" roughness={0.90} />
         </mesh>
         <mesh position={[0, 9.25, 0]}>
           <cylinderGeometry args={[0.04, 0.05, 1.9, 6]} />
@@ -1819,53 +1797,66 @@ export const Floor06ShakespeareGlobe: React.FC = () => {
   );
 };
 
-/** Lush opaque-crown wisteria raceme curtain texture for 7F Giverny wrought-iron pergolas (no sparse dotted wireframes!) */
+/** Lush feathered wisteria vine & raceme cascade texture for 7F Giverny wrought-iron pergolas (ZERO square top!) */
 function createWisteriaCurtainTexture(): THREE.CanvasTexture {
   const w = 256;
-  const h = 256;
+  const h = 384;
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d')!;
   ctx.clearRect(0, 0, w, h);
 
-  // Thick sunlit olive-green leafy vine crown fully masking bare iron arch hoops
-  for (let i = 0; i < 64; i++) {
-    const lx = (i / 63) * w + Math.sin(i * 4.3) * 8;
-    const ly = 24 + Math.sin(i * 2.7) * 18;
-    ctx.fillStyle = i % 3 === 0 ? '#466D42' : i % 3 === 1 ? '#5F8750' : '#7BA062';
+  const rand = (s: number) => {
+    const v = Math.sin(s * 127.1 + 311.7) * 43758.5453;
+    return v - Math.floor(v);
+  };
+
+  // Organic arched olive-green leafy vine crown fading smoothly at BOTH left/right/top margins (no straight bar!)
+  for (let i = 0; i < 86; i++) {
+    const u = rand(i * 4.3 + 1);
+    const archH = Math.sin(u * Math.PI); // 0 at edges -> 1 at center crown
+    const lx = 18 + u * (w - 36);
+    const ly = 26 + (1 - archH) * 48 + (rand(i * 9.1) - 0.5) * 34;
+    const rw = 10 + rand(i * 6.7) * 14 * (0.45 + 0.55 * archH);
+    const rh = 5 + rand(i * 11.3) * 8;
+    ctx.save();
+    ctx.translate(lx, ly);
+    ctx.rotate((rand(i * 3.9) - 0.5) * 2.2);
+    ctx.fillStyle =
+      i % 4 === 0 ? '#4B7144' : i % 4 === 1 ? '#648E54' : i % 4 === 2 ? '#80A865' : '#96B874';
     ctx.beginPath();
-    ctx.ellipse(lx, ly, 19, 11, Math.sin(i) * 0.65, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, rw, rh, 0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
   }
 
-  // Dense overlapping lavender, lilac & blush wisteria flower racemes
+  // Graceful teardrop hanging lavender, lilac & blush-ivory wisteria flower racemes
   const racemes = [
-    { x: 16, len: 175, hue: '#AD92D6' },
-    { x: 40, len: 215, hue: '#D4B0DC' },
-    { x: 66, len: 190, hue: '#9E85CE' },
-    { x: 92, len: 235, hue: '#E6BBD6' },
-    { x: 118, len: 205, hue: '#B498DC' },
-    { x: 146, len: 232, hue: '#CCA6DE' },
-    { x: 174, len: 194, hue: '#E4BED8' },
-    { x: 202, len: 212, hue: '#A78DD2' },
-    { x: 228, len: 178, hue: '#C9A8DB' },
-    { x: 244, len: 152, hue: '#9C84CC' },
+    { x: 34, y0: 66, len: 165, hue: '#A78DD2' },
+    { x: 58, y0: 54, len: 230, hue: '#C9A8DE' },
+    { x: 84, y0: 44, len: 280, hue: '#9C82CC' },
+    { x: 112, y0: 42, len: 310, hue: '#DFB6DC' },
+    { x: 138, y0: 42, len: 295, hue: '#B496DA' },
+    { x: 164, y0: 46, len: 265, hue: '#CBA5DE' },
+    { x: 190, y0: 54, len: 215, hue: '#E2B8DA' },
+    { x: 216, y0: 68, len: 155, hue: '#A48AD0' },
   ];
   for (const r of racemes) {
-    const steps = 20;
+    const steps = 26;
     for (let s = 0; s < steps; s++) {
       const f = s / (steps - 1);
-      const y = 30 + f * r.len;
-      const spread = (1 - f * 0.66) * 14;
-      const count = f < 0.72 ? 4 : 2;
+      const sway = Math.sin(f * 3.6 + r.x * 0.05) * 6;
+      const y = r.y0 + f * r.len;
+      const spread = Math.sin(Math.pow(1 - f, 0.72) * Math.PI * 0.5) * 14 + (1 - f) * 4;
+      const count = f < 0.65 ? 4 : f < 0.85 ? 2 : 1;
       for (let k = 0; k < count; k++) {
-        const ox = Math.sin(s * 2.5 + k * 2.2 + r.x) * spread;
-        const rad = (1 - f * 0.42) * (9.2 - k * 1.1);
-        ctx.fillStyle = s % 4 === 0 ? '#F6E8F4' : r.hue;
-        ctx.globalAlpha = 0.96 - f * 0.22;
+        const ox = sway + Math.sin(s * 2.5 + k * 2.2 + r.x) * spread;
+        const rad = (1 - f * 0.56) * (8.5 - k * 0.9);
+        ctx.fillStyle = s % 5 === 0 ? '#F4E6F6' : s % 7 === 0 ? '#8C74BC' : r.hue;
+        ctx.globalAlpha = (1 - f * 0.18) * (0.85 + 0.15 * rand(s * 13 + k));
         ctx.beginPath();
-        ctx.ellipse(r.x + ox, y + k * 2, rad * 0.95, rad * 1.2, (k - 1) * 0.25, 0, Math.PI * 2);
+        ctx.ellipse(r.x + ox, y + k * 1.5, rad * 0.85, rad * 1.15, (k - 1) * 0.28, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -2047,80 +2038,6 @@ function buildGivernyWillowTrunkGeo(): THREE.BufferGeometry {
   return merged;
 }
 
-/** Impressionist Monet water-lily pond Fresnel sky/foliage reflection shader (world-space, ZERO ring cutout!) */
-function createMonetPondMaterial(): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
-    uniforms: {
-      uTime: { value: 0 },
-      uDeep: { value: new THREE.Color('#1E464D') },
-      uMid: { value: new THREE.Color('#346B72') },
-      uSky: { value: new THREE.Color('#EDE6D6') },
-      uWillow: { value: new THREE.Color('#8BA976') },
-      uWisteria: { value: new THREE.Color('#C5AED2') },
-    },
-    vertexShader: `
-      varying vec3 vWorldPos;
-      void main() {
-        vec4 wp = modelMatrix * vec4(position, 1.0);
-        vWorldPos = wp.xyz;
-        gl_Position = projectionMatrix * viewMatrix * wp;
-      }
-    `,
-    fragmentShader: `
-      uniform float uTime;
-      uniform vec3 uDeep;
-      uniform vec3 uMid;
-      uniform vec3 uSky;
-      uniform vec3 uWillow;
-      uniform vec3 uWisteria;
-      varying vec3 vWorldPos;
-
-      float hash21(vec2 p) {
-        p = fract(p * vec2(127.1, 311.7));
-        p += dot(p, p + 34.2);
-        return fract(p.x * p.y);
-      }
-      float vnoise(vec2 p) {
-        vec2 i = floor(p);
-        vec2 f = fract(p);
-        f = f * f * (3.0 - 2.0 * f);
-        return mix(
-          mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
-          mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x),
-          f.y
-        );
-      }
-
-      void main() {
-        vec2 p = vWorldPos.xz;
-        float r1 = vnoise(p * 0.85 + vec2(uTime * 0.09, uTime * 0.06));
-        float r2 = vnoise(p * 1.9 - vec2(uTime * 0.14, -uTime * 0.08));
-        // Impressionist horizontal brush-dapple ripples
-        vec3 n = normalize(vec3((r1 - 0.5) * 0.16, 1.0, (r2 - 0.5) * 0.18 + sin(p.x * 2.2 + uTime * 0.7) * 0.03));
-        vec3 v = normalize(cameraPosition - vWorldPos);
-        float fresnel = pow(1.0 - max(0.0, dot(n, v)), 2.35);
-
-        float rad = length(p);
-        // Subtle bank shadow darkening near stone curb
-        float bankAO = smoothstep(14.1, 11.4, rad);
-        vec3 waterCol = mix(uDeep, uMid, 0.42 + 0.45 * r1 * bankAO);
-
-        // Soft reflected Impressionist willow foliage, lilac wisteria & sunlit sky clouds
-        float dapple = vnoise(p * 0.36 + n.xz * 2.4);
-        float lilacMask = smoothstep(0.58, 0.86, vnoise(p * 0.28 + vec2(2.4, -1.7)));
-        vec3 reflCol = mix(uWillow, uSky, smoothstep(0.28, 0.72, dapple));
-        reflCol = mix(reflCol, uWisteria, lilacMask * 0.34);
-
-        vec3 col = mix(waterCol, reflCol, clamp(fresnel * 0.78 + 0.12, 0.0, 0.82));
-        // Soft sunlit water-sparkle brush strokes
-        float sparkle = pow(smoothstep(0.68, 0.96, r2 * 0.65 + r1 * 0.35), 2.5);
-        col += vec3(0.98, 0.95, 0.84) * sparkle * 0.28;
-        gl_FragColor = vec4(col, 1.0);
-      }
-    `,
-  });
-}
-
 /** Procedural veined Monet water-lily pad canvas texture */
 function createLilyPadTex(): THREE.CanvasTexture {
   const S = 256;
@@ -2199,10 +2116,45 @@ function createGivernyMeadowTex(): THREE.CanvasTexture {
 
 export const Floor07ProustGarden: React.FC = () => {
   const pbr = useMemo(() => getProceduralPBRSuite(), []);
-  const pondMat = useMemo(() => createMonetPondMaterial(), []);
+  const pondMeshRef = useRef<THREE.Mesh>(null);
+  const pondMat = useMemo(
+    () =>
+      createFresnelWaterMaterial({
+        deepColor: '#193B3D',
+        shallowColor: '#2E625E',
+        skyHorizon: '#F2DEC2',
+        skyZenith: '#B9CCE0',
+        foliageBounce: '#789660',
+        foliageStrength: 0.34,
+        reflectTint: '#F4EDE0',
+        envIntensity: 0.84,
+        fresnelPower: 2.35,
+        fresnelBias: 0.16,
+        rippleScale: 1.05,
+        rippleStrength: 0.14,
+        rippleSpeed: 0.14,
+        sunDir: [-0.52, 0.38, 0.76],
+        sunColor: '#FFE8BA',
+        sparkleIntensity: 0.32,
+        sparkleSharpness: 42.0,
+        edgeDarkenStart: 13.9,
+        edgeDarkenEnd: 11.4,
+        fogColor: '#EFE4D2',
+        fogStart: 30,
+        fogEnd: 65,
+      }),
+    []
+  );
+  useLocalReflectionProbe({
+    floorIdx: 6,
+    localPosition: [0, 1.8, 0],
+    hideDuringCaptureRef: pondMeshRef,
+    targetMaterial: pondMat,
+  });
   const meadowTex = useMemo(() => createGivernyMeadowTex(), []);
   const lilyPadTex = useMemo(() => createLilyPadTex(), []);
-  const farMistMat = useMemo(() => buildFeatheredMistBandMaterial('#EFE8D8', 0.44), []);
+  const cloudDomeMat7f = useMemo(() => createVolumetricCloudDomeMaterial('7f_morning'), []);
+  const farMistMat = useMemo(() => buildFeatheredMistBandMaterial('#F6E2C4', 0.48), []);
   const petalTex = useMemo(() => createPetalAlphaTexture(), []);
   const wisteriaTex = useMemo(() => createWisteriaCurtainTexture(), []);
   const willowFrondTex = useMemo(() => createWillowFrondTexture(), []);
@@ -2211,16 +2163,18 @@ export const Floor07ProustGarden: React.FC = () => {
   const lilyPadsRef = useRef<THREE.InstancedMesh>(null);
   const lilyBloomsRef = useRef<THREE.InstancedMesh>(null);
   const petalsRef = useRef<THREE.InstancedMesh>(null);
+  const pondStonesRef = useRef<THREE.InstancedMesh>(null);
   const willowTrunksRef = useRef<THREE.InstancedMesh>(null);
   const willowCurtainsRef = useRef<THREE.InstancedMesh>(null);
   const shrubCardsRef = useRef<THREE.InstancedMesh>(null);
 
-  const lilyCount = 56;
-  const bloomCount = 20;
+  const lilyCount = 64;
+  const bloomCount = 24;
   const petalCount = 48;
+  const pondStoneCount = 76;
 
   const {
-    planterCurbGeo,
+    pondStoneGeo,
     lilyPadGeo,
     lotusGeo,
     petalGeo,
@@ -2235,22 +2189,18 @@ export const Floor07ProustGarden: React.FC = () => {
     shrubCardColors,
     flowerTransforms,
   } = useMemo(() => {
-    // Classic notched Monet lily pad silhouette
-    const lp = new THREE.Shape();
-    lp.moveTo(0, 0);
-    lp.absarc(0, 0, 0.42, 0.22, Math.PI * 2 - 0.22, false);
-    lp.closePath();
-    const lpGeo = new THREE.ShapeGeometry(lp, 16);
+    // Square UV [0..1] plane for high-res feathered veined lily pad atlas with alphaToCoverage
+    const lpGeo = new THREE.PlaneGeometry(0.94, 0.94);
     lpGeo.rotateX(-Math.PI * 0.5);
 
-    // Wider gracefully curved willow frond cards (cuts overdraw by 45% while reading fuller & softer!)
-    const wcGeo = new THREE.PlaneGeometry(1.95, 2.85, 3, 4);
+    // Tall graceful 1:2 portrait weeping willow frond cards matching botanicalWillow (512x1024)
+    const wcGeo = new THREE.PlaneGeometry(1.56, 3.12, 3, 4);
     const wcPos = wcGeo.attributes.position;
     for (let i = 0; i < wcPos.count; i++) {
       const x = wcPos.getX(i);
       const y = wcPos.getY(i);
-      const normY = 0.5 - y / 2.85;
-      wcPos.setZ(i, Math.sin((x / 0.975) * Math.PI * 0.5) * -0.22 + normY * normY * 0.28);
+      const normY = 0.5 - y / 3.12;
+      wcPos.setZ(i, Math.sin((x / 0.78) * Math.PI * 0.5) * -0.18 + normY * normY * 0.24);
     }
     wcGeo.computeVertexNormals();
 
@@ -2348,7 +2298,7 @@ export const Floor07ProustGarden: React.FC = () => {
     });
 
     return {
-      planterCurbGeo: buildCleanRingSlabGeometry(13.65, 13.98, 0.46, 0.04, 0, Math.PI * 2, 44, 0.14),
+      pondStoneGeo: buildPondStoneBoulderGeo(),
       lilyPadGeo: lpGeo,
       lotusGeo: buildLotusBlossomGeo(),
       petalGeo: new THREE.PlaneGeometry(0.16, 0.14),
@@ -2374,10 +2324,11 @@ export const Floor07ProustGarden: React.FC = () => {
 
   useDispose([
     pondMat,
+    cloudDomeMat7f,
     meadowTex,
     lilyPadTex,
     farMistMat,
-    planterCurbGeo,
+    pondStoneGeo,
     lilyPadGeo,
     lotusGeo,
     petalGeo,
@@ -2445,14 +2396,49 @@ export const Floor07ProustGarden: React.FC = () => {
       lilyPadsRef.current.instanceMatrix.needsUpdate = true;
       if (lilyPadsRef.current.instanceColor) lilyPadsRef.current.instanceColor.needsUpdate = true;
     }
+    // Natural weathered stone pond embankment ring (乱石驳岸) with mossy olive-limestone variation
+    if (pondStonesRef.current) {
+      const sCols = [
+        new THREE.Color('#B8B2A2'),
+        new THREE.Color('#9F9B8B'),
+        new THREE.Color('#C6BEAC'),
+        new THREE.Color('#8E967E'), // mossy damp stone
+        new THREE.Color('#A9A192'),
+      ];
+      for (let i = 0; i < pondStoneCount; i++) {
+        const frac = i / pondStoneCount;
+        const a = frac * Math.PI * 2 + Math.sin(i * 4.7) * 0.025;
+        const r = 13.78 + Math.sin(i * 7.3) * 0.24;
+        const wScale = 0.56 + ((i * 19) % 10) * 0.055;
+        const hScale = 0.36 + ((i * 13) % 7) * 0.048;
+        const dScale = 0.54 + ((i * 11) % 6) * 0.058;
+        dummy.position.set(Math.cos(a) * r, -0.14 + ((i * 5) % 3) * 0.045, Math.sin(a) * r);
+        dummy.rotation.set(
+          Math.sin(i * 3.1) * 0.10,
+          -a + Math.PI * 0.5 + Math.cos(i * 2.7) * 0.24,
+          Math.cos(i * 5.3) * 0.08
+        );
+        dummy.scale.set(wScale, hScale, dScale);
+        dummy.updateMatrix();
+        pondStonesRef.current.setMatrixAt(i, dummy.matrix);
+        pondStonesRef.current.setColorAt(i, sCols[i % sCols.length]);
+      }
+      pondStonesRef.current.instanceMatrix.needsUpdate = true;
+      if (pondStonesRef.current.instanceColor) pondStonesRef.current.instanceColor.needsUpdate = true;
+    }
     if (lilyBloomsRef.current) {
-      const bCols = [new THREE.Color('#F8E8EE'), new THREE.Color('#F2B8C8'), new THREE.Color('#FFF4D6')];
+      const bCols = [
+        new THREE.Color('#F8C8D6'),
+        new THREE.Color('#F0A6BC'),
+        new THREE.Color('#FFF2DE'),
+        new THREE.Color('#FCE6EE'),
+      ];
       for (let i = 0; i < bloomCount; i++) {
         const a = (i * 2.39996 * 1.7) % (Math.PI * 2);
-        const r = i < 8 ? 7.5 + (i % 4) * 0.62 : 10.35 + (i % 5) * 0.55;
-        dummy.position.set(Math.cos(a) * r, -0.08, Math.sin(a) * r);
+        const r = i < 10 ? 7.5 + (i % 5) * 0.58 : 10.25 + (i % 5) * 0.58;
+        dummy.position.set(Math.cos(a) * r, -0.15, Math.sin(a) * r);
         dummy.rotation.set(0, i * 0.8, 0);
-        dummy.scale.setScalar(0.82 + (i % 3) * 0.18);
+        dummy.scale.setScalar(0.92 + (i % 3) * 0.22);
         dummy.updateMatrix();
         lilyBloomsRef.current.setMatrixAt(i, dummy.matrix);
         lilyBloomsRef.current.setColorAt(i, bCols[i % bCols.length]);
@@ -2467,6 +2453,7 @@ export const Floor07ProustGarden: React.FC = () => {
     const t = state.clock.elapsedTime;
     const dt = Math.min(delta, 0.05);
     pondMat.uniforms.uTime.value = t;
+    cloudDomeMat7f.uniforms.uTime.value = t;
 
     if (petalsRef.current) {
       for (let i = 0; i < petalCount; i++) {
@@ -2488,60 +2475,78 @@ export const Floor07ProustGarden: React.FC = () => {
 
   return (
     <CulledFloor floorIdx={6}>
-      {/* Single lean Monet Giverny parallax garden horizon blended softly with sunlit Giverny mist */}
+      {/* Golden-peach morning volumetric cloud dome matching 7f_hero_target.png */}
+      <mesh renderOrder={-5}>
+        <sphereGeometry args={[68, 32, 20]} />
+        <primitive object={cloudDomeMat7f} attach="material" />
+      </mesh>
+      {/* Soft golden-peach Giverny morning horizon mist (removes muddy dark pond mirror band!) */}
       <ParallaxHorizonBand
         textureUrl="/textures/backdrops/backdrop_7f_giverny.webp"
         floorIdx={6}
-        radius={36}
+        radius={38}
         height={18}
         yOffset={5.8}
-        opacity={0.58}
+        opacity={0.18}
         repeatX={2}
         parallaxY={0.85}
         parallaxRot={0.035}
       />
       <mesh position={[0, 7.6, 0]}>
-        <cylinderGeometry args={[32, 32, 8.5, 32, 1, true]} />
+        <cylinderGeometry args={[32, 32, 10.5, 32, 1, true]} />
         <primitive object={farMistMat} attach="material" />
       </mesh>
-      {/* Soft mossy Impressionist Giverny garden turf with painterly mottled lawn variation */}
+      {/* Soft mossy Impressionist Giverny garden turf with CC0 leafy_grass scan detail */}
       <mesh position={[0, -0.25, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <ringGeometry args={[13.5, 34, 56]} />
-        <meshStandardMaterial map={meadowTex} normalMap={pbr.travertineNormal} normalScale={SOFT_CURB_NORMAL_SCALE} color="#9BB082" roughness={0.95} />
+        <meshStandardMaterial map={pbr.leafyGrassAlbedo} normalMap={pbr.leafyGrassNormal} normalScale={SOFT_CURB_NORMAL_SCALE} color="#C4D498" roughness={0.95} />
       </mesh>
-      {/* Continuous full-disc Monet water-lily pond with Fresnel sky/foliage reflections (eliminates beige hole!) */}
-      <mesh position={[0, -0.18, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[14.1, 64]} />
+      {/* Continuous full-disc Monet water-lily pond with LocalReflections probe + Fresnel ripples */}
+      <mesh ref={pondMeshRef} position={[0, -0.18, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[14.2, 64]} />
         <primitive object={pondMat} attach="material" />
       </mesh>
-      <mesh geometry={planterCurbGeo} position={[0, 0.24, 0]} receiveShadow>
-        <meshStandardMaterial map={pbr.travertineAlbedo} normalMap={pbr.travertineNormal} color="#E4DBCA" roughness={0.92} />
+      {/* Natural weathered fieldstone pond embankment ring (乱石驳岸) with CC0 concrete_wall_009 relief */}
+      <instancedMesh ref={pondStonesRef} args={[pondStoneGeo, undefined, pondStoneCount]} receiveShadow frustumCulled={false}>
+        <meshStandardMaterial
+          map={pbr.travertineAlbedo}
+          normalMap={pbr.concreteWallNormal}
+          roughnessMap={pbr.concreteWallRoughness}
+          normalScale={STONE_NORMAL_SCALE}
+          color="#FFFFFF"
+          roughness={0.94}
+        />
+      </instancedMesh>
+      {/* Submerged dark damp-stone shelf closing any micro gap under boulders */}
+      <mesh position={[0, -0.32, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[13.35, 14.45, 56]} />
+        <meshStandardMaterial color="#3B473C" roughness={0.96} />
       </mesh>
 
-      {/* Instanced floating veined lily pads & cream/blush lotus blossoms */}
+      {/* Instanced floating veined lily pads (feathered botanical atlas + alphaToCoverage) & multi-petal lotus blossoms */}
       <instancedMesh ref={lilyPadsRef} args={[lilyPadGeo, undefined, lilyCount]} frustumCulled={false}>
-        <meshStandardMaterial map={lilyPadTex} color="#E6F0DF" roughness={0.76} side={THREE.DoubleSide} />
+        <meshStandardMaterial map={pbr.botanicalLilyPad} alphaTest={0.28} alphaToCoverage color="#EBF4E2" roughness={0.72} side={THREE.DoubleSide} />
       </instancedMesh>
       <instancedMesh ref={lilyBloomsRef} args={[lotusGeo, undefined, bloomCount]} frustumCulled={false}>
         <meshStandardMaterial color="#FFFFFF" roughness={0.56} />
       </instancedMesh>
 
-      {/* Iconic sage-green arched Giverny Japanese wooden footbridge lifted clearly above credenza */}
+      {/* Iconic weathered sage-green arched Giverny Japanese wooden footbridge lifted clearly above credenza */}
       <group position={[Math.cos(bridgeA) * 13.4, 1.18, Math.sin(bridgeA) * 13.4]} rotation={[0, -bridgeA + Math.PI * 0.5, 0]}>
         <mesh>
-          <torusGeometry args={[4.0, 0.27, 8, 28, Math.PI]} />
-          <meshStandardMaterial color="#587D6A" roughness={0.78} />
+          <torusGeometry args={[4.0, 0.22, 8, 28, Math.PI]} />
+          <meshStandardMaterial color="#4C6B58" roughness={0.82} />
         </mesh>
         {[-0.68, 0.68].map((rz, ri) => (
           <group key={ri} position={[0, 0, rz]}>
-            <mesh position={[0, 0.82, 0]}>
-              <torusGeometry args={[4.0, 0.075, 6, 28, Math.PI]} />
-              <meshStandardMaterial color="#678F79" roughness={0.72} />
+            <mesh position={[0, 0.78, 0]}>
+              <torusGeometry args={[4.0, 0.06, 6, 28, Math.PI]} />
+              <meshStandardMaterial color="#597B67" roughness={0.78} />
             </mesh>
             {[0.3, 0.7, 1.1, 1.57, 2.04, 2.44, 2.84].map((ba, bi) => (
-              <mesh key={bi} position={[Math.cos(ba) * 4.0, Math.sin(ba) * 4.0 + 0.41, 0]}>
-                <cylinderGeometry args={[0.044, 0.048, 0.82, 6]} />
-                <meshStandardMaterial color="#5A806B" roughness={0.78} />
+              <mesh key={bi} position={[Math.cos(ba) * 4.0, Math.sin(ba) * 4.0 + 0.39, 0]}>
+                <cylinderGeometry args={[0.036, 0.042, 0.78, 6]} />
+                <meshStandardMaterial color="#4B6A57" roughness={0.82} />
               </mesh>
             ))}
           </group>
@@ -2581,37 +2586,52 @@ export const Floor07ProustGarden: React.FC = () => {
               </mesh>
             </group>
           ))}
-          {/* Lush dense cascading Giverny wisteria curtains fully wrapping & masking the wrought-iron arch */}
-          {[0.08, 0.36, 0.64, 0.92, 1.20, 1.48, 1.66, 1.94, 2.22, 2.50, 2.78, 3.06].map((ga, gi) => (
+          {/* Vertically-hanging feathered wisteria raceme atlas (1:2 ratio, alphaToCoverage, ZERO stepped boxes!) */}
+          {[0.38, 0.90, 1.57, 2.24, 2.76].map((ga, gi) => (
             <group
               key={gi}
-              position={[Math.cos(ga) * 2.1, 3.6 + Math.sin(ga) * 2.1 - 0.14, 0]}
-              rotation={[0, 0, (ga - Math.PI * 0.5) * 0.14]}
+              position={[Math.cos(ga) * 2.02, 3.6 + Math.sin(ga) * 2.02 - 1.18, 0]}
             >
               <mesh position={[0, 0, 0.14]}>
-                <planeGeometry args={[2.05, 2.15]} />
-                <meshBasicMaterial
-                  map={wisteriaTex}
-                  transparent
-                  alphaTest={0.01}
-                  opacity={0.98}
+                <planeGeometry args={[1.48, 2.96]} />
+                <meshStandardMaterial
+                  map={pbr.botanicalWisteria}
+                  alphaTest={0.26}
+                  alphaToCoverage
+                  roughness={0.84}
                   side={THREE.DoubleSide}
-                  depthWrite={false}
                 />
               </mesh>
-              <mesh position={[0.06, -0.04, -0.14]} rotation={[0, 0.48, 0]}>
-                <planeGeometry args={[1.78, 1.88]} />
-                <meshBasicMaterial
-                  map={wisteriaTex}
-                  color="#E8DAF2"
-                  transparent
-                  alphaTest={0.01}
-                  opacity={0.9}
+              <mesh position={[0.08, -0.10, -0.16]} rotation={[0, 0.36, 0]}>
+                <planeGeometry args={[1.32, 2.64]} />
+                <meshStandardMaterial
+                  map={pbr.botanicalWisteria}
+                  color="#E8D8F4"
+                  alphaTest={0.26}
+                  alphaToCoverage
+                  roughness={0.88}
                   side={THREE.DoubleSide}
-                  depthWrite={false}
                 />
               </mesh>
             </group>
+          ))}
+          {/* Organic leafy shrub crown tufts crowning the wrought-iron arch above the cascading blooms */}
+          {[0.65, 1.25, 1.89, 2.49].map((ga, gi) => (
+            <mesh
+              key={`crown-${gi}`}
+              position={[Math.cos(ga) * 2.06, 3.6 + Math.sin(ga) * 2.06 + 0.18, 0.04]}
+              rotation={[0, (gi % 2 === 0 ? 1 : -1) * 0.25, 0]}
+            >
+              <planeGeometry args={[1.65, 1.25]} />
+              <meshStandardMaterial
+                map={shrubCardTex}
+                alphaTest={0.28}
+                alphaToCoverage
+                color="#BFD69C"
+                roughness={0.90}
+                side={THREE.DoubleSide}
+              />
+            </mesh>
           ))}
         </group>
       ))}
@@ -2629,18 +2649,20 @@ export const Floor07ProustGarden: React.FC = () => {
       </instancedMesh>
       <instancedMesh ref={willowCurtainsRef} args={[willowCurtainGeo, undefined, willowCurtainMats.length]} frustumCulled={false}>
         <meshStandardMaterial
-          map={willowFrondTex}
-          alphaTest={0.28}
-          roughness={0.88}
+          map={pbr.botanicalWillow}
+          alphaTest={0.26}
+          alphaToCoverage
+          roughness={0.86}
           metalness={0.0}
           side={THREE.DoubleSide}
         />
       </instancedMesh>
-      {/* Painterly Monet garden shrub clusters lining the travertine planter curb */}
+      {/* Painterly Monet garden shrub clusters lining the natural fieldstone pond rim */}
       <instancedMesh ref={shrubCardsRef} args={[shrubCardGeo, undefined, shrubCardMats.length]} frustumCulled={false}>
         <meshStandardMaterial
           map={shrubCardTex}
-          alphaTest={0.30}
+          alphaTest={0.28}
+          alphaToCoverage
           roughness={0.90}
           metalness={0.0}
           side={THREE.DoubleSide}
@@ -2695,13 +2717,58 @@ export const Floor08HugoStorm: React.FC = () => {
   const lhMasonryTex = useMemo(() => createLighthouseMasonryTex(), []);
   const cottageStoneTex = useMemo(() => createCoastalStoneWallTex(), []);
   const stormCloudTex = useMemo(() => createStormCloudBackdropTex(), []);
+  const cloudDomeMat8f = useMemo(() => createVolumetricCloudDomeMaterial('8f_storm'), []);
   const foamTex = useMemo(() => createSeaFoamRingTexture(), []);
   const glareTex = useMemo(() => createGlareNodeTexture(), []);
   const smokeTex = useMemo(() => createChimneySmokePlumeTex(), []);
   const moonHaloTex = useMemo(() => createSoftGlowTexture('#F0F6FF', '#7DA4D6'), []);
   const moonBeamMat = useMemo(() => createVolumetricBeamMaterial('#B8D0F0', 0.085, 2.6), []);
-  const lightSweepMat = useMemo(() => createSoftLighthouseBeamMaterial('#FFE6A8', 0.30), []);
-  const oceanMat = useMemo(() => createStormOceanMaterial(), []);
+  const lightSweepMat = useMemo(() => createSoftLighthouseBeamMaterial('#FFE4A0', 0.34), []);
+  const lightSweepWideMat = useMemo(() => createSoftLighthouseBeamMaterial('#FFD688', 0.14), []);
+  const stormSeaRef = useRef<THREE.Mesh>(null);
+  const oceanMat = useMemo(
+    () =>
+      createFresnelWaterMaterial({
+        deepColor: '#050E16',
+        shallowColor: '#132C3C',
+        skyHorizon: '#2B3F52',
+        skyZenith: '#132234',
+        foliageBounce: '#264256',
+        foliageStrength: 0.10,
+        reflectTint: '#BFD6EC',
+        envIntensity: 0.72,
+        fresnelPower: 2.8,
+        fresnelBias: 0.10,
+        rippleScale: 1.48,
+        rippleStrength: 0.38,
+        rippleSpeed: 0.36,
+        waveHeight: 0.62,
+        waveFreq: 0.32,
+        waveSpeed: 1.28,
+        waveChop: 0.30,
+        sunDir: [-0.48, 0.56, 0.66],
+        sunColor: '#DCEEFF',
+        sparkleIntensity: 0.52,
+        sparkleSharpness: 44.0,
+        foamColor: '#E6F1FA',
+        foamAmount: 1.05,
+        edgeDarkenStart: 42,
+        edgeDarkenEnd: 24,
+        fogColor: '#142230',
+        fogStart: 38,
+        fogEnd: 78,
+        beaconPos: [Math.cos(2.64) * 21.5, 11.2, Math.sin(2.64) * 21.5],
+        beaconColor: '#FFE09E',
+        beaconIntensity: 0.55,
+      }),
+    []
+  );
+  useLocalReflectionProbe({
+    floorIdx: 7,
+    localPosition: [0, 3.2, 0],
+    hideDuringCaptureRef: stormSeaRef,
+    targetMaterial: oceanMat,
+  });
 
   const sweepRef = useRef<THREE.Group>(null);
   const rainRef = useRef<THREE.InstancedMesh>(null);
@@ -2712,18 +2779,22 @@ export const Floor08HugoStorm: React.FC = () => {
   const rainCount = 48;
 
   const { towerGeo, stripeGeo, rainGeo, oceanGeo, gableRoofGeo } = useMemo(() => {
-    // Graceful curved hyperbolic masonry profile (Cordouan / Eddystone lighthouse) — smooth 32 segs!
+    // Graceful curved hyperbolic masonry profile (Cordouan / Eddystone lighthouse) — smooth 48 segs, zero facets!
     const tPts: THREE.Vector2[] = [];
     const sPts: THREE.Vector2[] = [];
-    for (let i = 0; i <= 14; i++) {
-      const v = i / 14;
+    for (let i = 0; i <= 18; i++) {
+      const v = i / 18;
       const r = 2.45 * Math.pow(1 - v * 0.42, 1.35) + 0.15;
       const y = v * 7.6;
       tPts.push(new THREE.Vector2(r, y));
-      if (v >= 0.42 && v <= 0.7) {
+      if (v >= 0.04 && v <= 0.36) {
         sPts.push(new THREE.Vector2(r + 0.042, y));
       }
     }
+    const twGeo = new THREE.LatheGeometry(tPts, 48);
+    twGeo.computeVertexNormals();
+    const stGeo = new THREE.LatheGeometry(sPts, 48);
+    stGeo.computeVertexNormals();
     // Crisp pitched gable prism roof for keeper's cottage (NO pyramid cone!)
     const rShape = new THREE.Shape();
     rShape.moveTo(-1.45, 0);
@@ -2744,16 +2815,16 @@ export const Floor08HugoStorm: React.FC = () => {
     gRoof.rotateY(Math.PI * 0.5);
 
     return {
-      towerGeo: new THREE.LatheGeometry(tPts, 32),
-      stripeGeo: new THREE.LatheGeometry(sPts, 32),
+      towerGeo: twGeo,
+      stripeGeo: stGeo,
       rainGeo: new THREE.CylinderGeometry(0.006, 0.006, 0.88, 3),
-      // Crisp 40x40 storm swell grid for sharp turbulent whitecaps at 60 FPS
-      oceanGeo: new THREE.PlaneGeometry(148, 148, 40, 40),
+      // Crisp 56x56 storm swell grid for sharp turbulent whitecaps at 60 FPS
+      oceanGeo: new THREE.PlaneGeometry(148, 148, 56, 56),
       gableRoofGeo: gRoof,
     };
   }, []);
 
-  useDispose([moonBeamMat, lightSweepMat, oceanMat, lhMasonryTex, cottageStoneTex, stormCloudTex, smokeTex, towerGeo, stripeGeo, rainGeo, oceanGeo, gableRoofGeo]);
+  useDispose([moonBeamMat, lightSweepMat, lightSweepWideMat, oceanMat, cloudDomeMat8f, lhMasonryTex, cottageStoneTex, stormCloudTex, smokeTex, towerGeo, stripeGeo, rainGeo, oceanGeo, gableRoofGeo]);
 
   const rainSeeds = useMemo(
     () =>
@@ -2772,6 +2843,7 @@ export const Floor08HugoStorm: React.FC = () => {
     const t = state.clock.elapsedTime;
     const dt = Math.min(delta, 0.05);
     oceanMat.uniforms.uTime.value = t;
+    cloudDomeMat8f.uniforms.uTime.value = t;
     if (cloudsRef.current) {
       cloudsRef.current.rotation.y = t * 0.012;
     }
@@ -2835,18 +2907,23 @@ export const Floor08HugoStorm: React.FC = () => {
 
   return (
     <CulledFloor floorIdx={7}>
-      {/* Animated stormy ocean swell */}
-      <mesh geometry={oceanGeo} position={[0, -1.65, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+      {/* Animated stormy ocean swell with LocalReflections probe + choppy Fresnel whitecaps */}
+      <mesh ref={stormSeaRef} geometry={oceanGeo} position={[0, -1.65, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <primitive object={oceanMat} attach="material" />
       </mesh>
-      {/* Dramatic billowing storm cloud sky backdrop framing the tempest */}
+      {/* Dramatic brooding volumetric storm clouds sky dome */}
+      <mesh renderOrder={-5}>
+        <sphereGeometry args={[68, 32, 20]} />
+        <primitive object={cloudDomeMat8f} attach="material" />
+      </mesh>
+      {/* Mid-distance layered storm cloud horizon veil */}
       <mesh ref={cloudsRef} position={[0, 10.5, 0]}>
         <cylinderGeometry args={[42, 42, 28, 36, 1, true]} />
-        <meshBasicMaterial map={stormCloudTex} transparent opacity={0.94} side={THREE.BackSide} depthWrite={false} fog={false} />
+        <meshBasicMaterial map={stormCloudTex} transparent opacity={0.56} side={THREE.BackSide} depthWrite={false} fog={false} />
       </mesh>
       <mesh position={[0, 6.2, 0]}>
         <cylinderGeometry args={[32, 32, 13, 32, 1, true]} />
-        <meshBasicMaterial map={stormCloudTex} color="#8BA0B4" transparent opacity={0.42} side={THREE.BackSide} depthWrite={false} fog={false} />
+        <meshBasicMaterial map={stormCloudTex} color="#8BA0B4" transparent opacity={0.28} side={THREE.BackSide} depthWrite={false} fog={false} />
       </mesh>
 
       {/* Hero Masonry Normandy Coastal Lighthouse framed dead-center at 2.64 rad */}
@@ -2865,12 +2942,26 @@ export const Floor08HugoStorm: React.FC = () => {
           <meshBasicMaterial map={foamTex} color="#F2F8FF" transparent opacity={0.62} depthWrite={false} />
         </mesh>
 
-        {/* Weathered granite masonry shaft + aged crimson storm band */}
+        {/* Weathered granite masonry shaft + aged crimson storm base with CC0 concrete_wall_009 relief */}
         <mesh geometry={towerGeo} position={[0, 2.2, 0]}>
-          <meshStandardMaterial map={lhMasonryTex} normalMap={pbr.plasterNormal} color="#DDD6C6" roughness={0.94} />
+          <meshStandardMaterial
+            map={lhMasonryTex}
+            normalMap={pbr.concreteWallNormal}
+            roughnessMap={pbr.concreteWallRoughness}
+            normalScale={STONE_NORMAL_SCALE}
+            color="#D8D0C0"
+            roughness={0.94}
+          />
         </mesh>
         <mesh geometry={stripeGeo} position={[0, 2.2, 0]}>
-          <meshStandardMaterial map={lhMasonryTex} color="#8E2A2A" roughness={0.86} />
+          <meshStandardMaterial
+            map={lhMasonryTex}
+            normalMap={pbr.concreteWallNormal}
+            roughnessMap={pbr.concreteWallRoughness}
+            normalScale={STONE_NORMAL_SCALE}
+            color="#882828"
+            roughness={0.86}
+          />
         </mesh>
 
         {/* Watertight Forma corbeled stone gallery, wrought-iron railing, faceted lantern room & ribbed cupola */}
@@ -2883,12 +2974,20 @@ export const Floor08HugoStorm: React.FC = () => {
         </mesh>
         <group ref={sweepRef} position={[0, beaconLocalY, 0]}>
           <mesh position={[10.5, 0, 0]} rotation={[0, 0, Math.PI * 0.5]}>
-            <cylinderGeometry args={[0.55, 3.8, 21, 10, 1, true]} />
+            <cylinderGeometry args={[0.45, 3.2, 21, 12, 1, true]} />
+            <primitive object={lightSweepMat} attach="material" />
+          </mesh>
+          <mesh position={[10.5, 0, 0]} rotation={[0, 0, Math.PI * 0.5]}>
+            <cylinderGeometry args={[0.9, 5.2, 21, 12, 1, true]} />
+            <primitive object={lightSweepWideMat} attach="material" />
+          </mesh>
+          <mesh position={[-10.5, 0, 0]} rotation={[0, 0, -Math.PI * 0.5]}>
+            <cylinderGeometry args={[0.45, 3.2, 21, 12, 1, true]} />
             <primitive object={lightSweepMat} attach="material" />
           </mesh>
           <mesh position={[-10.5, 0, 0]} rotation={[0, 0, -Math.PI * 0.5]}>
-            <cylinderGeometry args={[0.55, 3.8, 21, 10, 1, true]} />
-            <primitive object={lightSweepMat} attach="material" />
+            <cylinderGeometry args={[0.9, 5.2, 21, 12, 1, true]} />
+            <primitive object={lightSweepWideMat} attach="material" />
           </mesh>
         </group>
       </group>
@@ -2912,10 +3011,17 @@ export const Floor08HugoStorm: React.FC = () => {
           <planeGeometry args={[11.0, 11.0]} />
           <meshBasicMaterial map={foamTex} color="#DCEAF8" transparent opacity={0.44} depthWrite={false} />
         </mesh>
-        {/* Main weathered coastal granite cottage walls */}
+        {/* Main weathered coastal granite cottage walls with CC0 concrete_wall_009 relief */}
         <mesh>
           <boxGeometry args={[2.46, 1.56, 1.92]} />
-          <meshStandardMaterial map={cottageStoneTex} normalMap={pbr.travertineNormal} normalScale={STONE_NORMAL_SCALE} color="#A8B0B8" roughness={0.92} />
+          <meshStandardMaterial
+            map={cottageStoneTex}
+            normalMap={pbr.concreteWallNormal}
+            roughnessMap={pbr.concreteWallRoughness}
+            normalScale={STONE_NORMAL_SCALE}
+            color="#A8B0B8"
+            roughness={0.92}
+          />
         </mesh>
         {/* Extruded pitched slate gable roof with overhanging eaves & ridge cap */}
         <mesh geometry={gableRoofGeo} position={[0, 0.78, 0]}>
@@ -3005,6 +3111,29 @@ export const Floor08HugoStorm: React.FC = () => {
         </group>
       </group>
 
+      {/* Foreground wet coastal basalt rocks under right spiral stair arch (matching 8f_hero_target.png) */}
+      {[
+        { pos: [11.6, -1.35, 7.6] as [number, number, number], s: [2.2, 1.4, 1.8] as [number, number, number], foam: 7.4 },
+        { pos: [9.4, -1.5, 9.8] as [number, number, number], s: [1.6, 1.1, 1.4] as [number, number, number], foam: 6.2 },
+        { pos: [13.8, -1.4, 5.2] as [number, number, number], s: [1.9, 1.3, 1.6] as [number, number, number], foam: 6.8 },
+      ].map((rk, ri) => (
+        <group key={`fg-reef-${ri}`} position={rk.pos}>
+          <mesh scale={rk.s} rotation={[0.1 * ri, ri * 1.3, -0.08 * ri]}>
+            <dodecahedronGeometry args={[1.0, 2]} />
+            <meshStandardMaterial
+              map={pbr.basaltAlbedo}
+              normalMap={pbr.basaltNormal}
+              normalScale={STONE_NORMAL_SCALE}
+              color="#2E3A46"
+              roughness={0.58}
+            />
+          </mesh>
+          <mesh position={[0, -0.18, 0]} rotation={[-Math.PI / 2, 0, ri * 0.7]}>
+            <planeGeometry args={[rk.foam, rk.foam]} />
+            <meshBasicMaterial map={foamTex} color="#E6F2FC" transparent opacity={0.54} depthWrite={false} />
+          </mesh>
+        </group>
+      ))}
       {/* Sculpted wet basalt coastal sea stacks ringed by pulsing surf foam */}
       <InstancedNatureGLB
         url={NATURE_MODEL_PATHS.rock1}

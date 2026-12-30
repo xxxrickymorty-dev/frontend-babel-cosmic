@@ -9,7 +9,6 @@ import {
   Bloom,
   EffectComposer,
   N8AO,
-  SMAA,
   ToneMapping,
   Vignette,
 } from '@react-three/postprocessing';
@@ -23,6 +22,7 @@ import {
 import { useWorldStore } from '../store/useWorldStore';
 import { AtmosphericSkyDome } from './CosmicShaders';
 import { preloadUpperFormaModels } from './FormaAssets';
+import { loadGIProbes } from './giProbes';
 import { getProceduralPBRSuite } from './pbrTextures';
 import { LiteraryStyleEffect } from './LiteraryStyleEffect';
 import { LiteraryBiomesGroup } from './biomes/LiteraryBiomes';
@@ -37,6 +37,11 @@ const SANCTUARY_Y = SPIRAL_CONFIG.sanctuaryY;
 function isNocturnalFloor(floorIdx: number, isLightBg: boolean): boolean {
   return !isLightBg && floorIdx !== 0 && floorIdx !== 17;
 }
+
+const SHADOW_MAP_SIZE = 2048;
+const SHADOW_FRUSTUM_WIDTH = 23.0; // right(11.5) - left(-11.5)
+const SHADOW_TEXEL_SIZE = SHADOW_FRUSTUM_WIDTH / SHADOW_MAP_SIZE;
+const WORLD_UP = new THREE.Vector3(0, 1, 0);
 
 /**
  * Continuous 20-Realm Atmosphere & Lighting Controller (zero React setState inside useFrame).
@@ -66,6 +71,12 @@ const AltitudeAtmosphere: React.FC<{
   const cLanB = useMemo(() => new THREE.Color(), []);
   const expFog = useMemo(() => new THREE.FogExp2('#13253D', 0.014), []);
   const linearFog = useMemo(() => new THREE.Fog('#101A2C', 12, 58), []);
+  const lightOffset = useMemo(() => new THREE.Vector3(), []);
+  const lightFwd = useMemo(() => new THREE.Vector3(), []);
+  const lightRight = useMemo(() => new THREE.Vector3(), []);
+  const lightUp = useMemo(() => new THREE.Vector3(), []);
+  const desiredTarget = useMemo(() => new THREE.Vector3(), []);
+  const snappedTarget = useMemo(() => new THREE.Vector3(), []);
 
   useFrame(({ scene, clock }) => {
     const store = useWorldStore.getState();
@@ -105,9 +116,13 @@ const AltitudeAtmosphere: React.FC<{
 
     const envTarget = THREE.MathUtils.lerp(fA.envIntensity, fB.envIntensity, alpha);
     const envMultiplier = THREE.MathUtils.clamp(d.envIntensity / 0.78, 0.25, 2.0);
-    const nonNightScaleA = fA.isLightBg ? 1.0 : nightA ? 1.0 : 0.72;
-    const nonNightScaleB = fB.isLightBg ? 1.0 : nightB ? 1.0 : 0.72;
-    const envScale = THREE.MathUtils.lerp(nonNightScaleA, nonNightScaleB, alpha);
+    const envScaleFor = (idx: number, isLight: boolean, isNight: number) =>
+      idx === 19 ? 0.56 : isLight ? 0.94 : isNight ? 0.92 : 0.72;
+    const envScale = THREE.MathUtils.lerp(
+      envScaleFor(lowIdx, fA.isLightBg, nightA),
+      envScaleFor(highIdx, fB.isLightBg, nightB),
+      alpha
+    );
     scene.environmentIntensity = envTarget * envMultiplier * envScale;
 
     if (hemiRef.current) {
@@ -119,9 +134,15 @@ const AltitudeAtmosphere: React.FC<{
       cGndB.set(fB.hemiGround);
       hemiRef.current.groundColor.copy(cGndA).lerp(cGndB, alpha);
 
-      const hemiA = fA.isLightBg ? 1.12 : nightA ? 0.34 : 0.46;
-      const hemiB = fB.isLightBg ? 1.12 : nightB ? 0.34 : 0.46;
-      hemiRef.current.intensity = THREE.MathUtils.lerp(hemiA, hemiB, alpha);
+      // Keep 20F Borges Sanctuary dramatic (sculptural recessed coffers, never washed-out cream)
+      // and nocturnal realms deep indigo against warm amber lantern pools.
+      const hemiFor = (idx: number, isLight: boolean, isNight: number) =>
+        idx === 19 ? 0.34 : isLight ? 0.92 : isNight ? 0.26 : 0.44;
+      hemiRef.current.intensity = THREE.MathUtils.lerp(
+        hemiFor(lowIdx, fA.isLightBg, nightA),
+        hemiFor(highIdx, fB.isLightBg, nightB),
+        alpha
+      );
     }
 
     if (dirRef.current) {
@@ -135,16 +156,34 @@ const AltitudeAtmosphere: React.FC<{
       dirRef.current.castShadow = idx !== SPIRAL_CONFIG.totalFloors - 1;
 
       const altY = pilgrimTelemetry.altitudeY;
-      const shadowCenterY = Math.round(Math.max(0, altY - 0.8) * 4) * 0.25;
       const px = pilgrimTelemetry.pilgrimPos[0] * 0.38;
+      const py = Math.max(0, altY - 0.8);
       const pz = pilgrimTelemetry.pilgrimPos[2] * 0.38;
-      dirTarget.position.set(px, shadowCenterY, pz);
-      dirTarget.updateMatrixWorld();
-      // Day/1F/3F/20F keep overhead key [14, 20, 12]; nocturnal floors use low-angle ~15.2° moonlight side-key [22, 6.8, -12]
+
+      // Day/1F/3F keep overhead key [14, 20, 12]; nocturnal floors use low-angle ~15.2° moonlight side-key [22, 6.8, -12];
+      // 20F shifts to a warm diagonal museum angle to carve architectural relief inside the rotunda.
       const ox = THREE.MathUtils.lerp(14, 22, nightBlend);
       const oy = THREE.MathUtils.lerp(20, 6.8, nightBlend);
       const oz = THREE.MathUtils.lerp(12, -12, nightBlend);
-      dirRef.current.position.set(px + ox, shadowCenterY + oy, pz + oz);
+      lightOffset.set(ox, oy, oz);
+      lightFwd.copy(lightOffset).normalize();
+      lightRight.crossVectors(WORLD_UP, lightFwd).normalize();
+      lightUp.crossVectors(lightFwd, lightRight).normalize();
+
+      // True world-space shadow-texel snapping in light orthonormal space eliminates shadow crawl/shimmer
+      desiredTarget.set(px, py, pz);
+      const uSnap = Math.round(desiredTarget.dot(lightRight) / SHADOW_TEXEL_SIZE) * SHADOW_TEXEL_SIZE;
+      const vSnap = Math.round(desiredTarget.dot(lightUp) / SHADOW_TEXEL_SIZE) * SHADOW_TEXEL_SIZE;
+      const wSnap = desiredTarget.dot(lightFwd);
+      snappedTarget
+        .set(0, 0, 0)
+        .addScaledVector(lightRight, uSnap)
+        .addScaledVector(lightUp, vSnap)
+        .addScaledVector(lightFwd, wSnap);
+
+      dirTarget.position.copy(snappedTarget);
+      dirTarget.updateMatrixWorld();
+      dirRef.current.position.copy(snappedTarget).add(lightOffset);
     }
 
     // Close-range warm lantern pool illuminating 2–3 treads & adjacent ~1.5m book spines on nocturnal floors only
@@ -321,6 +360,19 @@ const FallbackLightformerEnv: React.FC<{ intensity: number }> = ({ intensity }) 
   </Environment>
 );
 
+class EnvErrorBoundary extends React.Component<
+  { fallback: React.ReactNode; children: React.ReactNode },
+  { hasError: boolean }
+> {
+  state = { hasError: false };
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  render() {
+    return this.state.hasError ? this.props.fallback : this.props.children;
+  }
+}
+
 const UpperModelPreloader: React.FC = () => {
   const triggeredRef = useRef(false);
 
@@ -424,11 +476,24 @@ const CosmicLibrarySceneContent: React.FC = () => {
     }
   }, [dirTarget]);
 
+  // Eagerly kick off baked GI probe JSON load (analytical fallback active until resolved)
+  useEffect(() => {
+    void loadGIProbes();
+  }, []);
+
+  const forceDisableN8AO = useMemo(
+    () =>
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).get('n8ao') === '0',
+    []
+  );
+  const n8aoActive = debug.n8aoEnabled && !forceDisableN8AO;
+
   const xrSessionActive = useWorldStore((s) => s.xrSessionActive);
   const hasComposer =
     !xrSessionActive &&
     !debug.wireframeMode &&
-    (debug.n8aoEnabled || debug.styleEnabled || debug.bloomEnabled);
+    (n8aoActive || debug.styleEnabled || debug.bloomEnabled);
 
   return (
     <>
@@ -453,9 +518,17 @@ const CosmicLibrarySceneContent: React.FC = () => {
         hasComposer={hasComposer}
       />
 
-      <Suspense fallback={<FallbackLightformerEnv intensity={debug.envIntensity} />}>
-        <Environment files="/hdri/studio_skylight.hdr" environmentIntensity={debug.envIntensity} />
-      </Suspense>
+      <EnvErrorBoundary
+        fallback={
+          <Suspense fallback={<FallbackLightformerEnv intensity={debug.envIntensity} />}>
+            <Environment files="/hdri/studio_skylight.hdr" environmentIntensity={debug.envIntensity} />
+          </Suspense>
+        }
+      >
+        <Suspense fallback={<FallbackLightformerEnv intensity={debug.envIntensity} />}>
+          <Environment files="/hdri/puresky_2k.hdr" environmentIntensity={debug.envIntensity} />
+        </Suspense>
+      </EnvErrorBoundary>
 
       <hemisphereLight
         ref={hemiRef}
@@ -469,10 +542,10 @@ const CosmicLibrarySceneContent: React.FC = () => {
         position={[16, 22, 14]}
         intensity={initialAtmo.dirIntensity}
         color={initialAtmo.dirColor}
-        shadow-mapSize={[1024, 1024]}
-        shadow-radius={2.4}
-        shadow-bias={-0.0003}
-        shadow-normalBias={0.018}
+        shadow-mapSize={[SHADOW_MAP_SIZE, SHADOW_MAP_SIZE]}
+        shadow-radius={2.2}
+        shadow-bias={-0.00024}
+        shadow-normalBias={0.016}
         shadow-camera-left={-11.5}
         shadow-camera-right={11.5}
         shadow-camera-top={11.5}
@@ -515,18 +588,18 @@ const CosmicLibrarySceneContent: React.FC = () => {
 
       {hasComposer && (() => {
         const postPasses: React.ReactElement[] = [];
-        if (debug.n8aoEnabled) {
+        if (n8aoActive) {
           postPasses.push(
             <N8AO
               key="n8ao"
               halfRes
-              aoSamples={6}
-              denoiseSamples={3}
-              aoRadius={0.85}
-              distanceFalloff={0.85}
-              intensity={1.35}
+              aoSamples={8}
+              denoiseSamples={4}
+              aoRadius={0.48}
+              distanceFalloff={0.32}
+              intensity={1.75}
               quality="performance"
-              color="#101218"
+              color="#0D0F16"
             />
           );
         }
@@ -545,15 +618,15 @@ const CosmicLibrarySceneContent: React.FC = () => {
           );
         }
         postPasses.push(
-          <SMAA key="smaa" />,
           <Vignette key="vignette" eskil={false} offset={0.3} darkness={0.28} />,
           <ToneMapping key="tonemapping" mode={ToneMappingMode.ACES_FILMIC} />
         );
 
         return (
           <EffectComposer
-            key={`${debug.n8aoEnabled}-${debug.styleEnabled}-${debug.bloomEnabled}`}
-            multisampling={0}
+            key={`${n8aoActive}-${debug.styleEnabled}-${debug.bloomEnabled}`}
+            multisampling={4}
+            frameBufferType={THREE.HalfFloatType}
           >
             {postPasses}
           </EffectComposer>
