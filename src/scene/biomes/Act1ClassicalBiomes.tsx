@@ -1143,7 +1143,6 @@ export const Floor02SophoclesTheater: React.FC = () => {
     capGeo,
     plinthGeo,
     urnGeo,
-    maskFaceGeo,
     pavilionTransforms,
     maskCols,
     obelisks,
@@ -1185,10 +1184,6 @@ export const Floor02SophoclesTheater: React.FC = () => {
     }
     const uGeo = mergeGeometries(parts)!;
     for (const p of parts) p.dispose();
-
-    const mfGeo = new THREE.SphereGeometry(0.36, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.48);
-    mfGeo.rotateX(Math.PI * 0.5);
-    mfGeo.scale(0.9, 1.16, 0.38);
 
     const pavDegs = [22, 82, 142, 202, 262, 322];
     const pTransforms: PavilionTransform[] = pavDegs.map((deg) => {
@@ -1236,7 +1231,6 @@ export const Floor02SophoclesTheater: React.FC = () => {
       capGeo: new THREE.BoxGeometry(1.08, 0.28, 1.08),
       plinthGeo: new THREE.BoxGeometry(1.06, 0.36, 1.06),
       urnGeo: uGeo,
-      maskFaceGeo: mfGeo,
       pavilionTransforms: pTransforms,
       maskCols: mCols,
       obelisks: obs,
@@ -1264,7 +1258,6 @@ export const Floor02SophoclesTheater: React.FC = () => {
     capGeo,
     plinthGeo,
     urnGeo,
-    maskFaceGeo,
   ]);
 
   const dummy = useMemo(() => new THREE.Object3D(), []);
@@ -1513,53 +1506,6 @@ export const Floor02SophoclesTheater: React.FC = () => {
           </group>
         );
       })}
-
-      {/* Sculpted classical Hellenic antique-bronze tragic/comic mask medallions mounted cleanly on entablature lintel */}
-      {[
-        { a: 2.36, tragic: true },
-        { a: 2.68, tragic: false },
-      ].map((m, mi) => (
-        <group
-          key={`frieze-mask-${mi}`}
-          position={[Math.cos(m.a) * 15.32, 6.72, Math.sin(m.a) * 15.32]}
-          rotation={[0, -m.a - Math.PI * 0.5, 0]}
-          scale={1.18}
-        >
-          <mesh position={[0, 0, 0.1]}>
-            <torusGeometry args={[0.45, 0.048, 8, 28]} />
-            <meshStandardMaterial color="#B59044" roughness={0.34} metalness={0.8} />
-          </mesh>
-          <mesh geometry={maskFaceGeo} position={[0, 0, 0.05]}>
-            <meshStandardMaterial color="#C8A252" emissive="#2A1D08" emissiveIntensity={0.2} roughness={0.38} metalness={0.78} />
-          </mesh>
-          {[-0.125, 0.125].map((bx, bi) => (
-            <mesh key={bi} position={[bx, 0.12, 0.2]} rotation={[0, 0, (bi === 0 ? 1 : -1) * (m.tragic ? 0.24 : -0.14)]}>
-              <boxGeometry args={[0.14, 0.032, 0.045]} />
-              <meshStandardMaterial color="#9C7A36" roughness={0.34} metalness={0.8} />
-            </mesh>
-          ))}
-          <mesh position={[0, 0.015, 0.22]} rotation={[0.16, 0, 0]}>
-            <boxGeometry args={[0.044, 0.18, 0.058]} />
-            <meshStandardMaterial color="#D4B062" roughness={0.3} metalness={0.82} />
-          </mesh>
-          {[-0.125, 0.125].map((ex, ei) => (
-            <mesh key={ei} position={[ex, 0.05, 0.194]} rotation={[0, 0, (ei === 0 ? 1 : -1) * (m.tragic ? 0.14 : -0.06)]} scale={[1.32, 0.52, 0.5]}>
-              <circleGeometry args={[0.042, 12]} />
-              <meshStandardMaterial color="#382816" roughness={0.92} />
-            </mesh>
-          ))}
-          <group position={[0, -0.15, 0.19]} rotation={[0, 0, m.tragic ? Math.PI : 0]}>
-            <mesh scale={[1.14, 0.58, 0.5]}>
-              <circleGeometry args={[0.068, 14, 0, Math.PI]} />
-              <meshStandardMaterial color="#382816" roughness={0.92} />
-            </mesh>
-            <mesh scale={[1.14, 0.58, 0.6]}>
-              <torusGeometry args={[0.068, 0.018, 6, 14, Math.PI]} />
-              <meshStandardMaterial color="#B59044" roughness={0.34} metalness={0.78} />
-            </mesh>
-          </group>
-        </group>
-      ))}
 
       {braziers.map((b, i) => (
         <group key={`brazier-${i}`} position={b.pos}>
