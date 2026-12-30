@@ -1119,8 +1119,8 @@ export const LITERATURE_20F_PACK: WorldPack = {
       atmosphere: {
         bg: '#EAE2D2', fog: '#EAE1CF', fogDensity: 0.0014,
         skyNadir: '#D2C4AC', skyHorizon: '#FAF1DF', skyZenith: '#CFE0F2',
-        hemiSky: '#DCE6F2', hemiGround: '#5E4F3D', dirColor: '#FFDFA4', dirIntensity: 2.65,
-        rimColor: '#B8C4D4', rimIntensity: 0.36, envIntensity: 0.36,
+        hemiSky: '#DCE6F2', hemiGround: '#6E5D49', dirColor: '#FFDFA4', dirIntensity: 2.65,
+        rimColor: '#B8C4D4', rimIntensity: 0.36, envIntensity: 0.38,
         starOpacity: 0, stardustOpacity: 0.06, isLightBg: true, lanternColor: '#F5B956',
       },
       biomeId: 'borges_sanctuary',

@@ -521,18 +521,21 @@ export const Floor01HomerSea: React.FC = () => {
           const mc = m.clone();
           const mn = (mc.name || '').toLowerCase();
           if (mn.includes('oak')) {
-            mc.color.set('#281A10');
-            mc.emissive.set('#0B0603');
-            mc.emissiveIntensity = 0.25;
-            mc.roughness = 0.80;
+            mc.color.set('#3A2316');
+            mc.emissive.set('#0B0502');
+            mc.emissiveIntensity = 0.22;
+            mc.roughness = 0.84;
+            mc.envMapIntensity = 0.24;
             mc.fog = false;
           } else if (mn.includes('bronze')) {
-            mc.color.set('#C88E38');
+            mc.color.set('#CC9236');
             mc.metalness = 0.88;
-            mc.roughness = 0.28;
+            mc.roughness = 0.26;
+            mc.envMapIntensity = 0.62;
             mc.fog = false;
           } else {
-            mc.color.multiplyScalar(0.68);
+            mc.color.multiplyScalar(0.58);
+            mc.envMapIntensity = 0.26;
             mc.fog = false;
           }
           mc.needsUpdate = true;
@@ -554,8 +557,8 @@ export const Floor01HomerSea: React.FC = () => {
   const calmSandNormalScale = useMemo(() => new THREE.Vector2(0.55, 0.55), []);
   const causticsMat = useMemo(() => createUnderwaterCausticsMaterial(), []);
   const oceanSurfaceMat = useMemo(() => createOceanSurfaceMaterial(), []);
-  const beamMat = useMemo(() => createVolumetricBeamMaterial('#DCF9FF', 0.16, 2.1), []);
-  const beamWideMat = useMemo(() => createVolumetricBeamMaterial('#9CF0F8', 0.11, 2.5), []);
+  const beamMat = useMemo(() => createVolumetricBeamMaterial('#DCF9FF', 0.085, 2.3), []);
+  const beamWideMat = useMemo(() => createVolumetricBeamMaterial('#9CF0F8', 0.055, 2.7), []);
 
   const bubblesRef = useRef<THREE.InstancedMesh>(null);
   const rocksRef = useRef<THREE.InstancedMesh>(null);
@@ -892,14 +895,14 @@ export const Floor01HomerSea: React.FC = () => {
     }
   });
 
-  // 6 vivid converging turquoise Tyndall shafts fanning from Snell's window across the trireme & seabed
+  // Converging turquoise Tyndall shafts positioned behind/above trireme hull so bow oak stays crisp & high-contrast
   const beams = useMemo(
     () => [
-      { pos: [-11.8, 5.4, 8.8] as [number, number, number], rot: [0.16, 0.2, 0.18] as [number, number, number], topR: 1.5, botR: 4.2, wide: true },
-      { pos: [-13.2, 5.8, 10.6] as [number, number, number], rot: [0.12, 0.3, -0.06] as [number, number, number], topR: 1.0, botR: 3.1, wide: false },
-      { pos: [-9.2, 5.4, 11.2] as [number, number, number], rot: [0.22, -0.1, -0.22] as [number, number, number], topR: 1.15, botR: 3.4, wide: false },
-      { pos: [-6.4, 4.9, 6.2] as [number, number, number], rot: [0.28, 0.25, -0.3] as [number, number, number], topR: 1.35, botR: 3.9, wide: true },
-      { pos: [-16.2, 5.6, 8.2] as [number, number, number], rot: [0.14, 0.15, 0.28] as [number, number, number], topR: 1.2, botR: 3.5, wide: false },
+      { pos: [-14.2, 6.2, 10.2] as [number, number, number], rot: [0.16, 0.2, 0.18] as [number, number, number], topR: 1.5, botR: 3.6, wide: true },
+      { pos: [-16.0, 6.6, 12.2] as [number, number, number], rot: [0.12, 0.3, -0.06] as [number, number, number], topR: 1.0, botR: 2.7, wide: false },
+      { pos: [-10.8, 6.2, 13.0] as [number, number, number], rot: [0.22, -0.1, -0.22] as [number, number, number], topR: 1.15, botR: 2.9, wide: false },
+      { pos: [-7.4, 5.8, 7.6] as [number, number, number], rot: [0.28, 0.25, -0.3] as [number, number, number], topR: 1.35, botR: 3.3, wide: true },
+      { pos: [-18.4, 6.4, 9.6] as [number, number, number], rot: [0.14, 0.15, 0.28] as [number, number, number], topR: 1.2, botR: 3.0, wide: false },
       { pos: [4.8, FH * 0.45, -4.4] as [number, number, number], rot: [0.22, 0.1, -0.16] as [number, number, number], topR: 1.15, botR: 3.0, wide: true },
     ],
     []
@@ -1052,13 +1055,13 @@ export const Floor01HomerSea: React.FC = () => {
         <primitive object={oceanSurfaceMat} attach="material" />
       </mesh>
       <mesh position={[-11.8, FH - 0.18, 9.6]} rotation={[Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[28, 28]} />
+        <planeGeometry args={[26, 26]} />
         <meshBasicMaterial
           map={snellTex}
           transparent
           blending={THREE.AdditiveBlending}
           depthWrite={false}
-          opacity={0.72}
+          opacity={0.48}
         />
       </mesh>
       {beams.map((b, i) => (

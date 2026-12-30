@@ -1334,14 +1334,14 @@ export const Floor16LiuCixinThreeBody: React.FC = () => {
       <group ref={dropletRef} position={[Math.cos(2.24) * 11.4, 7.15, Math.sin(2.24) * 11.4]}>
         <mesh geometry={dropletGeo} scale={1.12}>
           <meshPhysicalMaterial
-            color="#F5FAFF"
-            emissive="#A8CEFF"
-            emissiveIntensity={0.22}
+            color="#FFFFFF"
+            emissive="#B8D8FF"
+            emissiveIntensity={0.38}
             metalness={1.0}
-            roughness={0.02}
+            roughness={0.01}
             clearcoat={1.0}
-            clearcoatRoughness={0.02}
-            envMapIntensity={3.8}
+            clearcoatRoughness={0.01}
+            envMapIntensity={4.6}
           />
         </mesh>
         {/* Subtle focused ion-pinch glow precisely at tail tip (no detached giant round orb!) */}

@@ -583,13 +583,13 @@ export const Floor17KafkaCastle: React.FC = () => {
     [castleSpecs]
   );
 
-  // Monumental dark-slate stair flights anchored between towers (zero inverted soffit roof slabs!)
+  // Monumental moonlit slate stair flights anchored between lifted towers
   const flightDefs = useMemo(
     () => [
-      { a: 2.34, r: 15.6, y: 5.2, rx: 0, rz: 0.14 },
-      { a: 2.69, r: 16.4, y: 6.8, rx: 0, rz: -0.16 },
-      { a: 3.85, r: 16.4, y: 4.4, rx: 0, rz: 0.12 },
-      { a: 5.15, r: 15.8, y: 5.0, rx: 0, rz: -0.12 },
+      { a: 2.34, r: 15.2, y: 7.4, rx: 0, rz: 0.14 },
+      { a: 2.69, r: 15.8, y: 8.6, rx: 0, rz: -0.16 },
+      { a: 3.85, r: 16.4, y: 6.2, rx: 0, rz: 0.12 },
+      { a: 5.15, r: 15.8, y: 6.6, rx: 0, rz: -0.12 },
     ],
     []
   );
@@ -781,30 +781,32 @@ export const Floor17KafkaCastle: React.FC = () => {
 
   const { towerClones, towerCustomMats } = useMemo(() => {
     const created: THREE.Material[] = [];
-    // Lift pitch-black spire cones & masonry keep albedo so carved walls & warm Gothic lancets read clearly in moonlight
+    // Lift moonlit weathered slate keep & conical spires clearly against the dark Prague night sky
     const keepStone = new THREE.MeshStandardMaterial({
       map: ashlarPBR.albedo,
       normalMap: pbr.concreteWallNormal,
-      normalScale: new THREE.Vector2(0.76, 0.76),
-      roughnessMap: pbr.concreteWallRoughness,
-      color: '#8896AC',
-      emissive: '#1E283A',
-      emissiveIntensity: 0.36,
-      roughness: 0.86,
+      normalScale: new THREE.Vector2(0.58, 0.58),
+      roughnessMap: ashlarPBR.roughness,
+      color: '#9BAAC2',
+      emissive: '#283850',
+      emissiveIntensity: 0.58,
+      roughness: 0.84,
       metalness: 0.08,
     });
     const spireSlate = new THREE.MeshStandardMaterial({
-      color: '#46546D',
-      emissive: '#1B273C',
-      emissiveIntensity: 0.42,
+      color: '#5A6D8A',
+      emissive: '#25354F',
+      emissiveIntensity: 0.56,
       roughness: 0.72,
-      metalness: 0.24,
+      metalness: 0.22,
     });
     const lancetGlow = new THREE.MeshStandardMaterial({
-      color: '#FFE6B0',
-      emissive: '#F2B85E',
-      emissiveIntensity: 1.55,
-      roughness: 0.22,
+      map: amberGlassTex,
+      emissiveMap: amberGlassTex,
+      color: '#F7E0B4',
+      emissive: '#E0AC62',
+      emissiveIntensity: 1.15,
+      roughness: 0.24,
     });
     created.push(keepStone, spireSlate, lancetGlow);
 
@@ -833,12 +835,12 @@ export const Floor17KafkaCastle: React.FC = () => {
     const slateFlightMat = new THREE.MeshStandardMaterial({
       map: ashlarPBR.albedo,
       normalMap: pbr.concreteWallNormal,
-      normalScale: new THREE.Vector2(0.80, 0.80),
-      roughnessMap: pbr.concreteWallRoughness,
-      color: '#5F6C82',
-      emissive: '#141E2E',
-      emissiveIntensity: 0.28,
-      roughness: 0.88,
+      normalScale: new THREE.Vector2(0.58, 0.58),
+      roughnessMap: ashlarPBR.roughness,
+      color: '#A2AFC4',
+      emissive: '#2C3B54',
+      emissiveIntensity: 0.58,
+      roughness: 0.84,
       metalness: 0.06,
     });
     created.push(slateFlightMat);
@@ -874,16 +876,16 @@ export const Floor17KafkaCastle: React.FC = () => {
             <mesh position={[0, -7.8, 0]} material={stoneMat}>
               <boxGeometry args={[c.w * 1.15, 16.0, c.w * 1.15]} />
             </mesh>
-            {/* Subtle warm candle-spill bounce glow aligned to lancet_core (y = 2.85..9.25 -> mid 6.05 * sy) */}
+            {/* Soft candlelit window glow centered cleanly on lancet arch (zero gap bleed streak!) */}
             {i <= 2 && (
-              <sprite position={[0, 6.05 * sy, c.w * 0.56]} scale={[2.6, 3.8, 1]}>
+              <sprite position={[0, 6.05 * sy, c.w * 0.42]} scale={[1.8, 2.8, 1]}>
                 <spriteMaterial
                   map={lampGlowTex}
                   color={i === 2 ? '#C8B2D0' : '#F2CF88'}
                   transparent
                   blending={THREE.AdditiveBlending}
                   depthWrite={false}
-                  opacity={i === 2 ? 0.24 : 0.34}
+                  opacity={i === 2 ? 0.14 : 0.16}
                 />
               </sprite>
             )}
@@ -1709,12 +1711,13 @@ export const Floor20BorgesSanctuary: React.FC = () => {
       if (name.includes('brass') || name.includes('gold') || name.includes('ring')) return;
       const mat = src.clone();
       mat.normalMap = pbr.travertineNormal;
-      mat.normalScale = new THREE.Vector2(0.38, 0.38);
+      // Gentle normalScale & AO softens cylinder UV wrap seam on central lectern pedestal
+      mat.normalScale = new THREE.Vector2(0.18, 0.18);
       mat.aoMap = pbr.travertineAO;
-      mat.aoMapIntensity = 0.72;
+      mat.aoMapIntensity = 0.45;
       injectSanctuaryGIShader(mat, {
-        aoStrength: 0.56,
-        giStrength: 0.36,
+        aoStrength: 0.44,
+        giStrength: 0.34,
         floorBaseY: 199.5,
         cacheKey: 'borges-dome-gi-v1',
       });
@@ -1739,14 +1742,14 @@ export const Floor20BorgesSanctuary: React.FC = () => {
   const cofferMat = useMemo(() => {
     const mat = new THREE.MeshStandardMaterial({
       normalMap: pbr.plasterNormal,
-      normalScale: new THREE.Vector2(0.28, 0.28),
+      normalScale: new THREE.Vector2(0.24, 0.24),
       aoMap: pbr.travertineAO,
-      aoMapIntensity: 0.82,
+      aoMapIntensity: 0.58,
       color: '#FFFFFF',
       vertexColors: true,
       roughness: 0.90,
     });
-    injectSanctuaryGIShader(mat, { aoStrength: 0.68, giStrength: 0.34, floorBaseY: 199.5, cacheKey: 'borges-coffer-gi' });
+    injectSanctuaryGIShader(mat, { aoStrength: 0.46, giStrength: 0.36, floorBaseY: 199.5, cacheKey: 'borges-coffer-gi' });
     return mat;
   }, [pbr]);
   // Warm honey-gold diagonal sun shafts clearly legible against cream rotunda walls
@@ -1928,8 +1931,8 @@ export const Floor20BorgesSanctuary: React.FC = () => {
     const recessBack = new THREE.BoxGeometry(1.06, 0.54, 0.01);
     recessBack.translate(0, 0, -0.02);
     const outerPaint = paintGeo(outerRim, '#ECE5D8');
-    const innerPaint = paintGeo(innerStep, '#8F826E');
-    const backPaint = paintGeo(recessBack, '#564B3D');
+    const innerPaint = paintGeo(innerStep, '#9E917C');
+    const backPaint = paintGeo(recessBack, '#6E6252');
     const cFrameGeo = mergeGeometries([outerPaint, innerPaint, backPaint])!;
     outerPaint.dispose();
     innerPaint.dispose();

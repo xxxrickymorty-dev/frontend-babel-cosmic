@@ -41,17 +41,25 @@ float litNoise(vec2 p) {
   );
 }
 
+vec3 litSanitize(vec3 c) {
+  return vec3(
+    (c.r >= 0.0 && c.r < 64.0) ? c.r : 0.0,
+    (c.g >= 0.0 && c.g < 64.0) ? c.g : 0.0,
+    (c.b >= 0.0 && c.b < 64.0) ? c.b : 0.0
+  );
+}
+
 vec3 litToPerceptual(vec3 linearC) {
-  return sqrt(clamp(linearC, vec3(0.0), vec3(1.0)));
+  return sqrt(clamp(litSanitize(linearC), vec3(0.0), vec3(1.0)));
 }
 
 vec3 litToLinear(vec3 srgbC) {
-  vec3 c = clamp(srgbC, vec3(0.0), vec3(1.0));
+  vec3 c = clamp(litSanitize(srgbC), vec3(0.0), vec3(1.0));
   return c * c;
 }
 
 float litEdgeLuma(vec2 uv) {
-  vec3 c = clamp(texture2D(inputBuffer, uv).rgb, vec3(0.0), vec3(1.0));
+  vec3 c = clamp(litSanitize(texture2D(inputBuffer, uv).rgb), vec3(0.0), vec3(1.0));
   return dot(sqrt(c), vec3(0.2126, 0.7152, 0.0722));
 }
 
@@ -108,8 +116,9 @@ vec3 litAdjustSat(vec3 c, float sat) {
 }
 
 vec3 litSoftClamp(vec3 c) {
+  // Guard against any stray NaN/Inf pixel poisoning Kuwahara or Bloom black
+  vec3 pos = litSanitize(c);
   // Tame extreme specular sparks while keeping emissives (lantern, portal, stars) above Bloom threshold (1.35)
-  vec3 pos = max(c, vec3(0.0));
   vec3 excess = max(pos - vec3(1.58), vec3(0.0));
   return min(pos, vec3(1.58)) + excess / (1.0 + excess * 2.2);
 }

@@ -9,6 +9,7 @@ import {
   Bloom,
   EffectComposer,
   N8AO,
+  SMAA,
   ToneMapping,
   Vignette,
 } from '@react-three/postprocessing';
@@ -117,7 +118,7 @@ const AltitudeAtmosphere: React.FC<{
     const envTarget = THREE.MathUtils.lerp(fA.envIntensity, fB.envIntensity, alpha);
     const envMultiplier = THREE.MathUtils.clamp(d.envIntensity / 0.78, 0.25, 2.0);
     const envScaleFor = (idx: number, isLight: boolean, isNight: number) =>
-      idx === 19 ? 0.56 : isLight ? 0.94 : isNight ? 0.92 : 0.72;
+      idx === 19 ? 0.64 : isLight ? 0.94 : isNight ? 0.92 : 0.72;
     const envScale = THREE.MathUtils.lerp(
       envScaleFor(lowIdx, fA.isLightBg, nightA),
       envScaleFor(highIdx, fB.isLightBg, nightB),
@@ -134,10 +135,10 @@ const AltitudeAtmosphere: React.FC<{
       cGndB.set(fB.hemiGround);
       hemiRef.current.groundColor.copy(cGndA).lerp(cGndB, alpha);
 
-      // Keep 20F Borges Sanctuary dramatic (sculptural recessed coffers, never washed-out cream)
-      // and nocturnal realms deep indigo against warm amber lantern pools.
+      // Keep 20F Borges Sanctuary dramatic (sculptural recessed coffers, never washed-out cream,
+      // gently lifting upper-left coffer shadow toe above crushed black).
       const hemiFor = (idx: number, isLight: boolean, isNight: number) =>
-        idx === 19 ? 0.34 : isLight ? 0.92 : isNight ? 0.26 : 0.44;
+        idx === 19 ? 0.42 : isLight ? 0.92 : isNight ? 0.26 : 0.44;
       hemiRef.current.intensity = THREE.MathUtils.lerp(
         hemiFor(lowIdx, fA.isLightBg, nightA),
         hemiFor(highIdx, fB.isLightBg, nightB),
@@ -593,8 +594,8 @@ const CosmicLibrarySceneContent: React.FC = () => {
             <N8AO
               key="n8ao"
               halfRes
-              aoSamples={8}
-              denoiseSamples={4}
+              aoSamples={6}
+              denoiseSamples={3}
               aoRadius={0.48}
               distanceFalloff={0.32}
               intensity={1.75}
@@ -618,6 +619,7 @@ const CosmicLibrarySceneContent: React.FC = () => {
           );
         }
         postPasses.push(
+          <SMAA key="smaa" />,
           <Vignette key="vignette" eskil={false} offset={0.3} darkness={0.28} />,
           <ToneMapping key="tonemapping" mode={ToneMappingMode.ACES_FILMIC} />
         );
@@ -625,7 +627,7 @@ const CosmicLibrarySceneContent: React.FC = () => {
         return (
           <EffectComposer
             key={`${n8aoActive}-${debug.styleEnabled}-${debug.bloomEnabled}`}
-            multisampling={4}
+            multisampling={0}
             frameBufferType={THREE.HalfFloatType}
           >
             {postPasses}

@@ -53,11 +53,11 @@ export function useLocalReflectionProbe(
     floorIdx,
     localPosition,
     worldPosition,
-    resolution = 128,
+    resolution = 64,
     near = 0.4,
     far = 180,
     activationRange = 0.85,
-    settleFrames = 6,
+    settleFrames = 2,
     hideDuringCaptureRef,
     targetMaterial,
     recaptureKey,
@@ -148,23 +148,27 @@ export function useLocalReflectionProbe(
 
     const prevXR = gl.xr.enabled;
     const prevShadowAuto = gl.shadowMap.autoUpdate;
+    const prevShadowEnabled = gl.shadowMap.enabled;
     const prevToneMapping = gl.toneMapping;
     const prevRenderTarget = gl.getRenderTarget();
 
-    gl.xr.enabled = false;
-    gl.shadowMap.autoUpdate = false;
-    gl.toneMapping = THREE.NoToneMapping;
+    try {
+      gl.xr.enabled = false;
+      gl.shadowMap.autoUpdate = false;
+      gl.shadowMap.enabled = false;
+      gl.toneMapping = THREE.NoToneMapping;
 
-    scene.add(cubeCamera);
-    cubeCamera.update(gl, scene);
-    scene.remove(cubeCamera);
-
-    gl.setRenderTarget(prevRenderTarget);
-    gl.toneMapping = prevToneMapping;
-    gl.shadowMap.autoUpdate = prevShadowAuto;
-    gl.xr.enabled = prevXR;
-
-    for (let i = 0; i < hiddenList.length; i++) hiddenList[i].visible = prevVis[i];
+      scene.add(cubeCamera);
+      cubeCamera.update(gl, scene);
+      scene.remove(cubeCamera);
+    } finally {
+      gl.setRenderTarget(prevRenderTarget);
+      gl.toneMapping = prevToneMapping;
+      gl.shadowMap.enabled = prevShadowEnabled;
+      gl.shadowMap.autoUpdate = prevShadowAuto;
+      gl.xr.enabled = prevXR;
+      for (let i = 0; i < hiddenList.length; i++) hiddenList[i].visible = prevVis[i];
+    }
 
     hasCapturedRef.current = true;
     if (targetMaterial?.uniforms?.uEnvCube) {
@@ -195,6 +199,15 @@ export function useLocalReflectionProbe(
  * cube-map reflection probe with an analytic sky/foliage fallback.
  */
 export const LOCAL_REFLECTION_GLSL = /* glsl */ `
+  vec3 _lrSafe(vec3 c, vec3 fallback) {
+    float ok = step(0.0, c.r) * step(c.r, 64.0)
+             * step(0.0, c.g) * step(c.g, 64.0)
+             * step(0.0, c.b) * step(c.b, 64.0);
+    // Reject NaN/Inf safely in GLSL ES without requiring isnan()/isinf()
+    bool fin = (c.r == c.r) && (c.g == c.g) && (c.b == c.b) && (ok > 0.5);
+    return fin ? clamp(c, vec3(0.0), vec3(1.6)) : fallback;
+  }
+
   vec3 sampleLocalReflection(
     samplerCube envCube,
     float hasEnv,
@@ -203,16 +216,23 @@ export const LOCAL_REFLECTION_GLSL = /* glsl */ `
     vec3 fallbackZenith,
     vec3 tint
   ) {
-    vec3 d = normalize(vec3(reflDir.x, max(reflDir.y, 0.04), reflDir.z));
-    vec3 analytic = mix(fallbackHorizon, fallbackZenith, pow(clamp(d.y, 0.0, 1.0), 0.55));
+    // Bias upward gently so grazing water samples sky/canopy instead of dark floor void
+    vec3 d = normalize(vec3(reflDir.x, max(reflDir.y, 0.08) * 0.8 + 0.14, reflDir.z));
+    vec3 analytic = mix(fallbackHorizon, fallbackZenith, pow(max(d.y, 1e-4), 0.55));
     if (hasEnv < 0.5) {
       return analytic;
     }
-    vec3 probe = textureCube(envCube, d).rgb;
+    // 4-tap wide cross-filter softens probe silhouettes so Sobel/Kuwahara styles NEVER trace dark oil-slick islands
+    float s = 0.22;
+    vec3 p0 = _lrSafe(textureCube(envCube, normalize(d + vec3( s, 0.04,  0.0))).rgb, analytic);
+    vec3 p1 = _lrSafe(textureCube(envCube, normalize(d + vec3(-s, 0.04,  0.0))).rgb, analytic);
+    vec3 p2 = _lrSafe(textureCube(envCube, normalize(d + vec3(0.0, 0.06,  s))).rgb, analytic);
+    vec3 p3 = _lrSafe(textureCube(envCube, normalize(d + vec3(0.0, 0.06, -s))).rgb, analytic);
+    vec3 probe = (p0 + p1 + p2 + p3) * 0.25;
+    // Soft luminous mix with NO hard luminance cutoff threshold
     float lum = dot(probe, vec3(0.2126, 0.7152, 0.0722));
-    // Guard against unlit dark void texels when distant geometry doesn't fill upper hemisphere
-    float valid = smoothstep(0.015, 0.14, lum);
-    return mix(analytic, probe * tint, valid);
+    float softBlend = 0.36 * clamp(lum * 1.4 + 0.12, 0.0, 1.0);
+    return mix(analytic, mix(analytic, probe * tint, 0.85), softBlend);
   }
 `;
 
@@ -446,8 +466,8 @@ export function createFresnelWaterMaterial(options: FresnelWaterOptions = {}): T
 
         vec3 n = normalize(vNormalW + vec3(grad.x, 0.0, grad.y));
         vec3 v = normalize(cameraPosition - vWorldPos);
-        float ndotv = clamp(dot(n, v), 0.0, 1.0);
-        float fresnel = clamp(uFresnelBias + (1.0 - uFresnelBias) * pow(1.0 - ndotv, uFresnelPower), 0.0, 0.96);
+        float ndotv = clamp(dot(n, v), 0.0, 0.9999);
+        float fresnel = clamp(uFresnelBias + (1.0 - uFresnelBias) * pow(max(1.0 - ndotv, 1e-4), uFresnelPower), 0.0, 0.96);
 
         float rad = length(p);
         float edgeAO = smoothstep(uEdgeDarkenStart, uEdgeDarkenEnd, rad);
@@ -470,19 +490,21 @@ export function createFresnelWaterMaterial(options: FresnelWaterOptions = {}): T
 
         vec3 col = mix(waterCol, reflCol, clamp(fresnel * uEnvIntensity, 0.0, 0.9));
 
-        // Organic wave-aligned sun specular glint (no polka-dot grid!)
+        // Organic wave-aligned sun specular glint (no polka-dot grid; NaN-safe pow!)
         vec3 lSun = normalize(uSunDir);
         vec3 hSun = normalize(lSun + v);
-        float sunSpec = pow(max(0.0, dot(n, hSun)), uSparkleSharpness) * uSparkleIntensity;
-        float sunPath = pow(max(0.0, dot(n, hSun)), 9.0) * uSparkleIntensity * 0.22;
+        float ndhSun = max(dot(n, hSun), 1e-4);
+        float sunSpec = pow(ndhSun, uSparkleSharpness) * uSparkleIntensity;
+        float sunPath = pow(ndhSun, 9.0) * uSparkleIntensity * 0.22;
         col += uSunColor * (sunSpec + sunPath);
 
         // Optional harbor beacon / lighthouse specular streak across water ripples
         if (uBeaconIntensity > 0.001) {
           vec3 lBeacon = normalize(uBeaconPos - vWorldPos);
           vec3 hBeacon = normalize(lBeacon + v);
-          float bSpec = pow(max(0.0, dot(n, hBeacon)), 26.0);
-          float bStrip = pow(max(0.0, dot(n, hBeacon)), 6.0) * 0.32;
+          float ndhB = max(dot(n, hBeacon), 1e-4);
+          float bSpec = pow(ndhB, 26.0);
+          float bStrip = pow(ndhB, 6.0) * 0.32;
           col += uBeaconColor * (bSpec + bStrip) * uBeaconIntensity;
         }
 
@@ -502,7 +524,9 @@ export function createFresnelWaterMaterial(options: FresnelWaterOptions = {}): T
           col = mix(col, uFogColor, fogT);
         }
 
-        gl_FragColor = vec4(col, uOpacity);
+        // Strict finite clamp prevents any stray NaN/Inf from poisoning Bloom or Kuwahara
+        col = _lrSafe(col, uDeepColor);
+        gl_FragColor = vec4(clamp(col, vec3(0.0), vec3(3.0)), uOpacity);
       }
     `,
   });

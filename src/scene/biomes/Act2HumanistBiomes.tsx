@@ -65,13 +65,13 @@ function createSoftLighthouseBeamMaterial(colorHex = '#FFE6A8', opacity = 0.24):
       void main() {
         vec3 n = normalize(vNormalV);
         vec3 v = normalize(vViewPos);
-        // Edge-softening grazing falloff eliminates hard cylinder silhouette edges
-        float edge = pow(abs(dot(n, v)), 1.75);
+        // Edge-softening grazing falloff eliminates hard cylinder silhouette edges (NaN-safe pow!)
+        float edge = pow(max(abs(dot(n, v)), 1e-4), 1.75);
         // Smooth radial fade from lantern lens (vUv.y = 1) outward to open sea (vUv.y = 0)
         float distFade = smoothstep(0.0, 0.72, vUv.y) * smoothstep(1.0, 0.9, vUv.y);
-        float nearBoost = mix(0.22, 1.0, pow(vUv.y, 1.5));
-        float alpha = edge * distFade * nearBoost * uOpacity;
-        gl_FragColor = vec4(uColor, alpha);
+        float nearBoost = mix(0.22, 1.0, pow(max(vUv.y, 1e-4), 1.5));
+        float alpha = clamp(edge * distFade * nearBoost * uOpacity, 0.0, 1.0);
+        gl_FragColor = vec4(clamp(uColor, vec3(0.0), vec3(2.5)), alpha);
       }
     `,
   });
@@ -794,7 +794,7 @@ function buildLotusBlossomGeo(): THREE.BufferGeometry {
     for (let i = 0; i < pos.count; i++) {
       const px = pos.getX(i);
       const py = pos.getY(i);
-      const v = (py + len * 0.5) / len; // 0 = base, 1 = pointed tip
+      const v = Math.max(0, Math.min(1, (py + len * 0.5) / len)); // Clamp avoids -1e-17 -> NaN in Math.pow!
       const u = px / (width * 0.5);     // -1..1 across petal
       const profile = Math.sin(Math.pow(v, 0.72) * Math.PI);
       const x = px * (0.28 + 0.78 * profile);
@@ -902,23 +902,23 @@ export const Floor05BashoUkiyoe: React.FC = () => {
   const edoSeaMat = useMemo(
     () =>
       createFresnelWaterMaterial({
-        deepColor: '#112B4A',
-        shallowColor: '#1F4A78',
+        deepColor: '#133052',
+        shallowColor: '#214E7E',
         skyHorizon: '#EDE4D4',
         skyZenith: '#C8D6E4',
-        foliageBounce: '#54738C',
-        foliageStrength: 0.14,
-        reflectTint: '#DCE6F2',
-        envIntensity: 0.62,
-        fresnelPower: 2.5,
-        fresnelBias: 0.12,
-        rippleScale: 0.95,
-        rippleStrength: 0.16,
-        rippleSpeed: 0.18,
+        foliageBounce: '#527392',
+        foliageStrength: 0.08,
+        reflectTint: '#DFE8F2',
+        envIntensity: 0.34,
+        fresnelPower: 2.8,
+        fresnelBias: 0.08,
+        rippleScale: 0.85,
+        rippleStrength: 0.10,
+        rippleSpeed: 0.14,
         sunDir: [-0.32, 0.55, 0.72],
         sunColor: '#FFE8B8',
-        sparkleIntensity: 0.28,
-        sparkleSharpness: 28,
+        sparkleIntensity: 0.18,
+        sparkleSharpness: 32,
         edgeDarkenStart: 48,
         edgeDarkenEnd: 22,
         fogColor: '#CAD3DA',
@@ -944,7 +944,7 @@ export const Floor05BashoUkiyoe: React.FC = () => {
     const cPts: THREE.Vector2[] = [];
     for (let i = 0; i <= 18; i++) {
       const t = i / 18;
-      const r = 23.0 * Math.pow(1 - t, 1.56) + 2.6 * t;
+      const r = 23.0 * Math.pow(Math.max(0, 1 - t), 1.56) + 2.6 * t;
       const y = t * 23.5;
       fPts.push(new THREE.Vector2(r, y));
       if (t >= 0.46) {
@@ -1848,7 +1848,7 @@ function createWisteriaCurtainTexture(): THREE.CanvasTexture {
       const f = s / (steps - 1);
       const sway = Math.sin(f * 3.6 + r.x * 0.05) * 6;
       const y = r.y0 + f * r.len;
-      const spread = Math.sin(Math.pow(1 - f, 0.72) * Math.PI * 0.5) * 14 + (1 - f) * 4;
+      const spread = Math.sin(Math.pow(Math.max(0, 1 - f), 0.72) * Math.PI * 0.5) * 14 + (1 - f) * 4;
       const count = f < 0.65 ? 4 : f < 0.85 ? 2 : 1;
       for (let k = 0; k < count; k++) {
         const ox = sway + Math.sin(s * 2.5 + k * 2.2 + r.x) * spread;
@@ -2729,29 +2729,29 @@ export const Floor08HugoStorm: React.FC = () => {
   const oceanMat = useMemo(
     () =>
       createFresnelWaterMaterial({
-        deepColor: '#050E16',
-        shallowColor: '#132C3C',
-        skyHorizon: '#2B3F52',
-        skyZenith: '#132234',
+        deepColor: '#071420',
+        shallowColor: '#163549',
+        skyHorizon: '#2E4356',
+        skyZenith: '#16273A',
         foliageBounce: '#264256',
-        foliageStrength: 0.10,
-        reflectTint: '#BFD6EC',
-        envIntensity: 0.72,
+        foliageStrength: 0.06,
+        reflectTint: '#C8DCF0',
+        envIntensity: 0.48,
         fresnelPower: 2.8,
-        fresnelBias: 0.10,
-        rippleScale: 1.48,
-        rippleStrength: 0.38,
-        rippleSpeed: 0.36,
-        waveHeight: 0.62,
-        waveFreq: 0.32,
-        waveSpeed: 1.28,
-        waveChop: 0.30,
+        fresnelBias: 0.08,
+        rippleScale: 1.15,
+        rippleStrength: 0.24,
+        rippleSpeed: 0.28,
+        waveHeight: 0.52,
+        waveFreq: 0.28,
+        waveSpeed: 1.18,
+        waveChop: 0.24,
         sunDir: [-0.48, 0.56, 0.66],
         sunColor: '#DCEEFF',
-        sparkleIntensity: 0.52,
-        sparkleSharpness: 44.0,
-        foamColor: '#E6F1FA',
-        foamAmount: 1.05,
+        sparkleIntensity: 0.38,
+        sparkleSharpness: 38.0,
+        foamColor: '#DCEAF6',
+        foamAmount: 0.76,
         edgeDarkenStart: 42,
         edgeDarkenEnd: 24,
         fogColor: '#142230',
@@ -2759,7 +2759,7 @@ export const Floor08HugoStorm: React.FC = () => {
         fogEnd: 78,
         beaconPos: [Math.cos(2.64) * 21.5, 11.2, Math.sin(2.64) * 21.5],
         beaconColor: '#FFE09E',
-        beaconIntensity: 0.55,
+        beaconIntensity: 0.42,
       }),
     []
   );

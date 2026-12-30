@@ -739,26 +739,25 @@ export const LanternPilgrim: React.FC = () => {
     mat.customProgramCacheKey = () => cacheKey;
   };
 
-  // Velvety heavy woven crimson wool cloak material (woven-wool scan normal/roughness + deep fold AO + grazing sheen)
+  // Velvety heavy woven crimson wool cloak material (plush matte wool — no glossy leather glare!)
   const cloakMat = useMemo(() => {
     const mat = new THREE.MeshPhysicalMaterial({
       map: fabrics.cloakAlbedo,
       normalMap: pbr.fabricNormal,
-      normalScale: new THREE.Vector2(0.58, 0.58),
-      roughnessMap: pbr.fabricRoughness,
+      normalScale: new THREE.Vector2(0.28, 0.28),
       vertexColors: true,
       color: '#FFFFFF',
-      roughness: 1.0,
+      roughness: 0.96,
       metalness: 0.0,
-      sheen: 0.54,
-      sheenRoughness: 0.78,
-      sheenColor: new THREE.Color('#B85046'),
-      envMapIntensity: 0.34,
+      sheen: 0.32,
+      sheenRoughness: 0.94,
+      sheenColor: new THREE.Color('#B86258'),
+      envMapIntensity: 0.22,
       side: THREE.DoubleSide,
     });
-    attachCloakWindShader(mat, 'lantern-pilgrim-cloak-sway-v7');
+    attachCloakWindShader(mat, 'lantern-pilgrim-cloak-sway-v8');
     return mat;
-  }, [fabrics.cloakAlbedo, pbr.fabricNormal, pbr.fabricRoughness, cloakUniforms]);
+  }, [fabrics.cloakAlbedo, pbr.fabricNormal, cloakUniforms]);
 
   // Sharpened antique-gold embroidered wool cord hem piping sharing identical wind-ripple vertex shader
   const hemTrimMat = useMemo(() => {
@@ -1106,21 +1105,20 @@ export const LanternPilgrim: React.FC = () => {
           {/* Conformed Brushed-Gold Hem Braid (shares wind-ripple shader hook) */}
           <mesh geometry={geoms.hemTrimGeo} material={hemTrimMat} />
 
-          {/* Softly Draped Heavy Matte Wool Shoulder Capelet with woven wool normal/roughness & sculpted fold AO */}
+          {/* Softly Draped Heavy Matte Wool Shoulder Capelet (plush matte wool + sculpted fold AO) */}
           <mesh geometry={geoms.cowlGeo} castShadow receiveShadow>
             <meshPhysicalMaterial
               map={fabrics.cowlAlbedo}
               normalMap={pbr.fabricNormal}
-              normalScale={new THREE.Vector2(0.50, 0.50)}
-              roughnessMap={pbr.fabricRoughness}
+              normalScale={new THREE.Vector2(0.24, 0.24)}
               vertexColors
               color="#FFFFFF"
-              roughness={1.0}
+              roughness={0.96}
               metalness={0.0}
-              sheen={0.46}
-              sheenRoughness={0.82}
+              sheen={0.28}
+              sheenRoughness={0.94}
               sheenColor="#EFE4CF"
-              envMapIntensity={0.32}
+              envMapIntensity={0.22}
               side={THREE.DoubleSide}
             />
           </mesh>
@@ -1162,16 +1160,15 @@ export const LanternPilgrim: React.FC = () => {
               <meshPhysicalMaterial
                 map={fabrics.cowlAlbedo}
                 normalMap={pbr.fabricNormal}
-                normalScale={new THREE.Vector2(0.44, 0.44)}
-                roughnessMap={pbr.fabricRoughness}
+                normalScale={new THREE.Vector2(0.20, 0.20)}
                 vertexColors
                 color="#ECE4D4"
-                roughness={1.0}
+                roughness={0.96}
                 metalness={0.0}
-                sheen={0.42}
-                sheenRoughness={0.84}
+                sheen={0.24}
+                sheenRoughness={0.94}
                 sheenColor="#F2E9D6"
-                envMapIntensity={0.32}
+                envMapIntensity={0.22}
               />
             </mesh>
             <mesh geometry={geoms.faceShadowGeo} position={[0, 1.52, 0.068]}>
@@ -1188,9 +1185,9 @@ export const LanternPilgrim: React.FC = () => {
             <meshStandardMaterial
               color="#741E1B"
               normalMap={pbr.fabricNormal}
-              normalScale={new THREE.Vector2(0.42, 0.42)}
-              roughnessMap={pbr.fabricRoughness}
-              roughness={1.0}
+              normalScale={new THREE.Vector2(0.20, 0.20)}
+              roughness={0.96}
+              envMapIntensity={0.22}
             />
           </mesh>
           <mesh position={[-0.33, 1.155, 0.23]} rotation={[Math.PI * 0.44, -0.58, 0.14]}>
