@@ -1,8 +1,31 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
+function rewritePublicBase(base: string): Plugin {
+  const normalizedBase = base.endsWith('/') ? base : `${base}/`;
+  const assetPattern = /(["'`])\/(models|textures|hdri|baked)\//g;
+  return {
+    name: 'rewrite-public-base',
+    apply: 'build',
+    transform(code, id) {
+      if (normalizedBase === '/' || !/\.(ts|tsx)$/.test(id) || id.includes('node_modules')) {
+        return null;
+      }
+      if (!assetPattern.test(code)) return null;
+      assetPattern.lastIndex = 0;
+      return {
+        code: code.replace(assetPattern, `$1${normalizedBase}$2/`),
+        map: null,
+      };
+    },
+  };
+}
+
+const base = process.env.VITE_BASE || '/';
+
 export default defineConfig({
-  plugins: [react()],
+  base,
+  plugins: [react(), rewritePublicBase(base)],
   resolve: {
     dedupe: ['three', 'react', 'react-dom'],
   },
